@@ -1,0 +1,172 @@
+import test, { after, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { createElement } from "react";
+import { JSDOM } from "jsdom";
+import { market, demand } from "../src/engine/model";
+
+const dom = new JSDOM("<!doctype html><body></body>", {
+  url: "http://localhost/",
+  pretendToBeVisual: true,
+});
+const { window } = dom;
+Object.assign(globalThis, {
+  window,
+  document: window.document,
+  HTMLElement: window.HTMLElement,
+  SVGElement: window.SVGElement,
+  Element: window.Element,
+  localStorage: window.localStorage,
+  sessionStorage: window.sessionStorage,
+  getComputedStyle: window.getComputedStyle.bind(window),
+  requestAnimationFrame: window.requestAnimationFrame.bind(window),
+  cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
+  ResizeObserver: class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  },
+});
+// jsdom has no layout. Give the real Recharts container a measurable box.
+Object.defineProperties(window.HTMLElement.prototype, {
+  clientWidth: { value: 640 },
+  clientHeight: { value: 180 },
+  offsetWidth: { value: 640 },
+  offsetHeight: { value: 180 },
+});
+const { render, fireEvent, cleanup } = await import("@testing-library/react");
+const { Products } = await import("../src/Panels");
+const { game, pct } = await import("../src/store");
+afterEach(cleanup);
+after(() => window.close());
+
+function editor() {
+  const ui = render(createElement(Products));
+  const input = ui.getByRole("slider", { name: "Annual base premium" });
+  const change = (price: string) =>
+    fireEvent.change(input, { target: { value: price } });
+  const marker = () =>
+    ui.container.querySelector(".draft-demand circle, circle.draft-demand");
+  const path = () =>
+    ui.container.querySelector(".recharts-area-curve")?.getAttribute("d");
+  return { ...ui, change, marker, path };
+}
+
+test("premium edits move the demand marker and update the estimate before saving", () => {
+  const ui = editor(),
+    avg = market(game, 0);
+  const preview = (price: number) => {
+    ui.change(String(price));
+    const expected = pct(100 * demand(game.p, price, avg, game.rep, 1));
+    assert.ok(
+      ui.container.textContent?.includes("Estimated demand " + expected),
+    );
+    const point = ui.marker();
+    assert.ok(point, "draft demand should be marked on the curve");
+    return {
+      x: Number(point.getAttribute("cx")),
+      y: Number(point.getAttribute("cy")),
+    };
+  };
+  const cheap = preview(210),
+    expensive = preview(345);
+  assert.ok(cheap.x < expensive.x && cheap.y < expensive.y);
+  assert.equal(game.products[0], null);
+  assert.equal(market(game, 0), avg);
+});
+
+test("curve extends to include exact premiums outside the default market range", () => {
+  const ui = editor();
+  for (const price of [50, 600]) {
+    ui.change(String(price));
+    const point = ui.marker();
+    assert.ok(point);
+    const x = Number(point.getAttribute("cx"));
+    assert.ok(x > 47 && x < 622, "marker must remain inside the plot");
+    const path = ui.path();
+    assert.ok(path && !path.includes("NaN"));
+    const coordinates = path.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+    assert.ok(
+      coordinates[0] < x && coordinates.at(-2)! > x,
+      "curve must span the draft price",
+    );
+  }
+});
+
+test("zero premium hides the preview and disables launch until corrected", () => {
+  const ui = editor();
+  {
+    ui.change("0");
+    assert.equal(ui.marker(), null);
+    assert.doesNotMatch(ui.container.textContent!, /Estimated demand \d/);
+    assert.ok(
+      ui
+        .getByRole("button", { name: "Launch product" })
+        .hasAttribute("disabled"),
+    );
+  }
+  ui.change(String(market(game,0)));
+  assert.ok(ui.marker());
+  assert.match(ui.container.textContent!, /Estimated demand 40\.0%/);
+});
+
+test("pricing sliders support whole euros and display both endpoints", () => {
+  const ui = editor();
+  for (const [name, max] of [
+    ["Annual base premium", 1000],
+    ["Deductible", 200],
+  ] as const) {
+    const slider = ui.getByRole("slider", { name });
+    assert.equal(slider.getAttribute("min"), "0");
+    assert.equal(slider.getAttribute("max"), String(max));
+    assert.equal(slider.getAttribute("step"), "1");
+    for (const value of [0, 73, max]) {
+      fireEvent.input(slider, { target: { value: String(value) } });
+      const shown = "€" + value.toLocaleString("en-IE");
+      assert.equal(slider.getAttribute("aria-valuetext"), shown);
+      assert.equal(
+        slider.parentElement?.querySelector("b")?.textContent,
+        shown,
+      );
+    }
+  }
+});
+test("each pricing control has explanatory help that can be dismissed", () => {
+  const ui = editor();
+  for (const title of ["Annual base premium", "Cover", "Deductible"]) {
+    const button = ui.getByRole("button", { name: "About " + title });
+    const slider = ui.getByRole("slider", { name: title });
+    fireEvent.click(button);
+    const help = ui.getByRole("tooltip");
+    assert.equal(help.id, slider.getAttribute("aria-describedby"));
+    assert.ok(help.textContent);
+    fireEvent.keyDown(button, { key: "Escape" });
+    assert.equal(ui.queryByRole("tooltip"), null);
+  }
+});
+test("product comparison provides a loyalty drill-down and returns to pricing", () => {
+  const ui = editor();
+  fireEvent.click(ui.getByRole("button", { name: "Performance & loyalty" }));
+  assert.ok(ui.getByRole("columnheader", { name: "Combined ratio" }));
+  fireEvent.click(ui.getByRole("button", { name: "Liability" }));
+  assert.ok(ui.getByRole("heading", { name: /Liability · Customer loyalty/ }));
+  fireEvent.click(ui.getByRole("button", { name: "Pricing" }));
+  assert.ok(ui.getByRole("heading", { name: /Liability · New product/ }));
+});
+
+test("the €180, 10% cover, €200 deductible draft shifts the actual curve and explains zero payout", () => {
+  const ui = editor();
+  ui.change("180");
+  fireEvent.change(ui.getByRole("slider", { name: "Cover" }), {
+    target: { value: "10" },
+  });
+  const before = ui.path();
+  fireEvent.change(ui.getByRole("slider", { name: "Deductible" }), {
+    target: { value: "200" },
+  });
+  assert.notEqual(ui.path(), before);
+  assert.match(ui.container.textContent!, /Estimated demand 0\.8%/);
+  assert.match(
+    ui.container.textContent!,
+    /Low protection .*€2,000 loss, this policy pays €0/,
+  );
+});

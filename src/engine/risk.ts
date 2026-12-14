@@ -1,0 +1,199 @@
+import risks from "../config/risks.json";
+
+// Object types, perils, risk measures and emerging claim trends per product line.
+// Multipliers are normalised so each line keeps its calibrated average frequency and severity.
+export type Measure = {
+  id: string;
+  line: number;
+  kind: string;
+  name: string;
+  info: string;
+  segments: string[];
+  peril: string;
+  freq: number;
+  sev: number;
+  demand: number;
+  cost: number;
+  exclude?: boolean;
+  // Product switches the engine applies directly: proof, wait or frame.
+  flag?: "proof" | "wait" | "frame";
+  effects?: string[];
+};
+export type Terms = { measures?: string[] };
+export type Trend = {
+  template: number;
+  line: number;
+  segment: number;
+  peril: number;
+  factor: number;
+  sev: number;
+  start: number;
+  ramp: number;
+  announced: boolean;
+};
+
+export const segments = risks.lines.map((l) => l.segments.map((s) => s.name));
+export const perils = risks.lines.map((l) => l.perils.map((p) => p.name));
+// Line-wide measures exist for every product; the rest come from the catalogue.
+export const measures: Measure[] = [
+  ...risks.lines.flatMap((_, line) =>
+    risks.generic.map((m) => ({
+      ...m,
+      id: m.key + "-" + line,
+      line,
+      segments: [],
+      peril: "",
+      flag: m.key as Measure["flag"],
+    })),
+  ),
+  ...(risks.measures as Measure[]),
+];
+export const flagMeasure = (line: number, flag: "proof" | "wait" | "frame") =>
+  measures.find((m) => m.line === line && m.flag === flag);
+export const trendTemplates = risks.trends;
+export const SEGMENTS = 4,
+  PERILS = 3;
+
+const profile = risks.lines.map((l) => {
+  const f = l.segments.reduce((s, x) => s + x.share * x.freq, 0);
+  const segF = l.segments.map((x) => x.freq / f);
+  const s = l.segments.reduce((n, x, i) => n + x.share * segF[i] * x.sev, 0);
+  const segS = l.segments.map((x) => x.sev / s);
+  const total = l.perils.reduce((n, x) => n + x.share, 0);
+  const share = l.perils.map((x) => x.share / total);
+  const k = l.perils.reduce((n, x, i) => n + share[i] * x.sev, 0);
+  let cumulative = 0;
+  return {
+    segF,
+    segS,
+    share,
+    sev: l.perils.map((x) => x.sev / k),
+    cumulative: l.segments.map((x) => (cumulative += x.share)),
+  };
+});
+export const maxSegment = Math.max(...profile.flatMap((p) => p.segF));
+
+function draw(g: { rng: number }) {
+  let x = g.rng | 0;
+  x ^= x << 13;
+  x ^= x >>> 17;
+  x ^= x << 5;
+  g.rng = x >>> 0;
+  return g.rng / 4294967296;
+}
+
+// Independent stream: object types never shift the population or event sequences.
+export function segmentOf(seed: number, id: number, line: number) {
+  const rng = { rng: (seed ^ Math.imul(id + 1, 0x2c1b3c6d) ^ 0x51ed27) >>> 0 };
+  if (!rng.rng) rng.rng = 1;
+  draw(rng);
+  const u = draw(rng),
+    c = profile[line].cumulative;
+  const i = c.findIndex((v) => u < v / c[c.length - 1]);
+  return i < 0 ? c.length - 1 : i;
+}
+
+export const measureById = new Map(measures.map((m) => [m.id, m]));
+export const lineMeasures = (line: number) =>
+  measures.filter((m) => m.line === line);
+export const covers = (m: Measure, line: number, segment: number) =>
+  m.line === line &&
+  (!m.segments.length || m.segments.includes(segments[line][segment]));
+export function activeMeasures(x: Terms | null | undefined, line: number, segment: number) {
+  const out: Measure[] = [];
+  for (const id of x?.measures ?? []) {
+    const m = measureById.get(id);
+    if (m && covers(m, line, segment)) out.push(m);
+  }
+  return out;
+}
+export const excluded = (x: Terms | null | undefined, line: number, segment: number) =>
+  activeMeasures(x, line, segment).some((m) => m.exclude);
+export const demandFactor = (x: Terms | null | undefined, line: number, segment: number) =>
+  activeMeasures(x, line, segment).reduce((f, m) => f * m.demand, 1);
+export const deviceCost = (x: Terms | null | undefined, line: number, segment: number) =>
+  activeMeasures(x, line, segment).reduce((c, m) => c + m.cost, 0);
+// Product-wide appeal for the pricing preview: measures that apply to every object type.
+export const productDemand = (x: Terms | null | undefined, line: number) =>
+  (x?.measures ?? []).reduce((f, id) => {
+    const m = measureById.get(id);
+    return m && m.line === line && !m.segments.length ? f * m.demand : f;
+  }, 1);
+
+export const trendProgress = (t: Trend, day: number) =>
+  Math.max(0, Math.min(1, (day - t.start) / t.ramp));
+export const trendFactor = (t: Trend, day: number) =>
+  1 + (t.factor - 1) * trendProgress(t, day);
+
+// Frequency weights and severity multipliers per peril for one insured object.
+export function perilProfile(
+  x: Terms | null | undefined,
+  line: number,
+  segment: number,
+  trends: Trend[] = [],
+  day = 0,
+) {
+  const p = profile[line],
+    active = activeMeasures(x, line, segment);
+  const weights: number[] = [],
+    sev: number[] = [];
+  for (let k = 0; k < p.share.length; k++) {
+    let w = p.segF[segment] * p.share[k],
+      s = p.segS[segment] * p.sev[k];
+    for (const m of active)
+      if (!m.flag && m.peril === perils[line][k]) {
+        w *= m.freq;
+        s *= m.sev;
+      }
+    for (const t of trends)
+      if (
+        t.line === line &&
+        t.peril === k &&
+        (t.segment < 0 || t.segment === segment)
+      ) {
+        w *= trendFactor(t, day);
+        s *= 1 + (t.sev - 1) * trendProgress(t, day);
+      }
+    weights.push(w);
+    sev.push(s);
+  }
+  return { weights, sev };
+}
+// Upper bound on the combined frequency multiplier, for Poisson thinning.
+export function riskCeiling(trends: Trend[], day: number) {
+  return maxSegment * Math.max(1, ...trends.map((t) => trendFactor(t, day)));
+}
+
+export function createTrends(
+  seed: number,
+  p: Record<string, number>,
+) {
+  const rng = { rng: (seed ^ 0x6a09e667) >>> 0 || 1 };
+  draw(rng);
+  const count = Math.round(
+    p.trendsMin + draw(rng) * (p.trendsMax - p.trendsMin),
+  );
+  const pool = trendTemplates.map((_, i) => i).slice(1),
+    picked = [0];
+  while (picked.length < count && pool.length)
+    picked.push(pool.splice(Math.floor(draw(rng) * pool.length), 1)[0]);
+  return picked.map((template, i): Trend => {
+    const t = trendTemplates[template];
+    const start = Math.round(
+      i === 0
+        ? p.trendFirst + draw(rng) * 180
+        : 365 + draw(rng) * 365 * Math.max(1, p.years - 4),
+    );
+    return {
+      template,
+      line: t.line,
+      segment: t.segment ? segments[t.line].indexOf(t.segment) : -1,
+      peril: perils[t.line].indexOf(t.peril),
+      factor: 1 + (t.factor - 1) * p.trendStrength * (0.8 + 0.4 * draw(rng)),
+      sev: t.sev,
+      start,
+      ramp: Math.round(p.trendRamp * (0.7 + 0.6 * draw(rng))),
+      announced: false,
+    };
+  });
+}

@@ -1,0 +1,40 @@
+{
+  "name": "premium",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "sim": "tsx scripts/sim.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "playtest": "tsx scripts/playtest.ts",
+    "format": "prettier --write src scripts tests"
+  },
+  "dependencies": {
+    "@fontsource/im-fell-english-sc": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@fontsource/special-elite": "^5.3.1",
+    "@pixi/react": "^8.0.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "lucide-react": "^1.91.0",
+    "pixi.js": "^8.23.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/jsdom": "^27.0.0",
+    "jsdom": "^27.4.0",
+    "prettier": "^3.10.3"
+  }
+}

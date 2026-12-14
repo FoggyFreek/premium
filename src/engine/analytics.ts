@@ -1,0 +1,879 @@
+import {
+  frequency,
+  expectedPayout,
+  exceed,
+  type Game,
+  type Person,
+  type Product,
+  type Params,
+} from "./model";
+import world from "../config/world.json";
+import {
+  segments,
+  perils,
+  SEGMENTS,
+  PERILS,
+  lineMeasures,
+  covers,
+  createTrends,
+  perilProfile,
+  flagMeasure,
+} from "./risk";
+
+// Monthly data cube for the data room.
+// Per line and month: 9 metrics × cells for 4 provinces, 3 channels, 4 age groups, 4 object
+// types and the source book (own book, then one cell per partner portfolio).
+// Each dimension partitions the line, so any one of them sums to the line total.
+// Object type × peril claims are kept separately (k rows) with their own benchmark.
+export const LINES = world.lines.length,
+  OWN = 15,
+  PARTNERS = world.partners.length,
+  CELLS = OWN + 1 + PARTNERS,
+  PORTFOLIOS = LINES,
+  ALL = -1;
+export const M = {
+  earned: 0,
+  exposure: 1,
+  active: 2,
+  added: 3,
+  lapsed: 4,
+  claims: 5,
+  claimed: 6,
+  expClaims: 7,
+  expCost: 8,
+} as const;
+const METRICS = 9,
+  KROWS = 4;
+export type Vec = number[];
+export type Month = {
+  m: number;
+  l: (number[][] | null)[];
+  k: (number[][] | null)[];
+  // Commission accrued per partner agreement.
+  f: number[];
+  c: number;
+  live?: boolean;
+};
+export const ageIndex = (age: number) =>
+  age < 25 ? 0 : age < 40 ? 1 : age < 60 ? 2 : 3;
+export const ageLabels = ["18–24", "25–39", "40–59", "60+"];
+type Profile = Pick<Person, "area" | "channel" | "age" | "segment" | "line">;
+// Partner policies sell through the partner channel, except books bought from a carrier.
+export const cellsOf = (a: Profile, partner = -1) => [
+  a.area,
+  4 +
+    (partner >= 0 && !world.partners[partner].migration ? 2 : a.channel),
+  7 + ageIndex(a.age),
+  11 + a.segment,
+  partner >= 0 ? OWN + 1 + partner : OWN,
+];
+const grid = (rows: number, cols: number) =>
+  Array.from({ length: rows }, () => Array<number>(cols).fill(0));
+export function newMonth(m: number): Month {
+  return {
+    m,
+    l: world.lines.map(() => grid(METRICS, CELLS)),
+    k: world.lines.map(() => grid(KROWS, SEGMENTS * PERILS)),
+    f: world.partners.map(() => 0),
+    c: 0,
+  };
+}
+export const newCube = () => ({
+  annual: grid(LINES, CELLS),
+  active: grid(LINES, CELLS),
+  expClaims: grid(LINES, CELLS),
+  expCost: grid(LINES, CELLS),
+  kClaims: grid(LINES, SEGMENTS * PERILS),
+  kCost: grid(LINES, SEGMENTS * PERILS),
+});
+export const monthOf = (day: number) =>
+  day < 1
+    ? 0
+    : Math.floor((day - 1) / 365) * 12 +
+      Math.floor((((day - 1) % 365) * 12) / 365);
+export const monthLabel = (m: number, long = false) =>
+  ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][
+    m % 12
+  ] +
+  " " +
+  (long ? 2025 + Math.floor(m / 12) : String(25 + Math.floor(m / 12)).padStart(2, "0"));
+
+// Policies in force in a partner's book.
+export const partnerPolicies = (g: Game, i: number) =>
+  g.cube.active.reduce((s, row) => s + (row[OWN + 1 + i] ?? 0), 0);
+
+// Pricing basis: expected claims and cost per policy-year for each peril, before
+// emerging trends, catastrophe events, fraud rings and claim reviews.
+export function expectation(p: Params, a: Person, x: Product) {
+  const base = frequency(p, a, x) * (x.wait ? (365 - p.waiting) / 365 : 1),
+    risk = perilProfile(x, a.line, a.segment);
+  const fraud = Math.min(
+    1,
+    p.fraud *
+      (x.proof ? p.proofFraud : 1) *
+      (x.frame && a.line === 2 ? p.frameFraud : 1),
+  );
+  const claims: number[] = [],
+    cost: number[] = [];
+  risk.weights.forEach((w, k) => {
+    const rate = base * w,
+      mean = p["sev" + a.line] * risk.sev[k] * x.cover * a.value,
+      inflated = mean * p.severityFraud;
+    claims.push(
+      rate *
+        ((1 - fraud) * exceed(mean, x.excess, p.sigma) +
+          fraud * exceed(inflated, x.excess, p.sigma)),
+    );
+    cost.push(
+      rate *
+        ((1 - fraud) * expectedPayout(mean, x.excess, p.sigma) +
+          fraud * expectedPayout(inflated, x.excess, p.sigma)),
+    );
+  });
+  return { claims, cost };
+}
+
+function add(g: Game, a: Profile, metric: number, value: number, partner: number) {
+  const row = g.month.l[a.line]![metric];
+  for (const c of cellsOf(a, partner)) row[c] = (row[c] ?? 0) + value;
+}
+// The contract names the partner, so adding and removing a policy always hit the same cells.
+export function trackBook(g: Game, a: Person, n: number, terms?: Product) {
+  const cube = g.cube,
+    l = a.line;
+  const e = terms ? expectation(g.p, a, terms) : null,
+    claims = e ? e.claims.reduce((s, v) => s + v, 0) : 0,
+    cost = e ? e.cost.reduce((s, v) => s + v, 0) : 0;
+  for (const c of cellsOf(a, terms?.partner ?? -1)) {
+    cube.active[l][c] += n;
+    const open = cube.active[l][c] !== 0;
+    cube.annual[l][c] = open ? cube.annual[l][c] + n * a.premium : 0;
+    cube.expClaims[l][c] = open ? cube.expClaims[l][c] + n * claims : 0;
+    cube.expCost[l][c] = open ? cube.expCost[l][c] + n * cost : 0;
+  }
+  if (!e) return;
+  e.claims.forEach((v, k) => {
+    const i = a.segment * PERILS + k;
+    cube.kClaims[l][i] += n * v;
+    cube.kCost[l][i] += n * e.cost[k];
+    if (!cube.active[l][11 + a.segment]) cube.kClaims[l][i] = cube.kCost[l][i] = 0;
+  });
+}
+export const trackNew = (g: Game, a: Person) =>
+  add(g, a, M.added, a.count, g.contracts[a.id]?.partner ?? -1);
+export const trackLapse = (
+  g: Game,
+  a: Person,
+  count: number,
+  partner = a.agency - 1,
+) => count > 0 && add(g, a, M.lapsed, count, partner);
+export function trackClaim(
+  g: Game,
+  a: Person,
+  peril: number,
+  amount: number,
+  partner = -1,
+) {
+  add(g, a, M.claims, 1, partner);
+  add(g, a, M.claimed, amount, partner);
+  const k = g.month.k[a.line]!,
+    i = a.segment * PERILS + peril;
+  k[0][i]++;
+  k[1][i] += amount;
+  const line = g.lines[a.line];
+  line.claims = (line.claims ?? 0) + 1;
+  line.claimed = (line.claimed ?? 0) + amount;
+}
+export function accrue(g: Game) {
+  const cube = g.cube;
+  for (let l = 0; l < LINES; l++) {
+    const rows = g.month.l[l]!,
+      k = g.month.k[l]!;
+    for (let c = 0; c < CELLS; c++) {
+      if (!cube.active[l][c]) continue;
+      rows[M.earned][c] += cube.annual[l][c] / 365;
+      rows[M.exposure][c] += cube.active[l][c] / 365;
+      rows[M.expClaims][c] += cube.expClaims[l][c] / 365;
+      rows[M.expCost][c] += cube.expCost[l][c] / 365;
+    }
+    for (let i = 0; i < SEGMENTS * PERILS; i++) {
+      k[2][i] += cube.kClaims[l][i] / 365;
+      k[3][i] += cube.kCost[l][i] / 365;
+    }
+  }
+  g.partnerFees.forEach((fee, i) => (g.month.f[i] += fee / 365));
+}
+const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
+const digits = (row: number) =>
+  row === M.exposure || row === M.expClaims ? 2 : 0;
+function snapshot(g: Game, month: Month, live: boolean): Month {
+  const l = month.l.map((rows, line) => {
+    if (!rows) return null;
+    const out = rows.map((r, i) =>
+      i === M.active
+        ? g.cube.active[line].slice()
+        : live
+          ? r
+          : r.map((v) => round(v, digits(i))),
+    );
+    return out.some((r) => r.some(Boolean)) ? out : null;
+  });
+  const k = month.k.map((rows) =>
+    rows && rows.some((r) => r.some(Boolean))
+      ? live
+        ? rows
+        : rows.map((r, i) => r.map((v) => round(v, i === 2 ? 2 : 0)))
+      : null,
+  );
+  const f = month.f.map((v) => (live ? v : round(v, 2)));
+  return { m: month.m, l, k, f, c: live ? month.c : round(month.c), live };
+}
+export function closeMonth(g: Game, next: number) {
+  g.months.push(snapshot(g, g.month, false));
+  g.month = newMonth(next);
+}
+export const liveMonth = (g: Game) => snapshot(g, g.month, true);
+export const timeline = (g: Game) => [...g.months, liveMonth(g)];
+
+// Older saves have no monthly history: rebuild the in-force cube and start recording now.
+export function restoreAnalytics(g: Game, agents: Person[]) {
+  g.trends ??= createTrends(g.seed, g.initial ?? g.p);
+  g.months ??= [];
+  g.month ??= newMonth(monthOf(g.day));
+  g.flagged ??= [];
+  g.measureLog ??= [];
+  g.studies ??= [];
+  g.insights ??= 0;
+  // Product switches from earlier versions become unlocked measures.
+  if (!g.unlocked) {
+    g.unlocked = [];
+    g.products.forEach((x, line) => {
+      if (!x) return;
+      const ids = new Set(x.measures ?? []);
+      for (const flag of ["proof", "wait", "frame"] as const) {
+        const m = flagMeasure(line, flag);
+        if (m && x[flag]) ids.add(m.id);
+      }
+      x.measures = [...ids];
+      g.unlocked.push(...ids);
+    });
+  }
+  for (const m of g.month.k)
+    if (m) while (m.length < KROWS) m.push(Array(SEGMENTS * PERILS).fill(0));
+  for (const m of g.month.l)
+    if (m) while (m.length < METRICS) m.push(Array(CELLS).fill(0));
+  if (g.cube?.expClaims) return;
+  g.cube = newCube();
+  for (const a of agents)
+    if (a.count) trackBook(g, a, a.count, g.contracts[a.id]);
+}
+
+// ---- Aggregation ---------------------------------------------------------
+export type Dim =
+  | "product"
+  | "province"
+  | "channel"
+  | "age"
+  | "object"
+  | "peril"
+  | "partner";
+export type Bucket = { key: string; label: string; slot: number };
+const zero = (): Vec => Array(METRICS).fill(0);
+const ranges: Partial<Record<Dim, [number, number]>> = {
+  province: [0, 4],
+  channel: [4, 7],
+  age: [7, 11],
+  object: [11, 15],
+  partner: [OWN, CELLS],
+};
+function cellSum(month: Month, line: number, from: number, to: number): Vec {
+  const v = zero(),
+    rows = month.l[line];
+  if (!rows) return v;
+  for (let i = 0; i < METRICS; i++)
+    for (let c = from; c < to; c++) v[i] += rows[i]?.[c] ?? 0;
+  return v;
+}
+const plus = (a: Vec, b: Vec) => a.map((v, i) => v + b[i]);
+// A partner's portfolio: its source-book cell across the product lines.
+export const partnerVec = (month: Month, i: number): Vec =>
+  month.l.reduce(
+    (s: Vec, _, l) => plus(s, cellSum(month, l, OWN + 1 + i, OWN + 2 + i)),
+    zero(),
+  );
+export const lineTotal = (month: Month, line: number) =>
+  cellSum(month, line, 0, 4);
+
+export function dimsFor(scope: number): Dim[] {
+  if (scope === PORTFOLIOS) return ["product"];
+  if (scope === ALL) return ["product", "province", "channel", "age", "partner"];
+  return ["province", "channel", "age", "object", "peril", "partner"];
+}
+export const sourceLabels = ["Own book", ...world.partners.map((p) => p.name)];
+export function buckets(scope: number, dim: Dim): Bucket[] {
+  if (scope === PORTFOLIOS)
+    return world.partners.map((p, i) => ({ key: "p" + i, label: p.name, slot: i }));
+  const line = Math.max(0, scope);
+  const labels: Record<Dim, string[]> = {
+    product: world.lines,
+    province: world.cities.map((c) => c.name),
+    channel: world.channels,
+    age: ageLabels,
+    object: segments[line],
+    peril: perils[line],
+    partner: sourceLabels,
+  };
+  if (dim === "product" && scope >= 0)
+    return [{ key: "l" + scope, label: world.lines[scope], slot: scope }];
+  const list = labels[dim].map((label, i) => ({ key: dim + i, label, slot: i }));
+  return list;
+}
+function kVec(month: Month, line: number, segs: number[], ks: number[]) {
+  const v = zero(),
+    k = month.k[line],
+    rows = month.l[line];
+  if (!rows) return v;
+  for (const s of segs) {
+    for (const i of [M.earned, M.exposure, M.active, M.added, M.lapsed])
+      v[i] += rows[i]?.[11 + s] ?? 0;
+    for (const p of ks) {
+      const i = s * PERILS + p;
+      v[M.claims] += k?.[0][i] ?? 0;
+      v[M.claimed] += k?.[1][i] ?? 0;
+      v[M.expClaims] += k?.[2]?.[i] ?? 0;
+      v[M.expCost] += k?.[3]?.[i] ?? 0;
+    }
+  }
+  return v;
+}
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+export function vectors(month: Month, scope: number, dim: Dim): Vec[] {
+  if (scope === PORTFOLIOS) return world.partners.map((_, i) => partnerVec(month, i));
+  if (dim === "product")
+    return scope === ALL
+      ? world.lines.map((_, l) => lineTotal(month, l))
+      : [lineTotal(month, scope)];
+  if (dim === "peril")
+    return perils[scope].map((_, p) => kVec(month, scope, range(SEGMENTS), [p]));
+  const [from, to] = ranges[dim]!;
+  const cells = range(to - from).map((i) =>
+    scope === ALL
+      ? world.lines.reduce(
+          (s, _, l) => plus(s, cellSum(month, l, from + i, from + i + 1)),
+          zero(),
+        )
+      : cellSum(month, scope, from + i, from + i + 1),
+  );
+  return cells;
+}
+export function total(month: Month, scope: number) {
+  return vectors(month, scope, "product").reduce(plus, zero());
+}
+// Costs follow the README allocation: each partner's commission goes to its own book,
+// the rest splits over the lines by policy-days.
+function shares(month: Month) {
+  const lines = world.lines.map((_, l) => lineTotal(month, l)),
+    commission = month.f.reduce((s, v) => s + v, 0),
+    exposure = lines.reduce((s, v) => s + v[M.exposure], 0);
+  // Cost of one policy-year.
+  return { lines, perDay: exposure ? (month.c - commission) / exposure : 0 };
+}
+export function costs(month: Month, scope: number) {
+  if (scope === ALL) return month.c;
+  if (scope === PORTFOLIOS)
+    return world.partners.reduce((s, _, i) => s + partnerCosts(month, i), 0);
+  const { lines, perDay } = shares(month);
+  const own = world.partners.reduce(
+    (s, p, i) => s + (p.line === scope ? month.f[i] : 0),
+    0,
+  );
+  return own + perDay * lines[scope][M.exposure];
+}
+export const partnerCosts = (month: Month, i: number) =>
+  month.f[i] + shares(month).perDay * partnerVec(month, i)[M.exposure];
+// Sum over months; stock figures (policies in force) take the latest month.
+export function period(months: Month[], get: (m: Month) => Vec) {
+  const v = zero();
+  months.forEach((m, i) => {
+    const x = get(m);
+    for (let j = 0; j < METRICS; j++)
+      if (j !== M.active) v[j] += x[j];
+      else if (i === months.length - 1) v[j] = x[j];
+  });
+  return v;
+}
+
+export type Metric = {
+  id: string;
+  label: string;
+  unit: "money" | "count" | "pct" | "freq";
+  stack: boolean;
+  value: (v: Vec) => number | null;
+  claimsOnly?: boolean;
+};
+const ratio = (a: number, b: number, k = 1) => (b > 0 ? (k * a) / b : null);
+export const metrics: Metric[] = [
+  { id: "earned", label: "Earned premium", unit: "money", stack: true, value: (v) => v[M.earned] },
+  { id: "active", label: "Policies in force", unit: "count", stack: true, value: (v) => v[M.active] },
+  { id: "added", label: "New policies", unit: "count", stack: true, value: (v) => v[M.added] },
+  { id: "lapsed", label: "Lapsed policies", unit: "count", stack: true, value: (v) => v[M.lapsed] },
+  { id: "claims", label: "Claims reported", unit: "count", stack: true, value: (v) => v[M.claims], claimsOnly: true },
+  { id: "claimed", label: "Claims cost", unit: "money", stack: true, value: (v) => v[M.claimed], claimsOnly: true },
+  { id: "frequency", label: "Claim frequency", unit: "freq", stack: false, value: (v) => ratio(v[M.claims], v[M.exposure], 100), claimsOnly: true },
+  { id: "severity", label: "Average claim", unit: "money", stack: false, value: (v) => ratio(v[M.claimed], v[M.claims]), claimsOnly: true },
+  { id: "loss", label: "Loss ratio", unit: "pct", stack: false, value: (v) => ratio(v[M.claimed], v[M.earned], 100), claimsOnly: true },
+  { id: "premium", label: "Average premium", unit: "money", stack: false, value: (v) => ratio(v[M.earned], v[M.exposure]) },
+];
+export const metricById = (id: string) =>
+  metrics.find((m) => m.id === id) ?? metrics[0];
+
+// ---- Scorecard -----------------------------------------------------------
+export type Row = {
+  key: string;
+  label: string;
+  scope: number;
+  partner: number;
+  v: Vec;
+  costs: number;
+  change: number | null;
+};
+// Change in claim frequency: last three months against the twelve before.
+function change(months: Month[], get: (m: Month) => Vec) {
+  if (months.length < 6) return null;
+  const recent = period(months.slice(-3), get),
+    before = period(months.slice(-15, -3), get);
+  const a = ratio(recent[M.claims], recent[M.exposure]),
+    b = ratio(before[M.claims], before[M.exposure]);
+  return a !== null && b && before[M.claims] >= 5 ? 100 * (a / b - 1) : null;
+}
+export function scorecard(all: Month[], from: number) {
+  const months = all.slice(from);
+  const rows: Row[] = world.lines.map((label, l) => ({
+    key: "l" + l,
+    label,
+    scope: l,
+    partner: -1,
+    v: period(months, (m) => lineTotal(m, l)),
+    costs: months.reduce((s, m) => s + costs(m, l), 0),
+    change: change(all, (m) => lineTotal(m, l)),
+  }));
+  world.partners.forEach((p, i) =>
+    rows.push({
+      key: "p" + i,
+      label: p.name + " · " + p.product,
+      scope: PORTFOLIOS,
+      partner: i,
+      v: period(months, (m) => partnerVec(m, i)),
+      costs: months.reduce((s, m) => s + partnerCosts(m, i), 0),
+      change: null,
+    }),
+  );
+  const shown = rows.filter((r) => r.v[M.exposure] > 0 || r.v[M.active] > 0);
+  const sum: Row = {
+    key: "total",
+    label: "Total portfolio",
+    scope: ALL,
+    partner: -1,
+    v: period(months, (m) => total(m, ALL)),
+    costs: months.reduce((s, m) => s + m.c, 0),
+    change: change(all, (m) => total(m, ALL)),
+  };
+  return { rows: shown, total: sum };
+}
+
+// Object type × peril matrix for one line over a period.
+export function matrix(months: Month[], line: number) {
+  return segments[line].map((label, s) => {
+    const all = period(months, (m) => kVec(m, line, [s], range(PERILS)));
+    const cells = perils[line].map((_, p) =>
+      period(months, (m) => kVec(m, line, [s], [p])),
+    );
+    return { label, all, cells };
+  });
+}
+
+// ---- Investigations ------------------------------------------------------
+// The player points at an area; analysts test it against the pricing basis.
+export type Focus = {
+  line: number;
+  segment: number;
+  peril: number;
+  area: number;
+  channel: number;
+  age: number;
+  // Source book: 0 is your own book, 1 + i is partner i.
+  partner?: number;
+};
+export const blank = (line = ALL): Focus => ({
+  line,
+  segment: -1,
+  peril: -1,
+  area: -1,
+  channel: -1,
+  age: -1,
+  partner: -1,
+});
+export const demographic = (f: Focus) =>
+  f.area >= 0
+    ? 0 + f.area
+    : f.channel >= 0
+      ? 4 + f.channel
+      : f.age >= 0
+        ? 7 + f.age
+        : (f.partner ?? -1) >= 0
+          ? OWN + f.partner!
+          : -1;
+export function focusVec(month: Month, f: Focus): Vec {
+  const lines = f.line >= 0 ? [f.line] : range(LINES);
+  const cell = demographic(f);
+  return lines.reduce((v, l) => {
+    if (f.segment >= 0 || f.peril >= 0)
+      return plus(
+        v,
+        kVec(
+          month,
+          l,
+          f.segment >= 0 ? [f.segment] : range(SEGMENTS),
+          f.peril >= 0 ? [f.peril] : range(PERILS),
+        ),
+      );
+    return plus(v, cell >= 0 ? cellSum(month, l, cell, cell + 1) : lineTotal(month, l));
+  }, zero());
+}
+export function focusLabel(f: Focus) {
+  const parts = [f.line >= 0 ? world.lines[f.line] : "All products"];
+  if (f.area >= 0) parts.push(world.cities[f.area].name);
+  if (f.channel >= 0) parts.push(world.channels[f.channel]);
+  if (f.age >= 0) parts.push("Age " + ageLabels[f.age]);
+  if ((f.partner ?? -1) >= 0) parts.push(sourceLabels[f.partner!]);
+  if (f.line >= 0 && f.segment >= 0) parts.push(segments[f.line][f.segment]);
+  if (f.line >= 0 && f.peril >= 0) parts.push(perils[f.line][f.peril]);
+  return parts.join(" › ");
+}
+export const sameFocus = (a: Focus, b: Focus) =>
+  (Object.keys(blank()) as (keyof Focus)[]).every(
+    (k) => (a[k] ?? -1) === (b[k] ?? -1),
+  );
+
+export type StudyMetric = "frequency" | "severity" | "loss";
+export const studyMetrics: { id: StudyMetric; label: string; question: string }[] = [
+  { id: "frequency", label: "Claim frequency", question: "Find out why claim frequency is so high" },
+  { id: "severity", label: "Average claim", question: "Find out why the average claim is so high" },
+  { id: "loss", label: "Loss ratio", question: "Find out why the loss ratio is so high" },
+];
+// Claim sizes are lognormal (sigma 1) with inflated fraud invoices: a coefficient of variation near 2.
+const CV = 2;
+export type Test = {
+  metric: StudyMetric;
+  value: number;
+  expected: number;
+  ratio: number;
+  z: number;
+  significant: boolean;
+};
+// Observed against the pricing basis; significant when material and unlikely to be chance.
+export function test(v: Vec, metric: StudyMetric): Test | null {
+  const n = v[M.claims],
+    ne = v[M.expClaims];
+  if (ne <= 0 || v[M.exposure] <= 0) return null;
+  if (metric === "frequency") {
+    const r = n / ne,
+      z = (n - ne) / Math.sqrt(ne);
+    return {
+      metric,
+      value: (100 * n) / v[M.exposure],
+      expected: (100 * ne) / v[M.exposure],
+      ratio: r,
+      z,
+      significant: r >= 1.25 && z >= 2 && n >= 8,
+    };
+  }
+  if (metric === "severity") {
+    if (n < 5 || v[M.expCost] <= 0) return null;
+    const value = v[M.claimed] / n,
+      expected = v[M.expCost] / ne,
+      r = value / expected,
+      z = ((r - 1) * Math.sqrt(n)) / CV;
+    return { metric, value, expected, ratio: r, z, significant: r >= 1.25 && z >= 2 && n >= 8 };
+  }
+  if (v[M.earned] <= 0 || v[M.expCost] <= 0) return null;
+  const r = v[M.claimed] / v[M.expCost],
+    z = (r - 1) / Math.sqrt((1 + CV * CV) / Math.max(1, ne));
+  return {
+    metric,
+    value: (100 * v[M.claimed]) / v[M.earned],
+    expected: (100 * v[M.expCost]) / v[M.earned],
+    ratio: r,
+    z,
+    significant: r >= 1.2 && z >= 2 && n >= 8,
+  };
+}
+function excess(v: Vec, metric: StudyMetric) {
+  if (metric === "frequency") return v[M.claims] - v[M.expClaims];
+  if (metric === "severity")
+    return v[M.expClaims] > 0
+      ? v[M.claimed] - (v[M.claims] * v[M.expCost]) / v[M.expClaims]
+      : 0;
+  return v[M.claimed] - v[M.expCost];
+}
+
+export type Finding = {
+  kind: "cause" | "deeper" | "event" | "noise" | "spread" | "partner";
+  text: string;
+  ratio: number | null;
+  next?: Focus;
+  dim?: Dim;
+  measures: string[];
+};
+export type Study = {
+  id: number;
+  focus: Focus;
+  metric: StudyMetric;
+  from: number;
+  to: number;
+  day: number;
+  due: number;
+  done: boolean;
+  result?: Finding;
+  handled?: boolean;
+};
+export const studyLength = (p: Params, skill: number) =>
+  Math.ceil((p.studyDays * 3) / Math.max(1, skill));
+export const runningStudies = (g: Game) => g.studies.filter((s) => !s.done);
+
+const pctText = (n: number) => Math.round(100 * n) + "%";
+const metricWord = (m: StudyMetric) =>
+  m === "frequency" ? "claim frequency" : m === "severity" ? "average claim" : "loss ratio";
+
+function causeMeasures(line: number, segment: number, peril: number, metric: StudyMetric) {
+  const fits = (f: number, s: number) =>
+    metric === "frequency" ? f < 1 : metric === "severity" ? s < 1 : f < 1 || s < 1;
+  return lineMeasures(line).filter((m) => {
+    if (m.exclude) return segment >= 0 && metric !== "severity" && covers(m, line, segment);
+    // Line-wide terms (proof of purchase, waiting period) answer a broad excess only.
+    if (!m.peril) return segment < 0 && peril < 0 && fits(m.freq, m.sev);
+    if (peril < 0 || m.peril !== perils[line][peril]) return false;
+    if (segment >= 0 && !covers(m, line, segment)) return false;
+    return fits(m.freq, m.sev);
+  });
+}
+
+export function diagnose(g: Game, s: Study): Finding {
+  const months = timeline(g).filter((m) => m.m >= s.from && m.m <= s.to);
+  const F = s.focus,
+    metric = s.metric,
+    word = metricWord(metric);
+  const head = test(period(months, (m) => focusVec(m, F)), metric);
+  if (!head?.significant)
+    return {
+      kind: "noise",
+      ratio: head?.ratio ?? null,
+      measures: [],
+      text:
+        "With the full data in, " + word + " for " + focusLabel(F) +
+        " is within normal variation of the pricing basis. Nothing structural to fix.",
+    };
+  const vec = (f: Focus) => period(months, (m) => focusVec(m, f));
+  const share = (parts: Vec[]) => {
+    const ex = parts.map((v) => Math.max(0, excess(v, metric)));
+    const sum = ex.reduce((a, b) => a + b, 0),
+      top = ex.indexOf(Math.max(...ex));
+    return { top, share: sum > 0 ? ex[top] / sum : 0 };
+  };
+  // Whole portfolio: point at the product that carries the excess.
+  if (F.line < 0) {
+    const parts = range(LINES).map((l) => vec({ ...F, line: l }));
+    const { top, share: part } = share(parts);
+    if (part >= 0.4 && test(parts[top], metric)?.significant)
+      return {
+        kind: "deeper",
+        ratio: head.ratio,
+        measures: [],
+        next: blank(top),
+        dim: "object",
+        text:
+          world.lines[top] + " carries " + pctText(part) + " of the excess " + word +
+          ". Open the " + world.lines[top].toLowerCase() + " portfolio and look again.",
+      };
+    return {
+      kind: "spread",
+      ratio: head.ratio,
+      measures: [],
+      text:
+        "The excess " + word + " is spread over several products. Analysts cannot pin it on one line; review prices across the portfolio.",
+    };
+  }
+  const line = F.line,
+    cell = demographic(F);
+  const segs = F.segment >= 0 ? [F.segment] : range(SEGMENTS),
+    ks = F.peril >= 0 ? [F.peril] : range(PERILS);
+  const grid = segs.flatMap((sg) => ks.map((k) => ({ sg, k, v: vec({ ...blank(line), segment: sg, peril: k }) })));
+  const lead = share(grid.map((c) => c.v)),
+    driver = grid[lead.top];
+  const driverTest = test(driver.v, metric);
+  const name = segments[line][driver.sg] + " " + perils[line][driver.k].toLowerCase();
+  // A partner's book that runs hot while your own book does not points at the partner:
+  // its selection or claims handling, which no policy term on your product fixes.
+  if ((F.partner ?? -1) > 0) {
+    const ownBook = test(vec({ ...blank(line), partner: 0 }), metric),
+      name = sourceLabels[F.partner!];
+    if (!ownBook?.significant)
+      return {
+        kind: "partner",
+        ratio: head.ratio,
+        measures: [],
+        text:
+          name + "'s book carries the excess: " + word + " runs at " + head.ratio.toFixed(1) +
+          "× the pricing basis while your own " + world.lines[line].toLowerCase() +
+          " book is within range. The cause is the partner's selection or claims handling. Review its services or end the agreement.",
+      };
+  }
+  // A province, channel, age group or source book is never the root cause on its own.
+  if (cell >= 0) {
+    if (driverTest?.significant && lead.share >= 0.35)
+      return {
+        kind: "deeper",
+        ratio: head.ratio,
+        measures: [],
+        next: { ...blank(line), segment: driver.sg },
+        dim: "peril",
+        text:
+          focusLabel(F).split(" › ").slice(1).join(" ") +
+          " is not the driver: the excess sits in " + name +
+          " claims across the country. Look at " + segments[line][driver.sg] + ".",
+      };
+    if (F.area >= 0)
+      return {
+        kind: "event",
+        ratio: head.ratio,
+        measures: [],
+        text:
+          "Claims cluster in " + world.cities[F.area].name +
+          " across object types: a regional event such as a storm or theft wave. It passes; no policy change needed.",
+      };
+  }
+  // A storm or theft wave shows as excess far above a province's share of the book.
+  if (cell < 0) {
+    const areas = range(4).map((a) => vec({ ...blank(line), area: a })),
+      where = share(areas),
+      exposure = areas.reduce((n, v) => n + v[M.exposure], 0),
+      weight = exposure ? areas[where.top][M.exposure] / exposure : 1;
+    if (where.share >= 0.6 && where.share >= 1.8 * weight)
+      return {
+        kind: "event",
+        ratio: head.ratio,
+        measures: [],
+        text:
+          pctText(where.share) + " of the excess comes from " + world.cities[where.top].name +
+          ", which holds " + pctText(weight) + " of the " + world.lines[line].toLowerCase() +
+          " book: a regional event such as a storm or theft wave. It passes; no policy change needed.",
+      };
+  }
+  const cause = (segment: number, peril: number, label: string): Finding => {
+    const list = causeMeasures(line, segment, peril, metric).map((m) => m.id);
+    return {
+      kind: "cause",
+      ratio: head.ratio,
+      measures: list,
+      text:
+        "Root cause: " + label + " runs at " + head.ratio.toFixed(1) + "× the pricing basis for " + word + ". " +
+        (list.length
+          ? "Risk measures for this cause are now available."
+          : "No policy measure targets this; adjust the price instead."),
+    };
+  };
+  if (!driverTest?.significant || lead.share < 0.3) {
+    // Broad excess with no single hotspot: line-wide terms such as proof of purchase.
+    return cause(F.segment, F.peril, focusLabel(F) + " as a whole (no single object type or peril)");
+  }
+  if (F.segment === driver.sg && F.peril === driver.k) return cause(driver.sg, driver.k, name);
+  if (F.peril === driver.k && F.segment < 0) {
+    const within = share(range(SEGMENTS).map((sg) => vec({ ...blank(line), segment: sg, peril: driver.k })));
+    if (within.share < 0.55)
+      return cause(-1, driver.k, perils[line][driver.k].toLowerCase() + " across all object types");
+    return deeper(line, { ...F, segment: driver.sg }, "object", within.share,
+      segments[line][driver.sg] + " accounts for " + pctText(within.share) + " of the excess " + perils[line][driver.k].toLowerCase() + " " + word + ".");
+  }
+  if (F.segment === driver.sg && F.peril < 0) {
+    const within = share(range(PERILS).map((k) => vec({ ...blank(line), segment: driver.sg, peril: k })));
+    if (within.share < 0.55 && metric !== "severity")
+      return cause(driver.sg, -1, segments[line][driver.sg] + " across all perils");
+    return deeper(line, { ...F, peril: driver.k }, "peril", within.share,
+      perils[line][driver.k] + " accounts for " + pctText(within.share) + " of the excess " + word + " on " + segments[line][driver.sg].toLowerCase() + "s.");
+  }
+  // Neither chosen yet: suggest the more concentrated dimension.
+  const bySeg = share(range(SEGMENTS).map((sg) => vec({ ...blank(line), segment: sg }))),
+    byPeril = share(range(PERILS).map((k) => vec({ ...blank(line), peril: k })));
+  return bySeg.share >= byPeril.share
+    ? deeper(line, { ...blank(line), segment: bySeg.top }, "object", bySeg.share,
+        segments[line][bySeg.top] + " accounts for " + pctText(bySeg.share) + " of the excess " + word + ".")
+    : deeper(line, { ...blank(line), peril: byPeril.top }, "peril", byPeril.share,
+        perils[line][byPeril.top] + " accounts for " + pctText(byPeril.share) + " of the excess " + word + ".");
+  function deeper(l: number, next: Focus, dim: Dim, _share: number, text: string): Finding {
+    return {
+      kind: "deeper",
+      ratio: head!.ratio,
+      measures: [],
+      next: { ...next, line: l },
+      dim,
+      text: text + " Point the analysts at " + focusLabel(next) + " to dig deeper.",
+    };
+  }
+}
+
+// Line-level alerts from the last six months: a starting point, never the answer.
+export function alerts(g: Game, all = timeline(g)) {
+  const recent = all.slice(-6),
+    out: (Test & { line: number })[] = [];
+  for (let line = 0; line < LINES; line++) {
+    const v = period(recent, (m) => lineTotal(m, line));
+    for (const { id } of studyMetrics) {
+      const t = test(v, id);
+      if (t?.significant) out.push({ ...t, line });
+    }
+  }
+  return out.sort((a, b) => b.ratio - a.ratio);
+}
+export const openAlerts = (g: Game, all = timeline(g)) =>
+  alerts(g, all).filter(
+    (a) =>
+      !g.studies.some(
+        (s) =>
+          s.focus.line === a.line &&
+          s.metric === a.metric &&
+          g.day - s.day < 180,
+      ),
+  );
+
+// Expected annual effect of a measure, using the last twelve months of this line.
+export function impact(all: Month[], m: { line: number; segments: string[]; peril: string; freq: number; sev: number; cost: number; exclude?: boolean }) {
+  const months = all.slice(-12),
+    scale = months.length ? 12 / months.length : 0,
+    line = m.line;
+  let saved = 0,
+    cost = 0,
+    premium = 0,
+    policies = 0;
+  const last = months.at(-1);
+  segments[line].forEach((_, s) => {
+    if (m.segments.length && !m.segments.includes(segments[line][s])) return;
+    policies += last?.l[line]?.[M.active][11 + s] ?? 0;
+    for (const month of months) {
+      const exposure = month.l[line]?.[M.exposure][11 + s] ?? 0;
+      cost += m.cost * exposure;
+      if (m.exclude) premium += month.l[line]?.[M.earned][11 + s] ?? 0;
+      perils[line].forEach((name, p) => {
+        if (!m.exclude && m.peril && name !== m.peril) return;
+        const v = month.k[line]?.[1][s * PERILS + p] ?? 0;
+        saved += m.exclude ? v : v * (1 - m.freq * m.sev);
+      });
+    }
+  });
+  return {
+    saved: saved * scale,
+    cost: cost * scale,
+    premium: premium * scale,
+    policies,
+    net: (saved - cost - premium) * scale,
+  };
+}

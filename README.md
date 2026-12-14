@@ -1,0 +1,49 @@
+# PREMIUM
+
+A real-time insurance simulation set in Valdoria. The game runs entirely in the browser. It uses React 19 for the management interface, Recharts for analysis and PixiJS 8 through @pixi/react for the country atlas. The engine is plain TypeScript.
+
+## Play
+
+Use Node 22.12 or newer. Run `npm ci` and `npm run dev` and open the local Vite URL. The first visit opens the atlas. Scroll to zoom, drag to pan, and click a city to compare locations. Opening an office starts the clock. Space pauses or resumes. The default horizon is 20 fixed 365-day years, or 6 hours 40 minutes at 1×.
+
+Launch a product, hire a claims handler and watch the first renewals. Monitor capital and allow for salaries, office rent and open claims. The top bar shows available cash. Investments count toward total capital. The combined ratio measures incurred claims and underwriting expenses relative to earned premium. Pending claims affect performance before cash leaves the company. Click premium, incurred or costs in the sidebar to open the financial statement. Expand any line to see premium and incurred claims for each product, its own book and each partner book within it, or costs by category down to each team's salaries and each partner's commission. Earlier years are listed too.
+
+The data room is the analytics suite for the portfolio. Choose a portfolio (all products, one product line or the partner portfolios), a metric and a split by product, province, channel, age group, object type, peril or source book (your own book or a partner's). Additive metrics show as monthly stacked bars; ratios such as claim frequency, average claim and loss ratio show as rolling three-month lines. The scorecard compares products and, within them, partner books over the selected period. Select a product for its deep dive: claim frequency and average claim by peril, an object type × peril matrix shaded against the claims priced in, and risk measures.
+
+Risk measures start locked; only the bundle discount is a free product switch. Analysts compare actual claims with the pricing basis and flag products whose claim frequency, average claim or loss ratio runs well above it. Point them at an area by selecting a bar, line or matrix cell. When a figure there is significantly high, ask them to find out why. A study costs data fees and analyst time and comes back with a lead to a deeper level (a product, object type or peril), a root cause, or a verdict of normal variation, a regional event or a portfolio-wide spread. A root cause unlocks the measures that address it: a lock, tracker or exclusion for a specific object type and peril, or proof of purchase and a waiting period for a broad excess. Measures become policy terms. New customers get them at once and existing customers at renewal, so frequency and claim size fall over the following year. Gold chart markers show when measures changed. Three analysts unlock the fraud map.
+
+Partners offer their portfolios during the year; an offer stays open for a few months. Each offer is a book of real households on one product line: LexAid (liability), StudyGo (student travel), Coast Guild (Saltmere homes), Veritas (its Brennick car book), Harbour Mutual (its contents book) and Velora (e-bike cover at checkout). Buying a book costs a purchase price and moves its policies into your register on the partner's terms, keeping their renewal dates. From then on they renew, claim, commit fraud and show in every chart like your own policies, tagged with the partner. Partners that keep distributing earn commission and sell to new customers; a carrier's run-off book moves to your own product at renewal, or leaves if you do not sell that line. A partner can also bind policies on its own rules (acceptance) and settle claims at its own speed and standards. Each service adds commission and takes work off your underwriters or handlers. Some offers dictate the services; for others you choose them and see the resulting commission. Analysts grade a partner's services during diligence, and a study on a partner's book tells you when the partner, not the product, causes the excess. Ending an agreement lets the book leave at its next renewals.
+
+The game autosaves locally, including response deadlines. Reloading pauses time. The settings menu starts a new company with the same or a new seed after confirmation. A save is specific to its browser origin. Developer builds support **Ctrl + Shift + B** for live balance changes. Startup-only settings require a fresh company.
+
+## Verify
+
+```sh
+npm test
+npm run build
+npm run preview
+npm run sim -- --seed 42 --years 20 --strategy balanced --config balance.json
+npm run sim -- --strategy all --runs 200 --out reports/batch
+npm run sim -- --strategy all --sweep mh --out reports/hazard
+npm run sim -- --strategy all --sweep mh,elasticity --out reports/grid
+npm run playtest -- path/to/premium-42.json
+```
+
+A single strategy defaults to one run. All defaults to 200 seeds per strategy. Monte Carlo batches begin at the specified seed, then stride through 32-bit seeds using an odd golden-ratio multiplier to reduce correlations in the first few random draws. Replay any reported seed by passing it to a single run. Sweeps use the minimum, configured start, and maximum of each key. The command accepts one or two comma-separated keys. A grid runs all combinations and records results in `sweep.json`.
+
+Each batch writes strategy JSON, annual CSV, `checks.json` and a standalone `index.html`. The six strategies are passive, fair, cheap, greedy, criminal and balanced. The seventh series, unchecked, follows fair with no scoring system, fraud staff or repair-ring fix. The comparison measures loss-ratio differences. Individual bot rules and target definitions are in `scripts/sim.ts`.
+
+Playtest records stay on the device. The browser writes a JSON file in its origin-private file system when supported. **Game settings → Export playtest telemetry** downloads a conventional file. The playtest command replays recorded actions in order, compares relevant outcomes with milestones, and reports time by screen, ignored cards, active risk measures, open analyst alerts, studies run and measures unlocked. Replay requires the same engine version. A single session cannot establish a population probability.
+
+## Model and scope
+
+- `balance.json` contains versioned tuning values, ranges and descriptions. `src/config` holds product and province definitions, object types, perils, risk measures and emerging claim trends (`risks.json`), response text and partner parameters. See [BALANCE_CHANGELOG.md](BALANCE_CHANGELOG.md) for experiments.
+- Each of 20,000 sampled households represents a population group. Each sample has one focal line for quotes and annual renewals. Only a subset of its members is reachable by the startup. Each active register row groups identical contracts at the indicated annual price.
+- The daily engine samples claim arrivals across the book, tracks policy experience, settles claims against handler capacity and applies regional and market events. Carrier deals accrue their simulated losses daily. Case signals are seeded investigative indices. They are distinct from the empirical paid-loss and fraud charts.
+- Each household has one object type for its line, drawn from the seed. Claims pick a peril; object type and peril multipliers keep each line's calibrated average frequency and severity. Every game has three to five emerging trends, always including an e-bike theft wave in the first two years. The engine records a monthly cube per line (province, channel, age group, object type and source-book cells, plus object type × peril claims) and the commission per partner.
+- The store reads and writes compact agent state. Population traits are regenerated from the seed. City controls dispatch actions and map animation reads state. Daily ticks are light enough to run on the main thread.
+- The [EIOPA combined ratio](https://register.eiopa.europa.eu/Publications/Insurance%20Statistics/SQ_Accompanying%20note.pdf#page=7) is 100 × (incurred claims + underwriting expenses) / earned premium. There is no ratio without earned premium. Investments affect profit separately. Terms are fixed through renewal and premium earns daily over 365 days.
+- Following [Article 38 of Directive 91/674/EEC](https://eur-lex.europa.eu/eli/dir/1991/674/oj/eng), incurred claims equal cash paid plus closing outstanding claims less opening outstanding claims. The game assumes immediate notification, no reinsurance and a case reserve equal to the full estimated covered amount. Settlement releases the reserve in the open year. Claims handling expenses count once in costs. Partners with claims authority settle on their own schedule; their open claims hold a reserve until then.
+- The game allocates shared costs consistently under [EIOPA allocation guidance](https://www.eiopa.europa.eu/qa-regulation/questions-and-answers-database/631_en). Each partner's commission goes to its own book and line. Lines split the other costs by insured policy-days, including expired and retired contracts. These allocation weights are simulation assumptions. The register shows active contracts only.
+- Legacy saves lack historical contract terms and individual payouts. Active policies start with available catalog terms, unknown payouts display a dash and archived paid-basis reports stay unchanged. Current-year pending claims establish reserves on upgrade. Earlier pending claims form the opening reserve.
+- A year-five median uses available year-five observations. The profit check counts all runs. The cheap share test compares first-year share with fair. The dominance test compares mean cumulative profit, capital, reputation and ethics. Shock survival is conditional on continuous adherence to the recommended buffer. Missing comparison cohorts are reported as insufficient data.

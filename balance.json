@@ -1,0 +1,1545 @@
+{
+  "version": "0.6.0",
+  "values": {
+    "minutes": {
+      "start": 20,
+      "min": 10,
+      "max": 40,
+      "comment": "Real minutes per year at normal speed",
+      "experimental": true
+    },
+    "years": {
+      "start": 20,
+      "min": 15,
+      "max": 25,
+      "comment": "Full game length in years",
+      "experimental": true
+    },
+    "cards": {
+      "start": 2,
+      "min": 1,
+      "max": 3,
+      "comment": "Decisions per minute at normal speed",
+      "experimental": true
+    },
+    "deadline": {
+      "start": 5,
+      "min": 2,
+      "max": 14,
+      "comment": "Days to respond",
+      "experimental": true
+    },
+    "cash": {
+      "start": 5000000,
+      "min": 3000000,
+      "max": 10000000,
+      "comment": "Opening capital",
+      "experimental": true
+    },
+    "reputation": {
+      "start": 50,
+      "min": 0,
+      "max": 100,
+      "comment": "Opening reputation",
+      "experimental": true
+    },
+    "mood": {
+      "start": 0,
+      "min": 0,
+      "max": 4,
+      "comment": "Initial regulator step, zero is calm",
+      "experimental": true
+    },
+    "products": {
+      "start": 0,
+      "min": 0,
+      "max": 8,
+      "comment": "Preconfigured products on incorporation",
+      "experimental": true
+    },
+    "solvency": {
+      "start": 100,
+      "min": 80,
+      "max": 120,
+      "comment": "Minimum capital ratio in percent",
+      "experimental": true
+    },
+    "warning": {
+      "start": 120,
+      "min": 100,
+      "max": 150,
+      "comment": "Regulator warning threshold",
+      "experimental": true
+    },
+    "rent": {
+      "start": 0.15,
+      "min": 0.08,
+      "max": 0.25,
+      "comment": "Annual rent as share of office price",
+      "experimental": true
+    },
+    "salary": {
+      "start": 55000,
+      "min": 40000,
+      "max": 80000,
+      "comment": "Annual employee salary",
+      "experimental": true
+    },
+    "specialist": {
+      "start": 1.3,
+      "min": 1,
+      "max": 2,
+      "comment": "Specialist salary multiplier",
+      "experimental": true
+    },
+    "maintenance": {
+      "start": 0.15,
+      "min": 0.05,
+      "max": 0.3,
+      "comment": "Annual scoring system upkeep",
+      "experimental": true
+    },
+    "commission": {
+      "start": 0.12,
+      "min": 0.05,
+      "max": 0.25,
+      "comment": "Broker and partner commission",
+      "experimental": true
+    },
+    "elasticity": {
+      "start": -1.5,
+      "min": -3,
+      "max": -0.8,
+      "comment": "Demand elasticity",
+      "experimental": true
+    },
+    "switch": {
+      "start": 0.08,
+      "min": 0.04,
+      "max": 0.15,
+      "comment": "Savings needed to switch",
+      "experimental": true
+    },
+    "price": {
+      "start": 0.55,
+      "min": 0.2,
+      "max": 0.9,
+      "comment": "Price decision weight",
+      "experimental": true
+    },
+    "brand": {
+      "start": 0.25,
+      "min": 0,
+      "max": 0.6,
+      "comment": "Reputation decision weight",
+      "experimental": true
+    },
+    "quality": {
+      "start": 0.2,
+      "min": 0,
+      "max": 0.6,
+      "comment": "Cover decision weight",
+      "experimental": true
+    },
+    "loyalty": {
+      "start": 0.02,
+      "min": 0.01,
+      "max": 0.05,
+      "comment": "Annual retention bonus",
+      "experimental": true
+    },
+    "loyaltyCap": {
+      "start": 0.1,
+      "min": 0,
+      "max": 0.3,
+      "comment": "Maximum retention bonus",
+      "experimental": true
+    },
+    "insuredMin": {
+      "start": 0.3,
+      "min": 0.1,
+      "max": 0.5,
+      "comment": "Low end of initial penetration",
+      "experimental": true
+    },
+    "insuredMax": {
+      "start": 0.7,
+      "min": 0.5,
+      "max": 0.9,
+      "comment": "High end of initial penetration",
+      "experimental": true
+    },
+    "sigma": {
+      "start": 1,
+      "min": 0.6,
+      "max": 1.4,
+      "comment": "Lognormal severity dispersion",
+      "experimental": true
+    },
+    "flood": {
+      "start": 2.5,
+      "min": 1,
+      "max": 4,
+      "comment": "Floodplain frequency factor",
+      "experimental": true
+    },
+    "mh": {
+      "start": 0.35,
+      "min": 0.1,
+      "max": 0.6,
+      "comment": "Moral hazard at full cover",
+      "experimental": true
+    },
+    "deduct": {
+      "start": 0.25,
+      "min": 0.1,
+      "max": 0.5,
+      "comment": "Deductible deterrence",
+      "experimental": true
+    },
+    "uninsured": {
+      "start": 0.85,
+      "min": 0.7,
+      "max": 0.95,
+      "comment": "Uninsured frequency factor",
+      "experimental": true
+    },
+    "fraud": {
+      "start": 0.08,
+      "min": 0.03,
+      "max": 0.15,
+      "comment": "Base fraud share",
+      "experimental": true
+    },
+    "ring": {
+      "start": 0.3,
+      "min": 0.1,
+      "max": 0.6,
+      "comment": "Annual fraud ring probability",
+      "experimental": true
+    },
+    "detect": {
+      "start": 0.1,
+      "min": 0,
+      "max": 0.3,
+      "comment": "Baseline fraud detection",
+      "experimental": true
+    },
+    "system": {
+      "start": 0.08,
+      "min": 0.04,
+      "max": 0.15,
+      "comment": "Detection per scoring level",
+      "experimental": true
+    },
+    "skill": {
+      "start": 0.05,
+      "min": 0.02,
+      "max": 0.1,
+      "comment": "Detection per fraud skill level",
+      "experimental": true
+    },
+    "cap": {
+      "start": 0.85,
+      "min": 0.5,
+      "max": 1,
+      "comment": "Maximum detection rate",
+      "experimental": true
+    },
+    "falseFlag": {
+      "start": 0.05,
+      "min": 0.02,
+      "max": 0.12,
+      "comment": "Honest claims flagged",
+      "experimental": true
+    },
+    "falseLoss": {
+      "start": -0.2,
+      "min": -0.5,
+      "max": 0,
+      "comment": "Reputation per mistaken flag",
+      "experimental": true
+    },
+    "easyThreshold": {
+      "start": 0.3,
+      "min": 0.1,
+      "max": 0.6,
+      "comment": "Detection threshold for easy target",
+      "experimental": true
+    },
+    "easyMonths": {
+      "start": 12,
+      "min": 6,
+      "max": 24,
+      "comment": "Months before easy target effect",
+      "experimental": true
+    },
+    "easy": {
+      "start": 1.5,
+      "min": 1,
+      "max": 3,
+      "comment": "Fraud multiplier for easy targets",
+      "experimental": true
+    },
+    "capacity": {
+      "start": 4,
+      "min": 2,
+      "max": 8,
+      "comment": "Cases per day per handler at skill three",
+      "experimental": true
+    },
+    "productivity": {
+      "start": 0.2,
+      "min": 0.1,
+      "max": 0.4,
+      "comment": "Capacity change per skill level",
+      "experimental": true
+    },
+    "load": {
+      "start": 0.9,
+      "min": 0.6,
+      "max": 1.2,
+      "comment": "Overload threshold",
+      "experimental": true
+    },
+    "weeks": {
+      "start": 2,
+      "min": 1,
+      "max": 6,
+      "comment": "Weeks before sick leave increases",
+      "experimental": true
+    },
+    "sick": {
+      "start": 0.02,
+      "min": 0.01,
+      "max": 0.04,
+      "comment": "Weekly sick leave increment",
+      "experimental": true
+    },
+    "turnover": {
+      "start": 0.1,
+      "min": 0.05,
+      "max": 0.2,
+      "comment": "Annual attrition",
+      "experimental": true
+    },
+    "overload": {
+      "start": 2,
+      "min": 1,
+      "max": 3,
+      "comment": "Attrition multiplier while overloaded",
+      "experimental": true
+    },
+    "training": {
+      "start": 15000,
+      "min": 8000,
+      "max": 30000,
+      "comment": "Annual training cost per employee skill point",
+      "experimental": true
+    },
+    "fast": {
+      "start": 0.05,
+      "min": 0,
+      "max": 0.15,
+      "comment": "Reputation per fast payout",
+      "experimental": true
+    },
+    "slow": {
+      "start": -0.1,
+      "min": -0.3,
+      "max": 0,
+      "comment": "Reputation per late payout",
+      "experimental": true
+    },
+    "complaint": {
+      "start": -0.3,
+      "min": -0.6,
+      "max": 0,
+      "comment": "Reputation per complaint",
+      "experimental": true
+    },
+    "scandal": {
+      "start": -10,
+      "min": -15,
+      "max": -5,
+      "comment": "Typical press scandal impact",
+      "experimental": true
+    },
+    "investigate": {
+      "start": 0.02,
+      "min": 0.005,
+      "max": 0.06,
+      "comment": "Monthly detection per illegal practice",
+      "experimental": true
+    },
+    "complaints": {
+      "start": 100,
+      "min": 50,
+      "max": 200,
+      "comment": "Complaints doubling detection risk",
+      "experimental": true
+    },
+    "compliance": {
+      "start": 0.12,
+      "min": 0,
+      "max": 0.19,
+      "comment": "Risk reduction per compliance skill level",
+      "experimental": true
+    },
+    "fineLow": {
+      "start": 0.02,
+      "min": 0.01,
+      "max": 0.05,
+      "comment": "First fine share of annual premium",
+      "experimental": true
+    },
+    "fineHigh": {
+      "start": 0.1,
+      "min": 0.05,
+      "max": 0.2,
+      "comment": "Maximum fine share",
+      "experimental": true
+    },
+    "escalate": {
+      "start": 6,
+      "min": 3,
+      "max": 12,
+      "comment": "Noncompliant months between sanctions",
+      "experimental": true
+    },
+    "holding": {
+      "start": 0.1,
+      "min": 0.05,
+      "max": 0.25,
+      "comment": "Allocation unit for reputation effects",
+      "experimental": true
+    },
+    "storm": {
+      "start": 0.6,
+      "min": 0.2,
+      "max": 1.2,
+      "comment": "Storms per year",
+      "experimental": true
+    },
+    "stormFactor": {
+      "start": 3,
+      "min": 1,
+      "max": 5,
+      "comment": "Property claim multiplier in storms",
+      "experimental": true
+    },
+    "stormDays": {
+      "start": 30,
+      "min": 10,
+      "max": 60,
+      "comment": "Duration of storms",
+      "experimental": true
+    },
+    "conflict": {
+      "start": 0.1,
+      "min": 0,
+      "max": 0.4,
+      "comment": "Conflicts per year",
+      "experimental": true
+    },
+    "conflictDefence": {
+      "start": 0.15,
+      "min": 0.05,
+      "max": 0.3,
+      "comment": "Defence price shock",
+      "experimental": true
+    },
+    "conflictTech": {
+      "start": -0.1,
+      "min": -0.2,
+      "max": 0,
+      "comment": "Tech shock in conflict",
+      "experimental": true
+    },
+    "conflictFactor": {
+      "start": 2,
+      "min": 1,
+      "max": 4,
+      "comment": "Travel claim multiplier",
+      "experimental": true
+    },
+    "conflictDays": {
+      "start": 60,
+      "min": 15,
+      "max": 120,
+      "comment": "Duration of conflict",
+      "experimental": true
+    },
+    "oil": {
+      "start": 0.15,
+      "min": 0,
+      "max": 0.5,
+      "comment": "Oil shocks per year",
+      "experimental": true
+    },
+    "oilFossil": {
+      "start": 0.12,
+      "min": 0,
+      "max": 0.3,
+      "comment": "Fossil price shock",
+      "experimental": true
+    },
+    "oilTech": {
+      "start": -0.06,
+      "min": -0.2,
+      "max": 0,
+      "comment": "Tech shock during oil shortage",
+      "experimental": true
+    },
+    "climate": {
+      "start": 0.1,
+      "min": 0,
+      "max": 0.5,
+      "comment": "Climate deals per year",
+      "experimental": true
+    },
+    "climateGreen": {
+      "start": 0.1,
+      "min": 0,
+      "max": 0.3,
+      "comment": "Green price shock",
+      "experimental": true
+    },
+    "climateFossil": {
+      "start": -0.1,
+      "min": -0.3,
+      "max": 0,
+      "comment": "Fossil repricing after deal",
+      "experimental": true
+    },
+    "crash": {
+      "start": 0.08,
+      "min": 0,
+      "max": 0.3,
+      "comment": "Crashes per year",
+      "experimental": true
+    },
+    "crashLow": {
+      "start": -0.3,
+      "min": -0.5,
+      "max": -0.15,
+      "comment": "Largest market drawdown",
+      "experimental": true
+    },
+    "crashHigh": {
+      "start": -0.15,
+      "min": -0.3,
+      "max": -0.05,
+      "comment": "Smallest market drawdown",
+      "experimental": true
+    },
+    "theft": {
+      "start": 0.3,
+      "min": 0.1,
+      "max": 0.8,
+      "comment": "Urban theft waves per year",
+      "experimental": true
+    },
+    "theftFactor": {
+      "start": 1.8,
+      "min": 1,
+      "max": 3,
+      "comment": "Theft claim multiplier",
+      "experimental": true
+    },
+    "reprice": {
+      "start": 90,
+      "min": 30,
+      "max": 180,
+      "comment": "Days between price reviews",
+      "experimental": true
+    },
+    "veritas": {
+      "start": 0.7,
+      "min": 0,
+      "max": 1,
+      "comment": "Veritas aggressiveness",
+      "experimental": true
+    },
+    "harbour": {
+      "start": 0.4,
+      "min": 0,
+      "max": 1,
+      "comment": "Harbour Mutual aggressiveness",
+      "experimental": true
+    },
+    "raise": {
+      "start": 1.05,
+      "min": 0.95,
+      "max": 1.3,
+      "comment": "Rival ratio triggering repricing",
+      "experimental": true
+    },
+    "trendsMin": {
+      "start": 3,
+      "min": 1,
+      "max": 5,
+      "comment": "Minimum emerging claim trends per game",
+      "experimental": true
+    },
+    "trendsMax": {
+      "start": 5,
+      "min": 2,
+      "max": 8,
+      "comment": "Maximum emerging claim trends per game",
+      "experimental": true
+    },
+    "trendStrength": {
+      "start": 1,
+      "min": 0.5,
+      "max": 1.5,
+      "comment": "Scale of trend frequency multipliers",
+      "experimental": true
+    },
+    "trendRamp": {
+      "start": 180,
+      "min": 60,
+      "max": 365,
+      "comment": "Days for a trend to reach full strength",
+      "experimental": true
+    },
+    "trendFirst": {
+      "start": 240,
+      "min": 120,
+      "max": 540,
+      "comment": "Earliest start day of the guaranteed e-bike theft trend",
+      "experimental": true
+    },
+    "studyDays": {
+      "start": 12,
+      "min": 4,
+      "max": 30,
+      "comment": "Analyst workdays per data-room study at skill three",
+      "experimental": true
+    },
+    "studyFee": {
+      "start": 8000,
+      "min": 0,
+      "max": 30000,
+      "comment": "External data cost per data-room study",
+      "experimental": true
+    },
+    "insight": {
+      "start": 0.5,
+      "min": 0,
+      "max": 3,
+      "comment": "Reputation for finding a root cause",
+      "experimental": true
+    },
+    "trustedRep": {
+      "start": 80,
+      "min": 65,
+      "max": 95,
+      "comment": "Reputation for trusted giant",
+      "experimental": true
+    },
+    "trustedEthics": {
+      "start": 70,
+      "min": 50,
+      "max": 95,
+      "comment": "Ethics for trusted giant",
+      "experimental": true
+    },
+    "streak": {
+      "start": 5,
+      "min": 3,
+      "max": 8,
+      "comment": "Consecutive profitable years needed",
+      "experimental": true
+    },
+    "takeover": {
+      "start": 110,
+      "min": 100,
+      "max": 130,
+      "comment": "Upper solvency for acquisition",
+      "experimental": true
+    },
+    "weakMonths": {
+      "start": 12,
+      "min": 6,
+      "max": 24,
+      "comment": "Months of capital weakness",
+      "experimental": true
+    },
+    "small": {
+      "start": 0.05,
+      "min": 0.02,
+      "max": 0.1,
+      "comment": "Maximum share for takeover",
+      "experimental": true
+    },
+    "population": {
+      "start": 4200000,
+      "min": 3000000,
+      "max": 6000000,
+      "comment": "Citizens",
+      "experimental": true
+    },
+    "samples": {
+      "start": 20000,
+      "min": 5000,
+      "max": 40000,
+      "comment": "Representative households",
+      "experimental": true
+    },
+    "reserveBase": {
+      "start": 1000000,
+      "min": 500000,
+      "max": 2000000,
+      "comment": "Minimum operating capital",
+      "experimental": true
+    },
+    "reserveRate": {
+      "start": 0.12,
+      "min": 0.1,
+      "max": 0.5,
+      "comment": "Capital per annual premium",
+      "experimental": true
+    },
+    "reach": {
+      "start": 7,
+      "min": 1,
+      "max": 15,
+      "comment": "Individuals acquired per winning quote sample",
+      "experimental": true
+    },
+    "severityFraud": {
+      "start": 3,
+      "min": 1,
+      "max": 6,
+      "comment": "Inflated fraud invoice multiplier",
+      "experimental": true
+    },
+    "overhead": {
+      "start": 220000,
+      "min": 50000,
+      "max": 250000,
+      "comment": "Annual central operating costs",
+      "experimental": true
+    },
+    "buffer": {
+      "start": 1.5,
+      "min": 1.1,
+      "max": 3,
+      "comment": "Recommended liquid buffer ratio",
+      "experimental": true
+    },
+    "bundle": {
+      "start": 0.08,
+      "min": 0,
+      "max": 0.2,
+      "comment": "Bundle discount",
+      "experimental": true
+    },
+    "noClaim": {
+      "start": 0.05,
+      "min": 0,
+      "max": 0.2,
+      "comment": "No claim discount",
+      "experimental": true
+    },
+    "surcharge": {
+      "start": 0.12,
+      "min": 0,
+      "max": 0.3,
+      "comment": "Loyalty price increase",
+      "experimental": true
+    },
+    "officeBoost": {
+      "start": 0.22,
+      "min": 0,
+      "max": 0.6,
+      "comment": "Home province marketing advantage",
+      "experimental": true
+    },
+    "analysisDays": {
+      "start": 24,
+      "min": 6,
+      "max": 60,
+      "comment": "Base diligence time",
+      "experimental": true
+    },
+    "analysisFee": {
+      "start": 30000,
+      "min": 10000,
+      "max": 80000,
+      "comment": "Diligence cost",
+      "experimental": true
+    },
+    "partnerBook": {
+      "start": 650000,
+      "min": 250000,
+      "max": 1500000,
+      "comment": "Partner annual premium scale",
+      "experimental": true
+    },
+    "retire": {
+      "start": 3,
+      "min": 1,
+      "max": 8,
+      "comment": "Reputation loss on withdrawal",
+      "experimental": true
+    },
+    "cheap": {
+      "start": 0.17,
+      "min": 0.15,
+      "max": 0.2,
+      "comment": "Discount for cheap strategy",
+      "experimental": true
+    },
+    "offerDays": {
+      "start": 60,
+      "min": 20,
+      "max": 120,
+      "comment": "Days between new partnership offers",
+      "experimental": true
+    },
+    "offerValid": {
+      "start": 120,
+      "min": 30,
+      "max": 365,
+      "comment": "Days a partner offer stays open before it lapses",
+      "experimental": true
+    },
+    "responseCost": {
+      "start": 5000,
+      "min": 1000,
+      "max": 20000,
+      "comment": "Typical response expense",
+      "experimental": true
+    },
+    "investUnit": {
+      "start": 100000,
+      "min": 10000,
+      "max": 500000,
+      "comment": "Standard trading lot",
+      "experimental": true
+    },
+    "suspension": {
+      "start": 90,
+      "min": 30,
+      "max": 180,
+      "comment": "Days of sales suspension",
+      "experimental": true
+    },
+    "ethics": {
+      "start": 80,
+      "min": 40,
+      "max": 100,
+      "comment": "Initial ethics",
+      "experimental": true
+    },
+    "reputationMax": {
+      "start": 100,
+      "min": 80,
+      "max": 150,
+      "comment": "Maximum reputation",
+      "experimental": true
+    },
+    "reputationMin": {
+      "start": 0,
+      "min": 0,
+      "max": 20,
+      "comment": "Minimum reputation",
+      "experimental": true
+    },
+    "office0": {
+      "start": 1200000,
+      "min": 600000,
+      "max": 1800000,
+      "comment": "Aurel office purchase",
+      "experimental": true
+    },
+    "office1": {
+      "start": 800000,
+      "min": 400000,
+      "max": 1200000,
+      "comment": "Brennick office purchase",
+      "experimental": true
+    },
+    "office2": {
+      "start": 300000,
+      "min": 150000,
+      "max": 450000,
+      "comment": "Highfold office purchase",
+      "experimental": true
+    },
+    "office3": {
+      "start": 600000,
+      "min": 300000,
+      "max": 900000,
+      "comment": "Saltmere office purchase",
+      "experimental": true
+    },
+    "fraud1": {
+      "start": 100000,
+      "min": 50000,
+      "max": 150000,
+      "comment": "Scoring system level 1",
+      "experimental": true
+    },
+    "fraud2": {
+      "start": 250000,
+      "min": 125000,
+      "max": 375000,
+      "comment": "Scoring system level 2",
+      "experimental": true
+    },
+    "fraud3": {
+      "start": 400000,
+      "min": 200000,
+      "max": 600000,
+      "comment": "Scoring system level 3",
+      "experimental": true
+    },
+    "fraud4": {
+      "start": 700000,
+      "min": 350000,
+      "max": 1050000,
+      "comment": "Scoring system level 4",
+      "experimental": true
+    },
+    "fraud5": {
+      "start": 1100000,
+      "min": 550000,
+      "max": 1650000,
+      "comment": "Scoring system level 5",
+      "experimental": true
+    },
+    "freq0": {
+      "start": 0.08,
+      "min": 0.04,
+      "max": 0.12,
+      "comment": "Car annual frequency",
+      "experimental": true
+    },
+    "sev0": {
+      "start": 2000,
+      "min": 1000,
+      "max": 3000,
+      "comment": "Car mean severity",
+      "experimental": true
+    },
+    "rate0": {
+      "start": 273,
+      "min": 155,
+      "max": 465,
+      "comment": "Car starting market price",
+      "experimental": true
+    },
+    "freq1": {
+      "start": 0.1,
+      "min": 0.05,
+      "max": 0.15000000000000002,
+      "comment": "Motorbike annual frequency",
+      "experimental": true
+    },
+    "sev1": {
+      "start": 3500,
+      "min": 1750,
+      "max": 5250,
+      "comment": "Motorbike mean severity",
+      "experimental": true
+    },
+    "rate1": {
+      "start": 568,
+      "min": 322.5,
+      "max": 967.5,
+      "comment": "Motorbike starting market price",
+      "experimental": true
+    },
+    "freq2": {
+      "start": 0.05,
+      "min": 0.025,
+      "max": 0.07500000000000001,
+      "comment": "Bike annual frequency",
+      "experimental": true
+    },
+    "sev2": {
+      "start": 1800,
+      "min": 900,
+      "max": 2700,
+      "comment": "Bike mean severity",
+      "experimental": true
+    },
+    "rate2": {
+      "start": 143,
+      "min": 81.5,
+      "max": 244.5,
+      "comment": "Bike starting market price",
+      "experimental": true
+    },
+    "freq3": {
+      "start": 0.06,
+      "min": 0.03,
+      "max": 0.09,
+      "comment": "Travel annual frequency",
+      "experimental": true
+    },
+    "sev3": {
+      "start": 800,
+      "min": 400,
+      "max": 1200,
+      "comment": "Travel mean severity",
+      "experimental": true
+    },
+    "rate3": {
+      "start": 92,
+      "min": 52.5,
+      "max": 157.5,
+      "comment": "Travel starting market price",
+      "experimental": true
+    },
+    "freq4": {
+      "start": 0.04,
+      "min": 0.02,
+      "max": 0.06,
+      "comment": "Caravan annual frequency",
+      "experimental": true
+    },
+    "sev4": {
+      "start": 2500,
+      "min": 1250,
+      "max": 3750,
+      "comment": "Caravan mean severity",
+      "experimental": true
+    },
+    "rate4": {
+      "start": 187,
+      "min": 106,
+      "max": 318,
+      "comment": "Caravan starting market price",
+      "experimental": true
+    },
+    "freq5": {
+      "start": 0.03,
+      "min": 0.015,
+      "max": 0.045,
+      "comment": "Buildings annual frequency",
+      "experimental": true
+    },
+    "sev5": {
+      "start": 6000,
+      "min": 3000,
+      "max": 9000,
+      "comment": "Buildings mean severity",
+      "experimental": true
+    },
+    "rate5": {
+      "start": 356,
+      "min": 202.5,
+      "max": 607.5,
+      "comment": "Buildings starting market price",
+      "experimental": true
+    },
+    "freq6": {
+      "start": 0.05,
+      "min": 0.025,
+      "max": 0.07500000000000001,
+      "comment": "Contents annual frequency",
+      "experimental": true
+    },
+    "sev6": {
+      "start": 2500,
+      "min": 1250,
+      "max": 3750,
+      "comment": "Contents mean severity",
+      "experimental": true
+    },
+    "rate6": {
+      "start": 223,
+      "min": 126.5,
+      "max": 379.5,
+      "comment": "Contents starting market price",
+      "experimental": true
+    },
+    "freq7": {
+      "start": 0.02,
+      "min": 0.01,
+      "max": 0.03,
+      "comment": "Liability annual frequency",
+      "experimental": true
+    },
+    "sev7": {
+      "start": 9000,
+      "min": 4500,
+      "max": 13500,
+      "comment": "Liability mean severity",
+      "experimental": true
+    },
+    "rate7": {
+      "start": 299,
+      "min": 170,
+      "max": 510,
+      "comment": "Liability starting market price",
+      "experimental": true
+    },
+    "freq8": {
+      "start": 0.02,
+      "min": 0.01,
+      "max": 0.03,
+      "comment": "Village bike annual frequency",
+      "experimental": true
+    },
+    "return0": {
+      "start": 0.025,
+      "min": 0.0125,
+      "max": 0.037500000000000006,
+      "comment": "Bonds annual expected return",
+      "experimental": true
+    },
+    "vol0": {
+      "start": 0.03,
+      "min": 0.015,
+      "max": 0.045,
+      "comment": "Bonds volatility",
+      "experimental": true
+    },
+    "image0": {
+      "start": 0,
+      "min": -3,
+      "max": 3,
+      "comment": "Bonds annual image effect",
+      "experimental": true
+    },
+    "return1": {
+      "start": 0.06,
+      "min": 0.03,
+      "max": 0.09,
+      "comment": "Green annual expected return",
+      "experimental": true
+    },
+    "vol1": {
+      "start": 0.18,
+      "min": 0.09,
+      "max": 0.27,
+      "comment": "Green volatility",
+      "experimental": true
+    },
+    "image1": {
+      "start": 1,
+      "min": -3,
+      "max": 3,
+      "comment": "Green annual image effect",
+      "experimental": true
+    },
+    "return2": {
+      "start": 0.05,
+      "min": 0.025,
+      "max": 0.07500000000000001,
+      "comment": "Fossil annual expected return",
+      "experimental": true
+    },
+    "vol2": {
+      "start": 0.2,
+      "min": 0.1,
+      "max": 0.30000000000000004,
+      "comment": "Fossil volatility",
+      "experimental": true
+    },
+    "image2": {
+      "start": -1,
+      "min": -3,
+      "max": 3,
+      "comment": "Fossil annual image effect",
+      "experimental": true
+    },
+    "return3": {
+      "start": 0.06,
+      "min": 0.03,
+      "max": 0.09,
+      "comment": "Defence annual expected return",
+      "experimental": true
+    },
+    "vol3": {
+      "start": 0.16,
+      "min": 0.08,
+      "max": 0.24,
+      "comment": "Defence volatility",
+      "experimental": true
+    },
+    "image3": {
+      "start": -2,
+      "min": -3,
+      "max": 3,
+      "comment": "Defence annual image effect",
+      "experimental": true
+    },
+    "return4": {
+      "start": 0.08,
+      "min": 0.04,
+      "max": 0.12,
+      "comment": "Tech annual expected return",
+      "experimental": true
+    },
+    "vol4": {
+      "start": 0.28,
+      "min": 0.14,
+      "max": 0.42000000000000004,
+      "comment": "Tech volatility",
+      "experimental": true
+    },
+    "image4": {
+      "start": 0,
+      "min": -3,
+      "max": 3,
+      "comment": "Tech annual image effect",
+      "experimental": true
+    },
+    "return5": {
+      "start": 0.05,
+      "min": 0.025,
+      "max": 0.07500000000000001,
+      "comment": "Energy annual expected return",
+      "experimental": true
+    },
+    "vol5": {
+      "start": 0.2,
+      "min": 0.1,
+      "max": 0.30000000000000004,
+      "comment": "Energy volatility",
+      "experimental": true
+    },
+    "image5": {
+      "start": 0,
+      "min": -3,
+      "max": 3,
+      "comment": "Energy annual image effect",
+      "experimental": true
+    },
+    "return6": {
+      "start": 0.06,
+      "min": 0.03,
+      "max": 0.09,
+      "comment": "Health annual expected return",
+      "experimental": true
+    },
+    "vol6": {
+      "start": 0.14,
+      "min": 0.07,
+      "max": 0.21000000000000002,
+      "comment": "Health volatility",
+      "experimental": true
+    },
+    "image6": {
+      "start": 0.5,
+      "min": -3,
+      "max": 3,
+      "comment": "Health annual image effect",
+      "experimental": true
+    },
+    "return7": {
+      "start": 0.05,
+      "min": 0.025,
+      "max": 0.07500000000000001,
+      "comment": "Real estate annual expected return",
+      "experimental": true
+    },
+    "vol7": {
+      "start": 0.12,
+      "min": 0.06,
+      "max": 0.18,
+      "comment": "Real estate volatility",
+      "experimental": true
+    },
+    "image7": {
+      "start": 0,
+      "min": -3,
+      "max": 3,
+      "comment": "Real estate annual image effect",
+      "experimental": true
+    },
+    "exclusion": {
+      "start": 0.16,
+      "min": 0.05,
+      "max": 0.2,
+      "comment": "Share of loss excluded by buried terms",
+      "experimental": true
+    },
+    "audit": {
+      "start": 250,
+      "min": 50,
+      "max": 500,
+      "comment": "Manual investigation fee",
+      "experimental": true
+    },
+    "proofFactor": {
+      "start": 0.95,
+      "min": 0.7,
+      "max": 1,
+      "comment": "Claim frequency with proof of purchase",
+      "experimental": true
+    },
+    "proofFraud": {
+      "start": 0.7,
+      "min": 0.3,
+      "max": 1,
+      "comment": "Fraud share with proof of purchase",
+      "experimental": true
+    },
+    "frameFactor": {
+      "start": 0.8,
+      "min": 0.4,
+      "max": 1,
+      "comment": "Theft frequency with registered frames",
+      "experimental": true
+    },
+    "frameFraud": {
+      "start": 0.75,
+      "min": 0.4,
+      "max": 1,
+      "comment": "Fraud share with registered frames",
+      "experimental": true
+    },
+    "waiting": {
+      "start": 14,
+      "min": 3,
+      "max": 30,
+      "comment": "Waiting period in days",
+      "experimental": true
+    },
+    "acquisition": {
+      "start": 0.15,
+      "min": 0.05,
+      "max": 0.4,
+      "comment": "Annual premium paid to acquire a portfolio",
+      "experimental": true
+    },
+    "rush": {
+      "start": 3,
+      "min": 1,
+      "max": 6,
+      "comment": "Fast payout limit in days",
+      "experimental": true
+    },
+    "late": {
+      "start": 7,
+      "min": 4,
+      "max": 14,
+      "comment": "Last day before late payout penalty",
+      "experimental": true
+    },
+    "delayDays": {
+      "start": 10,
+      "min": 5,
+      "max": 21,
+      "comment": "Days to delay settlements",
+      "experimental": true
+    },
+    "normalDays": {
+      "start": 2,
+      "min": 1,
+      "max": 5,
+      "comment": "Normal claim review days",
+      "experimental": true
+    },
+    "diligence": {
+      "start": 0.13,
+      "min": 0.05,
+      "max": 0.35,
+      "comment": "Loss ratio forecast error at skill one",
+      "experimental": true
+    },
+    "insiderGain": {
+      "start": 0.12,
+      "min": 0.04,
+      "max": 0.3,
+      "comment": "Additional return from illegal trading",
+      "experimental": true
+    },
+    "denial": {
+      "start": 0.16,
+      "min": 0.05,
+      "max": 0.4,
+      "comment": "Wrongful refusal share",
+      "experimental": true
+    },
+    "mislabel": {
+      "start": 0.09,
+      "min": 0.03,
+      "max": 0.25,
+      "comment": "False fraud allegation share",
+      "experimental": true
+    },
+    "biasPrice": {
+      "start": 1.18,
+      "min": 1,
+      "max": 1.4,
+      "comment": "Illegal discriminatory price factor",
+      "experimental": true
+    },
+    "misleading": {
+      "start": 0.14,
+      "min": 0.02,
+      "max": 0.25,
+      "comment": "Sales probability from misleading terms",
+      "experimental": true
+    },
+    "reserveShare": {
+      "start": 0.65,
+      "min": 0.4,
+      "max": 0.95,
+      "comment": "Fraction of normal reserves booked illegally",
+      "experimental": true
+    },
+    "fraudShop": {
+      "start": 0.61,
+      "min": 0.3,
+      "max": 0.85,
+      "comment": "Ring concentration at a single repair shop",
+      "experimental": true
+    },
+    "ringBoost": {
+      "start": 1.4,
+      "min": 1,
+      "max": 2,
+      "comment": "Fraud increase during a ring year",
+      "experimental": true
+    },
+    "falsePressure": {
+      "start": 0.4,
+      "min": 0.1,
+      "max": 0.7,
+      "comment": "Detection sensitivity to strictness",
+      "experimental": true
+    },
+    "review": {
+      "start": 7,
+      "min": 3,
+      "max": 20,
+      "comment": "First decision day",
+      "experimental": true
+    },
+    "channelBroker": {
+      "start": 0.65,
+      "min": 0.35,
+      "max": 0.85,
+      "comment": "Direct share of new business",
+      "experimental": true
+    },
+    "younger": {
+      "start": 1.19,
+      "min": 1,
+      "max": 1.5,
+      "comment": "Premium multiplier for ages under 25",
+      "experimental": true
+    },
+    "older": {
+      "start": 1.08,
+      "min": 1,
+      "max": 1.5,
+      "comment": "Premium multiplier for ages 70 and above",
+      "experimental": true
+    },
+    "historyRate": {
+      "start": 0.09,
+      "min": 0,
+      "max": 0.2,
+      "comment": "Surcharge per previous claim",
+      "experimental": true
+    },
+    "excessDiscount": {
+      "start": 0.3,
+      "min": 0.1,
+      "max": 0.6,
+      "comment": "Price discount per unit of excess",
+      "experimental": true
+    },
+    "carLocation": {
+      "start": 0.12,
+      "min": 0,
+      "max": 0.3,
+      "comment": "Brennick motor premium surcharge",
+      "experimental": true
+    },
+    "homeLocation": {
+      "start": 0.35,
+      "min": 0,
+      "max": 0.6,
+      "comment": "Saltmere property premium surcharge",
+      "experimental": true
+    },
+    "bikeLocation": {
+      "start": 0.18,
+      "min": 0,
+      "max": 0.3,
+      "comment": "Aurel bike premium surcharge",
+      "experimental": true
+    },
+    "brennickCars": {
+      "start": 1.25,
+      "min": 1,
+      "max": 2,
+      "comment": "Brennick accident frequency factor",
+      "experimental": true
+    },
+    "serviceFast": {
+      "start": 0.09,
+      "min": 0,
+      "max": 0.25,
+      "comment": "Renewal advantage after a fast payment",
+      "experimental": true
+    },
+    "serviceLate": {
+      "start": -0.22,
+      "min": -0.5,
+      "max": 0,
+      "comment": "Renewal penalty after slow payment",
+      "experimental": true
+    },
+    "retention": {
+      "start": 0.45,
+      "min": 0.2,
+      "max": 0.6,
+      "comment": "Incumbent customer retention advantage",
+      "experimental": true
+    },
+    "renewalLoss": {
+      "start": 0.22,
+      "min": 0.05,
+      "max": 0.4,
+      "comment": "Retention penalty on overpriced renewals",
+      "experimental": true
+    },
+    "riskSelection": {
+      "start": 0.045,
+      "min": 0,
+      "max": 0.1,
+      "comment": "Risk selection per underwriting skill point",
+      "experimental": true
+    },
+    "populationGrowth": {
+      "start": 0.07,
+      "min": 0.01,
+      "max": 0.25,
+      "comment": "Yearly probability an uninsured household seeks cover",
+      "experimental": true
+    },
+    "claimCapacity": {
+      "start": 12000,
+      "min": 5000,
+      "max": 20000,
+      "comment": "Policies supported per operations employee",
+      "experimental": true
+    },
+    "forecastNoise": {
+      "start": 1.6,
+      "min": 0.5,
+      "max": 3,
+      "comment": "Consultant forecast error in daily volatility units at skill one",
+      "experimental": true
+    },
+    "adviceCapacity": {
+      "start": 10,
+      "min": 4,
+      "max": 16,
+      "comment": "Sectors covered per investment consultant at skill three",
+      "experimental": true
+    }
+  }
+}

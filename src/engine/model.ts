@@ -1,0 +1,491 @@
+import { underwritingRatio, lineLedger, type LineYear } from "./performance";
+import { background, desk } from "./underwriting";
+import { segmentOf, createTrends } from "./risk";
+import {
+  newCube,
+  newMonth,
+  type Month,
+  type Study,
+  type Focus,
+  type StudyMetric,
+} from "./analytics";
+import { createOffers } from "./partners";
+import balance from "../../balance.json";
+import world from "../config/world.json";
+import events from "../config/events.json";
+export { balance, world, events };
+export type Params = Record<string, number>;
+export const defaults: Params = Object.fromEntries(
+  Object.entries(balance.values).map(([k, v]) => [k, v.start]),
+);
+export const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(n, b));
+export function random(g: { rng: number }) {
+  let x = g.rng | 0;
+  x ^= x << 13;
+  x ^= x >>> 17;
+  x ^= x << 5;
+  g.rng = x >>> 0;
+  return g.rng / 4294967296;
+}
+export function normal(g: { rng: number }) {
+  return (
+    Math.sqrt(-2 * Math.log(random(g))) * Math.cos(2 * Math.PI * random(g))
+  );
+}
+export type Product = {
+  base: number;
+  cover: number;
+  excess: number;
+  proof: boolean;
+  frame: boolean;
+  wait: boolean;
+  bundle: boolean;
+  measures?: string[];
+  // Partner portfolios: the partner's own terms, commission and delegated authority.
+  partner?: number;
+  commission?: number;
+  bind?: boolean;
+  settles?: boolean;
+};
+export function standard(p: Params, line: number): Product {
+  return {
+    base: p["rate" + line],
+    cover: 1,
+    excess: 0,
+    proof: false,
+    frame: false,
+    wait: false,
+    bundle: false,
+    measures: [],
+  };
+}
+export function people(seed: number, p: Params) {
+  const gen = { rng: seed || 42 },
+    r = () => random(gen);
+  const penetration = world.lines.map(
+    () => p.insuredMin + r() * (p.insuredMax - p.insuredMin),
+  );
+  return Array.from({ length: Math.round(p.samples) }, (_, id) => {
+    const u = r(),
+      area = u < 0.37 ? 0 : u < 0.64 ? 1 : u < 0.79 ? 2 : 3;
+    const age = 18 + Math.floor(r() * 53) + [0, 4, 14, 7][area],
+      income = Math.round(15000 + r() * 60000 + (area === 0 ? 18000 : 0));
+    const household = 1 + Math.floor(r() * 5),
+      urban = area < 2 || r() < 0.32,
+      travel = r() * (area === 0 ? 1.5 : 1);
+    const owns = [
+      r() < 0.73,
+      r() < 0.18,
+      r() < 0.53,
+      travel > 0.35,
+      r() < 0.13,
+      r() < 0.57,
+      true,
+      true,
+    ];
+    const line = Math.floor(r() * 8);
+    const channel = r() < p.channelBroker ? 0 : r() < 0.8 ? 1 : 2;
+    const insured = owns[line] && r() < penetration[line];
+    return {
+      id,
+      slot: -1,
+      ytdPaid: 0,
+      lossYear: -1,
+      priorEarned: 0,
+      priorDays: 0,
+      ytdReserve: 0,
+      renewed: 0,
+      area,
+      age,
+      income,
+      household,
+      urban,
+      travel,
+      owns,
+      line,
+      channel,
+      broker: channel === 0 ? 0 : 1 + Math.floor(r() * 3),
+      shop: Math.floor(r() * 4),
+      value: 0.7 + r() * 0.6,
+      sensitivity: (0.6 + r() * 0.8) * Math.sqrt(50000 / income),
+      care: 0.8 + r() * 0.4,
+      caught: 0,
+      // Partner index + 1 when a partner holds or manages this household.
+      agency: 0,
+      owner: insured ? 1 + Math.floor(r() * 2) : -1,
+      years: 0,
+      history: 0,
+      service: 0,
+      premium: 0,
+      count: 0,
+      joined: 0,
+      paid: 0,
+      claims: 0,
+      frauds: 0,
+    };
+  }).map((a) =>
+    Object.assign(a, background(seed, a.id, a.care), {
+      segment: segmentOf(seed, a.id, a.line),
+    }),
+  );
+}
+export type Person = ReturnType<typeof people>[number];
+export function quote(p: Params, x: Product, a: Person) {
+  const location =
+    1 +
+    (a.area === 1 && a.line === 0
+      ? p.carLocation
+      : a.area === 3 && a.line === 5
+        ? p.homeLocation
+        : a.area === 0 && a.line === 2
+          ? p.bikeLocation
+          : 0);
+  return (
+    x.base *
+    location *
+    (a.age < 25 ? p.younger : a.age > 69 ? p.older : 1) *
+    (0.5 + 0.5 * a.value) *
+    (a.history ? 1 + p.historyRate * Math.min(3, a.history) : 1 - p.noClaim) *
+    (1 - p.excessDiscount * clamp(x.excess / p["sev" + a.line])) *
+    (x.bundle && a.owns.filter(Boolean).length > 3 ? 1 - p.bundle : 1)
+  );
+}
+export function hazard(
+  p: Params,
+  cover: number,
+  excess: number,
+  severity: number,
+) {
+  return cover === 0
+    ? p.uninsured
+    : 1 + p.mh * cover - p.deduct * (excess / severity);
+}
+export function frequency(p: Params, a: Person, x: Product) {
+  const l = a.line;
+  return (
+    ((p["freq" + (l === 2 && !a.urban ? 8 : l)] *
+      Math.max(0, hazard(p, x.cover, x.excess, p["sev" + l]))) /
+      a.care) *
+    (l === 5 && a.area === 3
+      ? p.flood
+      : l === 0 && a.area === 1
+        ? p.brennickCars
+        : l === 3
+          ? 0.6 + a.travel
+          : 1) *
+    (x.proof ? p.proofFactor : 1) *
+    (x.frame && l === 2 ? p.frameFactor : 1)
+  );
+}
+export function detection(
+  p: Params,
+  level: number,
+  skill: number,
+  handler = 3,
+) {
+  return clamp(
+    p.detect + p.system * level + p.skill * skill + 0.01 * (handler - 3),
+    0,
+    p.cap,
+  );
+}
+export const solvency = (capital: number, required: number) =>
+  (100 * capital) / required;
+export const nextStep = (s: number) => Math.min(world.steps.length - 1, s + 1);
+// Standard normal CDF, Abramowitz & Stegun 26.2.17.
+function cdf(z: number) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const tail =
+    (Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)) *
+    t *
+    (0.31938153 +
+      t *
+        (-0.356563782 +
+          t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return z < 0 ? tail : 1 - tail;
+}
+
+// Probability that lognormal damage with this mean exceeds the deductible.
+export function exceed(mean: number, excess: number, sigma: number) {
+  if (mean <= 0) return 0;
+  if (excess <= 0 || sigma <= 0) return mean > excess ? 1 : 0;
+  return cdf((Math.log(mean / excess) - sigma ** 2 / 2) / sigma);
+}
+// Expected positive part of lognormal covered damage minus the deductible.
+// This matches the loss distribution in tick, before rounding and claim review.
+export function expectedPayout(
+  meanCovered: number,
+  excess: number,
+  sigma: number,
+) {
+  if (meanCovered <= 0) return 0;
+  if (excess <= 0) return meanCovered;
+  if (sigma <= 0) return Math.max(0, meanCovered - excess);
+  const d = Math.log(meanCovered / excess) / sigma + sigma / 2;
+  return clamp(meanCovered * cdf(d) - excess * cdf(d - sigma), 0, meanCovered);
+}
+export function protection(
+  p: Params,
+  cover: number,
+  excess: number,
+  severity: number,
+) {
+  if (severity <= 0 || cover <= 0) return 0;
+  if (excess <= 0) return cover;
+  return expectedPayout(severity * cover, excess, p.sigma) / severity;
+}
+export function demand(
+  p: Params,
+  price: number,
+  market: number,
+  rep: number,
+  value: number,
+) {
+  if (price <= 0 || market <= 0 || value <= 0) return 0;
+  // Compare against a full-cover market quote. Full protection preserves baseline demand.
+  const comparable = price / market / Math.pow(value, 0.8 + p.quality);
+  return clamp(
+    0.4 * Math.pow(comparable, (p.elasticity * p.price) / 0.55) +
+      (value * p.brand * (rep - 50)) / 100,
+  );
+}
+export type Claim = {
+  id: number;
+  agent: number;
+  area: number;
+  line: number;
+  amount: number;
+  paid?: number;
+  score: number;
+  day: number;
+  status: string;
+  fraud: string;
+  shop: number;
+  peril?: number;
+  // Partner portfolio the claim belongs to; due is set when the partner settles it.
+  partner?: number;
+  due?: number;
+};
+export type Report = {
+  year: number;
+  premium: number;
+  claims: number;
+  paid?: number;
+  costs: number;
+  investments: number;
+  profit: number;
+  combined: number | null;
+  cash: number;
+  solvency: number;
+  reputation: number;
+  share: number;
+  fraud: number;
+  step: number;
+  complaints: number;
+  capital: number;
+  ending: string;
+};
+export type Card = {
+  id: number;
+  type: number;
+  title: string;
+  day: number;
+  due: number;
+};
+export type Action =
+  | { kind: "office"; city: number }
+  | { kind: "product"; line: number; value: Product | null }
+  | { kind: "rule"; key: string; value: number }
+  | { kind: "staff"; team: number; delta: number }
+  | { kind: "trade"; sector: number; amount: number }
+  | { kind: "system" }
+  | { kind: "respond"; id: number; choice: number }
+  | { kind: "decide"; id: number; accept: boolean }
+  | { kind: "claim"; id: number; choice: string }
+  | { kind: "analyse" | "decline" | "terminate"; id: number }
+  | {
+      kind: "accept";
+      id: number;
+      services?: { accept: boolean; claims: boolean };
+    }
+  | {
+      kind: "study";
+      focus: Focus;
+      metric: StudyMetric;
+      from: number;
+      to: number;
+    }
+  | { kind: "tune"; key: string; value: number };
+export const ledger = () => ({
+  premium: 0,
+  claims: 0,
+  reserveChange: 0,
+  costs: 0,
+  investments: 0,
+  claimCount: 0,
+  frauds: 0,
+  // Cost categories (see engine/statement.ts); sums to costs.
+  items: {} as Record<string, number>,
+});
+export function create(seed: number, params = defaults) {
+  const p = { ...params },
+    rng = { rng: seed ^ 0x7d162e39 || 1 };
+  const agents = people(seed, p),
+    offers = createOffers(seed, p, agents);
+  return {
+    seed,
+    balanceVersion: String(balance.version),
+    p,
+    initial: { ...p },
+    rng: rng.rng,
+    agents,
+    office: -1,
+    day: 0,
+    cash: p.cash,
+    rep: p.reputation,
+    ethics: p.ethics,
+    step: p.mood,
+    complaints: 0,
+    press: 0,
+    whistle: 0,
+    cooldown: 0,
+    suspended: 0,
+    weak: 0,
+    streak: 0,
+    ending: "",
+    rules: { min: 18, max: 90, strict: 50, training: 0 } as Params,
+    level: 0,
+    easy: 0,
+    ring: false,
+    products: world.lines.map(() => null as Product | null),
+    rivals: [1.03, 0.97].map((m) =>
+      world.lines.map((_, i) => p["rate" + i] * m),
+    ),
+    rivalRatios: [0.96, 0.98],
+    book: [] as number[],
+    policies: 0,
+    annual: 0,
+    fees: 0,
+    // Parts of fees that are not broker commission.
+    feeSplit: { devices: 0, partners: 0 },
+    exposure: 0,
+    teams: world.teams.map(() => ({
+      count: 0,
+      skill: 3,
+      load: 0,
+      sick: 0,
+      over: 0,
+    })),
+    insideUsed: false,
+    stocks: world.sectors.map(() => ({
+      price: 100,
+      units: 0,
+      history: [] as number[],
+      nextDraw: undefined as number | undefined,
+    })),
+    offers,
+    trends: createTrends(seed, p),
+    flagged: [] as string[],
+    studies: [] as Study[],
+    unlocked: [] as string[],
+    insights: 0,
+    measureLog: [] as { day: number; line: number; id: string; on: boolean }[],
+    cube: newCube(),
+    month: newMonth(0),
+    months: [] as Month[],
+    active: [] as { kind: string; area: number; end: number }[],
+    queue: [] as Claim[],
+    // Claims settled by partners with delegated claims authority.
+    partnerQueue: [] as Claim[],
+    // Policies bound by partners and claim exposure settled by partners.
+    delegated: [0, 0],
+    // Annual commission run-rate per partner agreement.
+    partnerFees: world.partners.map(() => 0),
+    recent: [] as Claim[],
+    serial: 0,
+    cards: [] as Card[],
+    nextCard: p.review,
+    news: [
+      "Valdoria opens its insurance market to new carriers",
+      "Central bank holds rates steady",
+      "Population census reaches 4.2 million",
+    ],
+    period: 0,
+    desk: desk(),
+    contracts: {} as Record<number, Product>,
+    lines: lineLedger(),
+    lineHistory: [] as LineYear[],
+    estimatedLines: false,
+    y: ledger(),
+    last: ledger(),
+    reports: [] as Report[],
+    totalProfit: 0,
+    buffered: true,
+    shockYears: 0,
+  };
+}
+export type Game = ReturnType<typeof create>;
+export const invested = (g: Game) =>
+  g.stocks.reduce((v, s) => v + s.units * s.price, 0);
+export const capital = (g: Game) => g.cash + invested(g);
+export const required = (g: Game) =>
+  g.p.reserveBase +
+  g.annual * g.p.reserveRate * (g.rules.reserve ? g.p.reserveShare : 1) +
+  g.queue.reduce((c, q) => c + q.amount, 0) +
+  (g.partnerQueue ?? []).reduce((c, q) => c + q.amount, 0);
+export const ratio = (g: Game) => solvency(capital(g), required(g));
+export const incurred = (y: ReturnType<typeof ledger>) =>
+  y.claims + (y.reserveChange ?? 0);
+export const combined = (y: ReturnType<typeof ledger>) =>
+  underwritingRatio(y.premium, incurred(y), y.costs);
+export const mood = (g: Game) =>
+  g.step >= 3
+    ? "Investigating"
+    : g.step || g.press > 1 || ratio(g) < g.p.warning
+      ? "Watching"
+      : "Calm";
+export const skill = (g: Game, i: number) => {
+  const t = g.teams[i];
+  return t.count ? (t.skill * (1 - t.sick)) / Math.max(1, t.load) : 0;
+};
+export const market = (g: Game, l: number) =>
+  (g.rivals[0][l] + g.rivals[1][l]) / 2;
+export const ageBand = (n: number) =>
+  n < 25 ? "18–24" : n < 40 ? "25–39" : n < 60 ? "40–59" : "60+";
+export const dimensions = [
+  "Province",
+  "Product",
+  "Age group",
+  "Channel",
+  "Broker",
+  "Repair shop",
+  "Month",
+];
+export function split(a: Person, d: string) {
+  return [
+    world.cities[a.area].label,
+    world.lines[a.line],
+    ageBand(a.age),
+    world.channels[a.channel],
+    world.brokers[a.broker],
+    world.shops[a.shop],
+    [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ][
+      new Date(
+        Date.UTC(2025, 0, 1 + (Math.max(0, a.joined - 1) % 365)),
+      ).getUTCMonth()
+    ],
+  ][dimensions.indexOf(d)];
+}

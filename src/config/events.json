@@ -1,0 +1,119 @@
+{
+  "cards": [
+    {
+      "title": "A queue at the branch",
+      "body": "Visitors are waiting outside. How should the branch respond?",
+      "options": ["Put on extra staff", "Hand out callbacks", "Send them away"],
+      "default": 1,
+      "impact": 1
+    },
+    {
+      "title": "Consumer survey",
+      "body": "A national magazine wants access to your service records.",
+      "options": [
+        "Invite the editor",
+        "Share a summary",
+        "Cherry-pick reviews"
+      ],
+      "default": 1,
+      "impact": 1
+    },
+    {
+      "title": "A broker’s proposal",
+      "body": "A broker offers an exclusive feature in its renewal newsletter.",
+      "options": [
+        "Sponsor the issue",
+        "Decline the offer",
+        "Buy undisclosed placement"
+      ],
+      "default": 1,
+      "impact": 1
+    },
+    {
+      "title": "Community repairs",
+      "body": "A town council is raising funds for safer roads.",
+      "options": ["Match donations", "Send volunteers", "Claim the credit"],
+      "default": 1,
+      "impact": 1
+    },
+    {
+      "title": "An unhappy customer",
+      "body": "A customer has posted a complaint about a confusing quote.",
+      "options": ["Review all quotes", "Call the customer", "Bury the review"],
+      "default": 1,
+      "impact": 1
+    },
+    {
+      "title": "The training seminar",
+      "body": "A trade association offers a workshop on fair selling.",
+      "options": ["Send the team", "Request the notes", "Skip the workshop"],
+      "default": 1,
+      "impact": 1
+    },
+    {
+      "title": "Record requests",
+      "body": "A consumer group asks for more accessible policy wording.",
+      "options": ["Publish a guide", "Answer on request", "Charge for copies"],
+      "default": 1,
+      "impact": 1
+    },
+    {
+      "title": "Branch opening hours",
+      "body": "Weekend demand is growing in the district.",
+      "options": [
+        "Open on Saturdays",
+        "Keep current hours",
+        "Add a weekend fee"
+      ],
+      "default": 1,
+      "impact": 1
+    },
+    {
+      "title": "A public hearing",
+      "body": "Local officials are discussing insurance affordability.",
+      "options": [
+        "Fund advice clinics",
+        "Attend the session",
+        "Lobby behind closed doors"
+      ],
+      "default": 1,
+      "impact": 1
+    },
+    {
+      "title": "Emergency response",
+      "body": "Local services are asking insurers for immediate assistance.",
+      "options": [
+        "Fund a relief team",
+        "Offer advice",
+        "Charge emergency rates"
+      ],
+      "default": 1,
+      "impact": 3
+    }
+  ],
+  "choices": [
+    {
+      "cost": 1,
+      "rep": 0.45,
+      "ethics": 0.3
+    },
+    {
+      "cost": 0,
+      "rep": -0.06,
+      "ethics": 0
+    },
+    {
+      "cost": -0.8,
+      "rep": -0.45,
+      "ethics": -1
+    }
+  ],
+  "shocks": [
+    ["storm", "Storm front"],
+    ["conflict", "Regional conflict"],
+    ["oil", "Oil supply shock"],
+    ["climate", "Climate deal"],
+    ["crash", "Markets tumble"],
+    ["theft", "Theft wave"]
+  ]
+}
