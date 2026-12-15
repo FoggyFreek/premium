@@ -11,14 +11,15 @@ import {
 import { restoreAccounting, restoreLines } from "./engine/performance";
 import { restoreCosts } from "./engine/statement";
 import { restoreMarkets } from "./engine/markets";
+import { paperDue } from "./engine/marketNews";
 import { restoreAnalytics } from "./engine/analytics";
 import { desk } from "./engine/underwriting";
 import { act } from "./engine/actions";
 import { tick } from "./engine/tick";
 
-// Partner portfolios changed the save format; older saves are not read.
-const saveKey = "premium:save:3",
-  logKey = "premium:log:3";
+// The seeded republic changed what a seed means; older saves are not read.
+const saveKey = "premium:save:4",
+  logKey = "premium:log:4";
 const mutable = [
   "owner",
   "years",
@@ -168,6 +169,12 @@ export function changeSpeed(n: number) {
   log("speed", { speed });
   update();
 }
+export function dismissPaper(paused = false) {
+  game.marketNews.readDay = game.day;
+  if (paused) changeSpeed(0);
+  else update();
+  scheduleSave();
+}
 export function dispatch(a: Action) {
   if (a.kind === "respond")
     log("response", {
@@ -203,7 +210,7 @@ window.setInterval(() => {
   const now = performance.now(),
     dt = Math.min(1000, now - previous);
   previous = now;
-  if (!speed || game.office < 0 || game.ending) return;
+  if (!speed || game.office < 0 || game.ending || paperDue(game)) return;
   elapsed += dt * speed;
   const interval = (game.p.minutes * 60000) / 365;
   while (elapsed >= interval && !game.ending) {
@@ -219,8 +226,13 @@ window.setInterval(() => {
       trackScreen();
       log("ending", { ending: game.ending });
     }
-    if (game.day % 5 === 0 || game.ending) scheduleSave();
+    const breaking = paperDue(game);
+    if (game.day % 5 === 0 || game.ending || breaking) scheduleSave();
     update();
+    if (breaking) {
+      elapsed = 0;
+      break;
+    }
   }
 }, 100);
 window.addEventListener("pagehide", () => {

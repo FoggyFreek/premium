@@ -1,5 +1,5 @@
 {
-  "version": "0.6.0",
+  "version": "0.9.0",
   "values": {
     "minutes": {
       "start": 20,
@@ -174,13 +174,6 @@
       "min": 0.6,
       "max": 1.4,
       "comment": "Lognormal severity dispersion",
-      "experimental": true
-    },
-    "flood": {
-      "start": 2.5,
-      "min": 1,
-      "max": 4,
-      "comment": "Floodplain frequency factor",
       "experimental": true
     },
     "mh": {
@@ -414,13 +407,6 @@
       "comment": "Allocation unit for reputation effects",
       "experimental": true
     },
-    "storm": {
-      "start": 0.6,
-      "min": 0.2,
-      "max": 1.2,
-      "comment": "Storms per year",
-      "experimental": true
-    },
     "stormFactor": {
       "start": 3,
       "min": 1,
@@ -433,6 +419,34 @@
       "min": 10,
       "max": 60,
       "comment": "Duration of storms",
+      "experimental": true
+    },
+    "floodFactor": {
+      "start": 8,
+      "min": 2,
+      "max": 16,
+      "comment": "Property claim multiplier in a flooded settlement at a full flood plain",
+      "experimental": true
+    },
+    "floodDays": {
+      "start": 14,
+      "min": 5,
+      "max": 30,
+      "comment": "Days a river flood keeps raising property claims",
+      "experimental": true
+    },
+    "fireFactor": {
+      "start": 4,
+      "min": 1,
+      "max": 8,
+      "comment": "Home claim multiplier near a wildfire",
+      "experimental": true
+    },
+    "fireDays": {
+      "start": 10,
+      "min": 5,
+      "max": 20,
+      "comment": "Days a wildfire keeps raising home claims",
       "experimental": true
     },
     "conflict": {
@@ -531,13 +545,6 @@
       "min": -0.3,
       "max": -0.05,
       "comment": "Smallest market drawdown",
-      "experimental": true
-    },
-    "theft": {
-      "start": 0.3,
-      "min": 0.1,
-      "max": 0.8,
-      "comment": "Urban theft waves per year",
       "experimental": true
     },
     "theftFactor": {
@@ -912,65 +919,65 @@
       "experimental": true
     },
     "freq0": {
-      "start": 0.08,
-      "min": 0.04,
-      "max": 0.12,
+      "start": 0.11,
+      "min": 0.055,
+      "max": 0.165,
       "comment": "Car annual frequency",
       "experimental": true
     },
     "sev0": {
-      "start": 2000,
-      "min": 1000,
-      "max": 3000,
+      "start": 3950,
+      "min": 1975,
+      "max": 5925,
       "comment": "Car mean severity",
       "experimental": true
     },
     "rate0": {
-      "start": 273,
-      "min": 155,
-      "max": 465,
+      "start": 650,
+      "min": 150,
+      "max": 2500,
       "comment": "Car starting market price",
       "experimental": true
     },
     "freq1": {
-      "start": 0.1,
-      "min": 0.05,
-      "max": 0.15000000000000002,
+      "start": 0.085,
+      "min": 0.0425,
+      "max": 0.1275,
       "comment": "Motorbike annual frequency",
       "experimental": true
     },
     "sev1": {
-      "start": 3500,
-      "min": 1750,
-      "max": 5250,
+      "start": 3025,
+      "min": 1512.5,
+      "max": 4537.5,
       "comment": "Motorbike mean severity",
       "experimental": true
     },
     "rate1": {
-      "start": 568,
-      "min": 322.5,
-      "max": 967.5,
+      "start": 400,
+      "min": 40,
+      "max": 1500,
       "comment": "Motorbike starting market price",
       "experimental": true
     },
     "freq2": {
       "start": 0.05,
       "min": 0.025,
-      "max": 0.07500000000000001,
+      "max": 0.075,
       "comment": "Bike annual frequency",
       "experimental": true
     },
     "sev2": {
-      "start": 1800,
-      "min": 900,
-      "max": 2700,
+      "start": 1525,
+      "min": 762.5,
+      "max": 2287.5,
       "comment": "Bike mean severity",
       "experimental": true
     },
     "rate2": {
-      "start": 143,
-      "min": 81.5,
-      "max": 244.5,
+      "start": 125,
+      "min": 15,
+      "max": 500,
       "comment": "Bike starting market price",
       "experimental": true
     },
@@ -982,37 +989,37 @@
       "experimental": true
     },
     "sev3": {
-      "start": 800,
-      "min": 400,
-      "max": 1200,
+      "start": 665,
+      "min": 332.5,
+      "max": 997.5,
       "comment": "Travel mean severity",
       "experimental": true
     },
     "rate3": {
-      "start": 92,
-      "min": 52.5,
-      "max": 157.5,
+      "start": 120,
+      "min": 20,
+      "max": 500,
       "comment": "Travel starting market price",
       "experimental": true
     },
     "freq4": {
-      "start": 0.04,
-      "min": 0.02,
-      "max": 0.06,
+      "start": 0.045,
+      "min": 0.0225,
+      "max": 0.0675,
       "comment": "Caravan annual frequency",
       "experimental": true
     },
     "sev4": {
-      "start": 2500,
-      "min": 1250,
-      "max": 3750,
+      "start": 4250,
+      "min": 2125,
+      "max": 6375,
       "comment": "Caravan mean severity",
       "experimental": true
     },
     "rate4": {
-      "start": 187,
-      "min": 106,
-      "max": 318,
+      "start": 320,
+      "min": 50,
+      "max": 2000,
       "comment": "Caravan starting market price",
       "experimental": true
     },
@@ -1024,66 +1031,59 @@
       "experimental": true
     },
     "sev5": {
-      "start": 6000,
-      "min": 3000,
-      "max": 9000,
+      "start": 4900,
+      "min": 2450,
+      "max": 7350,
       "comment": "Buildings mean severity",
       "experimental": true
     },
     "rate5": {
-      "start": 356,
-      "min": 202.5,
-      "max": 607.5,
+      "start": 285,
+      "min": 75,
+      "max": 1200,
       "comment": "Buildings starting market price",
       "experimental": true
     },
     "freq6": {
-      "start": 0.05,
-      "min": 0.025,
-      "max": 0.07500000000000001,
+      "start": 0.04,
+      "min": 0.02,
+      "max": 0.06,
       "comment": "Contents annual frequency",
       "experimental": true
     },
     "sev6": {
-      "start": 2500,
-      "min": 1250,
-      "max": 3750,
+      "start": 1625,
+      "min": 812.5,
+      "max": 2437.5,
       "comment": "Contents mean severity",
       "experimental": true
     },
     "rate6": {
-      "start": 223,
-      "min": 126.5,
-      "max": 379.5,
+      "start": 145,
+      "min": 25,
+      "max": 600,
       "comment": "Contents starting market price",
       "experimental": true
     },
     "freq7": {
-      "start": 0.02,
-      "min": 0.01,
-      "max": 0.03,
+      "start": 0.01,
+      "min": 0.005,
+      "max": 0.015,
       "comment": "Liability annual frequency",
       "experimental": true
     },
     "sev7": {
-      "start": 9000,
-      "min": 4500,
-      "max": 13500,
+      "start": 1050,
+      "min": 525,
+      "max": 1575,
       "comment": "Liability mean severity",
       "experimental": true
     },
     "rate7": {
-      "start": 299,
-      "min": 170,
-      "max": 510,
+      "start": 60,
+      "min": 10,
+      "max": 250,
       "comment": "Liability starting market price",
-      "experimental": true
-    },
-    "freq8": {
-      "start": 0.02,
-      "min": 0.01,
-      "max": 0.03,
-      "comment": "Village bike annual frequency",
       "experimental": true
     },
     "return0": {
@@ -1094,7 +1094,7 @@
       "experimental": true
     },
     "vol0": {
-      "start": 0.03,
+      "start": 0.045,
       "min": 0.015,
       "max": 0.045,
       "comment": "Bonds volatility",
@@ -1108,14 +1108,14 @@
       "experimental": true
     },
     "return1": {
-      "start": 0.06,
+      "start": 0.085,
       "min": 0.03,
       "max": 0.09,
       "comment": "Green annual expected return",
       "experimental": true
     },
     "vol1": {
-      "start": 0.18,
+      "start": 0.27,
       "min": 0.09,
       "max": 0.27,
       "comment": "Green volatility",
@@ -1129,14 +1129,14 @@
       "experimental": true
     },
     "return2": {
-      "start": 0.05,
+      "start": 0.075,
       "min": 0.025,
       "max": 0.07500000000000001,
       "comment": "Fossil annual expected return",
       "experimental": true
     },
     "vol2": {
-      "start": 0.2,
+      "start": 0.27,
       "min": 0.1,
       "max": 0.30000000000000004,
       "comment": "Fossil volatility",
@@ -1150,14 +1150,14 @@
       "experimental": true
     },
     "return3": {
-      "start": 0.06,
+      "start": 0.085,
       "min": 0.03,
       "max": 0.09,
       "comment": "Defence annual expected return",
       "experimental": true
     },
     "vol3": {
-      "start": 0.16,
+      "start": 0.21,
       "min": 0.08,
       "max": 0.24,
       "comment": "Defence volatility",
@@ -1171,14 +1171,14 @@
       "experimental": true
     },
     "return4": {
-      "start": 0.08,
+      "start": 0.12,
       "min": 0.04,
       "max": 0.12,
       "comment": "Tech annual expected return",
       "experimental": true
     },
     "vol4": {
-      "start": 0.28,
+      "start": 0.24,
       "min": 0.14,
       "max": 0.42000000000000004,
       "comment": "Tech volatility",
@@ -1192,14 +1192,14 @@
       "experimental": true
     },
     "return5": {
-      "start": 0.05,
+      "start": 0.07,
       "min": 0.025,
       "max": 0.07500000000000001,
       "comment": "Energy annual expected return",
       "experimental": true
     },
     "vol5": {
-      "start": 0.2,
+      "start": 0.17,
       "min": 0.1,
       "max": 0.30000000000000004,
       "comment": "Energy volatility",
@@ -1213,14 +1213,14 @@
       "experimental": true
     },
     "return6": {
-      "start": 0.06,
+      "start": 0.09,
       "min": 0.03,
       "max": 0.09,
       "comment": "Health annual expected return",
       "experimental": true
     },
     "vol6": {
-      "start": 0.14,
+      "start": 0.15,
       "min": 0.07,
       "max": 0.21000000000000002,
       "comment": "Health volatility",
@@ -1234,14 +1234,14 @@
       "experimental": true
     },
     "return7": {
-      "start": 0.05,
+      "start": 0.075,
       "min": 0.025,
       "max": 0.07500000000000001,
       "comment": "Real estate annual expected return",
       "experimental": true
     },
     "vol7": {
-      "start": 0.12,
+      "start": 0.18,
       "min": 0.06,
       "max": 0.18,
       "comment": "Real estate volatility",
@@ -1255,7 +1255,7 @@
       "experimental": true
     },
     "exclusion": {
-      "start": 0.16,
+      "start": 0.05,
       "min": 0.05,
       "max": 0.2,
       "comment": "Share of loss excluded by buried terms",
@@ -1450,32 +1450,11 @@
       "comment": "Price discount per unit of excess",
       "experimental": true
     },
-    "carLocation": {
-      "start": 0.12,
+    "locationRating": {
+      "start": 0.5,
       "min": 0,
-      "max": 0.3,
-      "comment": "Brennick motor premium surcharge",
-      "experimental": true
-    },
-    "homeLocation": {
-      "start": 0.35,
-      "min": 0,
-      "max": 0.6,
-      "comment": "Saltmere property premium surcharge",
-      "experimental": true
-    },
-    "bikeLocation": {
-      "start": 0.18,
-      "min": 0,
-      "max": 0.3,
-      "comment": "Aurel bike premium surcharge",
-      "experimental": true
-    },
-    "brennickCars": {
-      "start": 1.25,
-      "min": 1,
-      "max": 2,
-      "comment": "Brennick accident frequency factor",
+      "max": 1,
+      "comment": "Share of the settlement risk basis that tariffs charge",
       "experimental": true
     },
     "serviceFast": {
@@ -1531,7 +1510,7 @@
       "start": 1.6,
       "min": 0.5,
       "max": 3,
-      "comment": "Consultant forecast error in daily volatility units at skill one",
+      "comment": "Consultant forecast error in 90-day volatility units at skill one",
       "experimental": true
     },
     "adviceCapacity": {
@@ -1540,6 +1519,62 @@
       "max": 16,
       "comment": "Sectors covered per investment consultant at skill three",
       "experimental": true
+    },
+    "excess0": {
+      "comment": "Car default deductible",
+      "experimental": true,
+      "start": 150,
+      "min": 0,
+      "max": 1000
+    },
+    "excess1": {
+      "comment": "Motorbike default deductible",
+      "experimental": true,
+      "start": 100,
+      "min": 0,
+      "max": 500
+    },
+    "excess2": {
+      "comment": "Bike default deductible",
+      "experimental": true,
+      "start": 25,
+      "min": 0,
+      "max": 250
+    },
+    "excess3": {
+      "comment": "Travel default deductible",
+      "experimental": true,
+      "start": 50,
+      "min": 0,
+      "max": 150
+    },
+    "excess4": {
+      "comment": "Caravan default deductible",
+      "experimental": true,
+      "start": 250,
+      "min": 0,
+      "max": 1500
+    },
+    "excess5": {
+      "comment": "Buildings default deductible",
+      "experimental": true,
+      "start": 250,
+      "min": 0,
+      "max": 1000
+    },
+    "excess6": {
+      "comment": "Contents default deductible",
+      "experimental": true,
+      "start": 100,
+      "min": 0,
+      "max": 500
+    },
+    "excess7": {
+      "comment": "Liability default deductible",
+      "experimental": true,
+      "start": 0,
+      "min": 0,
+      "max": 250
     }
   }
 }

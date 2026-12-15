@@ -372,6 +372,23 @@ function drop(g: Game, a: Person, i: number, count: number) {
   a.years = 0;
   a.count = 0;
 }
+// Probability that this household reaches the direct channel at renewal.
+// Partner acquisition is tried in order before any direct quote.
+export function directReach(g: Game, a: Person) {
+  if (a.agency) {
+    const i = a.agency - 1, state = g.offers[i].state;
+    if (state === "pending" || active(g, i) || (state === "ended" && a.owner === 0)) return 0;
+    return 1;
+  }
+  if (a.owner === 0) return 1;
+  let reach = 1;
+  for (const [i, o] of g.offers.entries()) {
+    if (o.reach && active(g, i) && fits(world.partners[i], a))
+      reach *= 1 - clamp(o.reach);
+  }
+  return reach;
+}
+
 // Households outside every partner book can be sold a policy by an active partner.
 function prospect(g: Game, a: Person) {
   if (a.owner === 0) return false;

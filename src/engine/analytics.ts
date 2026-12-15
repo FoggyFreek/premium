@@ -1,5 +1,5 @@
 import {
-  frequency,
+  baseFrequency,
   expectedPayout,
   exceed,
   type Game,
@@ -8,6 +8,7 @@ import {
   type Params,
 } from "./model";
 import world from "../config/world.json";
+import { republic, provinceDrift, yearOf, yearLabel, HISTORY } from "./republic";
 import {
   segments,
   perils,
@@ -79,6 +80,7 @@ export function newMonth(m: number): Month {
   };
 }
 export const newCube = () => ({
+  localPerils: true,
   annual: grid(LINES, CELLS),
   active: grid(LINES, CELLS),
   expClaims: grid(LINES, CELLS),
@@ -105,7 +107,7 @@ export const partnerPolicies = (g: Game, i: number) =>
 // Pricing basis: expected claims and cost per policy-year for each peril, before
 // emerging trends, catastrophe events, fraud rings and claim reviews.
 export function expectation(p: Params, a: Person, x: Product) {
-  const base = frequency(p, a, x) * (x.wait ? (365 - p.waiting) / 365 : 1),
+  const base = baseFrequency(p, a, x) * (x.wait ? (365 - p.waiting) / 365 : 1),
     risk = perilProfile(x, a.line, a.segment);
   const fraud = Math.min(
     1,
@@ -116,8 +118,8 @@ export function expectation(p: Params, a: Person, x: Product) {
   const claims: number[] = [],
     cost: number[] = [];
   risk.weights.forEach((w, k) => {
-    const rate = base * w,
-      mean = p["sev" + a.line] * risk.sev[k] * x.cover * a.value,
+    const rate = base * w * a.local.history[k],
+      mean = p["sev" + a.line] * risk.sev[k] * a.local.severity[k] * x.cover * a.value,
       inflated = mean * p.severityFraud;
     claims.push(
       rate *
@@ -262,7 +264,9 @@ export function restoreAnalytics(g: Game, agents: Person[]) {
     if (m) while (m.length < KROWS) m.push(Array(SEGMENTS * PERILS).fill(0));
   for (const m of g.month.l)
     if (m) while (m.length < METRICS) m.push(Array(CELLS).fill(0));
-  if (g.cube?.expClaims) return;
+  // Older saves priced every peril with a single frequency. Rebuild only
+  // the in-force forecast so renewals subtract the same amounts we added.
+  if (g.cube?.localPerils) return;
   g.cube = newCube();
   for (const a of agents)
     if (a.count) trackBook(g, a, a.count, g.contracts[a.id]);
@@ -658,6 +662,26 @@ function causeMeasures(line: number, segment: number, peril: number, metric: Stu
   });
 }
 
+// A regional excess is either a passing event or a lasting shift the tariff has not caught up with.
+function regionalCause(g: Game, area: number, line: number) {
+  const rep = republic(g.seed),
+    t = yearOf(g.day),
+    shift = provinceDrift(rep, area, line, t);
+  if (shift >= 1.12) {
+    const since = Math.max(0, t - 6);
+    return (
+      "The statistics office shows the risk behind " + world.lines[line].toLowerCase() +
+      " claims there running " + Math.round((shift - 1) * 100) + "% above what tariffs price, rising since " +
+      yearLabel(since) + ". This is a lasting regional shift, not a passing event: no policy term fixes it. " +
+      "Weigh the province in your pricing, office and partner choices; the atlas shows where."
+    );
+  }
+  const recent = g.active.some((e) => e.area === area && e.kind !== "conflict") ||
+    rep.hazards.some((h) => h.area === area && h.t >= HISTORY && h.t <= t && h.t >= t - 1);
+  return recent
+    ? "A storm, flood or theft wave struck the province. It passes; no policy change needed."
+    : "A regional event such as a storm or theft wave. It passes; no policy change needed.";
+}
 export function diagnose(g: Game, s: Study): Finding {
   const months = timeline(g).filter((m) => m.m >= s.from && m.m <= s.to);
   const F = s.focus,
@@ -748,8 +772,8 @@ export function diagnose(g: Game, s: Study): Finding {
         ratio: head.ratio,
         measures: [],
         text:
-          "Claims cluster in " + world.cities[F.area].name +
-          " across object types: a regional event such as a storm or theft wave. It passes; no policy change needed.",
+          "Claims cluster in " + world.cities[F.area].name + " across object types. " +
+          regionalCause(g, F.area, line),
       };
   }
   // A storm or theft wave shows as excess far above a province's share of the book.
@@ -766,7 +790,7 @@ export function diagnose(g: Game, s: Study): Finding {
         text:
           pctText(where.share) + " of the excess comes from " + world.cities[where.top].name +
           ", which holds " + pctText(weight) + " of the " + world.lines[line].toLowerCase() +
-          " book: a regional event such as a storm or theft wave. It passes; no policy change needed.",
+          " book. " + regionalCause(g, where.top, line),
       };
   }
   const cause = (segment: number, peril: number, label: string): Finding => {

@@ -109,11 +109,9 @@
     }
   ],
   "shocks": [
-    ["storm", "Storm front"],
     ["conflict", "Regional conflict"],
     ["oil", "Oil supply shock"],
     ["climate", "Climate deal"],
-    ["crash", "Markets tumble"],
-    ["theft", "Theft wave"]
+    ["crash", "Markets tumble"]
   ]
 }

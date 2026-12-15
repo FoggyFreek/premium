@@ -10,6 +10,8 @@ import {
   type StudyMetric,
 } from "./analytics";
 import { createOffers } from "./partners";
+import { republic, siteOf } from "./republic";
+import { createMarketNews } from "./marketNews";
 import balance from "../../balance.json";
 import world from "../config/world.json";
 import events from "../config/events.json";
@@ -41,6 +43,8 @@ export type Product = {
   wait: boolean;
   bundle: boolean;
   measures?: string[];
+  // Optional price factor per province (index = area), 1 when unset.
+  regions?: number[];
   // Partner portfolios: the partner's own terms, commission and delegated authority.
   partner?: number;
   commission?: number;
@@ -51,7 +55,7 @@ export function standard(p: Params, line: number): Product {
   return {
     base: p["rate" + line],
     cover: 1,
-    excess: 0,
+    excess: p["excess" + line] ?? 0,
     proof: false,
     frame: false,
     wait: false,
@@ -59,9 +63,24 @@ export function standard(p: Params, line: number): Product {
     measures: [],
   };
 }
+// Regional pricing: a factor per province on top of the tariff, in 5% steps.
+export const REGION_MIN = 0.7,
+  REGION_MAX = 1.5,
+  REGION_STEP = 0.05;
+export const regionFactor = (x: Product, area: number) =>
+  x.regions?.[area] ?? 1;
+export const snapRegion = (v: number) =>
+  Number.isFinite(v)
+    ? clamp(Math.round(v / REGION_STEP) / Math.round(1 / REGION_STEP), REGION_MIN, REGION_MAX)
+    : 1;
+// Base premium averaged over the provinces by population share.
+export const effectiveBase = (x: Product) =>
+  x.base *
+  world.cities.reduce((n, c, i) => n + c.share * regionFactor(x, i), 0);
 export function people(seed: number, p: Params) {
   const gen = { rng: seed || 42 },
-    r = () => random(gen);
+    r = () => random(gen),
+    rep = republic(seed);
   const penetration = world.lines.map(
     () => p.insuredMin + r() * (p.insuredMax - p.insuredMin),
   );
@@ -70,8 +89,12 @@ export function people(seed: number, p: Params) {
       area = u < 0.37 ? 0 : u < 0.64 ? 1 : u < 0.79 ? 2 : 3;
     const age = 18 + Math.floor(r() * 53) + [0, 4, 14, 7][area],
       income = Math.round(15000 + r() * 60000 + (area === 0 ? 18000 : 0));
+    // Each household lives in a settlement of the republic; its tariff basis
+    // (one location factor per line) comes from that settlement's history.
     const household = 1 + Math.floor(r() * 5),
-      urban = area < 2 || r() < 0.32,
+      site = siteOf(rep, seed, id, area),
+      urban = rep.sites[site].urban,
+      ratings = rep.basis[site],
       travel = r() * (area === 0 ? 1.5 : 1);
     const owns = [
       r() < 0.73,
@@ -96,6 +119,9 @@ export function people(seed: number, p: Params) {
       ytdReserve: 0,
       renewed: 0,
       area,
+      site,
+      ratings,
+      local: rep.local[site][line],
       age,
       income,
       household,
@@ -131,17 +157,11 @@ export function people(seed: number, p: Params) {
 }
 export type Person = ReturnType<typeof people>[number];
 export function quote(p: Params, x: Product, a: Person) {
-  const location =
-    1 +
-    (a.area === 1 && a.line === 0
-      ? p.carLocation
-      : a.area === 3 && a.line === 5
-        ? p.homeLocation
-        : a.area === 0 && a.line === 2
-          ? p.bikeLocation
-          : 0);
+  // Tariffs charge part of the settlement's risk basis for the line.
+  const location = Math.max(0.3, 1 + p.locationRating * (a.ratings[a.line] - 1));
   return (
     x.base *
+    regionFactor(x, a.area) *
     location *
     (a.age < 25 ? p.younger : a.age > 69 ? p.older : 1) *
     (0.5 + 0.5 * a.value) *
@@ -160,19 +180,17 @@ export function hazard(
     ? p.uninsured
     : 1 + p.mh * cover - p.deduct * (excess / severity);
 }
+// Tariff frequency remains available for price comparisons. Actual claims
+// and forecasts apply a distinct location factor to each peril instead.
 export function frequency(p: Params, a: Person, x: Product) {
+  return baseFrequency(p, a, x) * a.ratings[a.line];
+}
+export function baseFrequency(p: Params, a: Person, x: Product) {
   const l = a.line;
   return (
-    ((p["freq" + (l === 2 && !a.urban ? 8 : l)] *
-      Math.max(0, hazard(p, x.cover, x.excess, p["sev" + l]))) /
+    ((p["freq" + l] * Math.max(0, hazard(p, x.cover, x.excess, p["sev" + l]))) /
       a.care) *
-    (l === 5 && a.area === 3
-      ? p.flood
-      : l === 0 && a.area === 1
-        ? p.brennickCars
-        : l === 3
-          ? 0.6 + a.travel
-          : 1) *
+    (l === 3 ? 0.6 + a.travel : 1) *
     (x.proof ? p.proofFactor : 1) *
     (x.frame && l === 2 ? p.frameFactor : 1)
   );
@@ -240,19 +258,29 @@ export function demand(
   market: number,
   rep: number,
   value: number,
+  propensity = 0.4,
 ) {
   if (price <= 0 || market <= 0 || value <= 0) return 0;
   // Compare against a full-cover market quote. Full protection preserves baseline demand.
   const comparable = price / market / Math.pow(value, 0.8 + p.quality);
   return clamp(
-    0.4 * Math.pow(comparable, (p.elasticity * p.price) / 0.55) +
+    propensity * Math.pow(comparable, (p.elasticity * p.price) / 0.55) +
       (value * p.brand * (rep - 50)) / 100,
   );
 }
+export type Active = {
+  kind: string;
+  area: number;
+  end: number;
+  sites?: number[];
+  power?: number;
+  hazard?: number;
+};
 export type Claim = {
   id: number;
   agent: number;
   area: number;
+  site?: number;
   line: number;
   amount: number;
   paid?: number;
@@ -295,6 +323,7 @@ export type Card = {
 export type Action =
   | { kind: "office"; city: number }
   | { kind: "product"; line: number; value: Product | null }
+  | { kind: "region"; line: number; area: number; value: number }
   | { kind: "rule"; key: string; value: number }
   | { kind: "staff"; team: number; delta: number }
   | { kind: "trade"; sector: number; amount: number }
@@ -377,6 +406,7 @@ export function create(seed: number, params = defaults) {
       over: 0,
     })),
     insideUsed: false,
+    marketNews: createMarketNews(seed),
     stocks: world.sectors.map(() => ({
       price: 100,
       units: 0,
@@ -393,7 +423,8 @@ export function create(seed: number, params = defaults) {
     cube: newCube(),
     month: newMonth(0),
     months: [] as Month[],
-    active: [] as { kind: string; area: number; end: number }[],
+    // Events in progress. Hazards from the republic's calendar name their settlements.
+    active: [] as Active[],
     queue: [] as Claim[],
     // Claims settled by partners with delegated claims authority.
     partnerQueue: [] as Claim[],
@@ -448,6 +479,15 @@ export const skill = (g: Game, i: number) => {
   const t = g.teams[i];
   return t.count ? (t.skill * (1 - t.sick)) / Math.max(1, t.load) : 0;
 };
+export function claimDetection(g: Game) {
+  const { p } = g;
+  return clamp(
+    detection(p, g.level, skill(g, 2), skill(g, 1)) +
+      ((g.rules.strict - 50) / 100) * p.falsePressure,
+    0,
+    p.cap,
+  );
+}
 export const market = (g: Game, l: number) =>
   (g.rivals[0][l] + g.rivals[1][l]) / 2;
 export const ageBand = (n: number) =>

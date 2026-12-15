@@ -1,9 +1,9 @@
 import { Acceptance, MarketBrief } from "./Acceptance";
-import { biased } from "./engine/underwriting";
+import { biased, opportunity } from "./engine/underwriting";
 import { ProductPerformance } from "./ProductPerformance";
 import { lineResults } from "./engine/performance";
 import { MarketDesk } from "./MarketDesk";
-import { lineMeasures, productDemand } from "./engine/risk";
+import { lineMeasures } from "./engine/risk";
 import { partnerPolicies } from "./engine/analytics";
 import {
   partnerResults,
@@ -47,9 +47,15 @@ import {
   type Game,
   type Product,
   world,
+  balance,
+  clamp,
   standard,
+  regionFactor,
+  snapRegion,
+  REGION_MIN,
+  REGION_MAX,
+  REGION_STEP,
   market,
-  demand,
   protection,
   skill,
   detection,
@@ -204,12 +210,15 @@ function Editor({ line }: { line: number }) {
   const g = useGame(),
     product = g.products[line],
     avg = market(g, line);
+  const specs: Record<string, { min: number; max: number }> = balance.values;
+  const { min: minimum, max: maximum } = specs["rate" + line];
+  const deductibleMax = specs["excess" + line].max;
   const [x, set] = useState<Product>(() => {
       const initial = product ?? standard(g.p, line);
       return {
         ...initial,
-        base: Math.min(1000, Math.round(initial.base)),
-        excess: Math.min(200, Math.round(initial.excess)),
+        base: clamp(Math.round(initial.base), minimum, maximum),
+        excess: clamp(Math.round(initial.excess), 0, deductibleMax),
         measures: [...(initial.measures ?? [])],
       };
     }),
@@ -220,11 +229,11 @@ function Editor({ line }: { line: number }) {
   }
   const validPrice = Number.isFinite(x.base) && x.base >= 1;
   const severity = g.p["sev" + line],
-    value =
-      protection(g.p, x.cover, x.excess, severity) * productDemand(x, line);
+    value = protection(g.p, x.cover, x.excess, severity);
+  const forecast = opportunity(g, line, x);
   const atPrice = (price: number) => ({
     price,
-    demand: 100 * demand(g.p, price, avg, g.rep, value),
+    demand: 100 * forecast.demandAt(price),
   });
   const draft = validPrice ? atPrice(x.base) : null;
   // Keep the market benchmark stable and include the exact unsaved quote.
@@ -240,7 +249,7 @@ function Editor({ line }: { line: number }) {
   const ok = validPrice && x.excess >= 0 && x.excess < g.p["sev" + line];
   return (
     <div className="stack">
-      <MarketBrief line={line} x={x} />
+      <MarketBrief line={line} m={forecast} />
       <Box
         title={
           world.lines[line] +
@@ -254,17 +263,11 @@ function Editor({ line }: { line: number }) {
             their agreed terms.
           </p>
         )}
-        {product && (product.base > 1000 || product.excess > 200) && (
-          <p className="amber">
-            Your saved terms exceed the slider range. Saving will apply the
-            displayed values.
-          </p>
-        )}
         <Slider
           title="Annual base premium"
           unit="€"
-          min={0}
-          max={1000}
+          min={minimum}
+          max={maximum}
           info="The yearly starting price for one policy, before customer risk factors and discounts. Higher prices generally attract fewer buyers."
           value={x.base}
           set={(base) => update({ base })}
@@ -282,7 +285,7 @@ function Editor({ line }: { line: number }) {
           title="Deductible"
           unit="€"
           min={0}
-          max={200}
+          max={deductibleMax}
           info="The amount the customer pays toward each covered claim. A €100 deductible reduces a €400 covered amount to a €300 payout."
           value={x.excess}
           set={(excess) => update({ excess })}
@@ -301,6 +304,39 @@ function Editor({ line }: { line: number }) {
             set={(v) => update({ bundle: v })}
           />
         </div>
+        <details
+          className="regionPrices"
+          open={!!x.regions?.some((v) => v !== 1)}
+        >
+          <summary>
+            Regional prices ·{" "}
+            {x.regions?.filter((v) => v !== 1).length || "none"} adjusted
+          </summary>
+          <p>
+            Raise or lower the price in one province. Rivals keep their national
+            rates, so demand there follows. The{" "}
+            <button type="button" className="link" onClick={() => go(0)}>
+              map
+            </button>{" "}
+            shows local claim costs and how past incidents affect demand for new policies.
+          </p>
+          {world.cities.map((c, i) => (
+            <Slider
+              key={c.name}
+              title={c.label}
+              min={Math.round((REGION_MIN - 1) * 100)}
+              max={Math.round((REGION_MAX - 1) * 100)}
+              step={Math.round(REGION_STEP * 100)}
+              unit="%"
+              value={Math.round((regionFactor(x, i) - 1) * 100)}
+              set={(n) => {
+                const regions = world.cities.map((_, k) => regionFactor(x, k));
+                regions[i] = snapRegion(1 + n / 100);
+                update({ regions });
+              }}
+            />
+          ))}
+        </details>
         {(() => {
           // Risk measures stay hidden until an analyst study finds the cause they address.
           const available = lineMeasures(line).filter(
@@ -351,7 +387,7 @@ function Editor({ line }: { line: number }) {
         </p>
         {!ok && (
           <p className="bad">
-            Set the annual base premium to at least €1 to save.
+            Choose a positive premium and a deductible below {money(severity)}.
           </p>
         )}
         <div className="actions">
@@ -445,6 +481,10 @@ function Editor({ line }: { line: number }) {
           <span>Market average {money(avg)}</span>
         </div>
         <p>
+          At current rates, expect about{" "}
+          <strong>{Math.round(forecast.expectedPolicies).toLocaleString("en-GB")}</strong>{" "}
+          policies from {Math.round(forecast.expectedQuotes).toLocaleString("en-GB")} direct
+          quotes over a year, including renewals. Regional prices are included.{" "}
           Veritas {money(g.rivals[0][line])} · Harbour Mutual{" "}
           {money(g.rivals[1][line])}
         </p>

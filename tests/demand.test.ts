@@ -4,6 +4,7 @@ import {
   create,
   defaults as p,
   world,
+  balance,
   standard,
   demand,
   protection,
@@ -19,7 +20,7 @@ test("a deductible at mean covered damage still pays on larger losses", () => {
   assert.equal(expectedPayout(200, 0, 1), 200);
   const share = protection(p, 0.1, 200, 2000);
   assert.ok(share > 0 && share < 0.04);
-  assert.ok(demand(p, 180, p.rate0, 50, share) < 0.01);
+  assert.ok(demand(p, p.rate0 * 0.66, p.rate0, 50, share) < 0.01);
   assert.equal(demand(p, 1, p.rate0, 100, 0), 0);
 });
 
@@ -33,22 +34,29 @@ test("demand stays bounded and moves with customer value across all lines and sl
         50,
         protection(p, cover, excess, p["sev" + line]),
       );
-    for (const price of [1, 50, 180, 1000])
+    const specs: Record<string, { min: number; max: number }> = balance.values;
+    const { min, max } = specs["rate" + line];
+    const cap = specs["excess" + line].max;
+    const x = standard(p, line);
+    assert.ok(min > 0 && min < x.base && x.base < max);
+    assert.ok(x.excess >= 0 && x.excess <= cap && cap < p["sev" + line]);
+    for (const price of [min, x.base, max])
       for (const cover of [0.1, 0.5, 1])
-        for (const excess of [0, 100, 200]) {
+        for (const excess of [0, x.excess, cap]) {
           const n = score(price, cover, excess);
           assert.ok(n >= 0 && n <= 1);
           assert.ok(n <= score(price, 1, excess));
           assert.ok(n <= score(price, cover, 0));
-          assert.ok(n >= score(1000, cover, excess));
+          assert.ok(n >= score(max, cover, excess));
         }
-    assert.ok(score(180, 0.1, 200) < score(180, 0.1, 0));
+    assert.ok(score(x.base, 0.1, cap) < score(x.base, 0.1, 0));
   });
 });
 
 test("local sales bonuses cannot rescue low protection and existing buyers reconsider at renewal", () => {
   function launch() {
-    const g = create(42139);
+    // Keep the deliberately underpriced book solvent through renewal.
+    const g = create(42139, { ...p, cash: p.cash * 3 });
     act(g, { kind: "office", city: 0 });
     return g;
   }
@@ -56,7 +64,7 @@ test("local sales bonuses cannot rescue low protection and existing buyers recon
     act(g, {
       kind: "product",
       line: 0,
-      value: { ...standard(g.p, 0), base: 180, cover, excess },
+      value: { ...standard(g.p, 0), base: g.p.rate0 * 0.66, cover, excess },
     });
     for (let d = 0; d < 365; d++) tick(g);
     assert.equal(g.ending, "");

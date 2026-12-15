@@ -78,3 +78,70 @@ The five-year balanced smoke run at seed 42 produced a 93.18% combined ratio in 
 - Purchase price is premium × `acquisition` × `purchase`. Added `offerValid` (120 days): unanswered offers lapse and their households return to the market.
 - Claims sampling now weights households by policy count, because partner groups are larger than direct ones. With no partner signed, the draw sequence is unchanged.
 - The random stream after setup moved, because offers no longer draw from the game generator. Seed-specific statistical tests moved seed where needed. A 12-seed balanced batch (seeds from 1, five years, bots never buy portfolios) gave a 96.38% year-five median and 50% profitable, within seed noise of the 0.6.0 40-seed figures (97.24%, 62.5%). Not recalibrated.
+
+## Sector markets and consultant reports
+
+I used historical ETF returns and correlations as guides for the fictional sectors. The annual drift and volatility settings in balance.json are rounded gameplay assumptions. They exclude the game's separate event shocks. The quoted correlations are historical comparisons from PortfoliosLab, whose rolling figures change over time.
+
+- [Green and Fossil (ICLN and XLE)](https://portfolioslab.com/tools/stock-comparison/XLE/ICLN) both had large swings, often in different years. The model targets 0.45 correlation.
+- [Tech and Health (XLK and XLV)](https://portfolioslab.com/tools/stock-comparison/XLK/XLV) had very different losses in 2022 and rebounds in 2023. Tech has higher risk and drift, with a pair correlation near 0.55.
+- [Bonds and Real estate (AGG and VNQ)](https://portfolioslab.com/tools/stock-comparison/AGG/VNQ) had low historical correlation around 0.06. Bonds also take one tenth of the equity crash shock.
+- [Defence (ITA)](https://portfolioslab.com/tools/stock-comparison/ITA/SPY) and [Energy (XLU)](https://portfolioslab.com/tools/stock-comparison/XLU/SPY) use broad-market exposures of 0.74 and 0.48. Energy represents power utilities because Fossil already covers oil and gas.
+
+Consultants estimate the full return for each fixed 90-day period. Staffing and whole skill levels change precision. The cash buffer and positions stay live. The daily insider tip still covers only the next regular close.
+
+## Sector news and The Daily Paper
+
+Each seed gives one sector an opening advantage that halves annually. The market desk draws from 32 stories. Each cycle covers all eight sectors in random order. Stories arrive 26–38 days apart after the first issue. World shocks can delay them. News changes prices immediately and shifts annual drift with a 120-day half-life. The current drift influences the odds of good or bad news. Consultants incorporate the effects when their next report starts.
+
+Conflict, oil shocks, climate deals, crashes, storms and floods pause play for a newspaper edition. Same-day shocks share an edition. Wildfires and routine market stories stay in the desk. In the first year of seeds 1–50 with an office in Aurel, there were 556 routine stories and 79 editions, with at most four editions in a year.
+
+## 0.8.0 · Eight product lines
+
+New companies use the following annual base premiums and per-claim deductibles, in euros. The frequency and mean damage columns are inputs before risk, coverage, fraud and deductible adjustments. The last column pools incurred claims and allocated costs over earned premiums in year five for the 84 fair companies that reached that report.
+
+| Product | Base (range) | Deductible (range) | Frequency | Mean damage | Combined |
+|---|---:|---:|---:|---:|---:|
+| Car | 650 (150–2,500) | 150 (0–1,000) | 11% | 3,950 | 91.1% |
+| Motorbike / moped | 400 (40–1,500) | 100 (0–500) | 8.5% | 3,025 | 94.5% |
+| Bike / e-bike | 125 (15–500) | 25 (0–250) | 5% | 1,525 | 92.4% |
+| Travel | 120 (20–500) | 50 (0–150) | 6% | 665 | 94.4% |
+| Caravan / camper | 320 (50–2,000) | 250 (0–1,500) | 4.5% | 4,250 | 97.7% |
+| Home buildings | 285 (75–1,200) | 250 (0–1,000) | 3% | 4,900 | 90.5% |
+| Home contents | 145 (25–600) | 100 (0–500) | 4% | 1,625 | 95.5% |
+| Liability | 60 (10–250) | 0 (0–250) | 1% | 1,050 | 96.3% |
+
+The prices use Dutch retail examples as guides. Claim parameters reflect the simulation, including its policy-day allocation of overhead. Low-premium liability needs a lower loss ratio to cover its share. I reduced the share of damage excluded by buried terms from 16% to 6% to curb the greedy strategy’s early advantage. Its 46.7% relative lift represents a smaller average cumulative loss over four years (€156k versus €293k for fair).
+
+Run `npm run sim -- --strategy all --runs 96 --years 20 --seed 1 --out reports/economics-08`. The seven strategies passed 15 of 16 checks. Fair and balanced median year-five combined ratios were 93.17% and 92.36%. Including early failures, 76.04% and 78.13% earned a year-five profit. Across the first 32 matching seeds this improved from 11 to 25 profitable fair companies and from 17 to 26 profitable balanced companies.
+
+Unchecked fraud added 15.046 percentage points to the loss ratio against a target of 10–15. A separate 40-run sample per strategy with seed 81173 over 20 years gave 12.682 points for unchecked versus fair. Across all 136 pairs the difference was 14.351 points. The additional fair sample had a 92.32% median combined ratio and 70% profitable in year five. Targets and simulation strategies stayed unchanged.
+
+## 0.9.0 · Pricing forecasts and category demand
+
+Each line has its own purchase propensity, price sensitivity and tolerance for a gap with an incumbent. These are gameplay choices. Travel and bicycle customers react most to price changes. Liability and buildings customers tolerate larger gaps. The live sales engine and the chart use the same per-household purchase probabilities, including renewals, regional prices, local demand, underwriting and targeted measures. The chart estimates conversion among eligible direct quotes. It also shows expected policy volume over a full quoting cycle.
+
+Estimated loss ratios weight both expected payouts and premium by the chance of a sale. The estimate uses historical peril risk, deductibles, the remaining waiting period, current staffing and automatic fraud detection. It assumes manual referrals are approved and excludes partner terms, emerging trends, shocks and future staffing changes. An unstaffed launch can still show more than 100% expected loss. Operating expenses are separate.
+
+### Controlled forecast check
+
+Run `node --import tsx scripts/forecast.ts 128 81173`. The real daily engine ran 128 seeds at each of 80%, 100% and 120% of the starting premium. The scenario fixes reputation, rival rates and local risk, staffs the first three teams, uses level-three fraud checks and removes shocks, trends and partner releases. The table shows default prices. Sales percentages use expected quotes as the denominator, and loss ratios are weighted by earned premium. The final column is from the separate 20-year scenario below.
+
+| Line | Demand | Sold | Estimated loss | Incurred loss | Fair Y5 combined |
+|---|---:|---:|---:|---:|---:|
+| Car | 30.88% | 30.96% | 95.28% | 94.64% | 91.7% |
+| Motorbike / moped | 30.06% | 30.24% | 93.17% | 95.85% | 94.9% |
+| Bike / e-bike | 31.00% | 31.08% | 88.60% | 86.75% | 98.9% |
+| Travel | 27.14% | 27.42% | 63.55% | 62.73% | 93.4% |
+| Caravan / camper | 29.06% | 28.56% | 84.67% | 83.92% | 97.2% |
+| Home buildings | 30.69% | 30.47% | 71.40% | 74.92% | 88.5% |
+| Home contents | 29.55% | 29.42% | 62.54% | 67.19% | 95.5% |
+| Liability | 32.76% | 32.70% | 25.54% | 26.12% | 96.0% |
+
+Across the 24 pooled comparisons, the largest absolute gaps were 0.50 percentage points for demand and 4.65 points for loss ratio. Individual games can vary much more.
+
+### Company balance
+
+Run `npm run sim -- --strategy all --runs 96 --years 20 --seed 1 --out reports/pricing-09`. All 16 checks passed in 672 runs, with no change to strategy definitions or target ranges. Median year-five combined ratios were 93.81% for fair and 93.46% for balanced. Each had 74 profitable fifth years in 96 starts. The table pools incurred claims and allocated expenses over earned premiums for the 82 fair companies that reached the fifth report.
+
+The new selling dynamics initially gave the greedy strategy a 59.18% early advantage. Reducing the share excluded by buried terms from 6% to 5% brought that to 41.09%. Both strategies still lost money on average over the first four years (€197k greedy and €334k fair). The results use the calibration seeds and do not guarantee the same outcomes in other campaigns.

@@ -2,7 +2,9 @@ import test, { after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { JSDOM } from "jsdom";
-import { market, demand } from "../src/engine/model";
+import { market, standard, world, balance } from "../src/engine/model";
+
+import { opportunity } from "../src/engine/underwriting";
 
 const dom = new JSDOM("<!doctype html><body></body>", {
   url: "http://localhost/",
@@ -56,7 +58,10 @@ test("premium edits move the demand marker and update the estimate before saving
     avg = market(game, 0);
   const preview = (price: number) => {
     ui.change(String(price));
-    const expected = pct(100 * demand(game.p, price, avg, game.rep, 1));
+    const x = { ...standard(game.p, 0), base: price };
+    const forecast = opportunity(game, 0, x);
+    const expected = pct(100 * forecast.demandAt(price));
+    assert.ok(ui.container.textContent?.includes(pct(forecast.lossRatio!)));
     assert.ok(
       ui.container.textContent?.includes("Estimated demand " + expected),
     );
@@ -67,8 +72,8 @@ test("premium edits move the demand marker and update the estimate before saving
       y: Number(point.getAttribute("cy")),
     };
   };
-  const cheap = preview(210),
-    expensive = preview(345);
+  const cheap = preview(500),
+    expensive = preview(800);
   assert.ok(cheap.x < expensive.x && cheap.y < expensive.y);
   assert.equal(game.products[0], null);
   assert.equal(market(game, 0), avg);
@@ -76,7 +81,7 @@ test("premium edits move the demand marker and update the estimate before saving
 
 test("curve extends to include exact premiums outside the default market range", () => {
   const ui = editor();
-  for (const price of [50, 600]) {
+  for (const price of [150, 2000]) {
     ui.change(String(price));
     const point = ui.marker();
     assert.ok(point);
@@ -92,44 +97,42 @@ test("curve extends to include exact premiums outside the default market range",
   }
 });
 
-test("zero premium hides the preview and disables launch until corrected", () => {
+test("all eight editors show category defaults and enforce whole-euro endpoints", () => {
   const ui = editor();
-  {
-    ui.change("0");
-    assert.equal(ui.marker(), null);
-    assert.doesNotMatch(ui.container.textContent!, /Estimated demand \d/);
+  const specs: Record<string, { min: number; max: number; start: number }> =
+    balance.values;
+  world.lines.forEach((name, i) => {
+    fireEvent.click(ui.getByRole("button", { name }));
+    for (const [label, key] of [
+      ["Annual base premium", "rate"],
+      ["Deductible", "excess"],
+    ]) {
+      const slider = ui.getByRole("slider", {
+        name: label,
+      }) as HTMLInputElement;
+      const { min, max, start } = specs[key + i];
+      assert.equal(slider.min, String(min));
+      assert.equal(slider.max, String(max));
+      assert.equal(slider.step, "1");
+      assert.equal(slider.value, String(start));
+      for (const value of [min, min + 1, max]) {
+        fireEvent.input(slider, { target: { value: String(value) } });
+        const shown = "€" + value.toLocaleString("en-IE");
+        assert.equal(slider.getAttribute("aria-valuetext"), shown);
+        assert.equal(
+          slider.parentElement?.querySelector("b")?.textContent,
+          shown,
+        );
+      }
+    }
     assert.ok(
-      ui
+      !ui
         .getByRole("button", { name: "Launch product" })
         .hasAttribute("disabled"),
     );
-  }
-  ui.change(String(market(game,0)));
-  assert.ok(ui.marker());
-  assert.match(ui.container.textContent!, /Estimated demand 40\.0%/);
+  });
 });
 
-test("pricing sliders support whole euros and display both endpoints", () => {
-  const ui = editor();
-  for (const [name, max] of [
-    ["Annual base premium", 1000],
-    ["Deductible", 200],
-  ] as const) {
-    const slider = ui.getByRole("slider", { name });
-    assert.equal(slider.getAttribute("min"), "0");
-    assert.equal(slider.getAttribute("max"), String(max));
-    assert.equal(slider.getAttribute("step"), "1");
-    for (const value of [0, 73, max]) {
-      fireEvent.input(slider, { target: { value: String(value) } });
-      const shown = "€" + value.toLocaleString("en-IE");
-      assert.equal(slider.getAttribute("aria-valuetext"), shown);
-      assert.equal(
-        slider.parentElement?.querySelector("b")?.textContent,
-        shown,
-      );
-    }
-  }
-});
 test("each pricing control has explanatory help that can be dismissed", () => {
   const ui = editor();
   for (const title of ["Annual base premium", "Cover", "Deductible"]) {
@@ -153,7 +156,7 @@ test("product comparison provides a loyalty drill-down and returns to pricing", 
   assert.ok(ui.getByRole("heading", { name: /Liability · New product/ }));
 });
 
-test("the €180, 10% cover, €200 deductible draft shifts the actual curve and explains zero payout", () => {
+test("the €180, 10% cover, €500 deductible draft shifts the actual curve and explains zero payout", () => {
   const ui = editor();
   ui.change("180");
   fireEvent.change(ui.getByRole("slider", { name: "Cover" }), {
@@ -161,12 +164,14 @@ test("the €180, 10% cover, €200 deductible draft shifts the actual curve and
   });
   const before = ui.path();
   fireEvent.change(ui.getByRole("slider", { name: "Deductible" }), {
-    target: { value: "200" },
+    target: { value: "500" },
   });
   assert.notEqual(ui.path(), before);
-  assert.match(ui.container.textContent!, /Estimated demand 0\.8%/);
+  const x = { ...standard(game.p, 0), base: 180, cover: 0.1, excess: 500 };
+  const expected = pct(100 * opportunity(game, 0, x).demandAt(180));
+  assert.ok(ui.container.textContent!.includes("Estimated demand " + expected));
   assert.match(
     ui.container.textContent!,
-    /Low protection .*€2,000 loss, this policy pays €0/,
+    /Low protection .* loss, this policy pays €0/,
   );
 });

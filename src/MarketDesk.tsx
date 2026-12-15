@@ -8,11 +8,13 @@ import {
 import { useGame, dispatch, go, money, pct } from "./store";
 import {
   marketAdvice,
+  reportDays,
   movement,
   consultantTeam,
   salary,
 } from "./engine/markets";
 import { type Game, world, required } from "./engine/model";
+import { openingTrend } from "./engine/marketNews";
 
 function signed(n: number) {
   return (n > 0 ? "+" : "") + n.toFixed(2) + "%";
@@ -57,8 +59,9 @@ export function MarketDesk() {
   const g = useGame(),
     lot = g.p.investUnit,
     team = g.teams[consultantTeam];
-  const { insider, quality, advice, forecasts } = marketAdvice(g);
+  const { insider, quality, advice, forecasts, daysLeft } = marketAdvice(g);
   const days = g.stocks[0].history.length;
+  const { leader, headlines, impulse } = g.marketNews;
   const choose = (value: number) =>
     dispatch({ kind: "rule", key: "inside", value });
   return (
@@ -115,7 +118,7 @@ export function MarketDesk() {
             ? "Tomorrow’s regular move is revealed. Insider trading also pays " +
               pct(100 * g.p.insiderGain) +
               " annualised on holdings. "
-            : "More consultants and training narrow the forecast error. "}
+            : `Outlook covers the full ${reportDays}-day period. Next report in ${daysLeft} ${daysLeft === 1 ? "day" : "days"}. More consultants and higher skill levels narrow the forecast error. `}
           Unexpected events can still move prices.{" "}
           {g.insideUsed &&
             !insider &&
@@ -127,6 +130,37 @@ export function MarketDesk() {
           <h3>Sector markets</h3>
           <span>Liquid reserve {money(required(g))}</span>
         </div>
+        <p>
+          {g.day < 730 && (
+            <>
+              <strong>{world.sectors[leader]}</strong> started with strong
+              investment demand. That advantage fades over time.{" "}
+            </>
+          )}
+          News can shift returns for months and influence later stories.
+        </p>
+        {headlines.length > 0 && (
+          <div className="advice">
+            <strong>
+              Day {headlines[0].day} · {headlines[0].title}
+            </strong>
+            <div>{headlines[0].moves}</div>
+            {headlines.length > 1 && (
+              <details>
+                <summary>Earlier market news ({headlines.length - 1})</summary>
+                {headlines.slice(1).map((item, index) => (
+                  <p key={index}>
+                    <strong>
+                      Day {item.day} · {item.title}
+                    </strong>
+                    <br />
+                    {item.moves}
+                  </p>
+                ))}
+              </details>
+            )}
+          </div>
+        )}
         <div className="table">
           <table>
             <thead>
@@ -135,8 +169,8 @@ export function MarketDesk() {
                   "Sector",
                   "Price",
                   days ? days + "-day trend" : "Trend",
-                  insider ? "Tomorrow · tip" : "Tomorrow · estimate",
-                  "Return / yr",
+                  insider ? "Tomorrow · tip" : reportDays + "-day outlook",
+                  "Expected / yr",
                   "Volatility",
                   "Rep / yr",
                   "Position",
@@ -172,7 +206,14 @@ export function MarketDesk() {
                         <em>No adviser</em>
                       )}
                     </td>
-                    <td>{pct(100 * g.p["return" + i])}</td>
+                    <td>
+                      {pct(
+                        100 *
+                          (g.p["return" + i] +
+                            openingTrend(g, i, g.day + 1) +
+                            impulse[i]),
+                      )}
+                    </td>
                     <td>{pct(100 * g.p["vol" + i])}</td>
                     <td>
                       {g.p["image" + i] > 0 ? "+" : ""}
@@ -211,7 +252,9 @@ export function MarketDesk() {
         </div>
         <p>
           Trends compare the latest price with the start of the displayed
-          period. Forecast uncertainty is in percentage points. Reputation
+          period. News percentages show the immediate price impact. Expected
+          annual returns include current conditions, which can change before the
+          next report. Forecast uncertainty is in percentage points. Reputation
           effects apply per 10% allocation.
         </p>
       </section>

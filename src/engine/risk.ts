@@ -71,6 +71,7 @@ const profile = risks.lines.map((l) => {
     cumulative: l.segments.map((x) => (cumulative += x.share)),
   };
 });
+export const perilShares = profile.map(p => p.share);
 export const maxSegment = Math.max(...profile.flatMap((p) => p.segF));
 
 function draw(g: { rng: number }) {
@@ -113,13 +114,6 @@ export const demandFactor = (x: Terms | null | undefined, line: number, segment:
   activeMeasures(x, line, segment).reduce((f, m) => f * m.demand, 1);
 export const deviceCost = (x: Terms | null | undefined, line: number, segment: number) =>
   activeMeasures(x, line, segment).reduce((c, m) => c + m.cost, 0);
-// Product-wide appeal for the pricing preview: measures that apply to every object type.
-export const productDemand = (x: Terms | null | undefined, line: number) =>
-  (x?.measures ?? []).reduce((f, id) => {
-    const m = measureById.get(id);
-    return m && m.line === line && !m.segments.length ? f * m.demand : f;
-  }, 1);
-
 export const trendProgress = (t: Trend, day: number) =>
   Math.max(0, Math.min(1, (day - t.start) / t.ramp));
 export const trendFactor = (t: Trend, day: number) =>

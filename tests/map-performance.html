@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Province zoom benchmark</title>
+<div id="map" style="position:fixed;inset:0"></div>
+<output style="position:fixed;top:0;left:0;z-index:20;background:black;color:white;padding:8px">Loading atlas…</output>
+<script type="module">
+  // Run at /tests/map-performance.html on the Vite dev server in a foreground tab.
+  import React from "react";
+  import { createRoot } from "react-dom/client";
+  import "@fontsource/special-elite/latin-400.css";
+  import "@fontsource/im-fell-english-sc/latin-400.css";
+  import "/src/style.css";
+  import { Country } from "/src/Map.tsx";
+  import { republic } from "/src/engine/republic.ts";
+  import { game } from "/src/store.ts";
+
+  // WheelEvent coordinates can be rounded to integers. Keep the centre on a whole pixel.
+  const map = document.querySelector("#map");
+  map.style.width = 2 * Math.floor(innerWidth / 2) + "px";
+  map.style.height = 2 * Math.floor(innerHeight / 2) + "px";
+  createRoot(map).render(React.createElement(Country));
+  const output = document.querySelector("output");
+  const frame = () => new Promise(requestAnimationFrame);
+  const start = performance.now();
+  while (!document.querySelector(".mapMarkers[style]")) {
+    if (performance.now() - start > 15000) throw Error(output.textContent = "Atlas failed to initialize");
+    await frame();
+  }
+  const terrain = document.querySelector(".terrain");
+  const pins = [...document.querySelectorAll(".site i")];
+  const sites = republic(game.seed).sites;
+  const { width, height, x, y } = terrain.getBoundingClientRect();
+  const cx = x + width / 2, cy = y + height / 2;
+  const base = Math.min(width / 1200, height / 800);
+  const intervals = [];
+  let zoom = 1, error = 0;
+  output.textContent = "Running 180 frames of wheel input…";
+  for (let i = 0; i < 15; i++) await frame();
+  let last = await frame();
+  for (let i = 0; i < 180; i++) {
+    const deltaY = i % 60 < 30 ? -8 : 8;
+    for (let n = 0; n < 4; n++) {
+      terrain.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: cx, clientY: cy, deltaY }));
+      zoom = Math.max(1, Math.min(6, zoom * Math.exp(-deltaY * 0.0014)));
+    }
+    const now = await frame();
+    intervals.push(now - last);
+    last = now;
+    // Sample all settlements against the cursor-centred projection on every frame.
+    pins.forEach((pin, j) => {
+      const r = pin.getBoundingClientRect();
+      const dx = r.x + r.width / 2 - cx - (sites[j].x - 600) * base * zoom;
+      const dy = r.y + r.height / 2 - cy - (sites[j].y - 400) * base * zoom;
+      error = Math.max(error, Math.hypot(dx, dy));
+    });
+  }
+  intervals.sort((a, b) => a - b);
+  const pass = pins.length === sites.length && error < 1;
+  output.textContent = (pass ? "PASS" : "FAIL") + " · " + pins.length + " markers · max drift " +
+    error.toFixed(2) + " px · median " + intervals[90].toFixed(1) + " ms · p95 " +
+    intervals[170].toFixed(1) + " ms · " + width + " × " + height;
+</script>

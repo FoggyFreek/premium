@@ -36,7 +36,10 @@ test("market size uses ownership, quotes use accessible samples, previews leave 
   assert.ok(
     m.lossRatio! > opportunity(g, 0, { ...x, base: x.base * 2 }).lossRatio!,
   );
-  assert.ok(m.lossRatio! > opportunity(g, 0, { ...x, excess: 100 }).lossRatio!);
+  assert.ok(
+    m.lossRatio! >
+      opportunity(g, 0, { ...x, excess: x.excess + 100 }).lossRatio!,
+  );
   assert.equal(seed, g.rng);
   g.rules.valuable = 2;
   assert.ok(opportunity(g, 0, x).excluded > 0);
@@ -111,4 +114,92 @@ test("blanket bans generate real refusals, complaints and regulatory exposure", 
     screen(g.agents[0], { min: 89, max: 90 }, false).reason,
     "Age ban",
   );
+});
+
+test("each line trades a lower expected loss ratio for a higher deductible", () => {
+  const g = start();
+  world.lines.forEach((name, line) => {
+    const x = standard(g.p, line);
+    const zero = opportunity(g, line, { ...x, excess: 0 });
+    const higher = opportunity(g, line, { ...x, excess: x.excess + 50 });
+    assert.ok(
+      higher.lossRatio! > 0 && higher.lossRatio! < zero.lossRatio!,
+      name,
+    );
+    assert.ok(higher.frequency < zero.frequency, name);
+  });
+});
+
+test("each product's demand curve matches repriced drafts across its range", () => {
+  const g = start();
+  const rng = g.rng;
+  const curves = new Set<string>();
+  world.lines.forEach((name, line) => {
+    const x = standard(g.p, line);
+    const f = opportunity(g, line, x);
+    const points = [0.5, 0.8, 1, 1.2, 1.5].map((factor) => {
+      const base = x.base * factor;
+      const d = f.demandAt(base);
+      const repriced = opportunity(g, line, { ...x, base });
+      assert.ok(d >= 0 && d <= 1, name);
+      assert.ok(
+        Math.abs(d * f.expectedQuotes - repriced.expectedPolicies) < 1e-8,
+        name,
+      );
+      return d;
+    });
+    assert.ok(
+      points.every((n, i) => !i || n < points[i - 1]),
+      name,
+    );
+    curves.add(points.map((n) => n.toFixed(3)).join(","));
+    const raised = opportunity(g, line, {
+      ...x,
+      regions: world.cities.map(() => 1.2),
+    });
+    assert.ok(Math.abs(raised.demandAt(x.base) - points[3]) < 1e-9, name);
+    assert.ok(raised.lossRatio! < f.lossRatio!, name);
+  });
+  assert.equal(curves.size, world.lines.length);
+  assert.equal(g.rng, rng);
+});
+
+test("detection changes forecast costs without moving the demand curve", () => {
+  const g = start();
+  const before = g.products.map((x, i) => opportunity(g, i, x!));
+  for (let i = 0; i < 3; i++) act(g, { kind: "system" });
+  act(g, { kind: "staff", team: 2, delta: 2 });
+  before.forEach((f, line) => {
+    const x = g.products[line]!;
+    const after = opportunity(g, line, x);
+    assert.ok(after.lossRatio! < f.lossRatio!, world.lines[line]);
+    assert.equal(after.expectedPolicies, f.expectedPolicies);
+    assert.equal(after.frequency, f.frequency);
+  });
+});
+
+test("customer selection weights losses and premiums, with no estimate for a closed market", () => {
+  const g = start(),
+    x = standard(g.p, 0);
+  const [a, b] = g.agents.filter((a) => a.line === 0 && a.owns[0] && !a.agency);
+  // Identical quotes, but the second group has three times the local claim rate.
+  g.agents = [
+    a,
+    {
+      ...a,
+      id: b.id,
+      local: { ...a.local, history: a.local.history.map((n) => n * 3) },
+    },
+  ];
+  for (const customer of g.agents) customer.owner = 1;
+  const equal = opportunity(g, 0, x);
+  g.agents[1].owner = -1;
+  const selected = opportunity(g, 0, x);
+  assert.ok(selected.lossRatio! < equal.lossRatio!);
+  assert.ok(selected.expectedPolicies < equal.expectedPolicies);
+  g.rules["block" + a.area] = 1;
+  const closed = opportunity(g, 0, x);
+  assert.equal(closed.lossRatio, null);
+  assert.equal(closed.demandAt(x.base), 0);
+  assert.equal(closed.frequency, 0);
 });

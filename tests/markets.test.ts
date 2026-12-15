@@ -1,8 +1,15 @@
+import {
+  createMarketNews,
+  marketBulletin,
+  paperDue,
+} from "../src/engine/marketNews";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { create, defaults, events, world } from "../src/engine/model";
+import { create, defaults, events, normal, world } from "../src/engine/model";
 import {
   marketAdvice,
+  regularMove,
+  reportDays,
   movement,
   restoreMarkets,
   consultantTeam,
@@ -79,6 +86,7 @@ test("switching off foresight leaves an ethics and regulator consequence", () =>
 });
 test("older saves keep their existing holdings when consultants are added", () => {
   const g = company();
+  Reflect.deleteProperty(g, "marketNews");
   g.teams.pop();
   g.stocks[0].units = 20;
   for (const s of g.stocks) Reflect.deleteProperty(s, "history");
@@ -87,4 +95,87 @@ test("older saves keep their existing holdings when consultants are added", () =
   assert.equal(g.teams.length, world.teams.length);
   assert.equal(g.stocks[0].units, 20);
   assert.ok(Number.isFinite(g.cash));
+});
+
+test("consultants publish one outlook per 90 days without advancing RNG", () => {
+  const g = company();
+  act(g, { kind: "staff", team: consultantTeam, delta: 1 });
+  const before = g.rng;
+  const first = marketAdvice(g);
+  assert.equal(first.daysLeft, 90);
+  assert.equal(g.rng, before);
+  for (let d = 1; d < reportDays; d++) tick(g);
+  const last = marketAdvice(g);
+  assert.equal(last.daysLeft, 1);
+  assert.deepEqual(last.forecasts, first.forecasts);
+  tick(g);
+  assert.equal(marketAdvice(g).daysLeft, reportDays);
+  assert.notDeepEqual(marketAdvice(g).forecasts, first.forecasts);
+});
+
+test("regular closes preserve sector risk and share equity market moves", () => {
+  const g = company();
+  const days = 36500;
+  const returns = g.stocks.map(() => new Float64Array(days));
+  for (let d = 0; d < days; d++) {
+    g.stocks.forEach((s, i) => {
+      returns[i][d] = regularMove(g, i, d);
+      s.nextDraw = normal(g);
+    });
+  }
+  const mean = returns.map((row) => row.reduce((a, b) => a + b, 0) / days);
+  const cov = (i: number, j: number) =>
+    returns[i].reduce(
+      (sum, r, d) => sum + (r - mean[i]) * (returns[j][d] - mean[j]),
+      0,
+    ) / days;
+  const vol = returns.map((_, i) => Math.sqrt(cov(i, i) * 365));
+  const correlation = (i: number, j: number) =>
+    (cov(i, j) * 365) / vol[i] / vol[j];
+  vol.forEach((v, i) =>
+    assert.ok(Math.abs(v / g.p["vol" + i] - 1) < 0.04, world.sectors[i]),
+  );
+  assert.ok(Math.abs(correlation(0, 7)) < 0.12);
+  assert.ok(Math.abs(correlation(4, 6) - 0.55) < 0.06);
+  assert.ok(Math.abs(correlation(1, 2) - 0.45) < 0.06);
+});
+
+test("every sector gets a turn without routine popups or rerolling the game", () => {
+  const g = company();
+  const rng = g.rng;
+  const leaders = new Set<number>();
+  for (let seed = 1; seed <= 100; seed++) {
+    g.marketNews = createMarketNews(seed);
+    leaders.add(g.marketNews.leader);
+    let count = 0,
+      last = 0;
+    for (g.day = 1; g.day <= 365; g.day++) {
+      if (g.day !== g.marketNews.next) continue;
+      marketBulletin(g);
+      assert.ok(!paperDue(g));
+      assert.ok(!last || g.day - last >= 26);
+      last = g.day;
+      if (++count === 8) assert.ok(g.marketNews.previous.every((n) => n >= 0));
+    }
+    assert.ok(count >= 9 && count <= 14);
+  }
+  assert.equal(leaders.size, world.sectors.length);
+  assert.equal(g.rng, rng);
+});
+
+test("shock effects reach holdings, future returns and the next report", () => {
+  const g = company();
+  g.stocks[2].units = 10;
+  g.p.oil = 365;
+  tick(g);
+  assert.ok(paperDue(g));
+  assert.ok(g.marketNews.impulse[2] > 0 && g.marketNews.impulse[5] < 0);
+  assert.equal(g.marketNews.headlines[0].gain, 120);
+  assert.ok(Math.abs(g.y.investments - 10 * (g.stocks[2].price - 100)) < 1e-8);
+  assert.equal(g.marketNews.reportImpulse[2], 0);
+  g.marketNews.readDay = g.day;
+  assert.ok(!paperDue(g));
+  g.p.oil = 0;
+  while (g.day < reportDays) tick(g);
+  assert.deepEqual(g.marketNews.reportImpulse, g.marketNews.impulse);
 });

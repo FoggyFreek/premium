@@ -1,224 +1,32 @@
-// The atlas is printed once into a high-resolution texture. All coordinates
-// (including the shared edges) are in the same 1200 × 800 projection.
+// The atlas is printed once per republic into a high-resolution texture: coast,
+// relief, forests, rivers and the generated road network, all from engine data.
+// Settlements, labels and statistics are drawn live on top.
+import {
+  type Point,
+  ring,
+  provinceRings,
+  borderKeys,
+  islands,
+  ranges,
+  forests,
+  rivers,
+} from "./engine/geo";
+import { type Republic, foreign } from "./engine/republic";
 import { random } from "./engine/model";
-export type Point = [number, number];
-export const cities: Point[] = [
-  [630, 437],
-  [842, 235],
-  [429, 205],
-  [350, 540],
-];
 export const fills = ["#dba898", "#debb79", "#a9b88e", "#96b2bd"];
-const seed = { rng: 82031 };
+const seed = { rng: 934 };
 const rnd = () => random(seed);
-const chains: Record<string, Point[]> = {};
-function trace(key: string, points: Point[], rough = 0.13) {
-  const out: Point[] = [];
-  function part(a: Point, b: Point) {
-    const dx = b[0] - a[0],
-      dy = b[1] - a[1];
-    if (Math.hypot(dx, dy) < 6) {
-      out.push(a);
-      return;
-    }
-    const d = (rnd() - 0.5) * rough * 2,
-      m: Point = [(a[0] + b[0]) / 2 + dy * d, (a[1] + b[1]) / 2 - dx * d];
-    part(a, m);
-    part(m, b);
-  }
-  points.slice(1).forEach((p, i) => part(points[i], p));
-  out.push(points.at(-1)!);
-  chains[key] = out;
-}
-trace("west", [
-  [264, 370],
-  [240, 327],
-  [265, 286],
-  [237, 241],
-  [287, 197],
-  [276, 156],
-  [316, 123],
-  [322, 63],
-  [403, 32],
-  [456, 56],
-  [501, 43],
-  [540, 69],
-  [588, 61],
-  [628, 100],
-]);
-trace(
-  "north",
-  [
-    [628, 100],
-    [694, 93],
-    [739, 53],
-    [778, 72],
-    [841, 58],
-    [875, 95],
-    [928, 116],
-    [911, 144],
-    [964, 159],
-    [1001, 199],
-    [978, 225],
-    [1022, 244],
-    [1000, 282],
-    [943, 282],
-    [934, 306],
-    [892, 309],
-    [868, 357],
-    [833, 338],
-    [800, 363],
-  ],
-  0.2,
-);
-trace(
-  "east",
-  [
-    [800, 363],
-    [810, 388],
-    [867, 393],
-    [906, 427],
-    [888, 457],
-    [838, 461],
-    [820, 511],
-    [795, 505],
-    [770, 566],
-    [724, 548],
-    [691, 587],
-    [636, 579],
-    [603, 620],
-    [561, 614],
-    [555, 582],
-    [500, 596],
-  ],
-  0.2,
-);
-trace(
-  "south",
-  [
-    [500, 596],
-    [482, 642],
-    [456, 618],
-    [407, 663],
-    [372, 634],
-    [322, 657],
-    [318, 615],
-    [266, 606],
-    [256, 577],
-    [200, 591],
-    [147, 560],
-    [172, 523],
-    [151, 489],
-    [190, 474],
-    [199, 434],
-    [225, 425],
-    [264, 370],
-  ],
-  0.19,
-);
-trace(
-  "land",
-  [
-    [264, 370],
-    [216, 369],
-    [164, 404],
-    [124, 396],
-    [93, 458],
-    [52, 443],
-    [-200, 565],
-    [-300, -200],
-    [560, -200],
-    [594, -98],
-    [562, -40],
-    [610, 1],
-    [628, 100],
-  ],
-  0.11,
-);
-trace("divide", [
-  [628, 100],
-  [633, 151],
-  [588, 185],
-  [599, 234],
-  [557, 272],
-  [583, 307],
-]);
-trace("lower", [
-  [264, 370],
-  [315, 356],
-  [379, 373],
-  [401, 349],
-  [441, 363],
-]);
-trace("high", [
-  [441, 363],
-  [470, 317],
-  [531, 326],
-  [583, 307],
-]);
-trace("mid", [
-  [583, 307],
-  [644, 293],
-  [689, 333],
-  [735, 311],
-  [779, 349],
-  [800, 363],
-]);
-trace("delta", [
-  [441, 363],
-  [466, 403],
-  [444, 446],
-  [487, 509],
-  [465, 551],
-  [500, 596],
-]);
-function path(...keys: string[]) {
+function shape(points: Point[], close = true) {
   const p = new Path2D();
-  for (const key of keys) {
-    const pts = key.startsWith("-")
-      ? [...chains[key.slice(1)]].reverse()
-      : chains[key];
-    pts.forEach(([x, y]) => p.lineTo(x, y));
-  }
+  points.forEach(([x, y]) => p.lineTo(x, y));
+  if (close) p.closePath();
   return p;
 }
-export const provinces = [
-  path("mid", "east", "-delta", "high"),
-  path("north", "-mid", "-divide"),
-  path("west", "divide", "-high", "-lower"),
-  path("lower", "delta", "south"),
-];
-const islands: Path2D[] = [];
-for (const [x, y, size] of [
-  [462, 686, 15],
-  [421, 708, 23],
-  [204, 625, 22],
-  [167, 606, 8],
-  [118, 568, 13],
-  [230, 659, 8],
-  [822, 557, 15],
-  [855, 533, 8],
-  [959, 354, 24],
-  [977, 325, 9],
-  [1032, 217, 9],
-  [757, 610, 10],
-  [540, 653, 6],
-  [109, 620, 6],
-  [924, 397, 9],
-]) {
-  const island = new Path2D();
-  for (let i = 0; i < 30; i++) {
-    const a = (2 * Math.PI * i) / 30,
-      r = size * (0.55 + rnd() * 0.55);
-    island.lineTo(
-      x + r * Math.sin(a),
-      y + r * (Math.cos(a) - 0.45 * Math.sin(a)) * 0.75,
-    );
-  }
-  island.closePath();
-  islands.push(island);
+function path(...keys: string[]) {
+  return shape(ring(...keys), false);
 }
-export function printAtlas() {
+export const provinces = provinceRings.map((r) => shape(r));
+export function printAtlas(rep: Republic) {
   seed.rng = 934;
   const sheet = document.createElement("canvas"),
     scale = 2;
@@ -301,7 +109,7 @@ export function printAtlas() {
   coastline.closePath();
   const mainland = path("land", "north", "east", "south");
   mainland.closePath();
-  for (const p of [mainland, ...islands]) {
+  for (const p of [mainland, ...islands.map((i) => shape(i))]) {
     c.lineJoin = "round";
     for (let i = 6; i > 0; i--) {
       stroke(p, "#435f5770", i * i * 1.6 + 1);
@@ -407,25 +215,7 @@ export function printAtlas() {
       0.7,
     );
   }
-  for (const [x, y, w, h, n] of [
-    [60, 230, 110, 60, 130],
-    [171, 322, 90, 54, 170],
-    [317, 253, 66, 54, 120],
-    [373, 315, 71, 26, 81],
-    [534, 180, 51, 43, 83],
-    [537, 265, 36, 25, 42],
-    [661, 160, 63, 38, 95],
-    [777, 279, 42, 21, 30],
-    [913, 206, 70, 43, 55],
-    [517, 392, 46, 24, 33],
-    [763, 416, 46, 34, 48],
-    [692, 536, 57, 23, 56],
-    [549, 554, 39, 24, 41],
-    [295, 425, 57, 26, 50],
-    [239, 528, 46, 19, 45],
-    [413, 601, 29, 25, 26],
-    [135, 65, 58, 32, 55],
-  ]) {
+  for (const [x, y, w, h, n] of forests) {
     const trees: Point[] = [];
     for (let j = 0; j < n; j++) {
       const a = rnd() * 6.28,
@@ -494,17 +284,7 @@ export function printAtlas() {
     }
   }
   const peaks: number[][] = [];
-  for (const [x, y, dx, dy, n] of [
-    [-60, 130, 320, 130, 38],
-    [221, 171, 160, -80, 23],
-    [307, 76, 230, 36, 31],
-    [531, -35, 156, 120, 23],
-    [722, 108, 186, 52, 17],
-    [54, 397, 100, -45, 10],
-    [274, 391, 100, -76, 10],
-    [448, 300, 65, -32, 7],
-    [114, 29, 94, 46, 10],
-  ]) {
+  for (const [x, y, dx, dy, n] of ranges) {
     for (let i = 0; i < n; i++) {
       const t = rnd();
       peaks.push([x + t * dx, y + t * dy + rnd() * 55, 13 + rnd() * 31]);
@@ -517,72 +297,47 @@ export function printAtlas() {
     stroke(p, "#527f87", w);
     stroke(p, "#a7c7c9", w * 0.45);
   }
-  river(
-    "M390 104 Q365 141 393 147 T421 204 Q391 241 435 264 T503 296 Q549 293 514 348 T573 399 Q604 400 630 437 T700 458 Q743 438 746 486 T787 537",
-    4,
-  );
-  river("M816 107 Q777 143 809 155 T846 236 Q841 266 885 263 T905 326", 3);
-  river("M621 110 Q650 173 622 204 T665 254 Q712 302 649 325 T628 441");
-  river(
-    "M320 202 Q365 225 348 261 T379 312 Q362 361 397 395 T354 463 Q319 498 351 540 T326 641",
-    3,
-  );
-  river("M182 194 Q177 229 197 252 T154 291 Q94 295 130 371 T81 455");
-  river("M514 344 Q477 397 505 437 T495 495 Q485 554 571 535 T615 606");
-  function road(d: string) {
-    const p = new Path2D(d);
-    stroke(p, "#86532eaf", 3);
-    stroke(p, "#ffecbb", 1.65);
-    stroke(p, "#795338af", 0.65, [3, 4]);
+  for (const r of rivers) river(r.d, r.width);
+  // Roads from the republic's network: trunk roads between towns, lanes to villages.
+  for (const road of rep.roads) {
+    const p = shape(road.path, false);
+    if (road.trunk) {
+      stroke(p, "#86532eaf", 3);
+      stroke(p, "#ffecbb", 1.65);
+      stroke(p, "#795338af", 0.65, [3, 4]);
+    } else {
+      stroke(p, "#86532e80", 1.7);
+      stroke(p, "#f6e3b5", 0.8);
+    }
   }
-  road(
-    "M43 366 L157 303 L218 312 L324 259 L429 205 L513 222 L592 197 L674 231 L734 206 L842 235 L922 187",
-  );
-  road(
-    "M429 205 L451 256 L427 288 L488 321 L551 356 L630 437 L696 404 L741 344 L810 300 L842 235",
-  );
-  road(
-    "M630 437 L588 468 L533 473 L494 499 L408 488 L350 540 L284 531 L221 555",
-  );
-  road(
-    "M631 436 L674 492 L741 510 L812 467 L863 441 M350 540 L382 589 L409 621 M630 437 L629 508 L577 566",
-  );
-  road(
-    "M350 540 L307 488 L318 438 L340 396 L317 335 L324 259 M405 487 L378 422 L425 384 L488 321",
-  );
-  road(
-    "M675 231 L697 277 L741 344 M842 235 L878 271 L932 273 M842 235 L797 175 L754 147",
-  );
   c.restore();
-  for (const key of ["lower", "mid", "delta", "divide", "high"]) {
+  for (const key of borderKeys) {
     stroke(path(key), "#f8eaca9c", 3);
     stroke(path(key), "#513f2a", 1.7, [6, 4]);
   }
   stroke(mainland, "#494436", 1.6);
   stroke(path("west"), "#fff1c8b3", 5);
   stroke(path("west"), "#483625", 2.4, [8, 3, 2, 3]);
-  islands.forEach((p) => stroke(p, "#4c4936", 1.3));
-  for (const [name, x, y] of [
-    ["Eldwick", 324, 259],
-    ["Durn", 513, 222],
-    ["Kessel", 317, 335],
-    ["Wick", 675, 231],
-    ["Halden", 754, 147],
-    ["Lorn", 932, 273],
-    ["Pell", 741, 344],
-    ["Venn", 551, 356],
-    ["Bellford", 763, 489],
-    ["Merrow", 577, 566],
-    ["Haven", 409, 621],
-    ["Easton", 812, 467],
-    ["Port Vale", 221, 555],
-    ["Linden", 273, 488],
-    ["Corwick", 417, 483],
-    ["Fenn", 157, 303],
-  ] as const) {
+  islands.forEach((p) => stroke(shape(p), "#4c4936", 1.3));
+  // Towns across the border: engraved, outside the statistics.
+  for (const [name, x, y] of foreign) {
     oval(x, y, 3.8, ink);
     oval(x, y, 2.4, paper);
     label(name, x, y + 17, 14, ink, 0.2, '"IM Fell English SC"', 2.3);
+  }
+  // River names, set along the water.
+  for (const r of rivers) {
+    const k = Math.floor(r.points.length * 0.42),
+      [ax, ay] = r.points[k],
+      [bx, by] = r.points[k + 3];
+    let angle = Math.atan2(by - ay, bx - ax);
+    if (angle > Math.PI / 2) angle -= Math.PI;
+    if (angle < -Math.PI / 2) angle += Math.PI;
+    c.save();
+    c.translate(ax, ay);
+    c.rotate(angle);
+    label(r.name, 0, -6, 12, "#2f5a63", 1.5, '"IM Fell English SC"', 2);
+    c.restore();
   }
   function region(name: string, x: number, y: number, angle = 0, size = 23) {
     c.save();

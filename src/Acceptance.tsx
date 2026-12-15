@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ShieldCheck, ArrowUpRight, MapPin } from "lucide-react";
-import { type Product, world } from "./engine/model";
-import { biased, filters, opportunity, flags } from "./engine/underwriting";
+import { world } from "./engine/model";
+import { biased, filters, type opportunity, flags } from "./engine/underwriting";
 import { useGame, dispatch, city, money, pct, go } from "./store";
 
 const riskNotes = [
@@ -15,9 +15,8 @@ const riskNotes = [
   "Large claims can outweigh many small premiums. Watch object values.",
 ];
 const num = (n: number) => n.toLocaleString("en-GB");
-export function MarketBrief({ line, x }: { line: number; x: Product }) {
+export function MarketBrief({ line, m }: { line: number; m: ReturnType<typeof opportunity> }) {
   const g = useGame(),
-    m = opportunity(g, line, x),
     r = g.rules;
   const conduct =
     biased(r) ||
@@ -88,10 +87,11 @@ export function MarketBrief({ line, x }: { line: number; x: Product }) {
           renewals. Actual demand is lower.
         </p>
         <p>
-          Draft estimate · {(100 * m.frequency).toFixed(1)} claim events per 100
-          policy-years. Expected claims divided by quoted premium before
-          expenses. Uses the range of simulated loss sizes and excludes shocks,
-          selection and claim investigations.
+          The draft projects {(100 * m.frequency).toFixed(1)} claim events per 100
+          policy-years. The loss ratio compares expected payouts with premium
+          before expenses, weighted by likely buyers and renewals. It assumes
+          current fraud checks and approval of referrals. Partner terms, shocks
+          and emerging trends are excluded.
         </p>
       </details>
     </section>

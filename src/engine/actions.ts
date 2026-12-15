@@ -7,11 +7,12 @@ import {
   world,
   events,
   standard,
+  snapRegion,
   random,
   normal,
   clamp,
   skill,
-  detection,
+  claimDetection,
   balance,
   required,
   create,
@@ -140,14 +141,7 @@ export function settle(g: Game, q: Claim, choice = "Auto") {
   changeReserve(g, a, -q.amount);
   q.paid = 0;
   const strict = agent ? 0 : (r.strict - 50) / 100;
-  const chance = agent
-    ? agent.claims.detect
-    : clamp(
-        detection(p, g.level, skill(g, 2), skill(g, 1)) +
-          strict * p.falsePressure,
-        0,
-        p.cap,
-      );
+  const chance = agent ? agent.claims.detect : claimDetection(g);
   const flag =
     choice === "Investigate" ||
     ((choice === "Auto" || !!agent) &&
@@ -208,6 +202,11 @@ export function respond(g: Game, id: number, choice: number) {
   g.ethics = clamp(g.ethics + effect.ethics, 0, 100);
   if (choice === 2) g.press += 0.2;
   news(g, c.title + " — " + card.options[choice]);
+}
+// Province price factors in 5% steps; none when every province is at 1.
+function regionsOf(regions?: number[]) {
+  const r = world.cities.map((_, i) => snapRegion(regions?.[i] ?? 1));
+  return r.some((v) => v !== 1) ? r : undefined;
 }
 export function act(g: Game, a: Action) {
   const { p } = g;
@@ -275,7 +274,9 @@ export function act(g: Game, a: Action) {
           (g.unlocked.includes(id) || before.includes(id)),
       );
       if (value) {
-        value = { ...value, measures: after };
+        const { regions, ...terms } = value;
+        const priced = regionsOf(regions);
+        value = { ...terms, measures: after, ...(priced && { regions: priced }) };
         for (const flag of ["proof", "wait", "frame"] as const) {
           const m = flagMeasure(line, flag);
           value[flag] = !!m && after.includes(m.id);
@@ -285,6 +286,16 @@ export function act(g: Game, a: Action) {
         if (before.includes(id) !== after.includes(id))
           g.measureLog.push({ day: g.day, line, id, on: after.includes(id) });
       g.products[line] = value ? { ...value } : null;
+      break;
+    }
+    case "region": {
+      const x = g.products[a.line];
+      if (!x || x.partner !== undefined || !world.cities[a.area]) break;
+      const regions = world.cities.map((_, i) => x.regions?.[i] ?? 1);
+      regions[a.area] = snapRegion(a.value);
+      const { regions: _, ...terms } = x,
+        priced = regionsOf(regions);
+      g.products[a.line] = { ...terms, ...(priced && { regions: priced }) };
       break;
     }
     case "study": {

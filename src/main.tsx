@@ -60,6 +60,8 @@ import {
   world,
 } from "./engine/model";
 import { Country } from "./Map";
+import { DailyPaper } from "./DailyPaper";
+import { paperDue } from "./engine/marketNews";
 import { openAlerts } from "./engine/analytics";
 import {
   Products,
@@ -626,6 +628,7 @@ function App() {
       {dialog && (
         <Dialog close={() => show("")} name={dialog} focus={focus} />
       )}
+      {paperDue(g) && <DailyPaper />}
     </>
   );
 }
