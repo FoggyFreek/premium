@@ -81,6 +81,7 @@
     },
     {
       "title": "Emergency response",
+      "emergency": true,
       "body": "Local services are asking insurers for immediate assistance.",
       "options": [
         "Fund a relief team",

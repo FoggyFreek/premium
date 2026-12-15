@@ -17,6 +17,7 @@ const screens = [
   "Investments",
   "Partners & offers",
   "Data room",
+  "Research & development",
 ];
 const history = game.reports,
   y = history[4];
@@ -35,6 +36,10 @@ console.table({
   seed: run.seed,
   day: run.day,
   choices: answers.length,
+  routineRequestsOpened: run.logs.filter((l) => l.kind === "review").length,
+  emergencyStaffing: run.logs.filter((l) => l.action?.kind === "reinforce").length,
+  audits: game.audit.reports.length,
+  auditWarnings: game.audit.reports.filter((r) => r.outcome === "Warning").length,
   averageResponseSeconds: answers.length
     ? answers.reduce((s, l) => s + (l.ms ?? 0), 0) / answers.length / 1000
     : "—",
@@ -43,6 +48,8 @@ console.table({
   openAlerts: openAlerts(game).length,
   studies: game.studies.length,
   unlocked: game.unlocked.length,
+  projects: Object.keys(game.rd.done).length,
+  disruptions: game.rd.disruptions.length,
   ending: game.ending || "In progress",
   "Year 5 ratio within 92–98%": y
     ? y.combined !== null && y.combined >= 92 && y.combined <= 98

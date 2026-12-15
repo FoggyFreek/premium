@@ -167,7 +167,7 @@ test("each product's demand curve matches repriced drafts across its range", () 
 test("detection changes forecast costs without moving the demand curve", () => {
   const g = start();
   const before = g.products.map((x, i) => opportunity(g, i, x!));
-  for (let i = 0; i < 3; i++) act(g, { kind: "system" });
+  for (const id of ["rules", "databank"]) g.rd.done[id] = 0;
   act(g, { kind: "staff", team: 2, delta: 2 });
   before.forEach((f, line) => {
     const x = g.products[line]!;
@@ -202,4 +202,59 @@ test("customer selection weights losses and premiums, with no estimate for a clo
   assert.equal(closed.lossRatio, null);
   assert.equal(closed.demandAt(x.base), 0);
   assert.equal(closed.frequency, 0);
+});
+
+test("strong loyalty and sales incentives cannot retain a book priced 50% above market", () => {
+  const g = start();
+  g.p.reprice = 99999;
+  g.cash = 30e6;
+  advance(g, 365);
+  const oldBook = [...g.book];
+  assert.ok(oldBook.length > 100);
+  g.rep = 100;
+  g.rules.mislead = 1;
+  for (const id of oldBook) {
+    g.agents[id].service = 1;
+    g.agents[id].years = 20;
+  }
+  world.lines.forEach((_, line) => {
+    const x = {
+      ...standard(g.p, line),
+      base: 1.5 * ((g.rivals[0][line] + g.rivals[1][line]) / 2),
+    };
+    const f = opportunity(g, line, x);
+    assert.equal(f.expectedPolicies, 0);
+    assert.equal(f.expectedPremium, 0);
+    assert.equal(f.renewalRate, 0);
+    assert.equal(f.lossRatio, null);
+    act(g, { kind: "product", line, value: x });
+  });
+  assert.equal(g.book.length, oldBook.length);
+  g.rules.mislead = 0;
+  advance(g, 365);
+  assert.equal(g.policies, 0);
+  assert.ok(oldBook.every((id) => g.agents[id].owner > 0));
+});
+
+test("customer-specific discounts and regional prices apply before the cutoff", () => {
+  const g = start(),
+    x = standard(g.p, 0);
+  const a = g.agents.find((a) => a.line === 0 && a.owns[0] && !a.agency)!;
+  g.agents = [a];
+  a.owns.fill(true);
+  a.owner = 1;
+  const expensive = { ...x, base: 1.5 * x.base };
+  assert.equal(opportunity(g, 0, expensive).expectedPolicies, 0);
+  assert.ok(
+    opportunity(g, 0, { ...expensive, bundle: true }).expectedPolicies > 0,
+  );
+  assert.ok(
+    opportunity(g, 0, { ...expensive, regions: world.cities.map(() => 0.8) })
+      .expectedPolicies > 0,
+  );
+  assert.equal(
+    opportunity(g, 0, { ...x, regions: world.cities.map(() => 1.5) })
+      .expectedPolicies,
+    0,
+  );
 });

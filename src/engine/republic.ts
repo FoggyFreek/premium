@@ -649,6 +649,7 @@ function build(seed: number) {
 
   return {
     seed,
+    steady: false,
     sites,
     roads,
     stories,
@@ -762,6 +763,7 @@ export function steady(seed: number) {
     history.reduce((n, v, k) => n + v * perilShares[l][k], 0)));
   const calm: Republic = {
     ...rep,
+    steady: true,
     current: rep.current.map((rows, t) => t < HISTORY ? rows : rep.local.map(lines => lines.map(r => r.history))),
     factor: rep.factor.map((rows, t) => t < HISTORY ? rows : baseline),
     peak: rep.peak.map((v, t) => (t < HISTORY ? v : Math.max(1, ...baseline.flat()))),

@@ -11,7 +11,11 @@ import {
 } from "./analytics";
 import { createOffers } from "./partners";
 import { republic, siteOf } from "./republic";
+import { createSystems, fraudDown, fraudLevel } from "./systems";
 import { createMarketNews } from "./marketNews";
+import { createAudit } from "./audit";
+import { impactHistory } from "./impact";
+import { createReinsurance, type Election } from "./reinsurance";
 import balance from "../../balance.json";
 import world from "../config/world.json";
 import events from "../config/events.json";
@@ -156,6 +160,8 @@ export function people(seed: number, p: Params) {
   );
 }
 export type Person = ReturnType<typeof people>[number];
+export const collectionFee = (a: Person, count: number) =>
+  a.missed >= 2 ? 25 * count : 0;
 export function quote(p: Params, x: Product, a: Person) {
   // Tariffs charge part of the settlement's risk basis for the line.
   const location = Math.max(0.3, 1 + p.locationRating * (a.ratings[a.line] - 1));
@@ -252,7 +258,37 @@ export function protection(
   if (excess <= 0) return cover;
   return expectedPayout(severity * cover, excess, p.sigma) / severity;
 }
+// Price the same risk against the national rival average. The reputation
+// adjustment fades faster than the price gap, preserving monotonic demand.
+export function comparePrice(
+  p: Params,
+  price: number,
+  market: number,
+  rep: number,
+) {
+  const gap = price / market - 1;
+  const close = Math.max(0, 1 - Math.abs(gap) / 0.1);
+  const edge = clamp((p.brand * (rep - 50)) / 200, -0.06, 0.06);
+  const perceived = price - market * edge * close;
+  const willing =
+    price >= 1.5 * market ? 0 : (1 - (Math.max(0, gap) / 0.5) ** 2) ** 2;
+  return { perceived, willing };
+}
 export function demand(
+  p: Params,
+  price: number,
+  market: number,
+  rep: number,
+  value: number,
+  propensity = 0.4,
+) {
+  if (price <= 0 || market <= 0) return 0;
+  const { perceived, willing } = comparePrice(p, price, market, rep);
+  return (
+    willing * baseDemand(p, perceived, market, 50, value, propensity + 0.07)
+  );
+}
+export function baseDemand(
   p: Params,
   price: number,
   market: number,
@@ -275,9 +311,14 @@ export type Active = {
   sites?: number[];
   power?: number;
   hazard?: number;
+  reinforced?: boolean;
+  incident?: string;
 };
 export type Claim = {
+  treatyYear?: number;
+  coveredShare?: number;
   id: number;
+  hazard?: number;
   agent: number;
   area: number;
   site?: number;
@@ -314,6 +355,7 @@ export type Report = {
   ending: string;
 };
 export type Card = {
+  hazard?: number;
   id: number;
   type: number;
   title: string;
@@ -321,14 +363,19 @@ export type Card = {
   due: number;
 };
 export type Action =
+  | { kind: "reinsurance"; year: number; choice: Election }
   | { kind: "office"; city: number }
   | { kind: "product"; line: number; value: Product | null }
   | { kind: "region"; line: number; area: number; value: number }
   | { kind: "rule"; key: string; value: number }
   | { kind: "staff"; team: number; delta: number }
   | { kind: "trade"; sector: number; amount: number }
-  | { kind: "system" }
-  | { kind: "respond"; id: number; choice: number }
+  // Commit the quarter's R&D roadmap; bring in specialists for a disrupted system.
+  | { kind: "roadmap"; projects: string[] }
+  | { kind: "hotfix"; system: number }
+  | { kind: "respond"; id: number; choice: number; remember?: boolean }
+  | { kind: "forgetResponse"; type: number }
+  | { kind: "reinforce"; id: number }
   | { kind: "decide"; id: number; accept: boolean }
   | { kind: "claim"; id: number; choice: string }
   | { kind: "analyse" | "decline" | "terminate"; id: number }
@@ -339,6 +386,7 @@ export type Action =
     }
   | {
       kind: "study";
+      intro?: boolean;
       focus: Focus;
       metric: StudyMetric;
       from: number;
@@ -356,6 +404,15 @@ export const ledger = () => ({
   // Cost categories (see engine/statement.ts); sums to costs.
   items: {} as Record<string, number>,
 });
+export type Campaign = {
+  id: string;
+  name: string;
+  mode: "ranked" | "sandbox" | "legacy";
+  years: number;
+  started: number;
+  finished?: number;
+};
+
 export function create(seed: number, params = defaults) {
   const p = { ...params },
     rng = { rng: seed ^ 0x7d162e39 || 1 };
@@ -364,6 +421,12 @@ export function create(seed: number, params = defaults) {
   return {
     seed,
     balanceVersion: String(balance.version),
+    campaign: null as Campaign | null,
+    growthStart: 0,
+    pricingStart: 0,
+    impactStart: 0,
+    reinsurance: createReinsurance(),
+    impact: impactHistory(0, p.reputation),
     p,
     initial: { ...p },
     rng: rng.rng,
@@ -374,6 +437,7 @@ export function create(seed: number, params = defaults) {
     rep: p.reputation,
     ethics: p.ethics,
     step: p.mood,
+    audit: createAudit(seed),
     complaints: 0,
     press: 0,
     whistle: 0,
@@ -383,7 +447,7 @@ export function create(seed: number, params = defaults) {
     streak: 0,
     ending: "",
     rules: { min: 18, max: 90, strict: 50, training: 0 } as Params,
-    level: 0,
+    rd: createSystems(seed),
     easy: 0,
     ring: false,
     products: world.lines.map(() => null as Product | null),
@@ -426,6 +490,7 @@ export function create(seed: number, params = defaults) {
     // Events in progress. Hazards from the republic's calendar name their settlements.
     active: [] as Active[],
     queue: [] as Claim[],
+    lastBacklogNotice: 0,
     // Claims settled by partners with delegated claims authority.
     partnerQueue: [] as Claim[],
     // Policies bound by partners and claim exposure settled by partners.
@@ -435,6 +500,7 @@ export function create(seed: number, params = defaults) {
     recent: [] as Claim[],
     serial: 0,
     cards: [] as Card[],
+    standing: {} as Record<number, { choice: number; uses: number }>,
     nextCard: p.review,
     news: [
       "Valdoria opens its insurance market to new carriers",
@@ -456,6 +522,21 @@ export function create(seed: number, params = defaults) {
   };
 }
 export type Game = ReturnType<typeof create>;
+export const longWaitDays = 30;
+export function overdueClaims(g: Game, days = g.p.late) {
+  // The direct queue is ordered by arrival date, including after manual reviews.
+  let low = 0, high = g.queue.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (g.day - g.queue[mid].day > days) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+// Public attention grows with the backlog but widespread delays cannot
+// erase the company's entire reputation in a few days.
+export const dailyReputationLoss = (longWaits: number) =>
+  Math.min(0.5, 0.025 * Math.sqrt(longWaits));
 export const invested = (g: Game) =>
   g.stocks.reduce((v, s) => v + s.units * s.price, 0);
 export const capital = (g: Game) => g.cash + invested(g);
@@ -463,7 +544,8 @@ export const required = (g: Game) =>
   g.p.reserveBase +
   g.annual * g.p.reserveRate * (g.rules.reserve ? g.p.reserveShare : 1) +
   g.queue.reduce((c, q) => c + q.amount, 0) +
-  (g.partnerQueue ?? []).reduce((c, q) => c + q.amount, 0);
+  (g.partnerQueue ?? []).reduce((c, q) => c + q.amount, 0) -
+  g.reinsurance.credit;
 export const ratio = (g: Game) => solvency(capital(g), required(g));
 export const incurred = (y: ReturnType<typeof ledger>) =>
   y.claims + (y.reserveChange ?? 0);
@@ -479,10 +561,15 @@ export const skill = (g: Game, i: number) => {
   const t = g.teams[i];
   return t.count ? (t.skill * (1 - t.sick)) / Math.max(1, t.load) : 0;
 };
+// Share of fraud caught before the strictness setting.
+export const baseDetection = (g: Game) =>
+  fraudDown(g) ? 0 : detection(g.p, fraudLevel(g), skill(g, 2), skill(g, 1));
 export function claimDetection(g: Game) {
   const { p } = g;
+  // Without the fraud system, automatic checks stop altogether.
+  if (fraudDown(g)) return 0;
   return clamp(
-    detection(p, g.level, skill(g, 2), skill(g, 1)) +
+    baseDetection(g) +
       ((g.rules.strict - 50) / 100) * p.falsePressure,
     0,
     p.cap,

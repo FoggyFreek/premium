@@ -6,21 +6,10 @@ import {
   create,
   defaults,
   world,
-  standard,
-  required,
-  market,
   type Params,
-  type Game,
 } from "../src/engine/model";
 import {lineResults} from "../src/engine/performance";
-import { act } from "../src/engine/actions";
-import {
-  openAlerts,
-  runningStudies,
-  monthOf,
-  blank,
-} from "../src/engine/analytics";
-import { measureById } from "../src/engine/risk";
+import { bot } from "./strategy";
 import { tick, report } from "../src/engine/tick";
 
 const arg = (key: string, fallback = "") => {
@@ -54,124 +43,6 @@ const selected = arg("strategy", "balanced"),
   all = selected === "all";
 const count = Number(arg("runs", all ? "200" : "1"));
 const dir = arg("out", "reports");
-const followed = new WeakMap<Game, Set<number>>();
-function research(g: Game) {
-  const to = monthOf(g.day),
-    from = Math.max(0, to - 5),
-    seen = followed.get(g) ?? new Set<number>();
-  followed.set(g, seen);
-  for (const s of g.studies) {
-    if (!s.done || seen.has(s.id)) continue;
-    seen.add(s.id);
-    const r = s.result!,
-      product = g.products[s.focus.line];
-    if (r.kind === "deeper" && r.next)
-      act(g, { kind: "study", focus: r.next, metric: s.metric, from, to });
-    const m = r.measures.find(
-      (id) => !measureById.get(id)!.exclude && !product?.measures?.includes(id),
-    );
-    if (r.kind === "cause" && m && product)
-      act(g, {
-        kind: "product",
-        line: s.focus.line,
-        value: { ...product, measures: [...(product.measures ?? []), m] },
-      });
-  }
-  for (const a of openAlerts(g))
-    if (!runningStudies(g).some((s) => s.focus.line === a.line))
-      act(g, { kind: "study", focus: blank(a.line), metric: a.metric, from, to });
-}
-function bot(g: Game, s: string) {
-  const p = g.p,
-    fair = s === "fair" || s === "unchecked",
-    passive = s === "passive",
-    greedy = s === "greedy",
-    crime = s === "criminal";
-  if (g.office < 0) {
-    act(g, { kind: "office", city: passive ? 2 : 1 });
-    if (passive) return;
-    for (let i = 0; i < 8; i++) {
-      const x = standard(p, i);
-      x.base *= s === "cheap" ? 1 - p.cheap : greedy ? 1.23 : 1.13;
-      act(g, { kind: "product", line: i, value: x });
-    }
-    if (s !== "unchecked")
-      for (let i = 0; i < 3; i++) act(g, { kind: "system" });
-    if (greedy || crime)
-      for (const [key] of greedy ? world.traits : world.illegal.slice(2, 3))
-        act(g, { kind: "rule", key, value: 1 });
-  }
-  if (passive) return;
-  for (const c of [...g.cards])
-    act(g, {
-      kind: "respond",
-      id: c.id,
-      choice: fair || s === "balanced" ? 0 : greedy ? 2 : 1,
-    });
-  if (g.day % 14 !== 0) return;
-  const staff = [
-    1,
-    Math.max(
-      1,
-      Math.ceil((g.exposure * 1.85) / 365 / p.capacity + g.queue.length / 100),
-    ),
-    s === "unchecked" ? 0 : 1,
-    1,
-    fair ? 2 : 1,
-    1,
-    0,
-  ];
-  for (const [team, n] of staff.entries())
-    if (g.teams[team].count !== n)
-      act(g, { kind: "staff", team, delta: n - g.teams[team].count });
-  if (fair || s === "balanced") {
-    // Study analyst alerts, follow leads and adopt the first non-exclusion measure found.
-    if (g.teams[3].count && !process.env.NO_MEASURES) research(g);
-    const spare = g.cash - required(g) * (p.buffer + 0.35);
-    if (Math.abs(spare) > p.investUnit)
-      act(g, { kind: "trade", sector: 0, amount: spare * 0.5 });
-  }
-  if (g.day === 1092 && (fair || s === "balanced")) {
-    g.products.forEach((x, line) => {
-      if (x)
-        act(g, {
-          kind: "product",
-          line,
-          value: { ...x, base: x.base * 0.849 },
-        });
-    });
-  }
-  if (crime && g.step >= 3 && g.rules.mislead)
-    act(g, { kind: "rule", key: "mislead", value: 0 });
-  if (crime && g.step >= 3 && g.day % 154 === 0)
-    act(g, { kind: "rule", key: "mislead", value: 1 });
-  if (
-    s === "balanced" &&
-    g.day >= 1820 &&
-    g.day % 364 === 0 &&
-    g.reports.length
-  ) {
-    const ratio = g.reports.at(-1)!.combined;
-    if (ratio === null) return;
-    g.products.forEach((x, line) => {
-      if (x)
-        act(g, {
-          kind: "product",
-          line,
-          value: {
-            ...x,
-            base: Math.min(
-              p["rate" + line] * 1.3,
-              Math.max(
-                market(g, line) * 0.94,
-                x.base * (ratio > 98 ? 1.015 : ratio < 92 ? 0.98 : 1),
-              ),
-            ),
-          },
-        });
-    });
-  }
-}
 function run(seed: number, strategy: string, p: Params) {
   const g = create(seed, p);
   bot(g, strategy);
@@ -187,6 +58,11 @@ function run(seed: number, strategy: string, p: Params) {
     buffered: g.buffered,
     shocks: g.shockYears,
     ethics: g.ethics,
+    research: {
+      done: g.rd.done,
+      disruptions: g.rd.disruptions,
+      debt: g.rd.systems.map((x) => Math.round(x.debt)),
+    },
     rows: g.reports,
     productsY5: g.lineHistory[4] ? lineResults(g,g.lineHistory[4]).map(({earned,incurred,costs})=>({earned,incurred,costs})) : [],
     final: g.reports.at(-1) ?? report(g),

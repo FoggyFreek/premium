@@ -16,20 +16,20 @@ import {
   ChartNoAxesCombined,
   Handshake,
   Database,
+  Hammer,
   Settings,
+  Trophy,
   LockKeyhole,
   CalendarDays,
   Pause,
   Wallet,
   ShieldCheck,
+  ShieldPlus,
   Star,
   Landmark,
   Radio,
-  ChevronUp,
   X,
   History,
-  Clock,
-  ChevronDown,
   FileChartColumn,
   Building2,
   BookOpen,
@@ -39,13 +39,16 @@ import {
   useGame,
   screen,
   speed,
+  reviewing,
   changeSpeed,
+  editionDue,
   dispatch,
   go,
   money,
   date,
   pct,
-  restart,
+  archiveStatus,
+  retryArchive,
   telemetry,
   storageWarning,
   city,
@@ -56,12 +59,11 @@ import {
   combined,
   ratio,
   mood,
-  events,
-  world,
 } from "./engine/model";
 import { Country } from "./Map";
 import { DailyPaper } from "./DailyPaper";
-import { paperDue } from "./engine/marketNews";
+import { AuditNotice, Findings } from "./AuditNotice";
+import { RoutineDecision, StandingResponses } from "./Decisions";
 import { openAlerts } from "./engine/analytics";
 import {
   Products,
@@ -73,7 +75,16 @@ import {
   DataRoom,
 } from "./Panels";
 import { Statement, type Section } from "./Statement";
+import { Research, RoadmapNotice } from "./Research";
+import { dataDown, roadmapDue } from "./engine/systems";
+import { Reinsurance } from "./Reinsurance";
+import { CampaignCenter, sections, scoreMoney } from "./CampaignCenter";
+import { totals, result } from "./engine/campaign";
 import "./style.css";
+import "./campaign.css";
+import "./reinsurance.css";
+import { AnnualReports } from "./AnnualReports";
+import "./annual.css";
 
 const menu = [
   "Country",
@@ -84,6 +95,8 @@ const menu = [
   "Investments",
   "Partners & offers",
   "Data room",
+  "Research & development",
+  "Reinsurance",
 ];
 const icons = [
   Map,
@@ -94,6 +107,8 @@ const icons = [
   ChartNoAxesCombined,
   Handshake,
   Database,
+  Hammer,
+  ShieldPlus,
 ];
 const panels = [
   Country,
@@ -104,6 +119,8 @@ const panels = [
   Investments,
   Partners,
   DataRoom,
+  Research,
+  Reinsurance,
 ];
 function Header({ settings }: { settings: () => void }) {
   const g = useGame(),
@@ -124,7 +141,7 @@ function Header({ settings }: { settings: () => void }) {
           <button
             key={n}
             title={n ? n + "× speed" : "Pause"}
-            className={speed === n ? "on" : ""}
+            className={(reviewing !== null ? 0 : speed) === n ? "on" : ""}
             onClick={() => changeSpeed(n)}
           >
             {n ? n + "×" : <Pause size={15} fill="currentColor" />}
@@ -158,7 +175,9 @@ function Header({ settings }: { settings: () => void }) {
         <div>
           <Star />
           <div>
-            <small>Reputation</small>
+            <small title="Goodwill above 50 fades monthly. See the quarterly breakdown in Claims & fraud.">
+              Reputation
+            </small>
             <strong>
               {Math.round(g.rep)}
               <em> / 100</em>
@@ -200,7 +219,17 @@ function Sidebar({
     0,
     0,
     g.offers.filter((o) => o.arrives <= g.day && o.state === "pending").length,
-    g.teams[3].count ? openAlerts(g).length : 0,
+    g.teams[3].count && !dataDown(g) ? openAlerts(g).length : 0,
+    // Open decisions: a roadmap to choose and systems that are down.
+    Number(roadmapDue(g)) + g.rd.systems.filter((s) => s.outage).length,
+    Number(
+      !g.ending &&
+        g.day % 365 >= 335 &&
+        g.period + 1 < g.p.years &&
+        !g.reinsurance.next.xl &&
+        !g.reinsurance.next.stop &&
+        g.annual > 0,
+    ),
   ];
   return (
     <aside>
@@ -236,15 +265,16 @@ function Sidebar({
           {(
             [
               ["premium", "Premium", y.premium, "Earned premium by product"],
-              ["incurred", "Incurred", incurred(y), "Claims incurred by product"],
+              [
+                "incurred",
+                "Incurred",
+                incurred(y),
+                "Claims incurred by product",
+              ],
               ["costs", "Costs", y.costs, "Costs by category"],
             ] as const
           ).map(([key, label, value, title]) => (
-            <button
-              key={key}
-              title={title}
-              onClick={() => statement(key)}
-            >
+            <button key={key} title={title} onClick={() => statement(key)}>
               {label}
               <span className={key === "premium" ? "good" : ""}>
                 {money(value, true)}
@@ -265,6 +295,19 @@ function Sidebar({
             <i style={{ width: Math.min(100, Math.max(0, cr) / 1.5) + "%" }} />
           </div>
         </div>
+        <button
+          className="boardLink"
+          title="Leaderboards and company history"
+          onClick={() => show("Leaderboards")}
+        >
+          <Trophy size={17} />
+          <span>
+            Leaderboards
+            <em>
+              {g.campaign?.years}y · {money(totals(g).profit, true)} net
+            </em>
+          </span>
+        </button>
         <button title="Annual reports" onClick={() => show("Annual reports")}>
           <FileChartColumn size={17} />
           Annual reports {g.reports.length || ""}
@@ -277,65 +320,19 @@ function Sidebar({
     </aside>
   );
 }
-function Decisions() {
-  const g = useGame(),
-    [mini, minimize] = useState(false);
-  const current = g.cards[0];
-  if (!current) return null;
-  const card = events.cards[current.type];
-  return (
-    <div className="decisions">
-      <button onClick={() => minimize(!mini)}>
-        <Clock size={17} />
-        {current.due - g.day} days left · {g.cards.length} pending{" "}
-        {mini ? <ChevronUp /> : <ChevronDown />}
-      </button>
-      {!mini && (
-        <>
-          <h2>{current.title}</h2>
-          <p>{card.body}</p>
-          {card.options.map((o, i) => {
-            const e = events.choices[i];
-            return (
-              <button
-                key={i}
-                onClick={() =>
-                  dispatch({ kind: "respond", id: current.id, choice: i })
-                }
-              >
-                {o}
-                <small>
-                  {i === card.default
-                    ? "Default"
-                    : (e.cost > 0 ? "Cost " : "Earn ") +
-                      money(
-                        Math.abs(e.cost * g.p.responseCost * card.impact),
-                        true,
-                      )}
-                </small>
-              </button>
-            );
-          })}
-        </>
-      )}
-    </div>
-  );
-}
 function Dialog({
+  show,
   close,
   name,
   focus,
 }: {
+  show: (name: string) => void;
   close: () => void;
   name: string;
   focus?: Section;
 }) {
   const g = useGame(),
-    [seed, setSeed] = useState(g.seed),
-    [confirm, ask] = useState(false),
     [search, filter] = useState("");
-  const [reportId, pick] = useState(g.reports.length - 1);
-  const y = g.reports[reportId];
   function download() {
     const link = document.createElement("a");
     link.download = "premium-" + g.seed + ".json";
@@ -353,9 +350,14 @@ function Dialog({
       }}
     >
       <div
-        className={"dialog" + (name === "Financial statement" ? " wide" : "")}
+        className={
+          "dialog" +
+          (name === "Annual reports" || name === "Financial statement"
+            ? " annualDialog"
+            : "")
+        }
       >
-        <button className="close" onClick={close}>
+        <button className="close" aria-label="Close" onClick={close}>
           <X />
         </button>
         <h2>{name}</h2>
@@ -371,31 +373,22 @@ function Dialog({
             <button className="secondary" onClick={download}>
               Export playtest telemetry
             </button>
-            <h3>New company</h3>{g.balanceVersion!==balance.version&&<p>This save keeps its original rates. New companies start with balance {balance.version}.</p>}
-            <label>
-              World seed
-              <input
-                type="number"
-                value={seed}
-                onChange={(e) => setSeed(+e.target.value)}
-              />
-            </label>
-            {confirm && (
-              <p>Starting again will replace this company’s local save.</p>
-            )}
-            <button
-              className="primary"
-              onClick={() => {
-                if (!confirm) ask(true);
-                else {
-                  restart(seed);
-                  close();
-                }
-              }}
-            >
-              {confirm ? "Replace save and restart" : "Start new game"}
-            </button>
-            {import.meta.env.DEV && (
+            <StandingResponses />
+            <h3>{g.campaign?.name}</h3>
+            <p>
+              {g.campaign?.mode} · {g.p.years} years ·{" "}
+              {scoreMoney(totals(g).profit)} cumulative net profit
+            </p>
+            {sections.map((key, i) => (
+              <button
+                key={key}
+                className={i ? "secondary" : "primary"}
+                onClick={() => show(key)}
+              >
+                {key}
+              </button>
+            ))}
+            {import.meta.env.DEV && g.campaign?.mode === "sandbox" && (
               <p>Ctrl + Shift + B opens balance controls.</p>
             )}
           </>
@@ -407,12 +400,36 @@ function Dialog({
               Compare the four cities, then open an office. Your clock starts at
               1×. Use Space to pause. Each year lasts {g.p.minutes} minutes.
             </p>
+            <h3>Decisions</h3>
+            <p>
+              Open routine requests beside Live news. If time runs out, the
+              default response applies. You can repeat a choice automatically
+              and cancel it in Game settings. Emergencies pause the clock until
+              you choose a response in The Daily Paper.
+            </p>
+            <h3>Quarterly results</h3>
+            <p>
+              Check Claims &amp; fraud or the roadmap for the last eight
+              quarters. Review losses avoided, claims service and projected
+              sales. Above 50, reputation fades each month and good service
+              earns less credit. False flags, slow payments and long waits still
+              hurt in full.
+            </p>
             <h3>Write policies</h3>
             <p>
               Launch cover in Products & pricing. Hire claims handlers in
               Workforce before the queue grows. Study trends in the data room
               and add locks, trackers or exclusions when claims rise. Analysts
               flag unusual patterns and unlock map layers.
+            </p>
+            <h3>Develop your systems</h3>
+            <p>
+              You start with basic policy, fraud, office and data systems. Hire
+              developers in Research & development and choose a roadmap each
+              quarter; the clock waits until you do. Projects make teams faster,
+              catch more fraud and open data room features. Neglected systems
+              build up technical debt, which leads to disruptions and data
+              breaches.
             </p>
             <h3>Protect your capital</h3>
             <p>
@@ -430,77 +447,13 @@ function Dialog({
         )}
         {name === "Financial statement" && <Statement focus={focus} />}
         {name === "News archive" && g.news.map((n, i) => <p key={i}>{n}</p>)}
-        {name === "Annual reports" &&
-          (!y ? (
-            <p>Your first report will be published at the end of the year.</p>
-          ) : (
-            <>
-              <select value={reportId} onChange={(e) => pick(+e.target.value)}>
-                {g.reports.map((r, i) => (
-                  <option value={i} key={i}>
-                    {2024 + r.year} annual report
-                  </option>
-                ))}
-              </select>
-              {Object.entries(y)
-                .slice(1)
-                .map(([k, v]) => (
-                  <label key={k}>
-                    {k === "claims"
-                      ? y.paid == null
-                        ? "Claims paid (legacy)"
-                        : "Claims incurred"
-                      : k === "paid"
-                        ? "Claims paid"
-                        : k}
-                    <strong>
-                      {v === null
-                        ? "—"
-                        : ["combined", "share", "fraud", "solvency"].includes(k)
-                          ? k === "combined" && !y.premium
-                            ? "—"
-                            : pct(+v)
-                          : [
-                                "claims",
-                                "paid",
-                                "costs",
-                                "cash",
-                                "profit",
-                                "investments",
-                                "capital",
-                                "premium",
-                              ].includes(k)
-                            ? money(+v)
-                            : k === "step"
-                              ? world.steps[+v]
-                              : v || "—"}
-                    </strong>
-                  </label>
-                ))}
-            </>
-          ))}
+        {name === "Annual reports" && <AnnualReports game={g} />}
         {name === "Balance controls" && import.meta.env.DEV && (
           <>
             <p>
               Changes apply to this company. Opening and population values apply
               during setup.
             </p>
-            {g.office >= 0 && (
-              <button
-                className="secondary"
-                onClick={() => {
-                  if (!confirm) ask(true);
-                  else {
-                    restart(g.seed, g.p);
-                    close();
-                  }
-                }}
-              >
-                {confirm
-                  ? "Confirm replacement of current save"
-                  : "Restart with tuned values"}
-              </button>
-            )}
             <input
               placeholder="Filter parameters"
               onChange={(e) => filter(e.target.value)}
@@ -525,6 +478,7 @@ function Dialog({
                     min={v.min}
                     max={v.max}
                     step="any"
+                    disabled={k === "years"}
                     defaultValue={g.p[k]}
                     onBlur={(e) => {
                       dispatch({
@@ -541,11 +495,39 @@ function Dialog({
         )}
         {name === g.ending && (
           <>
+            {g.audit.reports.at(-1)?.outcome === "Licence revoked" && (
+              <>
+                <p>A second audit found new violations after your warning.</p>
+                <Findings report={g.audit.reports.at(-1)!} />
+              </>
+            )}
             <p>
-              Your run ended on {date(g.day)}. Capital{" "}
+              Your run ended on {date(Math.max(0, g.day - 1))}. Capital{" "}
               {money(g.reports.at(-1)?.capital ?? 0)} · Reputation{" "}
               {Math.round(g.rep)} · Ethics {Math.round(g.ethics)}.
             </p>
+            <h3>
+              {g.campaign?.name} · {scoreMoney(totals(g).profit)}
+            </h3>
+            <p>
+              Cumulative net profit · {g.p.years} years ·{" "}
+              {result(g).eligible ? "Ranked" : result(g).reason}
+            </p>
+            <p role="status">
+              {archiveStatus === "saved"
+                ? "Saved to local company history"
+                : archiveStatus === "failed"
+                  ? "Could not archive this company"
+                  : "Archiving final state·"}
+            </p>
+            {archiveStatus === "failed" && (
+              <button className="secondary" onClick={retryArchive}>
+                Retry archive
+              </button>
+            )}
+            <button className="secondary" onClick={() => show("Leaderboards")}>
+              Leaderboards
+            </button>
             <button className="primary" onClick={close}>
               Review company
             </button>
@@ -557,13 +539,25 @@ function Dialog({
 }
 function App() {
   const g = useGame(),
-    [dialog, show] = useState(""),
+    [dialog, setDialog] = useState(g.campaign ? "" : "New company"),
     [focus, setFocus] = useState<Section>(),
     Panel = panels[screen];
+  function show(name: string) {
+    if (sections.includes(name) && speed) changeSpeed(0);
+    setDialog(name);
+  }
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (sections.includes(dialog)) return;
       if (e.key === "Escape") show("");
-      if (import.meta.env.DEV && e.ctrlKey && e.shiftKey && e.code === "KeyB") {
+      if (
+        g.campaign?.mode === "sandbox" &&
+        !g.ending &&
+        import.meta.env.DEV &&
+        e.ctrlKey &&
+        e.shiftKey &&
+        e.code === "KeyB"
+      ) {
         e.preventDefault();
         show("Balance controls");
       }
@@ -574,7 +568,7 @@ function App() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, []);
+  }, [dialog, g]);
   useEffect(() => {
     if (g.ending) show(g.ending);
   }, [g.ending]);
@@ -590,23 +584,22 @@ function App() {
       />
       <main>
         {screen === 0 ? (
-          <Country key={g.seed} />
+          <Country key={g.campaign?.id ?? g.seed} />
         ) : (
-          <div className="page">
+          <div className="page" key={screen}>
             <div className="pageHeading">
               <h1>{menu[screen]}</h1>
               <span>
                 <Building2 size={16} /> {city(g.office)} HQ ·{" "}
-                {g.policies.toLocaleString()}{" "}
-                policies
+                {g.policies.toLocaleString()} policies
               </span>
             </div>
             <Panel />
           </div>
         )}
-        {g.cards.length > 0 && !g.ending && <Decisions />}
+        {roadmapDue(g) && screen !== 8 && <RoadmapNotice low={screen !== 0} />}
         {g.ending && (
-          <button className="end" onClick={() => show("Game settings")}>
+          <button className="end" onClick={() => show("New company")}>
             {g.ending} · Start new game
           </button>
         )}
@@ -621,14 +614,30 @@ function App() {
             <span key={i}>{n}</span>
           ))}
         </div>
+        {!g.ending && g.cards.length > 0 && !editionDue(g) && (
+          <RoutineDecision key={g.cards[0].id} card={g.cards[0]} />
+        )}
         <button title="News archive" onClick={() => show("News archive")}>
           <History size={17} />
         </button>
       </footer>
-      {dialog && (
-        <Dialog close={() => show("")} name={dialog} focus={focus} />
+      {sections.includes(dialog) ? (
+        <CampaignCenter initial={dialog} close={() => show("")} />
+      ) : (
+        dialog && (
+          <Dialog
+            show={show}
+            close={() => show("")}
+            name={dialog}
+            focus={focus}
+          />
+        )
       )}
-      {paperDue(g) && <DailyPaper />}
+      {g.audit.pending && !g.ending ? (
+        <AuditNotice close={() => show("")} />
+      ) : (
+        !g.ending && editionDue(g) && <DailyPaper />
+      )}
     </>
   );
 }

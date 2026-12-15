@@ -175,3 +175,12 @@ test("the €180, 10% cover, €500 deductible draft shifts the actual curve and
     /Low protection .* loss, this policy pays €0/,
   );
 });
+
+test("the pricing preview explains why an uncompetitive quote has no premium", () => {
+  const ui = editor();
+  ui.change(String(1.5 * market(game, 0)));
+  const text = ui.container.textContent!;
+  assert.match(text, /Estimated demand 0.0%/);
+  assert.match(text, /Projected annual direct premium €0/);
+  assert.match(text, /50% above market/);
+});

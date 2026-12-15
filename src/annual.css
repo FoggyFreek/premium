@@ -1,0 +1,224 @@
+.dialog.annualDialog {
+  width: min(790px, 95vw);
+  padding: 22px;
+  max-height: 92dvh;
+}
+.annualDialog > h2 {
+  margin: 0;
+  line-height: 34px;
+}
+.annualDialog .close {
+  top: 27px;
+  right: 22px;
+}
+.annual {
+  font-variant-numeric: tabular-nums;
+}
+.annualPicker {
+  display: flex;
+  gap: 4px;
+  position: absolute;
+  right: 60px;
+  top: 22px;
+}
+.annualPicker select,
+.annualPicker button {
+  height: 34px;
+  border: 1px solid #435169;
+  border-radius: 6px;
+  padding: 0 9px;
+  background: #172032;
+  font-size: 13px;
+  cursor: pointer;
+}
+.annualPicker button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.annualCover {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #40516b;
+  border-radius: 10px;
+  background: linear-gradient(115deg, #121f34 25%, #264960 78%, #497880);
+}
+.annualSky {
+  position: absolute;
+  height: calc(100% - 78px);
+  bottom: 78px;
+  right: 0;
+  max-width: 56%;
+  object-fit: contain;
+  object-position: bottom right;
+}
+.annualHeadline {
+  position: relative;
+  padding: 19px 22px;
+  font-size: 14px;
+}
+.annualHeadline small {
+  display: block;
+  color: var(--gold);
+  margin-bottom: 13px;
+}
+.annualHeadline strong {
+  display: block;
+  font-size: clamp(26px, 4vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.annualHeadline p {
+  margin-top: 5px;
+  font-size: 12px;
+}
+.annualMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #121e31;
+  height: 78px;
+  align-items: center;
+  border-top: 1px solid #435169;
+  position: relative;
+}
+.annualMetrics > div {
+  padding: 0 20px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.annualMetrics > div + div {
+  border-left: 1px solid var(--line);
+}
+.annualMetrics svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+.annualMetrics strong {
+  display: block;
+  color: var(--text);
+  font-size: 20px;
+  margin-top: 3px;
+}
+.annualMetrics .good {
+  color: var(--teal);
+}
+.annualMetrics .bad {
+  color: #ff8871;
+}
+.annualDetails {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: 26px;
+  margin: 22px 4px 0;
+}
+.annualDetails > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+.annualDetails h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 9px;
+}
+.annualDetails svg {
+  width: 19px;
+  color: var(--gold);
+}
+.annualRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #bfcbde;
+  min-height: 36px;
+}
+.annualRow b {
+  font-weight: 600;
+  text-align: right;
+}
+.annualRow b:not([class]) {
+  color: var(--text);
+}
+.annualRow + .annualRow,
+.annualPaid {
+  border-top: 1px solid var(--line);
+}
+.annualFlow {
+  margin-bottom: 6px;
+}
+.annualFlow .annualRow {
+  min-height: 32px;
+}
+.annualTrack {
+  height: 5px;
+  background: var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.annualTrack div {
+  height: 100%;
+  border-radius: 4px;
+}
+.annualPaid {
+  margin-top: 13px;
+}
+@media (max-width: 720px) {
+  .annualDetails {
+    grid-template-columns: 1fr;
+  }
+  .annualDetails > div + div {
+    border: 0;
+    padding: 0;
+  }
+  .annualMetrics > div {
+    padding: 0 10px;
+  }
+  .annualMetrics strong {
+    font-size: 16px;
+  }
+  .annualSky {
+    height: auto;
+  }
+}
+@media (max-width: 550px) {
+  .dialog.annualDialog {
+    padding: 15px;
+  }
+  .annualDialog .close {
+    top: 20px;
+  }
+  .annualPicker {
+    position: static;
+    margin-bottom: 12px;
+  }
+  .annualPicker select {
+    flex: 1;
+  }
+  .annualMetrics {
+    grid-template-columns: 1fr;
+    height: auto;
+    padding: 6px 12px;
+  }
+  .annualMetrics > div {
+    display: flex;
+    align-items: center;
+    padding: 5px 0;
+  }
+  .annualMetrics > div + div {
+    border: 0;
+  }
+  .annualMetrics strong {
+    margin: 0 0 0 auto;
+  }
+  .annualHeadline {
+    padding: 14px;
+    background: linear-gradient(90deg, #121f34 15%, #121f34aa 62%, transparent);
+  }
+  .annualSky {
+    bottom: 101px;
+    max-width: 50%;
+  }
+}

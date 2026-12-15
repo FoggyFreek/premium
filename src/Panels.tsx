@@ -1,4 +1,8 @@
+import { costPressure, overhead, officeBenefits, specialist } from "./engine/growth";
+import { acquisitionPreview } from "./engine/review";
 import { Acceptance, MarketBrief } from "./Acceptance";
+import { Findings } from "./AuditNotice";
+import { ImpactReview } from "./ImpactReview";
 import { biased, opportunity } from "./engine/underwriting";
 import { ProductPerformance } from "./ProductPerformance";
 import { lineResults } from "./engine/performance";
@@ -15,6 +19,14 @@ import {
   type Services,
 } from "./engine/partners";
 import { segments } from "./engine/risk";
+import {
+  efficiency,
+  fraudDown,
+  fraudLevel,
+  performanceOf,
+  satisfaction,
+  FRAUD,
+} from "./engine/systems";
 import { salary } from "./engine/markets";
 import { useId, useState, type ReactNode } from "react";
 import {
@@ -56,9 +68,12 @@ import {
   REGION_MAX,
   REGION_STEP,
   market,
+  overdueClaims,
+  dailyReputationLoss,
+  longWaitDays,
   protection,
   skill,
-  detection,
+  baseDetection,
   required,
   invested,
 } from "./engine/model";
@@ -250,6 +265,17 @@ function Editor({ line }: { line: number }) {
   return (
     <div className="stack">
       <MarketBrief line={line} m={forecast} />
+      <div className="box">
+        <b>Portfolio outlook</b>
+        <p>Annual overhead at current volume {money(overhead(g))}. It scales from 25% to 100% of the local rate as annual premiums reach {money(5e6)}.</p>
+        <p>{specialist(g, line) ? "This quote includes focused marketing. " : ""}
+          One or two products get the full sales boost, three get half and four or more lose it across all lines.</p>
+        {g.period >= 4 && <p className="amber">
+          {world.lines[line]} claim costs vs launch · +{costPressure(g,line)}% now
+          {g.period + 1 < g.p.years && <> · +{costPressure(g,line,g.period+1)}% next year</>}.
+          From year six, claims inflation rises by three points a year up to 30%. Two lines face another 30 points for two years at a time.
+        </p>}
+      </div>
       <Box
         title={
           world.lines[line] +
@@ -480,6 +506,20 @@ function Editor({ line }: { line: number }) {
           </strong>
           <span>Market average {money(avg)}</span>
         </div>
+        {draft && (
+          <p aria-live="polite">
+            Projected annual direct premium{" "}
+            <strong>{money(forecast.expectedPremium, true)}</strong>
+            {forecast.renewalRate !== null && (
+              <> · Expected renewals <strong>{pct(100 * forecast.renewalRate)}</strong></>
+            )}
+          </p>
+        )}
+        <p className={draft && draft.price >= avg * 1.5 ? "bad" : ""}>
+          Reputation matters within 10% of market. At 50% above market or more,
+          customers choose a rival at purchase or renewal. Regional prices,
+          surcharges and bundle discounts count toward that threshold.
+        </p>
         <p>
           At current rates, expect about{" "}
           <strong>{Math.round(forecast.expectedPolicies).toLocaleString("en-GB")}</strong>{" "}
@@ -577,6 +617,22 @@ export function Underwriting() {
             world.illegal.filter(([k]) => r[k]).length + Number(biased(r)),
         }}
       />
+      <Box title="Regulator audits">
+        <p>
+          Low ethics, complaints and close scrutiny raise the chance of an audit.
+          The first finding brings a warning. A second finding on new records
+          ends your licence.
+        </p>
+        {g.audit.reports.some((r) => r.outcome === "Warning") && !g.ending && (
+          <p className="bad">Formal warning on file · Correct any ongoing violations before resuming.</p>
+        )}
+        {[...g.audit.reports].reverse().map((report) => (
+          <details key={report.day}>
+            <summary>{date(report.day)} · {report.outcome} · {report.complaints} total complaints</summary>
+            <Findings report={report} />
+          </details>
+        ))}
+      </Box>
       <Acceptance />
       <div className="split">
         <div className="stack">
@@ -630,14 +686,19 @@ export function Claims() {
   const g = useGame(),
     [view, set] = useState<"queue" | "partners" | "history">("queue"),
     history = view === "history",
-    items = history ? g.recent : view === "partners" ? g.partnerQueue : g.queue,
-    price = g.p["fraud" + (g.level + 1)];
-  const rate = detection(g.p, g.level, skill(g, 2), skill(g, 1));
+    items = history ? g.recent : view === "partners" ? g.partnerQueue : g.queue;
+  const rate = baseDetection(g);
+  const overdue = overdueClaims(g);
+  const longWaits = overdueClaims(g, longWaitDays);
   return (
     <>
       <Summary
         items={{
           "Pending claims": g.queue.length,
+          "Overdue claims": overdue,
+          ...(g.active.some((e) => e.reinforced) && {
+            "Extra cases per day": g.active.filter((e) => e.reinforced).length * g.p.capacity,
+          }),
           "With partners": g.partnerQueue.length,
           "Claims paid YTD": money(g.y.claims),
           "Base detection": pct(rate * 100),
@@ -646,21 +707,20 @@ export function Claims() {
         }}
       />
       <div className="split">
-        <Box title={"Fraud scoring · Level " + g.level + " / 5"}>
-          <p>
-            Annual upkeep{" "}
-            {money((g.p["fraud" + g.level] || 0) * g.p.maintenance)}. Upgrades
-            credit the previous system.
+        <Box title="Fraud system">
+          <p className={fraudDown(g) ? "bad" : ""}>
+            {fraudDown(g)
+              ? "The fraud system is down. Claims are paid without a check until it is back."
+              : "Automatic checks add " +
+                Math.round(100 * g.p.system * fraudLevel(g)) +
+                " points to fraud detection." +
+                (performanceOf(g, FRAUD) < 1
+                  ? " The system is overloaded and skips part of its checks."
+                  : "")}
           </p>
-          {price && (
-            <button
-              className="primary"
-              disabled={g.cash < price - (g.p["fraud" + g.level] || 0)}
-              onClick={() => dispatch({ kind: "system" })}
-            >
-              Upgrade · {money(price - (g.p["fraud" + g.level] || 0))}
-            </button>
-          )}
+          <button className="secondary" onClick={() => go(8)}>
+            Improve in research & development <ArrowUpRight size={14} />
+          </button>
         </Box>
         <Box title="Review policy">
           <Slider
@@ -676,7 +736,23 @@ export function Claims() {
           </p>
         </Box>
       </div>
+      <ImpactReview />
       <Box title="Claims desk">
+        {view === "queue" && (
+          <>
+            <p className={overdue ? "amber" : ""}>
+              After {g.p.late} days, each open claim costs {money(g.p.lateCaseCost)} per day in follow-up work.
+              {overdue > 0 && (
+                <> Current cost <strong>{money(overdue * g.p.lateCaseCost)}/day</strong>.</>
+              )}
+            </p>
+            <p className={longWaits ? "bad" : ""}>
+              {longWaits
+                ? `${longWaits} waiting over ${longWaitDays} days · −${dailyReputationLoss(longWaits).toFixed(3)} reputation per day. Customers comparing similar prices are more likely to leave.`
+                : `Claims left open for more than ${longWaitDays} days hurt reputation every day until resolved.`}
+            </p>
+          </>
+        )}
         <div className="actions">
           <button
             className={view === "queue" ? "primary" : "secondary"}
@@ -791,16 +867,19 @@ export function Workforce() {
           "Annual payroll": money(
             t.reduce((s, x, i) => s + x.count * pay(i), 0),
           ),
-          "Hiring skill": world.cities[g.office].talent + " / 5",
+          "Base hiring skill": world.cities[g.office].talent + " / 5",
+          "Staff satisfaction": Math.round(satisfaction(g)) + " / 100",
         }}
       />
       <Box title="Departments">
+        <p>{officeBenefits[g.office]}</p>
         <Table
           head={[
             "Department",
             "Staff",
             "Skill",
             "Workload",
+            "Output",
             "Sick leave",
             "Salary / yr",
           ]}
@@ -820,6 +899,7 @@ export function Workforce() {
                       "Regulator risk",
                       "Staff retention",
                       "More precise market forecasts",
+                      "Roadmap capacity and success",
                     ][i]
                   }
                 </p>
@@ -851,6 +931,12 @@ export function Workforce() {
                 {!x.count
                   ? "Unstaffed"
                   : pct(100 * x.load) + (x.load > g.p.load ? " High" : "")}
+              </td>
+              <td
+                className={efficiency(g, i) < 0.9 ? "bad" : ""}
+                title="Output per employee compared with the basic systems"
+              >
+                {Math.round(100 * efficiency(g, i))}%
               </td>
               <td>{pct(100 * x.sick)}</td>
               <td>{money(pay(i))}</td>
@@ -900,7 +986,7 @@ const offerState: Record<string, string> = {
 };
 // Analysts grade a partner's services once diligence is done.
 function grades(g: Game, info: Partner) {
-  const ours = detection(g.p, g.level, skill(g, 2), skill(g, 1));
+  const ours = baseDetection(g);
   const a = info.accept,
     c = info.claims;
   return {
@@ -1005,6 +1091,7 @@ export function Partners() {
     choice = wanted[id] ?? { accept: false, claims: false },
     services = open ? resolve(info, choice) : o.services,
     rate = commissionOf(info, services),
+    preview = acquisitionPreview(g, id, services),
     t = serviceTerms(info),
     analysed = o.estimate > 0,
     grade = analysed ? grades(g, info) : null,
@@ -1110,8 +1197,20 @@ export function Partners() {
           <div className="commission">
             <span>Resulting commission</span>
             <strong>{pct(100 * rate)}</strong>
-            <span>≈ {money(rate * o.premium)} a year on the current book</span>
+            <span>≈ {money(preview.commission)} a year on the current book</span>
           </div>
+          {open && (
+            <section className="decisionPreview">
+              <strong>After purchase · estimate</strong>
+              <p className={preview.margin < 0 ? "bad" : ""}>
+                {money(Math.abs(preview.margin))} {preview.margin < 0 ? "below" : "above"} the solvency minimum after purchase.
+                Collection fees {money(preview.arrears)} · added capital requirement {money(preview.reserve)}.
+              </p>
+              <p>{world.lines[o.line]} would represent {pct(100 * preview.concentration)} of annual premiums.
+                {services.claims ? " The partner handles claims." : " Allow for about " + Math.round(preview.claims) + " additional claims a month at base frequency."}</p>
+              <small>Uses the offered book before renewals, future claims and commission payments.</small>
+            </section>
+          )}
           {open && !analysed && (t.accept !== "none" || t.claims !== "none") && (
             <p className="muted">Analyse the offer to have your analysts grade these services.</p>
           )}

@@ -30,31 +30,78 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     const store = await import("../src/store");
     const { DailyPaper } = await import("../src/DailyPaper");
     const { paperDue } = await import("../src/engine/marketNews");
+    const { RoutineDecision } = await import("../src/Decisions");
     store.restart(173);
     const g = store.game;
     store.dispatch({ kind: "office", city: 0 });
     store.changeSpeed(8);
     g.p.oil = g.p.climate = 365;
+    g.nextCard = 1;
     g.p.minutes = 0.00001;
     advance();
     assert.equal(g.day, 1);
     advance();
     assert.equal(g.day, 1);
-    const Edition = () =>
-      paperDue(store.useGame()) ? createElement(DailyPaper) : null;
+    const Edition = () => {
+      const state = store.useGame();
+      if (store.editionDue(state)) return createElement(DailyPaper);
+      if (state.cards.length)
+        return createElement(RoutineDecision, { card: state.cards[0] });
+      return null;
+    };
     const ui = render(createElement(Edition));
     assert.equal(ui.getAllByRole("dialog").length, 1);
+    ui.getByText(/2 emergency responses required/);
+    assert.equal(ui.queryByText(/Continue at/), null);
+    fireEvent(
+      ui.getByRole("dialog"),
+      new window.Event("cancel", { cancelable: true }),
+    );
+    fireEvent.click(ui.getByText("Offer advice"));
+    ui.getByText(/1 emergency response required/);
+    advance();
+    assert.equal(g.day, 1);
+    fireEvent.click(ui.getByText("Fund a relief team"));
+    assert.equal(g.cards.length, 1);
     ui.getByText("Oil supply shock");
     ui.getByText("Climate deal");
     fireEvent.click(ui.getByText(/Continue at/));
     assert.equal(store.speed, 8);
     assert.equal(ui.queryByRole("dialog"), null);
+    assert.equal(ui.queryByText("Default"), null);
+    fireEvent.click(ui.getByRole("button", { name: /days left/ }));
+    ui.getByText("Default");
+    advance();
+    assert.equal(g.day, 1);
+    fireEvent.click(ui.getByRole("button", { name: /days left/ }));
     await new Promise((resolve) => setTimeout(resolve, 5));
     advance();
     assert.equal(g.day, 2);
-    fireEvent.click(await ui.findByText("Stay paused"));
+    fireEvent.click(await ui.findByText("Offer advice"));
+    fireEvent.click(ui.getByText("Offer advice"));
+    fireEvent.click(ui.getByText("Stay paused"));
     assert.equal(store.speed, 0);
     assert.equal(paperDue(g), false);
+    cleanup();
+
+    // A theft wave has a response card but no market article.
+    const { events } = await import("../src/engine/model");
+    g.cards.push({
+      type: events.cards.findIndex((spec) => spec.emergency),
+      id: ++g.serial,
+      day: g.day,
+      due: g.day + 5,
+      title: "Theft wave",
+    });
+    store.changeSpeed(4);
+    const standalone = render(createElement(Edition));
+    standalone.getByText("Theft wave");
+    advance();
+    assert.equal(g.day, 2);
+    fireEvent.click(standalone.getByText("Offer advice"));
+    assert.equal(standalone.queryByRole("dialog"), null);
+    assert.equal(store.speed, 4);
+    assert.equal(store.editionDue(g), false);
     cleanup();
   } finally {
     window.close();

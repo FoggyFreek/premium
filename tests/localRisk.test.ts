@@ -81,7 +81,12 @@ test("changing historical theft affects only theft in a car quote's expected los
 test("the live loop applies local costs to amounts, and local demand to new sales", () => {
   function run(control: "normal" | "cost" | "demand") {
     const g = create(132963);
+    // This seeded comparison shares RNG draws with the request schedule.
+    // Keep the original schedule fixed across balance changes.
+    g.p.cards = 2;
     act(g, { kind: "office", city: 0 });
+    // Keep service delays from changing reputation during the demand comparison.
+    act(g, { kind: "staff", team: 1, delta: 3 });
     // A positive deductible can suppress a small claim and change later RNG draws.
     act(g, { kind: "product", line: 0, value: { ...standard(g.p, 0), excess: 0 } });
     for (const a of g.agents) {

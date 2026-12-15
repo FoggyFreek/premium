@@ -145,3 +145,63 @@ Across the 24 pooled comparisons, the largest absolute gaps were 0.50 percentage
 Run `npm run sim -- --strategy all --runs 96 --years 20 --seed 1 --out reports/pricing-09`. All 16 checks passed in 672 runs, with no change to strategy definitions or target ranges. Median year-five combined ratios were 93.81% for fair and 93.46% for balanced. Each had 74 profitable fifth years in 96 starts. The table pools incurred claims and allocated expenses over earned premiums for the 82 fair companies that reached the fifth report.
 
 The new selling dynamics initially gave the greedy strategy a 59.18% early advantage. Reducing the share excluded by buried terms from 6% to 5% brought that to 41.09%. Both strategies still lost money on average over the first four years (€197k greedy and €334k fair). The results use the calibration seeds and do not guarantee the same outcomes in other campaigns.
+
+## 0.10.0 · Research and development
+
+- Replaced the five fraud scoring levels (`fraud1`–`fraud5`) with four systems, 22 projects and quarterly roadmaps. Added the Product & ICT team and the `rd*`, `breach*` and `instant` parameters. `maintenance` is now the yearly upkeep of delivered projects (5% of their cost).
+- Raised `system` from 0.08 to 0.10 per fraud level, lowered overhead from €220,000 to €215,000 and raised starting cash from €5.0M to €5.1M to pay for a first development team.
+- The first calibration bankrupted 42 of 48 fair companies. Cheaper entry projects, a basic level of automatic checks and a smaller bot budget brought the fair median back in range.
+- Debt initially vanished in the late game. Its growth now rises with system quality, so larger systems need steady maintenance.
+- Fair bots deliver a median of 2 projects by year one, 4 by year two, 8 by year five, 16 by year ten and all 22 by year fifteen. They see about 0.3 disruptions a year.
+- Neglect hurts but rarely ends a company by itself. Greedy companies deliver about six projects and finish with debt near 50, and 77 of 96 still survive 20 years.
+
+### Controlled forecast check
+
+`node --import tsx scripts/forecast.ts 128 81173`, now with the fraud rules engine, databank and network analysis delivered and disruptions switched off. The last column is from the 20-year scenario below.
+
+| Line | Demand | Sold | Estimated loss | Incurred loss | Fair Y5 combined |
+|---|---:|---:|---:|---:|---:|
+| Car | 30.88% | 30.89% | 90.97% | 90.30% | 91.1% |
+| Motorbike / moped | 30.06% | 30.14% | 88.96% | 89.49% | 92.7% |
+| Bike / e-bike | 31.00% | 31.05% | 84.64% | 82.85% | 101.6% |
+| Travel | 27.14% | 27.34% | 60.61% | 60.17% | 101.1% |
+| Caravan / camper | 29.06% | 28.69% | 80.77% | 78.23% | 96.8% |
+| Home buildings | 30.69% | 30.45% | 68.13% | 73.25% | 91.9% |
+| Home contents | 29.55% | 29.36% | 59.65% | 62.50% | 100.1% |
+| Liability | 32.76% | 32.63% | 24.40% | 25.38% | 111.9% |
+
+Across the 24 pooled comparisons, the largest absolute gaps were 0.37 percentage points for demand and 5.53 points for loss ratio.
+
+### Company balance
+
+`npm run sim -- --strategy all --runs 96 --years 20 --seed 1 --out reports/rd-final`: 14 of 16 checks pass in 672 runs. Median year-five combined ratios are 94.89% for fair and 95.08% for balanced, with 69 and 73 profitable fifth years in 96 starts. Greedy early profit lift is 51.9% (target 30–50%) and criminal revocation 47.9% (target 25–45%).
+
+From seed 81173, 12 of 16 pass. Fair and balanced profitability at year five (65.6% and 69.8%, target 70%), greedy lift (51.6%) and unchecked fraud lift (16.6 points, target 10–15) miss. With 96 runs a percentage of companies carries a sampling error of about five points. Greedy lift misses in both batches and is the first candidate for retuning.
+
+## 0.10.1 · Routine request frequency
+
+Reduced routine requests from 2 to 0.5 per minute at normal speed. Three five-year simulations generated 151 requests against 609 in the preceding browser runs. Emergency pauses and the five-day response window are unchanged. See reports/pace-two/README.md for the strategies and limitations.
+
+## 0.11.0 · Claims, prevention and customer trust
+
+Above 50 reputation, positive gains scale with the remaining distance to 100. At 90, players earn 20% of the usual gain. Negative changes retain their full weight. Each month 2% of the excess above 50 fades. A legitimate claim flagged in error no longer earns fast-payment credit.
+
+Quarterly reviews use the same local risks, deductibles, trends and event multipliers as the claims sampler. Prevention compares expected gross losses on the same insured exposure, keeping exclusions fixed. The 90-day forecast uses the actual anniversary schedule with prices fixed at quarter close. It counts direct business, including renewals, and tracks actual issues separately. Prior exports replay using their original reputation rules.
+
+Five-year engine runs on seed 736259 ended at 84.2 reputation in Aurel, 82.6 in Brennick and 81.9 in Highfold. Keeping a single claims handler from the first staffing review in year five pushed all three to zero by year end. This is a stress case. Outstanding claims can still raise displayed capital by delaying payment.
+
+## 0.12.0 · Annual reinsurance and concentrated losses
+
+Optional event XL and aggregate stop-loss start at annual renewal. Each offers three retention levels. Severe local weather increases both claim frequency and damage. Motorway pile-ups, coordinated theft sprees and epidemic travel cancellations can produce many claims together. Older saves keep the previous event settings.
+
+The 100-seed three-year holdout produced 90 uninsured survivors versus 99 under the earlier risk settings. Event XL at 6% retention raised extreme storm survival from 45 to 79. Stop-loss at 85% raised bad-year survival from 44 to 64. See [REINSURANCE.md](REINSURANCE.md) for terms, pricing caveats and reproduction commands.
+
+## 0.13.0 · Specialist openings and claims inflation
+
+- General overhead rises linearly from 25% of the local amount at launch to 100% at €5M of annualized premium. One or two products add 0.11 to the service term in direct demand, three add 0.055 and larger catalogues receive no boost. Pricing previews count the draft line.
+- Aurel retains skill 4 across departments. Brennick recruits fraud investigators at 4.5, Highfold recruits developers at 4 and Saltmere recruits analysts at 4 while paying 25% less overhead.
+- From day 30, an analyst can review the largest active product for proof of purchase if no measure has been unlocked. The review uses normal study slots, time and fees. The Data Room also summarizes estimated prevention by combination over four completed quarters.
+- Beginning in year six, claim severity rises by three percentage points of the original basis per year up to 30%. Two lines face another 30 points for two years at a time. The seed determines the first pair. The product forecast reflects this pressure while historical comparisons retain the original pricing basis.
+- Acquisition and roadmap previews show the remaining margin above the solvency minimum. Contract histories show treaty effects including unsettled reserve relief. Existing saved games switch to the new rules on their next tick. Existing staff keep their skills.
+- Run the 176 matched campaigns with `node --import tsx scripts/campaign.ts 17 42 91 238 501 777 991 1203`. Output is one JSON object per campaign. Set the SCENARIO environment variable to a comma-separated subset to run fewer cases. Fresh seeds 8013, 36489, 257756, 598106, 748203 and 988675 used `Brennick,Aurel,Highfold,Saltmere,motorHold,mixedHold,priceHold,long`.
+- On the eight matched seeds the motor specialist holding prices had five profitable fifth years, up from zero. The full-book strategy holding prices saw six of eight complete twenty years in both versions. The revised endings included four quiet survivors and two trusted giants. Five of six additional long runs finished.

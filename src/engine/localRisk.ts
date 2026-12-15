@@ -33,10 +33,13 @@ const exposures: Record<string, Exposure>[] = [
 
 const shocks: Record<string, Record<number, string>> = {
   theft: { 0: "Theft", 1: "Theft", 2: "Theft", 4: "Theft", 6: "Burglary" },
+  pileup: { 0: "Collision", 1: "Accident", 4: "Collision" },
+  epidemic: { 3: "Cancellation" },
   fire: { 5: "Fire", 6: "Fire" },
   flood: { 4: "Storm", 5: "Water", 6: "Water" },
   storm: { 4: "Storm", 5: "Storm" },
 };
+shocks.spree = shocks.theft;
 export const hazardLines = (kind: string) =>
   Object.keys(shocks[kind] ?? {}).map(Number);
 export const hazardPeril = (kind: string, line: number) =>

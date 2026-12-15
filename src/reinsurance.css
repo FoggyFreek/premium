@@ -1,0 +1,95 @@
+.treaties {
+  max-width: 1120px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.treaties section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.treaties .treatyHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.treatyHeader span {
+  font: 13px Inter;
+  color: var(--muted);
+}
+.treaties h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.treaties svg,
+.treatyHeader small {
+  color: var(--gold);
+}
+.treatyGrid,
+.treatyStats {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.treatyStats {
+  grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.treatyStats strong {
+  display: block;
+  font-size: 21px;
+  margin-top: 5px;
+}
+.treatyGrid section {
+  grid-template-rows: auto 1fr auto auto;
+}
+.treatyOptions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+.treatyOptions label {
+  grid-column: 1/-1;
+  border: 1px solid var(--line);
+  background: #141c2b;
+  padding: 10px 12px;
+  border-radius: 6px;
+  min-height: 53px;
+  cursor: pointer;
+  gap: 10px;
+}
+.treatyOptions label.chosen {
+  border-color: var(--gold);
+  background: #f2b33d0c;
+}
+.treatyOptions input {
+  accent-color: var(--gold);
+}
+.treatyOptions label span:last-child {
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.treatyOptions em {
+  display: block;
+  font: 12px Inter;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.treatyHistory {
+  overflow: auto;
+}
+@media (max-width: 950px) {
+  .treatyGrid {
+    grid-template-columns: 1fr;
+  }
+}

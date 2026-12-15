@@ -1,9 +1,10 @@
 import { type Game, type Params, normal, world, required } from "./model";
+import { ictTeam } from "./systems";
 import { createMarketNews, impulseDecay, openingTrend } from "./marketNews";
 
 export const consultantTeam = 7;
 export const salary = (p: Params, team: number) =>
-  p.salary * ([2, 3, 5, consultantTeam].includes(team) ? p.specialist : 1);
+  p.salary * ([2, 3, 5, consultantTeam, ictTeam].includes(team) ? p.specialist : 1);
 
 // Existing saves have no recorded history. Start measuring from the last close.
 export function restoreMarkets(g: Game) {

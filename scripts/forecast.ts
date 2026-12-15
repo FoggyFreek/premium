@@ -37,7 +37,9 @@ for (const price of [0.8, 1, 1.2]) {
     g.trends = [];
     act(g, { kind: "office", city: 0 });
     for (const team of [0, 1, 2]) act(g, { kind: "staff", team, delta: 15 });
-    for (let n = 0; n < 3; n++) act(g, { kind: "system" });
+    // The first three fraud projects, without disruptions.
+    for (const id of ["rules", "databank", "network"]) g.rd.done[id] = 0;
+    g.p.rdIncident = 0;
     const forecasts = sums.map((_, line) => {
       const x = standard(g.p, line);
       x.base *= price;

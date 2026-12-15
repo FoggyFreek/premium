@@ -1,6 +1,8 @@
+import { hireSkill, introLine } from "./growth";
 import {
   type Game,
   type Person,
+  collectionFee,
   type Claim,
   type Action,
   type Product,
@@ -18,6 +20,7 @@ import {
   create,
 } from "./model";
 import { changeReserve, policyYear } from "./performance";
+import { elect, settleRecovery } from "./reinsurance";
 import { expire, record, screen, type Request } from "./underwriting";
 import { sign, decline, terminate } from "./partners";
 import {
@@ -25,17 +28,21 @@ import {
   trackLapse,
   trackNew,
   runningStudies,
-  studyLength,
   monthOf,
   LINES,
   sameFocus,
+  jointFocus, focusFilters, needsGroups,
 } from "./analytics";
 import { deviceCost, flagMeasure, measureById } from "./risk";
+import { commit, dataDown, focusReady, fraudFactors, hotfix, quarterOf, studyDays, studySlots } from "./systems";
 export const news = (g: Game, message: string) => {
   g.news.unshift(message);
   g.news.length = Math.min(12, g.news.length);
 };
 export const reput = (g: Game, delta: number) => {
+  // Only gains taper. Good service at 90 earns a fifth of the credit at 50.
+  if (g.day >= g.impactStart && delta > 0 && g.rep > 50)
+    delta *= clamp((g.p.reputationMax - g.rep) / Math.max(1, g.p.reputationMax - 50));
   g.rep = clamp(g.rep + delta, g.p.reputationMin, g.p.reputationMax);
 };
 // Item is a cost category from engine/statement.ts, or a split across several.
@@ -107,6 +114,7 @@ export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
     if (result.bias) {
       g.desk.discrimination = true;
       g.desk.biased += q.count;
+      g.audit.evidence.excluded += q.count;
       complain(g);
       g.ethics = clamp(g.ethics - 0.2, 0, 100);
     }
@@ -116,11 +124,15 @@ export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
 // Partner transfers and partner-bound policies skip the acceptance desk log.
 export function issue(g: Game, q: Request, start: number, log = true) {
   const a = g.agents[q.agent];
+  const review = g.impact.history[0];
+  if (review && q.terms.partner === undefined && g.day < review.forecastStart + 90)
+    review.issued += q.count;
   if (!q.renewal) {
     a.slot = g.book.length;
     g.book.push(a.id);
     a.joined = start;
-    if (a.missed >= 2) cost(g, 25 * q.count, "arrears");
+    const fee = collectionFee(a, q.count);
+    if (fee) cost(g, fee, "arrears");
   } else g.lines[a.line].renewals += a.count;
   a.renewed = start;
   a.owner = 0;
@@ -132,6 +144,7 @@ export function issue(g: Game, q: Request, start: number, log = true) {
   if (log) record(g, q, "Accepted");
 }
 export function settle(g: Game, q: Claim, choice = "Auto") {
+  const impact = g.impact.current, before = g.rep;
   const { p, rules: r } = g,
     a = g.agents[q.agent],
     fraud = !!q.fraud,
@@ -146,7 +159,10 @@ export function settle(g: Game, q: Claim, choice = "Auto") {
     choice === "Investigate" ||
     ((choice === "Auto" || !!agent) &&
       random(g) <
-        (fraud ? chance : p.falseFlag * (agent ? 0.5 : 1 + strict * 1.9)));
+        (fraud
+          ? chance
+          : p.falseFlag *
+            (agent ? 0.5 : (1 + strict * 1.9) * fraudFactors(g).flags)));
   if (choice === "Investigate") cost(g, p.audit, "investigations");
   const abuse =
     choice === "Auto" &&
@@ -155,6 +171,7 @@ export function settle(g: Game, q: Claim, choice = "Auto") {
     if (flag && fraud && !abuse) a.caught++;
     q.status = abuse ? "Refused" : "Fraud caught";
     if (!fraud) {
+      g.audit.evidence.refused++;
       complain(g);
       a.service = -0.5;
     }
@@ -177,7 +194,7 @@ export function settle(g: Game, q: Claim, choice = "Auto") {
     a.paid += paid;
     q.status = flag ? "Cleared & paid" : "Paid";
     if (!fraud) {
-      if (age <= p.rush) {
+      if (age <= p.rush && (!flag || g.day < g.impactStart)) {
         reput(g, p.fast);
         a.service = p.serviceFast;
       }
@@ -188,12 +205,44 @@ export function settle(g: Game, q: Claim, choice = "Auto") {
       }
     }
   }
+  const recovery = settleRecovery(g, q);
+  if (recovery?.xl) {
+    if (!g.y.items.xlRecovery) news(g, "Event XL · First reimbursement this year");
+    cost(g, -recovery.xl, "xlRecovery");
+  }
+  if (recovery?.stop) {
+    if (!g.y.items.stopRecovery) news(g, "Stop-loss · First reimbursement this year");
+    cost(g, -recovery.stop, "stopRecovery");
+  }
+  impact.settled++;
+  impact.paid += q.paid;
+  impact.claimRep += g.rep - before;
+  // Follow each event's claims past the reporting boundary. The quarterly
+  // totals above always belong to the quarter in which settlement happened.
+  if (q.hazard !== undefined) {
+    const origin = quarterOf(q.day);
+    const report = origin === impact.quarter ? impact :
+      g.impact.history.find(r => r.quarter === origin);
+    const event = report?.hazards[q.hazard];
+    if (event) {
+      event.settled++;
+      event.paid += q.paid;
+      event.days += age;
+      event.rep += g.rep - before;
+    }
+  }
+  if (q.status === "Fraud caught") impact.fraud += q.amount;
+  if (!fraud && !abuse) {
+    if (flag) impact.falseFlags++;
+    if (age <= p.rush && !flag) impact.fast++;
+    if (age > p.late) impact.late++;
+  }
   g.recent.unshift(q);
   if (g.recent.length > 80) g.recent.pop();
 }
-export function respond(g: Game, id: number, choice: number) {
+export function respond(g: Game, id: number, choice: number, automatic = false) {
   const index = g.cards.findIndex((c) => c.id === id);
-  if (index < 0) return;
+  if (index < 0 || !events.choices[choice]) return;
   const c = g.cards.splice(index, 1)[0],
     card = events.cards[c.type],
     effect = events.choices[choice];
@@ -201,7 +250,7 @@ export function respond(g: Game, id: number, choice: number) {
   reput(g, effect.rep * card.impact);
   g.ethics = clamp(g.ethics + effect.ethics, 0, 100);
   if (choice === 2) g.press += 0.2;
-  news(g, c.title + " — " + card.options[choice]);
+  if (!automatic) news(g, c.title + " — " + card.options[choice]);
 }
 // Province price factors in 5% steps; none when every province is at 1.
 function regionsOf(regions?: number[]) {
@@ -212,10 +261,11 @@ export function act(g: Game, a: Action) {
   const { p } = g;
   if (g.ending) return;
   if (a.kind === "tune") {
+    if (g.campaign?.mode === "ranked" || (g.campaign && a.key === "years")) return;
     const spec = balance.values[a.key as keyof typeof balance.values];
     if (spec && Number.isFinite(a.value))
       p[a.key] = clamp(a.value, spec.min, spec.max);
-    if (g.office < 0) Object.assign(g, create(g.seed, p));
+    if (g.office < 0) Object.assign(g, create(g.seed, p), {campaign:g.campaign});
     return;
   }
   if (a.kind === "office" && g.office === -1) {
@@ -223,7 +273,7 @@ export function act(g: Game, a: Action) {
     if (price > g.cash) return;
     g.office = a.city;
     g.cash -= price;
-    g.teams.forEach((t) => (t.skill = world.cities[a.city].talent));
+    g.teams.forEach((t, i) => (t.skill = hireSkill(g, i)));
     for (let i = 0; i < p.products; i++) g.products[i] = standard(p, i);
     news(
       g,
@@ -235,6 +285,9 @@ export function act(g: Game, a: Action) {
   }
   if (g.office < 0) return;
   switch (a.kind) {
+    case "reinsurance":
+      elect(g, a.year, a.choice);
+      break;
     case "product": {
       const { line } = a;
       let { value } = a;
@@ -303,8 +356,13 @@ export function act(g: Game, a: Action) {
       const analysts = g.teams[3].count,
         running = runningStudies(g);
       if (
+        (a.intro && (focus.line < 0 || focus.line !== introLine(g))) ||
         !analysts ||
-        running.length >= analysts ||
+        dataDown(g) ||
+        !focusReady(g, focus) ||
+        (jointFocus(focus) && needsGroups(focusFilters(focus)) &&
+          [...g.months, g.month].some(m => m.m >= a.from && m.m <= a.to && m.groups === undefined)) ||
+        running.length >= studySlots(g) ||
         g.cash < p.studyFee ||
         focus.line < -1 ||
         focus.line >= LINES ||
@@ -316,12 +374,13 @@ export function act(g: Game, a: Action) {
       if (p.studyFee) cost(g, p.studyFee, "studies");
       g.studies.push({
         id: ++g.serial,
-        focus: { ...focus },
+        intro: a.intro,
+        focus: structuredClone(focus),
         metric,
         from: a.from,
         to: a.to,
         day: g.day,
-        due: g.day + studyLength(p, skill(g, 3)),
+        due: g.day + studyDays(g),
         done: false,
       });
       news(g, "Data room · Analysts start a study");
@@ -335,20 +394,16 @@ export function act(g: Game, a: Action) {
       const t = g.teams[a.team];
       if (a.delta > 0)
         t.skill =
-          (t.skill * t.count + world.cities[g.office].talent * a.delta) /
+          (t.skill * t.count + hireSkill(g, a.team) * a.delta) /
           (t.count + a.delta);
       t.count = Math.max(0, t.count + a.delta);
       break;
     }
-    case "system":
-      if (g.level < 5) {
-        const credit = g.level ? p["fraud" + g.level] : 0;
-        const due = p["fraud" + (g.level + 1)] - credit;
-        if (g.cash >= due) {
-          g.level++;
-          cost(g, due, "fraudSystem");
-        }
-      }
+    case "roadmap":
+      commit(g, a.projects);
+      break;
+    case "hotfix":
+      hotfix(g, a.system);
       break;
     case "trade": {
       const s = g.stocks[a.sector],
@@ -361,9 +416,27 @@ export function act(g: Game, a: Action) {
       g.cash -= amount;
       break;
     }
-    case "respond":
+    case "forgetResponse":
+      delete g.standing[a.type];
+      break;
+    case "respond": {
+      const card = g.cards.find((c) => c.id === a.id);
+      if (card && a.remember && !events.cards[card.type].emergency && events.choices[a.choice])
+        g.standing[card.type] = { choice: a.choice, uses: 0 };
       respond(g, a.id, a.choice);
       break;
+    }
+    case "reinforce": {
+      const card = g.cards.find((c) => c.id === a.id);
+      if (card?.hazard === undefined) break;
+      const event = g.active.find((e) => e.hazard === card.hazard);
+      if (!event || event.reinforced || event.end <= g.day + 1) break;
+      cost(g, p.responseCost * events.cards[card.type].impact, "responses");
+      event.reinforced = true;
+      g.cards.splice(g.cards.indexOf(card), 1);
+      news(g, card.title + " — Temporary claim handler assigned");
+      break;
+    }
     case "decide": {
       const index = g.desk.pending.findIndex((q) => q.id === a.id);
       if (index < 0) break;

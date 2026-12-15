@@ -1,3 +1,4 @@
+import { officeBenefits } from "./engine/growth";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Application, extend, useTick } from "@pixi/react";
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
@@ -455,7 +456,14 @@ function Terrain({
               s.y - 6 - i * 3,
               3 + Math.abs(Math.sin(now * 3 + i)) * 3,
             ).fill({ color: i % 2 ? 0xf08c00 : 0xd9480f, alpha: 0.7 });
-        } else if (e.kind === "theft") {
+        } else if (e.kind === "epidemic" || e.kind === "pileup") {
+          if (e.kind === "epidemic" && s.kind !== "city") continue;
+          f.circle(s.x, s.y, footprint(s) + 5 + Math.sin(now * 3) * 3).stroke({
+            width: 3 * px,
+            color: e.kind === "epidemic" ? 0x7d45ac : 0xe15d2f,
+            alpha: 0.8,
+          });
+        } else if (e.kind === "theft" || e.kind === "spree") {
           f.circle(s.x, s.y, footprint(s) + 4 + Math.sin(now * 3) * 3).stroke({
             width: 3 * px * 1.4,
             color: 0xbb4127,
@@ -1142,7 +1150,7 @@ function SitePanel({
       </div>
       {capital && (
         <section className="office">
-          <p>{info.info}</p>
+          <p>{info.info} {officeBenefits[site.area]}</p>
           <div>
             <span>
               Talent <strong>{info.talent} / 5</strong>

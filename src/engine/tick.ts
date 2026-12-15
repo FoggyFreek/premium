@@ -1,6 +1,8 @@
+import { overhead, costPressure } from "./growth";
 import {
   screen,
   buyer,
+  salesOutlook,
   competition,
   expire,
   biased,
@@ -8,7 +10,11 @@ import {
   batchSize,
   type Request,
 } from "./underwriting";
+import { closeImpact, hazardImpact, preventionEstimate } from "./impact";
 import { hazardPeril, localFrequency } from "./localRisk";
+import { bind, notifyClaim } from "./reinsurance";
+import { incidents, incidentLosses } from "./concentration";
+import { inspectRecords } from "./audit";
 import { changeReserve } from "./performance";
 import { regularMove, reportDays, salary } from "./markets";
 import { marketImpact, marketBulletin, impulseDecay } from "./marketNews";
@@ -31,6 +37,9 @@ import {
   capital,
   ratio,
   required,
+  overdueClaims,
+  dailyReputationLoss,
+  longWaitDays,
   invested,
   nextStep,
   detection,
@@ -73,6 +82,21 @@ import {
   lapseOffers,
 } from "./partners";
 import {
+  attrition,
+  bonus,
+  dataDown,
+  develop,
+  efficiency,
+  fraudDown,
+  fraudFactors,
+  fraudLevel,
+  hasFeature,
+  ictWork,
+  quarterOf,
+  intakeDown,
+  upkeep,
+} from "./systems";
+import {
   adjustBook,
   underwrite,
   settle,
@@ -110,6 +134,11 @@ function renew(g: Game, a: Person) {
     } else if (a.owner < 0) a.owner = competitor;
     return;
   }
+  // A broken intake cannot quote: new customers go elsewhere, renewals still run.
+  if (!ours && intakeDown(g)) {
+    a.owner = competitor;
+    return;
+  }
   const { adjust, probability } = buyer(g, a, x, market);
   const chance = probability(x.base);
   if (ours) adjustBook(g, a, -1);
@@ -128,6 +157,8 @@ function renew(g: Game, a: Person) {
       renewal: ours,
       decision: "Pending",
     };
+    if (g.rules.mislead) g.audit.evidence.misleading += q.count;
+    if (g.rules.bias && a.age > 55) g.audit.evidence.surcharge += q.count;
     issued = underwrite(g, a, q, ours);
   }
   if (!issued) {
@@ -139,15 +170,22 @@ function renew(g: Game, a: Person) {
   a.service *= 0.5;
 }
 
+// Damage rises only in the upper tail of the seeded weather intensity.
+export function damageFactor(power: number, extra: number) {
+  return 1 + extra * clamp((power - 1.6) / 0.9) ** 2;
+}
+
 function claims(g: Game) {
   if (!g.book.length) return;
   const { p } = g,
-    rep = republic(g.seed);
+    rep = republic(g.seed),
+    checks = fraudFactors(g);
   // Poisson thinning with a conservative upper rate per policy, including active shocks,
   // the settlements' current location risk, object types and emerging trends.
   const ceiling =
     0.23 *
-    Math.max(1, ...g.active.map((e) => p[e.kind + "Factor"] || 1)) *
+    Math.max(1, ...g.active.map((e) =>
+      (p[e.kind + "Factor"] || 1) * damageFactor(e.power ?? 1, p.catSeverity ?? 0))) *
     rep.peak[yearOf(g.day)] *
     riskCeiling(g.trends, g.day);
   // Households stand for groups of different size: sample by policy count.
@@ -163,20 +201,38 @@ function claims(g: Game) {
     if (x.wait && g.day - a.joined < p.waiting) continue;
     const risk = perilProfile(x, l, a.segment, g.trends, g.day);
     const current = rep.current[yearOf(g.day)][a.site][l];
+    const local: number[] = [], hazards: (number | undefined)[] = [];
+    const damage: number[] = [];
     let weight = 0;
     for (let k = 0; k < risk.weights.length; k++) {
       // Overlapping events use the strongest applicable lift, keeping the
       // thinning ceiling valid. The selected peril uses these same weights.
       let shock = 1;
       for (const e of g.active) {
+        if (e.incident) continue; // One-off losses were already filed on arrival.
         if (e.kind === "conflict" && l === 3) shock = Math.max(shock, p.conflictFactor);
-        else if (e.sites?.includes(a.site) && hazardPeril(e.kind, l) === k)
-          shock = Math.max(shock, lift(g, rep, e.kind, a.site, e.power ?? 1));
+        else if (e.sites?.includes(a.site) && hazardPeril(e.kind, l) === k) {
+          const damageLift = damageFactor(e.power ?? 1, p.catSeverity ?? 0);
+          const factor = lift(g, rep, e.kind, a.site, e.power ?? 1) * damageLift;
+          if (factor > shock) {
+            shock = factor;
+            hazards[k] = e.hazard;
+            damage[k] = damageLift;
+          }
+        }
       }
-      risk.weights[k] *= localFrequency(a.local.history[k], current[k]) * shock;
+      local[k] = localFrequency(a.local.history[k], current[k]) * shock;
+      risk.weights[k] *= local[k];
       weight += risk.weights[k];
     }
     const rate = baseFrequency(p, a, x) * weight;
+    const fraudShare =
+      p.fraud * checks.deter * fraudFactor(rep, a.site, g.day) *
+      (a.verified || a.caught ? 2 : 1) *
+      (g.easy >= p.easyMonths ? p.easy : 1) *
+      (g.ring ? 1 + (p.ringBoost - 1) * checks.ring : 1);
+    if (x.measures?.length)
+      preventionEstimate(g, a, x, risk, a.count / (ceiling * top), fraudShare, local, hazards, damage);
     if (random(g) * ceiling * top > rate * a.count) continue;
     let pick = random(g) * weight,
       peril = 0;
@@ -184,61 +240,89 @@ function claims(g: Game) {
       pick -= risk.weights[peril++];
     const fraud =
       random(g) <
-      p.fraud *
-        fraudFactor(rep, a.site, g.day) *
-        (a.verified || a.caught ? 2 : 1) *
-        (g.easy >= p.easyMonths ? p.easy : 1) *
-        (g.ring ? p.ringBoost : 1) *
+      fraudShare *
         (x.proof ? p.proofFraud : 1) *
         (x.frame && l === 2 ? p.frameFraud : 1);
-    const amount = Math.round(
-      Math.max(
-        0,
-        p["sev" + l] *
-          risk.sev[peril] *
-          a.local.severity[peril] *
-          Math.exp(normal(g) * p.sigma - p.sigma ** 2 / 2) *
-          x.cover *
-          a.value *
-          (fraud ? p.severityFraud : 1) -
-          x.excess,
-      ),
-    );
-    if (!amount) continue;
-    if (fraud && g.ring && a.area === 1 && random(g) < p.fraudShop) a.shop = 4;
-    a.history++;
-    a.claims++;
-    g.y.claimCount++;
-    if (fraud) {
-      g.y.frauds++;
-      a.frauds++;
-    }
-    changeReserve(g, a, amount);
-    trackClaim(g, a, peril, amount, x.partner ?? -1);
-    const claim: Claim = {
-      id: ++g.serial,
-      agent: a.id,
-      line: l,
-      area: a.area,
-      site: a.site,
-      day: g.day,
-      amount,
-      shop: a.shop,
-      peril,
-      status: "Pending",
-      score: Math.round(
-        clamp(
-          0.5 +
-            (random(g) - 0.5) * 0.8 +
-            (fraud ? 1 : -1) * (0.08 + 0.027 * g.level),
-        ) * 100,
-      ),
-      fraud: fraud ? world.frauds[g.ring ? 2 : Math.floor(random(g) * 4)] : "",
-      partner: x.partner,
-    };
-    if (x.settles) partnerClaim(g, claim);
-    else g.queue.push(claim);
+    fileLoss(g, a, peril, risk.sev[peril], damage[peril] ?? 1, fraud, hazards[peril]);
   }
+}
+
+function fileLoss(
+  g: Game,
+  a: Person,
+  peril: number,
+  severity: number,
+  damage: number,
+  fraud: boolean,
+  id?: number,
+) {
+  const { p } = g,
+    l = a.line,
+    x = g.contracts[a.id],
+    level = fraudLevel(g),
+    instant = bonus(g, "instant") > 0 && !fraudDown(g);
+  const amount = Math.round(
+    Math.max(
+      0,
+      p["sev" + l] * (1 + costPressure(g, l) / 100) *
+        severity *
+        a.local.severity[peril] *
+        damage *
+        Math.exp(normal(g) * p.sigma - p.sigma ** 2 / 2) *
+        x.cover *
+        a.value *
+        (fraud ? p.severityFraud : 1) -
+        x.excess,
+    ),
+  );
+  if (!amount) return;
+  const impact = g.impact.current;
+  impact.reported++;
+  impact.gross += amount;
+  if (id !== undefined) {
+    impact.hazards[id].claims++;
+    impact.hazards[id].gross += amount;
+  }
+  if (fraud && g.ring && a.area === 1 && random(g) < p.fraudShop) a.shop = 4;
+  a.history++;
+  a.claims++;
+  g.y.claimCount++;
+  if (fraud) {
+    g.y.frauds++;
+    a.frauds++;
+  }
+  changeReserve(g, a, amount);
+  trackClaim(g, a, peril, amount, x.partner ?? -1);
+  const claim: Claim = {
+    id: ++g.serial,
+    hazard: id,
+    agent: a.id,
+    line: l,
+    area: a.area,
+    site: a.site,
+    day: g.day,
+    amount,
+    shop: a.shop,
+    peril,
+    status: "Pending",
+    score: Math.round(
+      clamp(
+        0.5 +
+          (random(g) - 0.5) * 0.8 +
+          (fraud ? 1 : -1) * (0.08 + 0.027 * level),
+      ) * 100,
+    ),
+    fraud: fraud ? world.frauds[g.ring ? 2 : Math.floor(random(g) * 4)] : "",
+    partner: x.partner,
+  };
+  const origin =
+    id === undefined || id < 0
+      ? g.period
+      : Math.floor((hazardDay(republic(g.seed).hazards[id]) - 1) / 365);
+  notifyClaim(g, claim, origin);
+  if (x.settles) partnerClaim(g, claim);
+  else if (instant && amount <= p.instant && claim.score < 50) settle(g, claim);
+  else g.queue.push(claim);
 }
 
 function workforce(g: Game) {
@@ -266,7 +350,9 @@ function workforce(g: Game) {
       volume * 0.5,
       g.teams.reduce((s, t) => s + t.count, 0) / 20,
       g.stocks.length / p.adviceCapacity,
-    ];
+      ictWork(g),
+    ],
+    leaving = attrition(g);
   let wages = 0;
   const items: Record<string, number> = {};
   for (const [i, t] of g.teams.entries()) {
@@ -275,7 +361,9 @@ function workforce(g: Game) {
       continue;
     }
     const capacity =
-      Math.max(0.2, 1 + p.productivity * (t.skill - 3)) * (1 - t.sick);
+      Math.max(0.2, 1 + p.productivity * (t.skill - 3)) *
+      (1 - t.sick) *
+      efficiency(g, i);
     t.load = work[i] / (t.count * capacity);
     t.over = t.load > p.load ? t.over + 1 : 0;
     if (g.day % 7 === 0)
@@ -290,6 +378,7 @@ function workforce(g: Game) {
     if (
       random(g) <
       ((t.count * p.turnover) / 365) *
+        leaving *
         (t.over ? p.overload : 1) *
         (1 - 0.1 * skill(g, 6))
     ) {
@@ -302,28 +391,50 @@ function workforce(g: Game) {
     (handlers.count *
       p.capacity *
       (1 + p.productivity * (handlers.skill - 3)) *
-      (1 - handlers.sick)) /
+      (1 - handlers.sick) *
+      efficiency(g, 1)) /
     (handlers.over > 14 ? 1.2 : 1);
-  let remaining = Math.floor(speed + random(g));
+  const relief = g.active.filter((event) => event.reinforced).length * p.capacity;
+  const capacity = speed + relief + random(g);
+  let remaining = Math.floor(capacity);
+  const initial = g.queue.length;
   while (
     remaining-- > 0 &&
     g.queue.length &&
     g.day - g.queue[0].day >= (g.rules.delay ? p.delayDays : p.normalDays)
   )
     settle(g, g.queue.shift()!);
+  const impact = g.impact.current;
+  impact.extra += Math.max(0, initial - g.queue.length - Math.floor(capacity - relief));
+  if (g.day >= g.pricingStart) {
+    const followUp = overdueClaims(g) * p.lateCaseCost;
+    if (followUp) cost(g, followUp, "followUp");
+    impact.followUp += followUp;
+    const longWaits = overdueClaims(g, longWaitDays);
+    if (longWaits) {
+      const before = g.rep;
+      reput(g, -dailyReputationLoss(longWaits));
+      impact.waitRep += g.rep - before;
+      impact.claimRep += g.rep - before;
+      if (g.day - g.queue[0].day === longWaitDays + 1 &&
+          g.day - (g.lastBacklogNotice ?? 0) >= longWaitDays) {
+        g.lastBacklogNotice = g.day;
+        news(g, "Claims waiting over " + longWaitDays + " days · Reputation falling");
+      }
+    }
+  }
   const running =
-    p.overhead +
+    overhead(g) +
     p["office" + g.office] * p.rent +
     wages +
-    (g.level ? p["fraud" + g.level] * p.maintenance : 0);
+    upkeep(g);
   const { devices, partners } = g.feeSplit;
+  impact.devices += devices / 365;
   cost(g, (running + g.fees) / 365, {
     ...items,
-    overhead: p.overhead / 365,
+    overhead: overhead(g) / 365,
     rent: (p["office" + g.office] * p.rent) / 365,
-    fraudMaintenance: g.level
-      ? (p["fraud" + g.level] * p.maintenance) / 365
-      : 0,
+    upkeep: upkeep(g) / 365,
     devices: devices / 365,
     partners: partners / 365,
     brokers: (g.fees - devices - partners) / 365,
@@ -399,6 +510,8 @@ function strike(g: Game, rep: Republic, h: Hazard) {
   } else if (h.kind === "fire") {
     marketImpact(g, h.name, [0, 0, 0, 0, 0, -0.004, 0, -0.008]);
   }
+  const intensity = damageFactor(h.severity, p.catSeverity ?? 0);
+  const warning = intensity >= 4 ? "Extreme · " : intensity >= 2 ? "Severe · " : "";
   const worst = [...h.sites]
     .sort((a, b) => h.homes[h.sites.indexOf(b)] - h.homes[h.sites.indexOf(a)])
     .slice(0, 2)
@@ -409,8 +522,9 @@ function strike(g: Game, rep: Republic, h: Hazard) {
     h.kind === "theft"
       ? "Theft wave · " + world.cities[h.area].label
       : h.kind === "fire"
-        ? h.name
-        : h.name + " · " + worst.join(", "),
+        ? warning + h.name
+        : warning + h.name + " · " + worst.join(", "),
+    h.id,
   );
 }
 // Each year the statistics office publishes the figures; the press picks the sharpest change.
@@ -435,19 +549,27 @@ function statistics(g: Game, rep: Republic) {
     }
   if (best.text) news(g, "Statistics office · " + yearLabel(t) + " figures: " + best.text.charAt(0).toLowerCase() + best.text.slice(1));
 }
-function raiseCard(g: Game, type: number, title = events.cards[type].title) {
+function raiseCard(g: Game, type: number, title = events.cards[type].title, hazard?: number) {
   g.cards.push({
+    hazard,
     id: ++g.serial,
     type,
     title,
     day: g.day,
     due: g.day + Math.round(g.p.deadline),
   });
-  news(g, title + " · Response requested");
+  // Routine requests already have a countdown beside the feed. Keep their
+  // outcomes in the archive without pushing out other news on arrival.
+  if (events.cards[type].emergency) news(g, title + " · Response requested");
+  else if (g.standing[type]) {
+    const instruction = g.standing[type];
+    respond(g, g.serial, instruction.choice, true);
+    instruction.uses++;
+  }
 }
 // Analysts flag products whose claims run above the pricing basis.
 function watch(g: Game) {
-  if (!g.teams[3].count) return;
+  if (!g.teams[3].count || dataDown(g)) return;
   const open = alerts(g, timeline(g));
   for (const x of open) {
     const key = x.line + ":" + x.metric;
@@ -467,10 +589,18 @@ function watch(g: Game) {
 }
 // Finished studies report back; a root cause unlocks its risk measures.
 function studies(g: Game) {
+  const frozen = dataDown(g);
   for (const s of g.studies) {
+    // Without the data warehouse a running study stands still.
+    if (!s.done && frozen) s.due++;
     if (s.done || s.due > g.day) continue;
     s.done = true;
-    s.result = diagnose(g, s);
+    s.result = s.intro ? {
+      kind: "intro",
+      ratio: null,
+      measures: ["proof-" + s.focus.line],
+      text: "The desk reviewed your application process. Require proof of purchase on new and renewed policies to deter inflated claims. Future studies use your claims history to identify specific risks.",
+    } : diagnose(g, s, hasFeature(g, "segments"));
     // Only a new discovery counts as insight; repeat findings unlock nothing.
     const found = s.result.measures.filter((id) => !g.unlocked.includes(id));
     if (found.length) {
@@ -481,7 +611,9 @@ function studies(g: Game) {
     news(
       g,
       "Data room · " +
-        (s.result.kind === "cause"
+        (s.result.kind === "intro"
+          ? "First review complete · Proof of purchase available for "
+          : s.result.kind === "cause"
           ? "Root cause found: "
           : s.result.kind === "deeper"
             ? "Analysts suggest a closer look: "
@@ -495,6 +627,11 @@ function studies(g: Game) {
 }
 function monthly(g: Game) {
   const { p, rules: r } = g;
+  if (g.day >= g.impactStart && g.rep > 50) {
+    const before = g.rep;
+    reput(g, -(g.rep - 50) * p.reputationFade);
+    g.impact.current.fading += before - g.rep;
+  }
   watch(g);
   const crimes =
       world.illegal.filter(([k]) => r[k] || (k === "inside" && g.insideUsed))
@@ -516,7 +653,8 @@ function monthly(g: Game) {
     reput(g, p.scandal);
     news(g, "Press scandal · Customer confidence falls");
   }
-  if (detection(p, g.level, skill(g, 2)) < p.easyThreshold) g.easy++;
+  const level = fraudLevel(g);
+  if (fraudDown(g) || detection(p, level, skill(g, 2)) < p.easyThreshold) g.easy++;
   else g.easy = 0;
   const detectionRate =
     p.investigate *
@@ -542,6 +680,8 @@ function monthly(g: Game) {
     if (g.step === 5) g.ending = "Licence revoked";
     news(g, "Regulator · " + world.steps[g.step]);
   }
+  const finding = inspectRecords(g);
+  if (finding) news(g, "Regulator audit · " + finding);
   g.weak =
     ratio(g) >= p.solvency &&
     ratio(g) <= p.takeover &&
@@ -617,6 +757,9 @@ function endYear(g: Game) {
   g.last = g.y;
   g.y = ledger();
   news(g, "Annual report published · Year " + y.year);
+  if (!g.ending && g.reinsurance.years[g.period - 1] &&
+      !g.reinsurance.next.xl && !g.reinsurance.next.stop)
+    news(g, "Reinsurance expired · Review cover before advancing");
 }
 export function tick(g: Game) {
   if (g.office < 0 || g.ending) return;
@@ -624,6 +767,27 @@ export function tick(g: Game) {
     d = ++g.day,
     day = (d - 1) % 365;
   if (monthOf(d) !== g.month.m) closeMonth(g, monthOf(d));
+  if (day === 0) {
+    if (d >= g.growthStart && g.period >= 5) {
+      const rates = world.lines.map((_, l) => costPressure(g, l));
+      const high = world.lines.filter((_, l) => rates[l] === Math.max(...rates));
+      news(g, "Claims inflation vs launch · +" + Math.max(...rates) + "% on " + high.join(" and ") +
+        ", +" + Math.min(...rates) + "% elsewhere · Review pricing");
+    }
+    bind(g);
+    if (g.reinsurance.years[g.period]) news(g, "Annual reinsurance active · See Reinsurance for limits");
+  }
+  if (d >= g.growthStart && d === 30)
+    news(g, "Data room · An analyst can review your largest active product for proof of purchase");
+  if (day === 334 && g.annual > 0 && g.period + 1 < p.years &&
+      !g.reinsurance.next.xl && !g.reinsurance.next.stop)
+    news(g, "January renewals · Choose optional cover in Reinsurance");
+  const treaty = g.reinsurance.years[g.period];
+  if (treaty?.xl) cost(g, treaty.xlPremium / 365, "xlPremium");
+  if (treaty?.stop) cost(g, treaty.stopPremium / 365, "stopPremium");
+  const quarter = quarterOf(d);
+  if (quarter !== g.impact.current.quarter) closeImpact(g, quarter, salesOutlook(g));
+  develop(g);
   expire(g);
   for (const s of g.stocks) {
     s.history.push(s.price);
@@ -646,6 +810,17 @@ export function tick(g: Game) {
     if (random(g) < p[events.shocks[i][0]] / 365) shock(g, i);
   const rep = republic(g.seed);
   for (const h of calendar(rep).get(d) ?? []) strike(g, rep, h);
+  for (const e of g.active) {
+    if (e.hazard === undefined || e.incident) continue;
+    g.impact.current.hazards[e.hazard] ??= hazardImpact(rep.hazards[e.hazard].name);
+  }
+  for (const e of incidents(g, rep)) {
+    g.active.push(e);
+    g.impact.current.hazards[e.hazard] = hazardImpact(e.incident);
+    raiseCard(g, events.cards.length - 1, e.incident, e.hazard);
+    incidentLosses(g, e, (a, peril, severity) =>
+      fileLoss(g, a, peril, severity, 1, false, e.hazard));
+  }
   if (d % Math.round(p.reprice) === 0) {
     g.rivals.forEach((prices, j) => {
       const aggression = j ? p.harbour : p.veritas;
@@ -653,7 +828,13 @@ export function tick(g: Game) {
       for (let l = 0; l < prices.length; l++) {
         const base = p["rate" + l],
           product = g.products[l],
-          target = product ? effectiveBase(product) : base;
+          tariff = product ? effectiveBase(product) : base,
+          // A small carrier cannot pull the whole market up by raising its
+          // asking price. A 5% market share restores the full rival response.
+          influence = g.day >= g.pricingStart && tariff > base
+            ? clamp(g.policies / (0.05 * p.population))
+            : 1,
+          target = influence === 1 ? tariff : base + (tariff - base) * influence;
         const rate =
           g.rivalRatios[j] > p.raise
             ? prices[l] * 1.04
@@ -706,6 +887,9 @@ export function tick(g: Game) {
   lapseOffers(g);
   workforce(g);
   const portfolio = invested(g);
+  if (g.rules.inside && portfolio > 0) g.audit.evidence.insider++;
+  if (g.rules.reserve && g.annual > 0 && p.reserveShare < 1)
+    g.audit.evidence.reserves++;
   g.stocks.forEach((s, i) => {
     const value = s.price * s.units;
     const change = regularMove(g, i, d);

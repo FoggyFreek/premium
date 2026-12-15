@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { create, standard, incurred, type Game } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
+import { opportunity } from "../src/engine/underwriting";
+import { dailyReputationLoss, longWaitDays, overdueClaims } from "../src/engine/model";
 import {
   lineResults,
   policyYear,
@@ -132,4 +134,72 @@ test("save migration reconstructs open reserves once without double counting", (
     g.contracts[g.book[0]],
     g.products[g.agents[g.book[0]].line],
   );
+});
+
+test("only direct claims still open past the deadline incur daily follow-up costs", () => {
+  const g = create(7);
+  act(g, { kind: "office", city: 1 });
+  const claim = {
+    id: 1,
+    agent: 0,
+    line: 0,
+    area: 0,
+    day: 0,
+    amount: 500,
+    score: 0,
+    shop: 0,
+    fraud: "",
+    status: "Pending",
+  };
+  g.queue.push(claim);
+  advance(g, g.p.late);
+  assert.equal(g.y.items.followUp, undefined);
+  tick(g);
+  assert.equal(g.y.items.followUp, g.p.lateCaseCost);
+  tick(g);
+  assert.equal(g.y.items.followUp, 2 * g.p.lateCaseCost);
+  act(g, { kind: "claim", id: claim.id, choice: "Pay" });
+  tick(g);
+  assert.equal(g.y.items.followUp, 2 * g.p.lateCaseCost);
+});
+
+test("open claims hurt reputation after day 30 and reduce sales until service recovers", () => {
+  const g = create(7);
+  act(g, { kind: "office", city: 1 });
+  const a = g.agents[0];
+  g.queue.push({
+    id: ++g.serial,
+    agent: a.id,
+    line: a.line,
+    area: a.area,
+    day: 0,
+    amount: 500,
+    score: 0,
+    shop: 0,
+    fraud: "",
+    status: "Pending",
+  });
+  advance(g, longWaitDays);
+  assert.equal(overdueClaims(g, longWaitDays), 0);
+  const before = g.rep;
+  tick(g);
+  assert.equal(overdueClaims(g, longWaitDays), 1);
+  close(g.rep, before - dailyReputationLoss(1));
+  assert.ok(dailyReputationLoss(10) > dailyReputationLoss(1));
+  assert.equal(dailyReputationLoss(10000), 0.5);
+  const product = standard(g.p, 0);
+  const after = opportunity(g, 0, product);
+  const withoutDelay = opportunity({ ...g, rep: before }, 0, product);
+  assert.ok(after.expectedPolicies < withoutDelay.expectedPolicies);
+  assert.equal(
+    after.demandAt(product.base * 1.3),
+    withoutDelay.demandAt(product.base * 1.3),
+  );
+  tick(g);
+  close(g.rep, before - 2 * dailyReputationLoss(1));
+  act(g, { kind: "claim", id: g.queue[0].id, choice: "Pay" });
+  const settled = g.rep;
+  tick(g);
+  close(g.rep, settled);
+  assert.equal(overdueClaims(g, longWaitDays), 0);
 });

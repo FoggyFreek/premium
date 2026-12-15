@@ -1,0 +1,437 @@
+import config from "../config/systems.json";
+import world from "../config/world.json";
+import { type Game, clamp, random, skill } from "./model";
+import { studyLength, type Dim, type Focus } from "./analytics";
+import { complain, cost, news, reput } from "./actions";
+
+// Research and development: four ICT systems, their technical debt and the
+// quarterly roadmap that improves them. Projects live in config/systems.json.
+export const systems = config.systems;
+export const POLICY = 0,
+  FRAUD = 1,
+  ARCHITECTURE = 2,
+  WAREHOUSE = 3;
+export const ictTeam = world.teams.indexOf("Product & ICT");
+const QUARTER = 365 / 4,
+  BASE_QUALITY = 20,
+  BASE_MOOD = 70;
+
+export type Project = {
+  id: string;
+  system: number;
+  name: string;
+  info: string;
+  requires: string[];
+  weeks: number;
+  cost: number;
+  difficulty: number;
+  quality: number;
+  debt?: number;
+  effects: Record<string, number>;
+  unlocks?: string;
+  col: number;
+  row: number;
+};
+export const projects = config.projects as unknown as Project[];
+// A refactoring sprint can be repeated. It pays off debt instead of adding a capability.
+const sprints: Project[] = systems.map((s, i) => ({
+  ...config.refactor,
+  id: "refactor" + i,
+  system: i,
+  name: "Refactor · " + s.name,
+  info: "Developers clean up old code and upgrade outdated parts. It adds no new features.",
+  requires: [],
+  effects: {},
+  col: -1,
+  row: -1,
+}));
+const catalogue = new Map([...projects, ...sprints].map((x) => [x.id, x]));
+export const projectById = (id: string) => catalogue.get(id);
+export const isSprint = (id: string) => id.startsWith("refactor");
+
+export type Outage = {
+  kind: "intake" | "claims" | "policy" | "fraud" | "breach" | "workplace" | "data";
+  start: number;
+  end: number;
+  helped: boolean;
+};
+export type Delivery = { id: string; ok: boolean; chance: number };
+export function createSystems(seed: number) {
+  // A separate random stream keeps markets, claims and customers unchanged by a roadmap.
+  const rng = { rng: (seed ^ 0x5bd1e995) >>> 0 || 1 };
+  for (let i = 0; i < 4; i++) random(rng);
+  const list = systems.map((s) => ({
+    quality: s.quality,
+    debt: 8 + 10 * random(rng),
+    outage: null as Outage | null,
+  }));
+  return {
+    rng: rng.rng,
+    quarter: 0,
+    systems: list,
+    // Null until the player commits a roadmap for the quarter.
+    plan: null as { projects: string[]; effort: number; day: number } | null,
+    // Developer-weeks worked this quarter.
+    worked: 0,
+    // Policy-years held in the archives; old records expire after ten years.
+    records: 0,
+    done: {} as Record<string, number>,
+    fails: {} as Record<string, number>,
+    last: null as { quarter: number; results: Delivery[]; paid: number } | null,
+    disruptions: [] as { day: number; system: number; kind: Outage["kind"] }[],
+  };
+}
+
+export const quarterOf = (day: number) =>
+  day < 1
+    ? 0
+    : Math.floor((day - 1) / 365) * 4 + Math.floor((((day - 1) % 365) * 4) / 365);
+export const quarterLabel = (q: number) => "Q" + ((q % 4) + 1) + " " + (2025 + Math.floor(q / 4));
+// Last day on which the quarter's roadmap is worked on.
+const quarterEnd = (q: number) =>
+  Math.floor(q / 4) * 365 + Math.ceil((((q % 4) + 1) * 365) / 4);
+export const daysLeft = (g: Game) => Math.max(0, quarterEnd(g.rd.quarter) - g.day);
+// The clock waits for a roadmap from the second quarter on; the opening quarter is optional.
+export const roadmapDue = (g: Game) =>
+  g.office >= 0 && !g.ending && g.rd.quarter > 0 && !g.rd.plan;
+
+// ---- Effects of delivered projects ---------------------------------------
+export function bonus(g: Game, key: string) {
+  let n = 0;
+  for (const id in g.rd.done) n += catalogue.get(id)?.effects[key] ?? 0;
+  return n;
+}
+export type Feature = "mart" | "segments" | "archive" | "radar";
+export const hasFeature = (g: Game, f: Feature) =>
+  projects.some((x) => x.unlocks === f && g.rd.done[x.id] !== undefined);
+export const featureProject = (f: Feature) => projects.find((x) => x.unlocks === f)!;
+// Data room splits that need a project first; product and province are always there.
+export const dimFeature: Partial<Record<Dim, Feature>> = {
+  object: "mart",
+  peril: "mart",
+  channel: "segments",
+  age: "segments",
+  partner: "segments",
+};
+export const dimReady = (g: Game, d: Dim) => !dimFeature[d] || hasFeature(g, dimFeature[d]);
+export const focusReady = (g: Game, f: Focus) =>
+  ((f.segment < 0 && f.peril < 0) || hasFeature(g, "mart")) &&
+  ((!f.multi?.channel && !f.multi?.age && !f.multi?.partner && f.channel < 0 && f.age < 0 && (f.partner ?? -1) < 0) || hasFeature(g, "segments"));
+export const studyDays = (g: Game) =>
+  Math.ceil(studyLength(g.p, skill(g, 3)) * (1 - bonus(g, "study")));
+export const studySlots = (g: Game) => g.teams[3].count * (1 + bonus(g, "slots"));
+const points = (n: number) => Math.round(100 * n) + "%";
+const effectText: Record<string, (n: number, g: Game) => string> = {
+  leads: (n) => "+" + points(n) + " chance to win or keep a customer",
+  instant: (_, g) => "Claims under €" + g.p.instant + " paid the same day",
+  detect: (n, g) => "+" + (100 * n * g.p.system).toFixed(0) + " pts fraud detection",
+  flags: (n) => "−" + points(n) + " mistaken fraud flags",
+  ring: (n) => "−" + points(n) + " extra fraud from organised rings",
+  deter: (n) => "−" + points(n) + " fraud attempts",
+  secure: (n) => "−" + points(n) + " risk of a cyber or workplace disruption",
+  contain: (n) => "−" + points(n) + " damage from a data breach",
+  mood: (n) => "+" + n + " staff satisfaction",
+  effort: (n) => "−" + points(n) + " work on later projects",
+  success: (n) => "+" + points(n) + " chance of success on later projects",
+  stability: (n) => "−" + points(n) + " debt growth in all systems",
+  scale: (n) => "+" + points(n) + " data capacity in all systems",
+  resilience: (n) => "−" + points(n) + " disruption length",
+  study: (n) => "Studies finish " + points(n) + " sooner",
+  slots: (n) => "+" + n + " study at a time per analyst",
+};
+const featureText: Record<Feature, string> = {
+  mart: "Data room: splits by object type and peril, claims matrix",
+  segments: "Data room: splits by channel, age and source book, partner portfolios",
+  archive: "Data room: periods beyond 12 months",
+  radar: "Data room: trend radar",
+};
+// What a project brings, for display. Derived from the same values the engine uses.
+export function gains(g: Game, x: Project) {
+  const list = Object.entries(x.effects).map(([k, n]) =>
+    k.startsWith("team")
+      ? "+" + points(n) + " " + world.teams[+k.slice(4)].toLowerCase() + " efficiency"
+      : effectText[k](n, g),
+  );
+  if (x.unlocks) list.unshift(featureText[x.unlocks as Feature]);
+  return [...list, "+" + x.quality + " quality", "−" + (x.debt ?? 10) + " debt"];
+}
+
+// ---- Load and performance ------------------------------------------------
+// Data volume: policies in force plus part of the archive.
+export const volume = (g: Game) => g.policies + g.p.rdArchive * g.rd.records;
+export const capacityOf = (g: Game, i: number) =>
+  g.p.rdVolume * 2 ** ((g.rd.systems[i].quality - BASE_QUALITY) / 20) * (1 + bonus(g, "scale"));
+export const loadOf = (g: Game, i: number) => volume(g) / capacityOf(g, i);
+// A system keeps its speed up to full capacity and slows down beyond it.
+export const performanceOf = (g: Game, i: number) => clamp(loadOf(g, i) ** -0.5, 0.4, 1);
+export const outageOf = (g: Game, i: number) => g.rd.systems[i].outage;
+const down = (g: Game, i: number, ...kinds: Outage["kind"][]) =>
+  kinds.includes(outageOf(g, i)?.kind as Outage["kind"]);
+export const intakeDown = (g: Game) => down(g, POLICY, "intake", "policy");
+export const fraudDown = (g: Game) => !!outageOf(g, FRAUD);
+export const dataDown = (g: Game) => !!outageOf(g, WAREHOUSE);
+
+// 70 is neutral: above it fewer people resign and work goes faster.
+export function satisfaction(g: Game) {
+  const list = g.rd.systems,
+    office = list[ARCHITECTURE],
+    others = (list[POLICY].debt + list[FRAUD].debt + list[WAREHOUSE].debt) / 3;
+  return clamp(
+    BASE_MOOD +
+      bonus(g, "mood") -
+      0.5 * Math.max(0, office.debt - 25) -
+      0.25 * Math.max(0, others - 35) -
+      30 * (1 - performanceOf(g, ARCHITECTURE)) -
+      10 * list.filter((s) => s.outage).length,
+    5,
+    100,
+  );
+}
+export const attrition = (g: Game) => 2 ** ((BASE_MOOD - satisfaction(g)) / 30);
+// Output per employee relative to the basic systems every company starts with.
+export function efficiency(g: Game, team: number) {
+  let n = (1 + bonus(g, "team" + team)) * (1 + (satisfaction(g) - BASE_MOOD) / 400);
+  if (team === 0 || team === 1 || team === 4) n *= performanceOf(g, POLICY);
+  if (team === 2) n *= performanceOf(g, FRAUD);
+  if (team === 3) n *= performanceOf(g, WAREHOUSE);
+  if (team === 1 && down(g, POLICY, "claims", "policy")) n *= 0.3;
+  if (down(g, ARCHITECTURE, "workplace")) n *= 0.55;
+  if (down(g, ARCHITECTURE, "breach")) n *= 0.85;
+  return n;
+}
+// Fraud detection in scoring levels; an overloaded system skips part of its checks.
+export const fraudLevel = (g: Game) =>
+  fraudDown(g) ? 0 : (g.p.rdChecks + bonus(g, "detect")) * performanceOf(g, FRAUD);
+export const fraudFactors = (g: Game) => ({
+  deter: 1 - bonus(g, "deter"),
+  ring: 1 - bonus(g, "ring"),
+  flags: 1 - bonus(g, "flags"),
+});
+export const upkeep = (g: Game) =>
+  Object.keys(g.rd.done).reduce((s, id) => s + (catalogue.get(id)?.cost ?? 0), 0) *
+  g.p.maintenance;
+
+// ---- Roadmap -------------------------------------------------------------
+// Developer-weeks the ICT team delivers in one day at its current size, skill and health.
+function weeksPerDay(g: Game) {
+  const t = g.teams[ictTeam];
+  return (
+    (t.count *
+      g.p.rdWeeks *
+      Math.max(0.2, 1 + g.p.productivity * (t.skill - 3)) *
+      (1 - t.sick) *
+      efficiency(g, ictTeam)) /
+    QUARTER
+  );
+}
+// Work already done this quarter plus what the team can still do.
+export const quarterWeeks = (g: Game) => g.rd.worked + weeksPerDay(g) * daysLeft(g);
+export const weeksOf = (g: Game, x: Project) =>
+  x.weeks * (1 - bonus(g, "effort")) * Math.max(0.5, 0.75 ** (g.rd.fails[x.id] ?? 0));
+export const missing = (g: Game, x: Project) =>
+  x.requires.filter((id) => g.rd.done[id] === undefined);
+export const available = (g: Game, x: Project) =>
+  g.rd.done[x.id] === undefined && !missing(g, x).length;
+export const MAX_BOOKING = 1.3;
+export function successChance(g: Game, x: Project, booking: number) {
+  const t = g.teams[ictTeam];
+  if (!t.count) return 0;
+  const expert = g.teams[systems[x.system].expert];
+  const n =
+    g.p.rdSuccess -
+    x.difficulty +
+    0.07 * (t.skill * (1 - t.sick) - 3) +
+    (expert.count ? Math.min(0.1, 0.02 * expert.skill) : -0.08) -
+    (0.25 * g.rd.systems[x.system].debt) / 100 +
+    bonus(g, "success") +
+    0.08 * Math.min(2, g.rd.fails[x.id] ?? 0) +
+    (booking <= 1 ? 0.08 * (1 - booking) : -0.9 * (booking - 1));
+  return clamp(n, 0.05, 0.97);
+}
+// Figures for a draft roadmap, also used to check a committed one.
+export function forecast(g: Game, ids: string[]) {
+  const list = ids.map((id) => catalogue.get(id)).filter((x) => !!x),
+    weeks = quarterWeeks(g),
+    effort = list.reduce((s, x) => s + weeksOf(g, x), 0),
+    price = list.reduce((s, x) => s + x.cost, 0),
+    booking = effort ? (weeks ? effort / weeks : Infinity) : 0;
+  return {
+    weeks,
+    effort,
+    price,
+    booking,
+    spare: Math.max(0, weeks - effort),
+    valid:
+      list.length === ids.length &&
+      new Set(ids).size === ids.length &&
+      list.every((x) => available(g, x)) &&
+      booking <= MAX_BOOKING &&
+      (!price || price <= g.cash),
+  };
+}
+export function commit(g: Game, ids: string[]) {
+  if (g.rd.plan) return;
+  const f = forecast(g, ids);
+  if (!f.valid) return;
+  if (f.price) cost(g, f.price, "projects");
+  g.rd.plan = { projects: [...ids], effort: f.effort, day: g.day };
+  news(
+    g,
+    "Roadmap " +
+      quarterLabel(g.rd.quarter) +
+      " · " +
+      (ids.length
+        ? ids.map((id) => catalogue.get(id)!.name).join(", ")
+        : "Maintenance only"),
+  );
+}
+// Overtime starts when a roadmap asks for more than the team can do.
+export const ictWork = (g: Game) =>
+  g.rd.plan ? (0.85 * g.rd.plan.effort) / Math.max(0.01, g.p.rdWeeks) : 0;
+
+// ---- Daily turn ----------------------------------------------------------
+export const PAYDOWN = 3;
+function closeQuarter(g: Game, next: number) {
+  const rd = g.rd,
+    plan = rd.plan,
+    results: Delivery[] = [];
+  if (plan?.projects.length) {
+    const booking = rd.worked > 0 ? plan.effort / rd.worked : Infinity;
+    for (const id of plan.projects) {
+      const x = catalogue.get(id)!,
+        s = rd.systems[x.system],
+        chance = successChance(g, x, booking),
+        ok = random(rd) < chance;
+      results.push({ id, ok, chance });
+      if (ok) {
+        s.quality = Math.min(100, s.quality + x.quality);
+        s.debt = Math.max(0, s.debt - (x.debt ?? 10));
+        delete rd.fails[id];
+        if (!isSprint(id)) rd.done[id] = g.day;
+      } else {
+        s.debt = Math.min(100, s.debt + 5);
+        rd.fails[id] = (rd.fails[id] ?? 0) + 1;
+      }
+      news(g, "R&D · " + x.name + (ok ? " delivered" : " failed"));
+    }
+  }
+  // Weeks left over go to maintenance, worst system first.
+  let spare = rd.worked - (plan?.effort ?? 0),
+    paid = 0;
+  while (spare > 0) {
+    const s = rd.systems.reduce((a, b) => (b.debt > a.debt ? b : a)),
+      cut = Math.min(s.debt, PAYDOWN * Math.min(1, spare));
+    s.debt -= cut;
+    paid += cut;
+    spare--;
+  }
+  rd.last = { quarter: rd.quarter, results, paid };
+  rd.quarter = next;
+  rd.plan = null;
+  rd.worked = 0;
+}
+
+// Chance of a disruption in a full quarter at the current debt and load.
+export function disruptionRisk(g: Game, i: number) {
+  // No system is ever completely safe; high debt and overload make trouble likely.
+  const n =
+    0.015 +
+    g.p.rdIncident * (g.rd.systems[i].debt / 100) ** 2.2 +
+    0.06 * Math.max(0, loadOf(g, i) - 1.5);
+  return clamp(n * (i === ARCHITECTURE ? 1 - bonus(g, "secure") : 1), 0, 0.95);
+}
+const outageNews: Record<Outage["kind"], string> = {
+  intake: "Policy system down · No new quotes",
+  claims: "Claims system disrupted · Handling slows down",
+  policy: "Policy administration down · No new quotes and slow claims",
+  fraud: "Fraud system down · Claims are paid unchecked",
+  breach: "Data breach · Customer records stolen",
+  workplace: "Network failure · Staff cannot work normally",
+  data: "Data warehouse down · The data room is offline",
+};
+export const outageTitle = (kind: Outage["kind"]) => outageNews[kind];
+export function disrupt(g: Game, i: number, forced?: Outage["kind"]) {
+  const rd = g.rd,
+    s = rd.systems[i],
+    u = random(rd);
+  const kind =
+    forced ??
+    (i === POLICY
+      ? s.debt > 70 && u < 0.5
+        ? "policy"
+        : u < 0.5
+          ? "intake"
+          : "claims"
+      : i === FRAUD
+        ? "fraud"
+        : i === ARCHITECTURE
+          ? u < 0.5
+            ? "breach"
+            : "workplace"
+          : "data");
+  const crew = g.teams[ictTeam].count;
+  const days =
+    (6 + 0.3 * s.debt) *
+    (0.7 + 0.6 * random(rd)) *
+    (1 - bonus(g, "resilience")) *
+    (crew ? 1 / Math.min(1.5, 0.9 + 0.1 * crew) : 1.4);
+  s.outage = { kind, start: g.day, end: g.day + Math.max(2, Math.round(days)), helped: false };
+  rd.disruptions.push({ day: g.day, system: i, kind });
+  if (rd.disruptions.length > 40) rd.disruptions.shift();
+  news(g, outageNews[kind]);
+  if (kind === "breach") breach(g);
+}
+// Stolen records cost money and trust at once; affected customers are less likely to renew.
+function breach(g: Game) {
+  const rd = g.rd,
+    share =
+      (0.1 + 0.3 * random(rd) + rd.systems[ARCHITECTURE].debt / 400) * (1 - bonus(g, "contain"));
+  let hit = 0;
+  for (const id of g.book) {
+    if (random(rd) >= share) continue;
+    const a = g.agents[id];
+    a.service = Math.min(a.service, g.p.breachTrust);
+    hit += a.count;
+  }
+  cost(g, 25000 + hit * g.p.breachCost, "breaches");
+  reput(g, -3 - 20 * share);
+  for (let i = 0; i < Math.min(8, 2 + hit / 4000); i++) complain(g);
+  news(g, "Regulator informed · " + hit.toLocaleString("en-GB") + " customers affected by the data breach");
+}
+export const helpCost = (g: Game) => g.p.rdHelp;
+export function hotfix(g: Game, i: number) {
+  const o = g.rd.systems[i]?.outage;
+  if (!o || o.helped || g.cash < helpCost(g)) return;
+  cost(g, helpCost(g), "specialists");
+  o.helped = true;
+  o.end = g.day + Math.ceil((o.end - g.day) / 2);
+  news(g, systems[i].name + " · Outside specialists called in");
+}
+// Debt a system gains in a quarter without work on it. Bigger systems need more care.
+export const debtGrowth = (g: Game, i: number) =>
+  g.p.rdDebt *
+  (1 + (g.rd.systems[i].quality - BASE_QUALITY) / 60) *
+  (1 + 0.5 * clamp(loadOf(g, i) - 1));
+export function develop(g: Game) {
+  const rd = g.rd,
+    q = quarterOf(g.day);
+  if (q !== rd.quarter) closeQuarter(g, q);
+  rd.worked += weeksPerDay(g);
+  rd.records += g.policies / 365 - rd.records / 3650;
+  const busy = new Set(rd.plan?.projects.map((id) => catalogue.get(id)!.system)),
+    calm = 1 - bonus(g, "stability");
+  rd.systems.forEach((s, i) => {
+    if (s.outage && s.outage.end <= g.day) {
+      s.outage = null;
+      news(g, systems[i].name + " · Back to normal");
+    }
+    // Systems nobody works on go stale; overload speeds it up.
+    if (!busy.has(i))
+      s.debt = Math.min(
+        100,
+        s.debt + (debtGrowth(g, i) * calm) / QUARTER,
+      );
+    if (!g.policies || s.outage) return;
+    if (random(rd) < 1 - (1 - disruptionRisk(g, i)) ** (1 / QUARTER)) disrupt(g, i);
+  });
+}

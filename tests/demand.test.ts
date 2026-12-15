@@ -81,3 +81,22 @@ test("local sales bonuses cannot rescue low protection and existing buyers recon
     renewal.eligible > 1000 && renewal.renewals < renewal.eligible * 0.1,
   );
 });
+
+test("reputation breaks close ties but never reverses the price curve", () => {
+  for (const rep of [0, 50, 100]) {
+    let previous = 1;
+    for (let price = 50; price <= 160; price++) {
+      const n = demand(p, price, 100, rep, 1);
+      assert.ok(n <= previous, String(price));
+      previous = n;
+      if (price >= 150) assert.equal(n, 0);
+    }
+  }
+  assert.ok(demand(p, 100, 100, 100, 1) > demand(p, 100, 100, 0, 1));
+  for (const price of [75, 90, 110, 120, 150]) {
+    assert.ok(
+      Math.abs(demand(p, price, 100, 100, 1) - demand(p, price, 100, 0, 1)) <
+        1e-12,
+    );
+  }
+});

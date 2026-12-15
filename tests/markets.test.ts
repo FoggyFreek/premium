@@ -87,7 +87,7 @@ test("switching off foresight leaves an ethics and regulator consequence", () =>
 test("older saves keep their existing holdings when consultants are added", () => {
   const g = company();
   Reflect.deleteProperty(g, "marketNews");
-  g.teams.pop();
+  Reflect.deleteProperty(g.teams, consultantTeam);
   g.stocks[0].units = 20;
   for (const s of g.stocks) Reflect.deleteProperty(s, "history");
   restoreMarkets(g);

@@ -1,8 +1,19 @@
 import { useEffect, useRef } from "react";
-import { date, dismissPaper, money, speed, useGame } from "./store";
+import {
+  date,
+  dismissPaper,
+  emergencyCards,
+  money,
+  speed,
+  useGame,
+} from "./store";
+import { ResponseOptions } from "./Decisions";
+import { events } from "./engine/model";
 
 export function DailyPaper() {
   const g = useGame();
+  const pending = g.ending ? [] : emergencyCards(g);
+  const current = pending[0];
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const paper = dialog.current!;
@@ -16,9 +27,12 @@ export function DailyPaper() {
       aria-labelledby="paper-title"
       onCancel={(event) => {
         event.preventDefault();
-        dismissPaper();
+        if (!current) dismissPaper();
       }}
-      onKeyDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (current && event.key === "Escape") event.preventDefault();
+      }}
     >
       <div id="paper-title">The Daily Paper</div>
       <div className="edition">
@@ -53,14 +67,26 @@ export function DailyPaper() {
             )}
           </article>
         ))}
-      <div className="paperActions">
-        {speed > 0 && (
-          <button onClick={() => dismissPaper(true)}>Stay paused</button>
-        )}
-        <button onClick={() => dismissPaper()}>
-          {speed > 0 ? "Continue at " + speed + "×" : "Close edition"}
-        </button>
-      </div>
+      {current ? (
+        <section className="emergency" key={current.id} aria-live="polite">
+          <strong>
+            Time paused · {pending.length} emergency{" "}
+            {pending.length === 1 ? "response" : "responses"} required
+          </strong>
+          <h2>{current.title}</h2>
+          <p>{events.cards[current.type].body}</p>
+          <ResponseOptions card={current} />
+        </section>
+      ) : (
+        <div className="paperActions">
+          {speed > 0 && (
+            <button onClick={() => dismissPaper(true)}>Stay paused</button>
+          )}
+          <button onClick={() => dismissPaper()}>
+            {speed > 0 ? "Continue at " + speed + "×" : "Close edition"}
+          </button>
+        </div>
+      )}
     </dialog>
   );
 }

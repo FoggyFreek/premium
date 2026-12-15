@@ -1,4 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { introLine } from "./engine/growth";
+import { preventionReview } from "./engine/review";
+import { filterDims, matches, unpackKey, groupKey, type Filters, type FilterDim } from "./engine/cohorts";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   Bar,
   BarChart,
@@ -25,7 +28,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useGame, dispatch, city, money, pct, date, go } from "./store";
-import { world, skill, type Game } from "./engine/model";
+import { world, type Game } from "./engine/model";
 import {
   ALL,
   PORTFOLIOS,
@@ -39,7 +42,7 @@ import {
   metrics,
   monthLabel,
   monthOf,
-  partnerPolicies,
+  filteredMonth, filteredFocus, focusFilters, needsGroups, cellsOf,
   period,
   scorecard,
   timeline,
@@ -47,9 +50,9 @@ import {
   focusLabel,
   focusVec,
   openAlerts,
+  radar,
   runningStudies,
   sameFocus,
-  studyLength,
   studyMetrics,
   test,
   type Focus,
@@ -63,6 +66,19 @@ import {
   type Month,
   type Vec,
 } from "./engine/analytics";
+import {
+  dataDown,
+  dimFeature,
+  dimReady,
+  featureProject,
+  focusReady,
+  hasFeature,
+  outageOf,
+  studyDays,
+  studySlots,
+  WAREHOUSE,
+  type Feature,
+} from "./engine/systems";
 import {
   covers,
   lineMeasures,
@@ -323,48 +339,121 @@ function Box({ title, aside, children, className = "" }: { title: string; aside?
   );
 }
 
+// Without the data warehouse there is nothing to show until it is back.
 export function DataRoom() {
+  const g = useGame(),
+    outage = outageOf(g, WAREHOUSE);
+  if (!dataDown(g) || !outage) return <Room />;
+  return (
+    <Box title="The data room is offline">
+      <div className="locked">
+        <TriangleAlert size={18} className="amber" />
+        <p>
+          The data warehouse is down until around {date(outage.end - 1)}. Reports and alerts are
+          unavailable and running studies stand still. Every month is still recorded.
+        </p>
+        <button type="button" className="secondary small" onClick={() => go(8)}>
+          Open research & development
+        </button>
+      </div>
+    </Box>
+  );
+}
+const lockedTitle = (f: Feature) => "Needs the project " + featureProject(f).name;
+
+function FilterPicker({ g, dim, selected, change }: {
+  g: Game;
+  dim: FilterDim;
+  selected: number[];
+  change: (values: number[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const items = buckets(ALL, dim);
+  const ready = dimReady(g, dim);
+  const label = dimLabels[dim];
+  const names = selected.map(i => items[i].label).join(", ");
+  return (
+    <div className="roomPicker"
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      onKeyDown={e => {
+        if (e.key === "Escape") {
+          setOpen(false);
+          e.currentTarget.querySelector("button")?.focus();
+        }
+      }}>
+      <small>{label}</small>
+      <button type="button" className="pickerValue" aria-expanded={open}
+        aria-label={label + ", " + (names || "All")} disabled={!ready}
+        title={ready ? names || "All" : lockedTitle(dimFeature[dim]!)}
+        data-active={!!selected.length} onClick={() => setOpen(!open)}>
+        {!ready && <LockKeyhole size={13} />}
+        <span>{names || "All"}</span><ChevronDown size={14} />
+      </button>
+      {open && <div className="pickerOptions" role="group" aria-label={label}
+        onMouseDown={e => { if (e.target instanceof HTMLLabelElement) e.preventDefault(); }}>
+        <button type="button" className="link" onClick={() => change([])}>All {label.toLowerCase()}s</button>
+        {dim === "partner" && <button type="button" className="link"
+          onClick={() => change(items.slice(1).map(b => b.slot))}>Partner portfolios</button>}
+        {items.map(({slot, label}) => (
+          <label key={slot}>
+            <input type="checkbox" checked={selected.includes(slot)} onChange={() => {
+              const next = selected.includes(slot) ? selected.filter(i => i !== slot) : [...selected, slot].sort((a,b) => a-b);
+              change(next.length === items.length ? [] : next);
+            }} />
+            {label}
+          </label>
+        ))}
+      </div>}
+    </div>
+  );
+}
+
+function Room() {
   const g = useGame();
-  const [scope, setScope] = useState(ALL),
+  const [filters, setFilters] = useState<Filters>({}),
     [dimChoice, setDim] = useState<Dim>("product"),
     [metricId, setMetric] = useState("earned"),
     [range, setRange] = useState(12),
     [hidden, setHidden] = useState<string[]>([]),
     [table, showTable] = useState(false),
     [pickedFocus, setFocus] = useState<Focus | null>(null);
-  const all = timeline(g);
+  const raw = timeline(g);
+  const detailed = needsGroups(filters);
+  const filtered = detailed || !!filters.product?.length;
+  const scope = filters.product?.length === 1 ? filters.product[0] : ALL;
+  const lineScope = scope !== ALL && !detailed;
+  const title = filtered ? focusLabel(filteredFocus(filters)) : scopeName(ALL);
+  // Only the open month changes on each tick.
+  const closed = useMemo(() => g.months.map(m => filteredMonth(m, filters))
+    .filter((m): m is Month => !!m), [g.months, g.months.length, filters]);
+  const live = filteredMonth(raw.at(-1)!, filters);
+  const all = live ? [...closed, live] : closed;
   const from = range ? Math.max(0, all.length - range) : 0;
   const months = all.slice(from),
-    prior = range && from > 0 ? all.slice(Math.max(0, from - range), from) : [];
-  const dims = dimsFor(scope),
-    dim = dims.includes(dimChoice) ? dimChoice : dims[0];
+    prior = range && from >= range ? all.slice(from - range, from) : [];
+  const dims = lineScope ? dimsFor(scope) : dimsFor(ALL);
+  const dim = dims.includes(dimChoice) && dimReady(g, dimChoice) ? dimChoice : dims.find(d => dimReady(g, d))!;
   const metric0 = metricById(metricId),
     metric = dim === "peril" && !metric0.claimsOnly ? metricById("claims") : metric0;
-  // Source books and partner portfolios list only books that held policies in the period.
-  const sparse = dim === "partner" || scope === PORTFOLIOS;
+  const split = new Map(all.slice(Math.max(0, from - 2)).map(m => [m, vectors(m, scope, dim)]));
   const series = buckets(scope, dim)
     .map((b, i) => ({ ...b, i }))
-    .filter(
-      (b) =>
-        !sparse ||
-        months.some((m) => {
-          const v = vectors(m, scope, dim)[b.i];
-          return v[M.exposure] > 0 || v[M.active] > 0;
-        }),
-    );
-  // The analysts study whatever area the player points at: a bar, a legend entry or a matrix cell.
-  const focus = scope === PORTFOLIOS ? null : (pickedFocus ?? blank(scope));
-  const picked = series.find((b) => {
-    const f = focusOf(scope, dim, b);
-    return f && focus && sameFocus(f, focus);
-  })?.key;
+    .filter(b => {
+      if (dim === "object" || dim === "peril") return true;
+      if (filters[dim]?.length && !filters[dim]!.includes(b.slot)) return false;
+      return dim !== "partner" || months.some(m => split.get(m)![b.i].some(Boolean));
+    });
+  const focus = pickedFocus ?? filteredFocus(filters);
+  const selectedFocus = (slot: number) => dim === "object" || dim === "peril"
+    ? { ...blank(scope), [dim === "object" ? "segment" : "peril"]: slot }
+    : filteredFocus({ ...filters, [dim]: [slot] });
+  const picked = pickedFocus ? series.find(b => sameFocus(selectedFocus(b.slot), focus))?.key : undefined;
   const pick = (key: string) => {
-    const b = series.find((x) => x.key === key),
-      f = b && focusOf(scope, dim, b);
-    if (f) setFocus(picked === key ? null : f);
+    const b = series.find(x => x.key === key);
+    if (b) setFocus(picked === key ? null : selectedFocus(b.slot));
   };
-  const choose = (s: number) => {
-    setScope(s);
+  const choose = (next: Filters) => {
+    setFilters(next);
     setHidden([]);
     setFocus(null);
   };
@@ -375,7 +464,7 @@ export function DataRoom() {
     };
     const window = metric.stack ? [m] : all.slice(Math.max(0, from + j - 2), from + j + 1);
     series.forEach((b) => {
-      const v = period(window, (x) => vectors(x, scope, dim)[b.i]);
+      const v = period(window, (x) => split.get(x)![b.i]);
       row[b.key] = metric.value(v);
     });
     return row;
@@ -396,28 +485,16 @@ export function DataRoom() {
   const combinedNow = now[M.earned] ? (100 * (now[M.claimed] + spend)) / now[M.earned] : null,
     combinedBefore = before?.[M.earned] ? (100 * (before[M.claimed] + spendBefore)) / before[M.earned] : null;
   const marks = markers(g, scope >= 0 && scope < PORTFOLIOS ? scope : -1, months);
-  const lineScope = scope >= 0 && scope < PORTFOLIOS;
   const sold = g.products.some(Boolean) || g.offers.some((o) => o.state === "signed");
 
   return (
     <div className="analytics">
       <div className="vizFilters" role="toolbar" aria-label="Data room filters">
-        <label>
-          <small>Portfolio</small>
-          <select
-            aria-label="Portfolio"
-            value={scope}
-            onChange={(e) => choose(+e.target.value)}
-          >
-            <option value={ALL}>All products</option>
-            {world.lines.map((l, i) => (
-              <option key={l} value={i}>
-                {l}
-              </option>
-            ))}
-            <option value={PORTFOLIOS}>Partner portfolios</option>
-          </select>
-        </label>
+        <div className="roomFilters">
+          {filterDims.map(d => <FilterPicker key={d} g={g} dim={d} selected={filters[d] ?? []}
+            change={values => choose({ ...filters, [d]: values })} />)}
+          <button type="button" className="secondary small" disabled={!filtered} onClick={() => choose({})}>Clear filters</button>
+        </div>
         <label>
           <small>Metric</small>
           <select aria-label="Metric" value={metric.id} onChange={(e) => setMetric(e.target.value)}>
@@ -438,13 +515,16 @@ export function DataRoom() {
                 key={d}
                 type="button"
                 aria-pressed={d === dim}
+                disabled={!dimReady(g, d)}
+                title={dimReady(g, d) ? undefined : lockedTitle(dimFeature[d]!)}
                 onClick={() => {
                   setDim(d);
                   setHidden([]);
                   setFocus(null);
                 }}
               >
-                {d === "product" && scope === PORTFOLIOS ? "Partner" : dimLabels[d]}
+                {!dimReady(g, d) && <LockKeyhole size={11} />}
+                {dimLabels[d]}
               </button>
             ))}
           </div>
@@ -453,7 +533,15 @@ export function DataRoom() {
           <small>Period</small>
           <div>
             {ranges.map((r) => (
-              <button key={r.label} type="button" aria-pressed={range === r.n} onClick={() => setRange(r.n)}>
+              <button
+                key={r.label}
+                type="button"
+                aria-pressed={range === r.n}
+                disabled={r.n !== 12 && !hasFeature(g, "archive")}
+                title={r.n !== 12 && !hasFeature(g, "archive") ? lockedTitle("archive") : undefined}
+                onClick={() => setRange(r.n)}
+              >
+                {r.n !== 12 && !hasFeature(g, "archive") && <LockKeyhole size={11} />}
                 {r.label}
               </button>
             ))}
@@ -461,24 +549,30 @@ export function DataRoom() {
         </div>
       </div>
 
-      <section className="kpis" aria-label="Key figures">
-        <Kpi label="Policies in force" value={num(now[M.active])} note={scope === ALL ? "Incl. " + num(g.offers.reduce((s, _, i) => s + partnerPolicies(g, i), 0)) + " in partner books" : scopeName(scope)} />
+      {all.length < raw.length && <p className="vizNote" role="status">
+        {all.length ? "Detailed history starts in " + monthLabel(all[0].m, true) + ". Earlier months are excluded."
+          : "Detailed history starts next month. Clear demographic and source filters to see older totals."}
+      </p>}
+      {filtered && now[M.exposure] > 0 && now[M.claims] < 8 &&
+        <p className="vizNote amber">Fewer than eight claims in this selection. Ratios may be unstable and analysts need more claims.</p>}
+      {months.length > 0 && <section className="kpis" aria-label="Key figures">
+        <Kpi label="Policies in force" value={num(now[M.active])} note={filtered ? "Selected policies" : "All products and books"} />
         <Kpi label="Earned premium" value={money(now[M.earned])} delta={change((v) => v[M.earned])} good="up" />
         <Kpi label="Claims reported" value={num(now[M.claims])} delta={change((v) => v[M.claims])} good="down" />
         <Kpi label="Claim frequency" value={format("freq", freq(now))} note="Claims per policy-year" delta={change(freq)} good="down" />
         <Kpi label="Average claim" value={format("money", sev(now))} delta={change(sev)} good="down" />
         <Kpi label="Loss ratio" value={format("pct", loss(now))} delta={change(loss)} good="down" />
-        <Kpi label="Costs allocated" value={money(spend)} note={scope === ALL ? "All operating costs" : "Share of company costs"} />
+        <Kpi label="Costs allocated" value={money(spend)} note={filtered ? "Share of company costs" : "All operating costs"} />
         <Kpi
           label="Combined ratio"
           value={format("pct", combinedNow)}
           delta={combinedNow !== null && combinedBefore ? 100 * (combinedNow / combinedBefore - 1) : null}
           good="down"
         />
-      </section>
+      </section>}
 
       <Box
-        title={metric.label + " per month · " + scopeName(scope)}
+        title={metric.label + " per month · " + title}
         aside={
           <button type="button" className="secondary small" aria-pressed={table} onClick={() => showTable(!table)}>
             {table ? "Show chart" : "Show table"}
@@ -490,8 +584,12 @@ export function DataRoom() {
           hidden={hidden}
           toggle={(key) => setHidden(hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key])}
         />
-        {!sold || !months.some((m) => total(m, ALL)[M.exposure] > 0 || m.c > 0) ? (
+        {!sold ? (
           <p>Launch a product and advance time. The data room records every month from your first policy.</p>
+        ) : !months.length ? (
+          <p>Monthly figures will appear when detailed recording begins.</p>
+        ) : !now.some(Boolean) ? (
+          <p role="status">No matching activity in this period. Try a wider selection.</p>
         ) : table ? (
           <div className="table vizTable">
             <table>
@@ -516,7 +614,7 @@ export function DataRoom() {
             </table>
           </div>
         ) : (
-          <TrendChart data={data} series={series} metric={metric} hidden={hidden} marks={marks} picked={picked} onPick={scope === PORTFOLIOS ? undefined : pick} />
+          <TrendChart data={data} series={series} metric={metric} hidden={hidden} marks={marks} picked={picked} onPick={pick} />
         )}
         <p className="vizNote">
           {metric.stack
@@ -527,29 +625,74 @@ export function DataRoom() {
       </Box>
 
       <div className="vizSplit">
-        <Scorecard g={g} all={all} from={from} pick={choose} scope={scope} />
+        <Scorecard all={all} from={from} scope={scope} pick={(line, partner) =>
+          choose({ ...filters, product: [line], ...(partner >= 0 ? { partner: [partner + 1] } : {}) })} />
         <Analysts
           g={g}
-          months={months}
+          months={months.length ? raw.slice(-months.length) : []}
           focus={focus}
           clear={pickedFocus ? () => setFocus(null) : undefined}
           open={(f, d, m) => {
-            setScope(f.line);
+            setFilters(focusFilters(f));
             setHidden([]);
-            setFocus(f.line >= 0 && (f.segment >= 0 || f.peril >= 0 || f.area >= 0 || f.channel >= 0 || f.age >= 0 || (f.partner ?? -1) >= 0) ? f : null);
+            setFocus(f.segment >= 0 || f.peril >= 0 ? f : null);
             if (d) setDim(d);
             setMetric(m);
           }}
         />
       </div>
 
-      {lineScope && <ProductLab key={scope} g={g} line={scope} all={all} months={months} focus={focus} pick={(f) => setFocus(focus && sameFocus(f, focus) ? null : f)} />}
-      <Register g={g} scope={scope} />
+      {!filtered && hasFeature(g, "radar") && (
+        <Radar
+          g={g}
+          all={all}
+          open={(f) => {
+            setFilters(focusFilters(f));
+            setHidden([]);
+            setFocus(f);
+            setDim("object");
+            setMetric("frequency");
+          }}
+        />
+      )}
+
+      {lineScope && <ProductLab key={scope} g={g} line={scope} all={raw} months={raw.slice(from)} focus={focus} pick={(f) => setFocus(focus && sameFocus(f, focus) ? null : f)} />}
+      <Register key={JSON.stringify(filters)} g={g} scope={scope} filters={filters} />
     </div>
   );
 }
 
-function Scorecard({ g, all, from, pick, scope }: { g: Game; all: Month[]; from: number; pick: (s: number) => void; scope: number }) {
+function Radar({ g, all, open }: { g: Game; all: Month[]; open: (f: Focus) => void }) {
+  const list = radar(g, all);
+  return (
+    <Box title="Trend radar" className="signals radar">
+      {list.length ? (
+        <ul className="alertList">
+          {list.map((x) => (
+            <li key={focusLabel(x.focus)}>
+              <button type="button" onClick={() => open(x.focus)}>
+                <span className="signalTitle">
+                  <TriangleAlert size={15} className={x.significant ? "bad" : "amber"} />
+                  <b>{focusLabel(x.focus)}</b>
+                  <em>
+                    {x.ratio.toFixed(2)}× the claims priced in · {x.significant ? "strong signal" : "early signal"}
+                  </em>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>No object type or peril runs above its pricing basis.</p>
+      )}
+      <p className="vizNote">
+        Last six months, all products. Early signals can still be chance. Select one to point the analysts at it.
+      </p>
+    </Box>
+  );
+}
+
+function Scorecard({ all, from, pick, scope }: { all: Month[]; from: number; pick: (line: number, partner: number) => void; scope: number }) {
   const { rows, total: sum } = scorecard(all, from);
   const f = metricById("frequency").value,
     s = metricById("severity").value,
@@ -557,7 +700,7 @@ function Scorecard({ g, all, from, pick, scope }: { g: Game; all: Month[]; from:
     p = metricById("premium").value;
   const line = (r: (typeof rows)[number], isTotal = false) => {
     const combined = r.v[M.earned] ? (100 * (r.v[M.claimed] + r.costs)) / r.v[M.earned] : null;
-    const active = r.partner >= 0 ? partnerPolicies(g, r.partner) : r.v[M.active];
+    const active = r.v[M.active];
     const picked = !isTotal && (r.partner < 0 ? r.scope === scope : scope === PORTFOLIOS);
     return (
       <tr key={r.key} className={(isTotal ? "total " : "") + (picked ? "picked" : "")}>
@@ -565,7 +708,7 @@ function Scorecard({ g, all, from, pick, scope }: { g: Game; all: Month[]; from:
           {isTotal ? (
             <b>{r.label}</b>
           ) : (
-            <button type="button" onClick={() => pick(r.scope)}>
+            <button type="button" onClick={() => pick(r.partner >= 0 ? world.partners[r.partner].line : r.scope, r.partner)}>
               {r.partner >= 0 && <i className="swatch" style={{ background: neutral }} />}
               {r.partner < 0 && <i className="swatch" style={{ background: slots[r.scope] }} />}
               {r.label}
@@ -614,32 +757,21 @@ function Scorecard({ g, all, from, pick, scope }: { g: Game; all: Month[]; from:
       </div>
       {!rows.length && <p>No policies yet in this period.</p>}
       <p className="vizNote">
-        Selected period. Frequency trend compares the last three months with the twelve before. Costs follow the company allocation: partner commission to the partner's book, other costs by policy-days. Partner rows are part of their product line. Select a product for its claims deep dive.
+        Selected period. Frequency trend compares the last three months with the twelve before. Costs follow the company allocation: partner commission to the partner's book, other costs by policy-days. Partner rows are part of their product line. Select a row to narrow the filters. Object and peril details require one product with no other filters.
       </p>
     </Box>
   );
 }
 
-// A bucket of the current split as an area the analysts can study.
-function focusOf(scope: number, dim: Dim, b: { slot: number }): Focus | null {
-  if (scope === PORTFOLIOS || b.slot < 0) return null;
-  const f = blank(scope);
-  if (dim === "product") return scope === ALL ? blank(b.slot) : f;
-  if (dim === "province") f.area = b.slot;
-  if (dim === "channel") f.channel = b.slot;
-  if (dim === "age") f.age = b.slot;
-  if (dim === "object") f.segment = b.slot;
-  if (dim === "peril") f.peril = b.slot;
-  if (dim === "partner") f.partner = b.slot;
-  return f;
-}
 const kindText: Record<string, string> = {
+  intro: "First review complete",
   cause: "Root cause found",
   deeper: "Dig deeper",
   event: "Passing event",
   noise: "Normal variation",
   spread: "Spread across products",
   partner: "Partner book",
+  selection: "Selection reviewed",
 };
 
 function Analysts({
@@ -657,7 +789,8 @@ function Analysts({
 }) {
   const analysts = g.teams[3].count,
     running = runningStudies(g),
-    days = studyLength(g.p, skill(g, 3));
+    slots = studySlots(g),
+    days = studyDays(g);
   if (!analysts)
     return (
       <Box title="Analyst desk" className="signals analysts">
@@ -675,10 +808,21 @@ function Analysts({
   const v = focus && months.length ? period(months, (m) => focusVec(m, focus)) : null;
   const alerts = openAlerts(g);
   const reports = g.studies.filter((x) => x.done).slice(-5).reverse();
-  const busy = running.length >= analysts,
+  const starter = introLine(g);
+  const busy = running.length >= slots,
     broke = g.cash < g.p.studyFee;
   return (
-    <Box title="Analyst desk" className="signals analysts" aside={<small>{running.length}/{analysts} analysts busy</small>}>
+    <Box title="Analyst desk" className="signals analysts" aside={<small>{running.length}/{slots} studies running</small>}>
+      {starter >= 0 && (
+        <section className="decisionPreview">
+          <strong>First review · {world.lines[starter]}</strong>
+          <p>Review your largest active product and unlock proof of purchase. You can apply it in Risk measures when the report arrives.</p>
+          <button type="button" className="primary small" disabled={busy || broke}
+            onClick={() => dispatch({kind:"study", intro:true, focus:blank(starter), metric:"frequency", from:0, to:monthOf(g.day)})}>
+            {busy ? "Analysts busy" : broke ? "Insufficient cash" : "Start review"} · {days} days · {money(g.p.studyFee)}
+          </button>
+        </section>
+      )}
       <section className="studyFocus" aria-label="Selected area">
         <span className="focusLabel">
           <Crosshair size={15} />
@@ -712,12 +856,14 @@ function Analysts({
                   </span>
                   {busyHere ? (
                     <small className="amber">Study due {date(busyHere.due)}</small>
+                  ) : v[M.claims] < 8 ? (
+                    <small>Need 8 claims</small>
                   ) : t?.significant ? (
                     <button
                       type="button"
                       className="primary small"
                       disabled={busy || broke}
-                      title={busy ? "All analysts are busy" : broke ? "Not enough cash" : undefined}
+                      title={busy ? "Analysts have no time for another study" : broke ? "Not enough cash" : undefined}
                       onClick={() =>
                         dispatch({
                           kind: "study",
@@ -745,7 +891,7 @@ function Analysts({
 
       {alerts.length > 0 && (
         <section aria-label="Alerts">
-          <h4>Above the pricing basis · last 6 months</h4>
+          <h4>Portfolio alerts · last 6 months</h4>
           <ul className="alertList">
             {alerts.slice(0, 4).map((x) => (
               <li key={x.line + x.metric}>
@@ -773,13 +919,13 @@ function Analysts({
                   <b>{focusLabel(x.focus)}</b>
                 </span>
                 <span>
-                  {studyMetrics.find((m) => m.id === x.metric)!.question} · due {date(x.due)}
+                  {x.intro ? "First review" : studyMetrics.find((m) => m.id === x.metric)!.question} · due {date(x.due)}
                 </span>
                 <progress max={x.due - x.day} value={g.day - x.day} />
               </li>
             ))}
             {reports.map((x) => (
-              <Report key={x.id} x={x} open={open} />
+              <Report key={x.id} x={x} open={open} ready={!x.result?.next || focusReady(g, x.result.next)} />
             ))}
           </ul>
         </section>
@@ -788,7 +934,7 @@ function Analysts({
   );
 }
 
-function Report({ x, open }: { x: Study; open: (f: Focus, dim: Dim | undefined, metric: StudyMetric) => void }) {
+function Report({ x, open, ready }: { x: Study; ready: boolean; open: (f: Focus, dim: Dim | undefined, metric: StudyMetric) => void }) {
   const r = x.result!;
   return (
     <li className={"report " + r.kind}>
@@ -798,7 +944,7 @@ function Report({ x, open }: { x: Study; open: (f: Focus, dim: Dim | undefined, 
         <em>{focusLabel(x.focus)}</em>
       </span>
       <span>{r.text}</span>
-      {r.kind === "cause" && r.measures.length > 0 && (
+      {r.measures.length > 0 && (
         <span className="chips">
           {r.measures.map((id) => (
             <span key={id}>{measureById.get(id)?.name}</span>
@@ -806,11 +952,12 @@ function Report({ x, open }: { x: Study; open: (f: Focus, dim: Dim | undefined, 
         </span>
       )}
       {r.kind === "deeper" && r.next && (
-        <button type="button" className="secondary small" onClick={() => open(r.next!, r.dim, x.metric)}>
-          Follow the lead <ChevronRight size={13} />
+        <button type="button" className="secondary small" disabled={!ready} onClick={() => open(r.next!, r.dim, x.metric)}>
+          {ready ? "Follow the lead" : "Needs the " + featureProject("mart").name.toLowerCase()}{" "}
+          {ready ? <ChevronRight size={13} /> : <LockKeyhole size={13} />}
         </button>
       )}
-      {r.kind === "cause" && r.measures.length > 0 && (
+      {r.measures.length > 0 && (
         <button type="button" className="secondary small" onClick={() => open(blank(x.focus.line), undefined, x.metric)}>
           Review measures <ChevronRight size={13} />
         </button>
@@ -853,6 +1000,24 @@ function ProductLab({
   const at = (segment: number, peril: number) => ({ ...blank(line), segment, peril });
   const isPicked = (f: Focus) => !!focus && sameFocus(f, focus);
   const lineTotalV = period(months, (m) => lineTotal(m, line));
+  if (!hasFeature(g, "mart"))
+    return (
+      <>
+        <Box title={world.lines[line] + " · Claims by object type and peril"}>
+          <div className="locked">
+            <LockKeyhole size={18} />
+            <p>
+              The basic data warehouse stores claims per product only. The {featureProject("mart").name.toLowerCase()} adds
+              object types and perils, and lets analysts look for root causes there.
+            </p>
+            <button type="button" className="secondary small" onClick={() => go(8)}>
+              Open research & development
+            </button>
+          </div>
+        </Box>
+        <Measures g={g} line={line} all={all} />
+      </>
+    );
   return (
     <>
       <div className="vizPair">
@@ -943,6 +1108,7 @@ function Measures({ g, line, all }: { g: Game; line: number; all: Month[] }) {
   const product = g.products[line],
     chosen = product?.measures ?? [];
   // Adoption counts only the object types a measure applies to.
+  const review = preventionReview(g, line);
   const eligible = new Map<string, number>(),
     adopted = new Map<string, number>();
   const catalogue = lineMeasures(line),
@@ -969,6 +1135,15 @@ function Measures({ g, line, all }: { g: Game; line: number; all: Month[] }) {
         Measures become part of the policy terms. New customers get them at once; existing customers at their next renewal, so the effect builds over a year.
         {!product && " Put the product on sale to change its terms."}
       </p>
+      {review.groups.size > 0 && (
+        <section className="decisionPreview">
+          <strong>Estimated losses avoided · last {review.quarters} completed {review.quarters === 1 ? "quarter" : "quarters"}</strong>
+          {[...review.groups].map(([key, amount]) => (
+            <p key={key}>{key.split(",").map(id => measureById.get(id)?.name).join(" + ")} · {money(amount)}</p>
+          ))}
+          <small>Based on insured risks sampled with and without prevention, before device costs. Combined measures share one estimate.</small>
+        </section>
+      )}
       {!list.length && (
         <div className="locked">
           <LockKeyhole size={18} />
@@ -1035,7 +1210,7 @@ function Measures({ g, line, all }: { g: Game; line: number; all: Month[] }) {
             <b>
               {hidden} undiscovered measure{hidden === 1 ? "" : "s"}
             </b>
-            <p>Each one is revealed by a study that finds its root cause.</p>
+            <p>Use analyst reviews and root-cause studies to discover measures.</p>
           </article>
         )}
       </div>
@@ -1043,15 +1218,14 @@ function Measures({ g, line, all }: { g: Game; line: number; all: Month[] }) {
   );
 }
 
-function Register({ g, scope }: { g: Game; scope: number }) {
+function Register({ g, scope, filters }: { g: Game; scope: number; filters: Filters }) {
   const [query, search] = useState(""),
     [policy, inspect] = useState(-1),
     [pg, jump] = useState(0);
   const ids = g.book.filter(
     (i) =>
       g.agents[i].count > 0 &&
-      (scope < 0 ||
-        (scope === PORTFOLIOS ? g.contracts[i]?.partner !== undefined : g.agents[i].line === scope)) &&
+      matches(filters, unpackKey(groupKey(g.agents[i].line, cellsOf(g.agents[i], g.contracts[i]?.partner)))) &&
       String(i + 1).includes(query.replace(/^#/, "").trim()),
   );
   const size = 10,

@@ -166,6 +166,9 @@ test("analysts trace an e-bike theft wave to its root cause, which unlocks the l
   act(g, { kind: "staff", team: 1, delta: 2 });
   act(g, { kind: "staff", team: 3, delta: 1 });
   g.p.reach = 15;
+  // The claims data mart opens studies below product level; keep systems out of the way.
+  g.rd.done.mart = 0;
+  g.p.rdIncident = -1;
   advance(g, 700);
   // Measures stay locked until a study finds their cause.
   act(g, { kind: "product", line: 2, value: { ...g.products[2]!, measures: ["bike-lock"], proof: true } });

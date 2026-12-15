@@ -7,6 +7,15 @@ import world from "../config/world.json";
 // Cost categories recorded by cost() in engine/actions.ts, grouped for the statement.
 export const costGroups: { label: string; items: [string, string][] }[] = [
   {
+    label: "Reinsurance",
+    items: [
+      ["xlPremium", "Event XL premium"],
+      ["stopPremium", "Stop-loss premium"],
+      ["xlRecovery", "Event XL recoveries"],
+      ["stopRecovery", "Stop-loss recoveries"],
+    ],
+  },
+  {
     label: "Staff",
     items: world.teams.map((t, i) => ["salary" + i, t + " salaries"]),
   },
@@ -30,9 +39,17 @@ export const costGroups: { label: string; items: [string, string][] }[] = [
     items: [
       ["devices", "Risk devices (locks, trackers)"],
       ["investigations", "Claim investigations"],
-      ["fraudSystem", "Fraud system upgrades"],
-      ["fraudMaintenance", "Fraud system maintenance"],
+      ["followUp", "Overdue claim follow-up"],
       ["arrears", "Arrears collection"],
+    ],
+  },
+  {
+    label: "Research & development",
+    items: [
+      ["projects", "ICT projects"],
+      ["upkeep", "System upkeep"],
+      ["specialists", "Outside specialists"],
+      ["breaches", "Data breach costs"],
     ],
   },
   {

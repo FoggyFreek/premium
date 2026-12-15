@@ -1,3 +1,4 @@
+import { costPressure, specialist } from "./growth";
 import {
   type Game,
   type Person,
@@ -6,7 +7,8 @@ import {
   baseFrequency,
   clamp,
   skill,
-  demand,
+  baseDemand,
+  comparePrice,
   protection,
   regionFactor,
   claimDetection,
@@ -17,6 +19,7 @@ import {
 } from "./model";
 import { directReach } from "./partners";
 import { excluded, perilProfile, demandFactor } from "./risk";
+import { bonus as research, fraudFactors } from "./systems";
 
 export type Request = {
   id: number;
@@ -161,6 +164,8 @@ export function buyer(
   a: Person,
   x: Product,
   market: ReturnType<typeof competition>,
+  rep = g.rep,
+  service = a.service,
 ) {
   const { p, rules: r } = g,
     l = a.line,
@@ -173,8 +178,9 @@ export function buyer(
     demandFactor(x, l, a.segment);
   const bonus =
     value *
-    (a.service +
+    (service +
       (a.area === g.office ? p.officeBoost : 0) +
+      research(g, "leads") + specialist(g, l) +
       (r.mislead ? p.misleading : 0));
   const selection =
     a.history > 0 || a.care < 0.9 ? 1 - p.riskSelection * skill(g, 0) : 1;
@@ -183,39 +189,92 @@ export function buyer(
   const current = a.owner > 0 ? g.rivals[a.owner - 1][l] : 0;
   const incumbent =
     market.rival * market.tolerance < current ? market.rival : current;
-  const factor = regionFactor(x, a.area) * adjust;
-  const reputation = g.rep;
+  const competitive = g.day >= g.pricingStart;
+  const bundle = competitive && x.bundle && a.owns.filter(Boolean).length > 3;
+  const factor = regionFactor(x, a.area) * adjust * (bundle ? 1 - p.bundle : 1);
+  const reputation = competitive ? 50 : rep;
+  // Keep the baseline take-up of an established insurer. Reputation now
+  // influences close comparisons instead of adding sales at every price.
+  const propensity = buying[l].propensity + (competitive ? 0.07 : 0);
   function probability(price: number) {
     const offered = price * factor;
+    // Apply the price penalty to the final probability so loyalty and service
+    // can't keep an uncompetitive quote alive. Both rivals quote the same risk.
+    const { perceived, willing } = competitive
+      ? comparePrice(p, offered, market.average, rep)
+      : { perceived: offered, willing: 1 };
+    if (!willing) return 0;
     const relative = Math.pow(
-      offered / market.average,
+      perceived / market.average,
       a.sensitivity * buying[l].elasticity,
     );
     const base =
-      demand(p, relative, 1, reputation, value, buying[l].propensity) + bonus;
+      baseDemand(p, relative, 1, reputation, value, propensity) + bonus;
     if (ours)
-      return clamp(
-        base * selection +
-          loyalty -
-          (offered > market.rival * market.tolerance ? p.renewalLoss : 0),
+      return (
+        willing *
+        clamp(
+          base * selection +
+            loyalty -
+            (perceived > market.rival * market.tolerance ? p.renewalLoss : 0),
+        )
       );
     const switching =
-      offered * market.tolerance > incumbent && incumbent > 0 ? 0.67 : 1;
-    return clamp(clamp(base * a.local.demand) * selection * switching);
+      perceived * market.tolerance > incumbent && incumbent > 0 ? 0.67 : 1;
+    return (
+      willing * clamp(clamp(base * a.local.demand) * selection * switching)
+    );
   }
   return { adjust, probability };
 }
 
+// Quote the next 90 days of anniversaries at today's rates. Change one
+// factor at a time so the differences add up without double counting.
+export function salesOutlook(g: Game) {
+  const forecast = { policies: 0, reputation: 0, service: 0, measures: 0, claimRep: 0 };
+  const withoutClaims = clamp(g.rep - g.impact.current.claimRep, g.p.reputationMin, g.p.reputationMax);
+  const markets = g.products.map((_, l) => competition(g, l));
+  const plain = g.products.map(x => x && { ...x, measures: [] });
+  const start = Math.max(1, g.day);
+  for (let d = start; d < start + 90; d++) {
+    if (g.suspended > d) continue;
+    for (let i = (d - 1) % 365; i < g.agents.length; i += 365) {
+      const a = g.agents[i], l = a.line, x = g.products[l];
+      if (!x || !a.owns[l] || screen(a, g.rules, a.owner === 0).mode === 2) continue;
+      const reach = batchSize(g.p) * directReach(g, a) * (a.owner < 0 ? g.p.populationGrowth : 1);
+      if (!reach) continue;
+      const take = (product: Product, rep: number, service: number) =>
+        reach * buyer(g, a, product, markets[l], rep, service).probability(x.base);
+      const baseline = take(plain[l]!, 50, 0);
+      if (excluded(x, l, a.segment)) {
+        forecast.measures -= baseline;
+        continue;
+      }
+      const terms = x.measures?.length ? take(x, 50, 0) : baseline;
+      const brand = take(x, g.rep, 0);
+      const actual = a.service ? take(x, g.rep, a.service) : brand;
+      forecast.policies += actual;
+      forecast.measures += terms - baseline;
+      forecast.reputation += brand - terms;
+      forecast.claimRep += brand - take(x, withoutClaims, 0);
+      forecast.service += actual - brand;
+    }
+  }
+  return forecast;
+}
 export function opportunity(g: Game, line: number, x: Product) {
   const p = g.p,
     regions = world.cities.map(() => 0),
     book = regions.slice();
   const market = competition(g, line);
-  const detected = claimDetection(g);
+  const detected = claimDetection(g),
+    { deter } = fraudFactors(g);
   const draftPrice = x.base;
   const audience: { reach: number; probability: (price: number) => number }[] =
     [];
   let quotes = 0,
+    renewing = 0,
+    retained = 0,
     expected = 0;
   let owners = 0,
     eligible = 0,
@@ -247,6 +306,10 @@ export function opportunity(g: Game, line: number, x: Product) {
     audience.push({ reach, probability });
     quotes += reach;
     const take = reach * probability(x.base);
+    if (a.owner === 0) {
+      renewing += reach * a.count;
+      retained += take * a.count;
+    }
     if (!take) continue;
     expected += take;
     // Object type and risk measures; emerging trends stay hidden from the estimate.
@@ -258,6 +321,7 @@ export function opportunity(g: Game, line: number, x: Product) {
     const fraud = Math.min(
       1,
       p.fraud *
+        deter *
         (g.easy >= p.easyMonths ? p.easy : 1) *
         (a.verified || a.caught ? 2 : 1) *
         (x.proof ? p.proofFraud : 1) *
@@ -267,7 +331,7 @@ export function opportunity(g: Game, line: number, x: Product) {
     risk.weights.forEach((weight, k) => {
       const rate = base * weight * a.local.history[k];
       const severity =
-        p["sev" + line] * x.cover * a.value * risk.sev[k] * a.local.severity[k];
+        p["sev" + line] * (1 + costPressure(g, line) / 100) * x.cover * a.value * risk.sev[k] * a.local.severity[k];
       events += rate;
       loss +=
         rate *
@@ -291,6 +355,8 @@ export function opportunity(g: Game, line: number, x: Product) {
     lossRatio: premium > 0 ? (100 * loss) / premium : null,
     expectedQuotes: quotes * batchSize(p),
     expectedPolicies: expected * batchSize(p),
+    expectedPremium: premium * batchSize(p),
+    renewalRate: renewing ? retained / renewing : null,
     frequency: expected ? events / expected : 0,
     demandAt(price: number) {
       if (!quotes || price <= 0) return 0;

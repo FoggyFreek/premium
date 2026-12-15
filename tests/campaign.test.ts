@@ -1,0 +1,138 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import "fake-indexeddb/auto";
+import { archive, historyRows, snapshot } from "../src/archive";
+import {
+  startCompany,
+  totals,
+  leaderboard,
+  result,
+  horizons,
+  extremes,
+  rankedSeed,
+} from "../src/engine/campaign";
+import { act } from "../src/engine/actions";
+import { defaults, balance } from "../src/engine/model";
+import { tick, report } from "../src/engine/tick";
+import { bot } from "../scripts/strategy";
+
+const ranked = (years: number, id: string) =>
+  startCompany(
+    { name: "Atlas", years, mode: "ranked", settings: extremes["Easy growth"] },
+    rankedSeed(years),
+    id,
+  );
+
+test("official starts lock rules, seeds and three horizons", () => {
+  assert.throws(() => ranked(7, "invalid"));
+  for (const years of horizons) {
+    const g = ranked(years, "seed" + years);
+    assert.equal(g.p.years, years);
+    assert.equal(g.seed, rankedSeed(years));
+    act(g, { kind: "tune", key: "cash", value: 10000000 });
+    assert.equal(g.cash, defaults.cash);
+    assert.equal(g.p.cash, defaults.cash);
+    assert.equal(g.campaign?.mode, "ranked");
+  }
+});
+
+test("negative scores qualify, empty insurers, modified rules and non-official seeds do not", () => {
+  const g = ranked(5, "five");
+  g.day = 1825;
+  g.ending = "The quiet survivor";
+  assert.equal(result(g).eligible, false);
+  g.y.premium = 100;
+  g.y.costs = 140;
+  g.y.claims = 28;
+  g.y.reserveChange = 20;
+  g.y.investments = 2;
+  assert.equal(result(g).profit, -86);
+  assert.equal(result(g).eligible, true);
+  const r = result(g);
+  const rows = [
+    r,
+    { ...r, id: "best", profit: 102 },
+    { ...r, id: "ten", years: 10 },
+    { ...r, id: "old", version: "old" },
+    { ...r, id: "failed", eligible: false },
+  ];
+  assert.deepEqual(
+    leaderboard(rows, 5, balance.version).map((x) => x.id),
+    ["best", "five"],
+  );
+  g.p.salary++;
+  assert.equal(result(g).eligible, false);
+  g.p.salary--;
+  g.seed++;
+  assert.equal(result(g).eligible, false);
+});
+
+test("bankruptcy freezes the partial ledger exactly once and persists through duplicate archive attempts", async () => {
+  const g = startCompany(
+    {
+      name: "Squeeze",
+      mode: "sandbox",
+      years: 5,
+      settings: extremes["Capital squeeze"],
+    },
+    91,
+    "squeeze",
+  );
+  while (!g.ending) {
+    bot(g, "balanced", { holdPrice: true });
+    tick(g);
+  }
+  assert.equal(g.ending, "Bankrupt");
+  assert.ok(g.day % 365);
+  const r = result(g);
+  assert.equal(r.eligible, false);
+  assert.ok(
+    Math.abs(r.profit - g.reports.reduce((n, x) => n + x.profit, 0)) < 0.01,
+  );
+  const first = archive(g);
+  g.cash = 999;
+  await first;
+  await archive(g);
+  assert.equal((await historyRows()).filter((x) => x.id === r.id).length, 1);
+  const frozen = await snapshot(r.id);
+  assert.equal(frozen.cash, r.cash);
+  assert.equal(frozen.day, r.day);
+  assert.equal(frozen.agents.length, g.agents.length);
+  assert.deepEqual(frozen.contracts, g.contracts);
+  assert.deepEqual(result(frozen), r);
+});
+
+test("a full campaign uses the closed ledger, and failures include the following partial period", () => {
+  const g = ranked(5, "closed");
+  while (!g.ending) {
+    bot(g, "balanced", { holdPrice: true });
+    tick(g);
+  }
+  assert.equal(g.day, 1825);
+  assert.equal(result(g).eligible, true);
+  assert.ok(Math.abs(g.totalProfit - totals(g).profit) < 0.01);
+  g.campaign!.years = 10;
+  g.day++;
+  g.ending = "Licence revoked";
+  g.y.costs = 1000;
+  g.reports.push(report(g));
+  assert.ok(Math.abs(totals(g).profit - (g.totalProfit - 1000)) < 0.01);
+  assert.equal(result(g).eligible, false);
+});
+
+test("sandbox tuning preserves identity, cannot change horizon and never ranks", () => {
+  const g = startCompany(
+    { name: "Test", years: 1, mode: "sandbox" },
+    900,
+    "custom",
+  );
+  act(g, { kind: "tune", key: "cash", value: 4000000 });
+  act(g, { kind: "tune", key: "years", value: 25 });
+  assert.equal(g.campaign?.id, "custom");
+  assert.equal(g.p.cash, 4000000);
+  assert.equal(g.p.years, 1);
+  act(g, { kind: "office", city: 1 });
+  while (!g.ending) tick(g);
+  assert.equal(g.day, 365);
+  assert.equal(result(g).eligible, false);
+});

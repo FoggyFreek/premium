@@ -1,3 +1,4 @@
+import { filterDims, groupKey, matches, packGroups, unpackKey, visitGroups, type Filters, type Groups } from "./cohorts";
 import {
   baseFrequency,
   expectedPayout,
@@ -8,6 +9,7 @@ import {
   type Params,
 } from "./model";
 import world from "../config/world.json";
+import { hazardLines } from "./localRisk";
 import { republic, provinceDrift, yearOf, yearLabel, HISTORY } from "./republic";
 import {
   segments,
@@ -54,6 +56,7 @@ export type Month = {
   f: number[];
   c: number;
   live?: boolean;
+  groups?: Groups | string;
 };
 export const ageIndex = (age: number) =>
   age < 25 ? 0 : age < 40 ? 1 : age < 60 ? 2 : 3;
@@ -73,6 +76,7 @@ const grid = (rows: number, cols: number) =>
 export function newMonth(m: number): Month {
   return {
     m,
+    groups: {},
     l: world.lines.map(() => grid(METRICS, CELLS)),
     k: world.lines.map(() => grid(KROWS, SEGMENTS * PERILS)),
     f: world.partners.map(() => 0),
@@ -81,6 +85,7 @@ export function newMonth(m: number): Month {
 }
 export const newCube = () => ({
   localPerils: true,
+  groups: {} as Groups,
   annual: grid(LINES, CELLS),
   active: grid(LINES, CELLS),
   expClaims: grid(LINES, CELLS),
@@ -137,7 +142,11 @@ export function expectation(p: Params, a: Person, x: Product) {
 
 function add(g: Game, a: Profile, metric: number, value: number, partner: number) {
   const row = g.month.l[a.line]![metric];
-  for (const c of cellsOf(a, partner)) row[c] = (row[c] ?? 0) + value;
+  const cells = cellsOf(a, partner);
+  const groups = g.month.groups;
+  if (groups && typeof groups !== "string")
+    (groups[groupKey(a.line, cells)] ??= zero())[metric] += value;
+  for (const c of cells) row[c] = (row[c] ?? 0) + value;
 }
 // The contract names the partner, so adding and removing a policy always hit the same cells.
 export function trackBook(g: Game, a: Person, n: number, terms?: Product) {
@@ -146,7 +155,15 @@ export function trackBook(g: Game, a: Person, n: number, terms?: Product) {
   const e = terms ? expectation(g.p, a, terms) : null,
     claims = e ? e.claims.reduce((s, v) => s + v, 0) : 0,
     cost = e ? e.cost.reduce((s, v) => s + v, 0) : 0;
-  for (const c of cellsOf(a, terms?.partner ?? -1)) {
+  const cells = cellsOf(a, terms?.partner ?? -1);
+  const key = groupKey(l, cells);
+  const group = cube.groups[key] ??= zero();
+  group[M.active] += n;
+  group[M.earned] += n * a.premium;
+  group[M.expClaims] += n * claims;
+  group[M.expCost] += n * cost;
+  if (!group[M.active]) delete cube.groups[key];
+  for (const c of cells) {
     cube.active[l][c] += n;
     const open = cube.active[l][c] !== 0;
     cube.annual[l][c] = open ? cube.annual[l][c] + n * a.premium : 0;
@@ -203,6 +220,16 @@ export function accrue(g: Game) {
       k[3][i] += cube.kCost[l][i] / 365;
     }
   }
+  const groups = g.month.groups;
+  if (groups && typeof groups !== "string") {
+    for (const key in cube.groups) {
+      const row = groups[key] ??= zero(), book = cube.groups[key];
+      row[M.earned] += book[M.earned] / 365;
+      row[M.exposure] += book[M.active] / 365;
+      row[M.expClaims] += book[M.expClaims] / 365;
+      row[M.expCost] += book[M.expCost] / 365;
+    }
+  }
   g.partnerFees.forEach((fee, i) => (g.month.f[i] += fee / 365));
 }
 const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
@@ -228,7 +255,15 @@ function snapshot(g: Game, month: Month, live: boolean): Month {
       : null,
   );
   const f = month.f.map((v) => (live ? v : round(v, 2)));
-  return { m: month.m, l, k, f, c: live ? month.c : round(month.c), live };
+  let groups = month.groups;
+  if (groups && typeof groups !== "string") {
+    const rows: Groups = {};
+    for (const key in groups) rows[key] = groups[key].slice();
+    for (const key in g.cube.groups)
+      (rows[key] ??= zero())[M.active] = g.cube.groups[key][M.active];
+    groups = live ? rows : packGroups(rows);
+  }
+  return { m: month.m, l, k, f, groups, c: live ? month.c : round(month.c), live };
 }
 export function closeMonth(g: Game, next: number) {
   g.months.push(snapshot(g, g.month, false));
@@ -266,7 +301,8 @@ export function restoreAnalytics(g: Game, agents: Person[]) {
     if (m) while (m.length < METRICS) m.push(Array(CELLS).fill(0));
   // Older saves priced every peril with a single frequency. Rebuild only
   // the in-force forecast so renewals subtract the same amounts we added.
-  if (g.cube?.localPerils) return;
+  if (g.cube?.localPerils && g.cube.groups) return;
+  // A pre-upgrade month has no intersections. Leave it unavailable until rollover.
   g.cube = newCube();
   for (const a of agents)
     if (a.count) trackBook(g, a, a.count, g.contracts[a.id]);
@@ -382,6 +418,50 @@ function shares(month: Month) {
   // Cost of one policy-year.
   return { lines, perDay: exposure ? (month.c - commission) / exposure : 0 };
 }
+// Reuse existing chart and scorecard logic by projecting the chosen population
+// back into monthly totals. No object/peril breakdown exists for intersections.
+export const needsGroups = (filters: Filters) =>
+  filterDims.some(d => d !== "product" && filters[d]?.length);
+
+export function filteredMonth(month: Month, filters: Filters): Month | null {
+  const detailed = needsGroups(filters);
+  if (!detailed && !filters.product?.length) return month;
+  let { perDay } = shares(month);
+  const bookExposure = month.f.map(() => 0);
+  const out = newMonth(month.m);
+  out.live = month.live;
+  delete out.groups;
+  if (detailed) {
+    if (month.groups === undefined) return null;
+    let exposure = 0;
+    visitGroups(month.groups, (key, v) => {
+      const slots = unpackKey(key);
+      exposure += v[M.exposure];
+      if (slots.partner) bookExposure[slots.partner - 1] += v[M.exposure];
+      if (!matches(filters, slots)) return;
+      const rows = out.l[slots.product]!;
+      const cells = [slots.province, 4 + slots.channel, 7 + slots.age, OWN + slots.partner];
+      for (let i = 0; i < METRICS; i++)
+        for (const c of cells) rows[i][c] += v[i];
+    });
+    // Use the same precision in both terms when apportioning rounded months.
+    perDay = exposure ? (month.c - month.f.reduce((sum, fee) => sum + fee, 0)) / exposure : 0;
+  } else {
+    out.l = month.l.map((rows, l) => filters.product!.includes(l) ? rows : null);
+    out.k = month.k.map((rows, l) => filters.product!.includes(l) ? rows : null);
+  }
+  out.f = month.f.map((fee, i) => {
+    if (!fee) return 0;
+    const line = world.partners[i].line;
+    if (!detailed) return filters.product!.includes(line) ? fee : 0;
+    const exposure = bookExposure[i];
+    const selected = out.l[line]![M.exposure][OWN + 1 + i];
+    return exposure ? fee * Math.min(1, selected / exposure) : 0;
+  });
+  out.c = out.f.reduce((sum, fee) => sum + fee, 0) + perDay * total(out, ALL)[M.exposure];
+  return out;
+}
+
 export function costs(month: Month, scope: number) {
   if (scope === ALL) return month.c;
   if (scope === PORTFOLIOS)
@@ -507,6 +587,7 @@ export type Focus = {
   age: number;
   // Source book: 0 is your own book, 1 + i is partner i.
   partner?: number;
+  multi?: Filters;
 };
 export const blank = (line = ALL): Focus => ({
   line,
@@ -517,6 +598,28 @@ export const blank = (line = ALL): Focus => ({
   age: -1,
   partner: -1,
 });
+// Keep single selections compatible with existing studies and save files.
+const focusFields = { product: "line", province: "area", channel: "channel", age: "age", partner: "partner" } as const;
+export function focusFilters(f: Focus): Filters {
+  const filters = { ...f.multi };
+  for (const d of filterDims) {
+    const value = f[focusFields[d]] ?? -1;
+    if (value >= 0) filters[d] = [value];
+  }
+  return filters;
+}
+export function filteredFocus(filters: Filters): Focus {
+  const f = blank();
+  for (const d of filterDims) {
+    const values = filters[d];
+    if (values?.length === 1) f[focusFields[d]] = values[0];
+    else if (values?.length) (f.multi ??= {})[d] = [...values].sort((a,b) => a-b);
+  }
+  return f;
+}
+export function jointFocus(f: Focus) {
+  return !!f.multi || [f.area, f.channel, f.age, f.partner ?? -1].filter(n => n >= 0).length > 1;
+}
 export const demographic = (f: Focus) =>
   f.area >= 0
     ? 0 + f.area
@@ -528,6 +631,17 @@ export const demographic = (f: Focus) =>
           ? OWN + f.partner!
           : -1;
 export function focusVec(month: Month, f: Focus): Vec {
+  if (jointFocus(f) || (month.groups !== undefined && demographic(f) >= 0)) {
+    const filters = focusFilters(f);
+    if (!needsGroups(filters)) return filters.product!.reduce((v, l) => plus(v, lineTotal(month, l)), zero());
+    const v = zero();
+    if (month.groups === undefined) return v;
+    visitGroups(month.groups, (key, row) => {
+      if (matches(filters, unpackKey(key)))
+        for (let i = 0; i < METRICS; i++) v[i] += row[i];
+    });
+    return v;
+  }
   const lines = f.line >= 0 ? [f.line] : range(LINES);
   const cell = demographic(f);
   return lines.reduce((v, l) => {
@@ -545,6 +659,15 @@ export function focusVec(month: Month, f: Focus): Vec {
   }, zero());
 }
 export function focusLabel(f: Focus) {
+  if (f.multi) {
+    const filters = focusFilters(f);
+    return filterDims.flatMap(d => {
+      const values = filters[d];
+      if (!values?.length) return d === "product" ? ["All products"] : [];
+      const names = buckets(ALL, d);
+      return [values.map(i => names[i].label).join(" / ")];
+    }).join(" › ");
+  }
   const parts = [f.line >= 0 ? world.lines[f.line] : "All products"];
   if (f.area >= 0) parts.push(world.cities[f.area].name);
   if (f.channel >= 0) parts.push(world.channels[f.channel]);
@@ -555,6 +678,7 @@ export function focusLabel(f: Focus) {
   return parts.join(" › ");
 }
 export const sameFocus = (a: Focus, b: Focus) =>
+  filterDims.every(d => String(a.multi?.[d] ?? []) === String(b.multi?.[d] ?? [])) &&
   (Object.keys(blank()) as (keyof Focus)[]).every(
     (k) => (a[k] ?? -1) === (b[k] ?? -1),
   );
@@ -622,7 +746,7 @@ function excess(v: Vec, metric: StudyMetric) {
 }
 
 export type Finding = {
-  kind: "cause" | "deeper" | "event" | "noise" | "spread" | "partner";
+  kind: "intro" | "cause" | "deeper" | "event" | "noise" | "spread" | "partner" | "selection";
   text: string;
   ratio: number | null;
   next?: Focus;
@@ -638,6 +762,7 @@ export type Study = {
   day: number;
   due: number;
   done: boolean;
+  intro?: boolean;
   result?: Finding;
   handled?: boolean;
 };
@@ -676,13 +801,68 @@ function regionalCause(g: Game, area: number, line: number) {
       "Weigh the province in your pricing, office and partner choices; the atlas shows where."
     );
   }
-  const recent = g.active.some((e) => e.area === area && e.kind !== "conflict") ||
+  const incident = g.active.find(e => e.incident &&
+    (e.kind === "epidemic" || e.area === area) && hazardLines(e.kind).includes(line));
+  if (incident) return incident.incident + ". Review the affected claims before changing rates.";
+  const recent = g.active.some((e) => !e.incident && e.area === area && e.kind !== "conflict") ||
     rep.hazards.some((h) => h.area === area && h.t >= HISTORY && h.t <= t && h.t >= t - 1);
   return recent
     ? "A storm, flood or theft wave struck the province. It passes; no policy change needed."
     : "A regional event such as a storm or theft wave. It passes; no policy change needed.";
 }
-export function diagnose(g: Game, s: Study): Finding {
+// Search only inside the chosen population. A large book can account for
+// most excess simply through its size, so also compare its expected share.
+function diagnoseSelection(months: Month[], s: Study, head: Test, segmentsReady: boolean): Finding {
+  const filters = focusFilters(s.focus);
+  const view = months.map(m => filteredMonth(m, filters)).filter((m): m is Month => !!m);
+  let best: Finding | undefined, strongest = 0;
+  for (const dim of filterDims) {
+    if (!segmentsReady && dim !== "product" && dim !== "province") continue;
+    if (dim !== "product" && months.some(m => m.groups === undefined)) continue;
+    if (filters[dim]?.length === 1) continue;
+    const series = view.map(m => vectors(m, ALL, dim));
+    const parts = buckets(ALL, dim).map((_, i) =>
+      series.reduce((sum, row) => plus(sum, row[i]), zero()));
+    const weights = parts.map(v => s.metric === "frequency" ? v[M.expClaims]
+      : s.metric === "severity" ? v[M.claims] : v[M.expCost]);
+    const totalWeight = weights.reduce((sum, n) => sum + n, 0);
+    const amounts = parts.map(v => Math.max(0, excess(v, s.metric)));
+    const totalAmount = amounts.reduce((sum, n) => sum + n, 0);
+    if (!totalAmount || !totalWeight) continue;
+    parts.forEach((v, i) => {
+      const share = amounts[i] / totalAmount, weight = weights[i] / totalWeight;
+      if (share < 0.4 || share < 1.4 * weight || share - weight <= strongest ||
+          !test(v, s.metric)?.significant) return;
+      strongest = share - weight;
+      const next = filteredFocus({ ...filters, [dim]: [i] });
+      best = {
+        kind: "deeper", ratio: head.ratio, measures: [], next, dim,
+        text: buckets(ALL, dim)[i].label + " accounts for " + pctText(share) +
+          " of the positive excess in this selection against " + pctText(weight) +
+          " of " + (s.metric === "frequency" ? "expected claims." :
+            s.metric === "severity" ? "reported claims." : "expected cost."),
+      };
+    });
+  }
+  if (!best && (s.focus.partner ?? -1) > 0) {
+    const own = period(months, m => focusVec(m, { ...s.focus, partner: 0 }));
+    const baseline = test(own, s.metric);
+    if (own[M.claims] >= 8 && baseline && !baseline.significant)
+      return {
+        kind: "partner", ratio: head.ratio, measures: [],
+        text: sourceLabels[s.focus.partner!] + " runs at " + head.ratio.toFixed(2) +
+          "× the pricing basis. The same selection in your own book runs at " +
+          baseline.ratio.toFixed(2) + "×. Review the partner’s selection and claims handling.",
+      };
+  }
+  return best ?? {
+    kind: "selection", ratio: head.ratio, measures: [],
+    text: "Within this selection, " + metricWord(s.metric) + " is " + head.ratio.toFixed(2) +
+      "× the pricing basis. No narrower group stands out. Review individual products separately for object and peril evidence.",
+  };
+}
+
+export function diagnose(g: Game, s: Study, segmentsReady = false): Finding {
   const months = timeline(g).filter((m) => m.m >= s.from && m.m <= s.to);
   const F = s.focus,
     metric = s.metric,
@@ -697,6 +877,8 @@ export function diagnose(g: Game, s: Study): Finding {
         "With the full data in, " + word + " for " + focusLabel(F) +
         " is within normal variation of the pricing basis. Nothing structural to fix.",
     };
+  if (jointFocus(F) || (demographic(F) >= 0 && months.every(m => m.groups !== undefined)))
+    return diagnoseSelection(months, s, head, segmentsReady);
   const vec = (f: Focus) => period(months, (m) => focusVec(m, f));
   const share = (parts: Vec[]) => {
     const ex = parts.map((v) => Math.max(0, excess(v, metric)));
@@ -863,11 +1045,28 @@ export const openAlerts = (g: Game, all = timeline(g)) =>
     (a) =>
       !g.studies.some(
         (s) =>
-          s.focus.line === a.line &&
+          !s.intro && s.focus.line === a.line &&
           s.metric === a.metric &&
           g.day - s.day < 180,
       ),
   );
+
+// Object types and perils running above the pricing basis, strongest signal first.
+// Looser than a study: it points at a rise before the product figures show it.
+export function radar(g: Game, all = timeline(g)) {
+  const recent = all.slice(-6),
+    out: (Test & { focus: Focus })[] = [];
+  for (let line = 0; line < LINES; line++)
+    segments[line].forEach((_, segment) =>
+      perils[line].forEach((_, peril) => {
+        const focus = { ...blank(line), segment, peril },
+          v = period(recent, (m) => focusVec(m, focus)),
+          t = test(v, "frequency");
+        if (t && t.ratio >= 1.2 && t.z >= 1.3 && v[M.claims] >= 5) out.push({ ...t, focus });
+      }),
+    );
+  return out.sort((a, b) => b.z - a.z).slice(0, 6);
+}
 
 // Expected annual effect of a measure, using the last twelve months of this line.
 export function impact(all: Month[], m: { line: number; segments: string[]; peril: string; freq: number; sev: number; cost: number; exclude?: boolean }) {

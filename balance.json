@@ -1,5 +1,5 @@
 {
-  "version": "0.9.0",
+  "version": "0.14.1",
   "values": {
     "minutes": {
       "start": 20,
@@ -10,16 +10,16 @@
     },
     "years": {
       "start": 20,
-      "min": 15,
+      "min": 1,
       "max": 25,
       "comment": "Full game length in years",
       "experimental": true
     },
     "cards": {
-      "start": 2,
-      "min": 1,
+      "start": 0.5,
+      "min": 0.25,
       "max": 3,
-      "comment": "Decisions per minute at normal speed",
+      "comment": "Routine requests per minute at normal speed (excludes emergencies)",
       "experimental": true
     },
     "deadline": {
@@ -30,7 +30,7 @@
       "experimental": true
     },
     "cash": {
-      "start": 5000000,
+      "start": 5100000,
       "min": 3000000,
       "max": 10000000,
       "comment": "Opening capital",
@@ -93,10 +93,10 @@
       "experimental": true
     },
     "maintenance": {
-      "start": 0.15,
-      "min": 0.05,
-      "max": 0.3,
-      "comment": "Annual scoring system upkeep",
+      "start": 0.05,
+      "min": 0.02,
+      "max": 0.2,
+      "comment": "Annual upkeep of delivered ICT projects as a share of their cost",
       "experimental": true
     },
     "commission": {
@@ -219,7 +219,7 @@
       "experimental": true
     },
     "system": {
-      "start": 0.08,
+      "start": 0.1,
       "min": 0.04,
       "max": 0.15,
       "comment": "Detection per scoring level",
@@ -330,11 +330,18 @@
       "comment": "Annual training cost per employee skill point",
       "experimental": true
     },
+    "reputationFade": {
+      "start": 0.02,
+      "min": 0,
+      "max": 0.1,
+      "comment": "Monthly share of reputation above 50 that fades",
+      "experimental": true
+    },
     "fast": {
       "start": 0.05,
       "min": 0,
       "max": 0.15,
-      "comment": "Reputation per fast payout",
+      "comment": "Reputation per fast, unflagged payout at 50 reputation",
       "experimental": true
     },
     "slow": {
@@ -405,6 +412,28 @@
       "min": 0.05,
       "max": 0.25,
       "comment": "Allocation unit for reputation effects",
+      "experimental": true
+    },
+    "pileupChance": {
+      "start": 0.22, "min": 0, "max": 1,
+      "comment": "Annual probability of a major regional road pile-up",
+      "experimental": true
+    },
+    "spreeChance": {
+      "start": 0.12, "min": 0, "max": 1,
+      "comment": "Annual probability of a coordinated urban theft spree",
+      "experimental": true
+    },
+    "epidemicChance": {
+      "start": 0.06, "min": 0, "max": 1,
+      "comment": "Annual probability of mass travel cancellations",
+      "experimental": true
+    },
+    "catSeverity": {
+      "start": 7,
+      "min": 0,
+      "max": 10,
+      "comment": "Extreme weather adds up to this multiple to both local claim frequency and severity",
       "experimental": true
     },
     "stormFactor": {
@@ -723,7 +752,7 @@
       "experimental": true
     },
     "overhead": {
-      "start": 220000,
+      "start": 215000,
       "min": 50000,
       "max": 250000,
       "comment": "Annual central operating costs",
@@ -855,6 +884,83 @@
       "comment": "Minimum reputation",
       "experimental": true
     },
+    "rdWeeks": {
+      "start": 5,
+      "min": 3,
+      "max": 10,
+      "comment": "Developer-weeks per quarter for one ICT employee at skill three",
+      "experimental": true
+    },
+    "rdSuccess": {
+      "start": 0.8,
+      "min": 0.5,
+      "max": 0.95,
+      "comment": "Base chance that an ICT project succeeds",
+      "experimental": true
+    },
+    "rdDebt": {
+      "start": 4,
+      "min": 1,
+      "max": 10,
+      "comment": "Technical debt a neglected system gains per quarter",
+      "experimental": true
+    },
+    "rdIncident": {
+      "start": 0.8,
+      "min": 0.2,
+      "max": 1.5,
+      "comment": "Quarterly disruption chance at full technical debt",
+      "experimental": true
+    },
+    "rdVolume": {
+      "start": 40000,
+      "min": 15000,
+      "max": 120000,
+      "comment": "Data volume a basic system handles at full speed",
+      "experimental": true
+    },
+    "rdChecks": {
+      "start": 1.5,
+      "min": 0,
+      "max": 3,
+      "comment": "Scoring levels of the basic fraud system",
+      "experimental": true
+    },
+    "rdArchive": {
+      "start": 0.25,
+      "min": 0,
+      "max": 1,
+      "comment": "Weight of archived policy-years in the data volume",
+      "experimental": true
+    },
+    "rdHelp": {
+      "start": 60000,
+      "min": 20000,
+      "max": 200000,
+      "comment": "Cost of outside specialists during a disruption",
+      "experimental": true
+    },
+    "breachCost": {
+      "start": 15,
+      "min": 2,
+      "max": 60,
+      "comment": "Cost per customer affected by a data breach",
+      "experimental": true
+    },
+    "breachTrust": {
+      "start": -0.3,
+      "min": -0.6,
+      "max": 0,
+      "comment": "Renewal penalty for customers affected by a data breach",
+      "experimental": true
+    },
+    "instant": {
+      "start": 750,
+      "min": 100,
+      "max": 3000,
+      "comment": "Largest claim paid by instant settlement",
+      "experimental": true
+    },
     "office0": {
       "start": 1200000,
       "min": 600000,
@@ -881,41 +987,6 @@
       "min": 300000,
       "max": 900000,
       "comment": "Saltmere office purchase",
-      "experimental": true
-    },
-    "fraud1": {
-      "start": 100000,
-      "min": 50000,
-      "max": 150000,
-      "comment": "Scoring system level 1",
-      "experimental": true
-    },
-    "fraud2": {
-      "start": 250000,
-      "min": 125000,
-      "max": 375000,
-      "comment": "Scoring system level 2",
-      "experimental": true
-    },
-    "fraud3": {
-      "start": 400000,
-      "min": 200000,
-      "max": 600000,
-      "comment": "Scoring system level 3",
-      "experimental": true
-    },
-    "fraud4": {
-      "start": 700000,
-      "min": 350000,
-      "max": 1050000,
-      "comment": "Scoring system level 4",
-      "experimental": true
-    },
-    "fraud5": {
-      "start": 1100000,
-      "min": 550000,
-      "max": 1650000,
-      "comment": "Scoring system level 5",
       "experimental": true
     },
     "freq0": {
@@ -1322,6 +1393,13 @@
       "min": 4,
       "max": 14,
       "comment": "Last day before late payout penalty",
+      "experimental": true
+    },
+    "lateCaseCost": {
+      "start": 2,
+      "min": 0,
+      "max": 10,
+      "comment": "Daily follow-up cost per overdue in-house claim",
       "experimental": true
     },
     "delayDays": {
