@@ -20,7 +20,7 @@ import {
 } from "../src/engine/model";
 import { replay } from "../src/engine/replay";
 import { tick } from "../src/engine/tick";
-import { serializeGame, deserializeGame } from "../src/save";
+import { serializeGame, deserializeGame } from "../src/stores/save";
 
 function company(mode: "sandbox" | "ranked" = "ranked") {
   const g = startCompany(

@@ -1,0 +1,150 @@
+/* Fit the eleven management panels and four reference links in the available height. */
+.management {
+  padding: 12px 10px;
+  container-type: size;
+}
+.management nav button,
+.management .sideEnd button {
+  height: min(44px, calc((100cqh - 54px) / 15));
+  margin: 0;
+  gap: 8px;
+  padding: 0 8px;
+}
+.management nav > small {
+  padding: 0 8px 8px;
+}
+.management .sideEnd {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  margin-top: 6px;
+}
+@media (min-width: 761px) and (min-height: 571px) {
+  .management nav [data-group-start] {
+    margin-top: 5px;
+  }
+}
+@container (height < 630px) {
+  .management .boardLink em {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .management {
+    padding-inline: 4px;
+  }
+  .management nav button,
+  .management .sideEnd button {
+    gap: 4px;
+    padding: 0 3px;
+  }
+}
+@media (max-width: 760px), (max-height: 570px) {
+  #root {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--header-height, 67px) minmax(0, 1fr) 60px 34px;
+  }
+}
+.dock {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 3px 4px;
+  overflow: visible;
+}
+.dock > nav {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: 100%;
+}
+.dock > nav button {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  font-size: 11px;
+  padding: 0;
+  gap: 4px;
+  min-width: 0;
+}
+.dock > nav .current::before,
+.dock > nav .lock {
+  display: none;
+}
+.dock > nav b {
+  position: absolute;
+  top: 0;
+  left: 56%;
+  padding: 1px 4px;
+  background: var(--bg);
+  border-radius: 6px;
+  font-size: 10px;
+}
+.screenMenu {
+  margin: auto auto 0;
+  width: min(100%, 560px);
+  max-width: 100%;
+  max-height: 88dvh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
+  background: var(--panel);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+.screenMenu::backdrop {
+  background: #070d19b8;
+}
+.screenMenu > div {
+  padding: 8px 12px max(16px, env(safe-area-inset-bottom));
+}
+.menuHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 8px;
+  margin-bottom: 6px;
+}
+.menuHeading button {
+  width: 44px;
+  height: 44px;
+}
+.screenMenu nav,
+.screenMenu .sideEnd {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.screenMenu .sideEnd {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.screenMenu nav button,
+.screenMenu .sideEnd button {
+  min-height: 48px;
+  height: auto;
+  padding: 8px;
+  gap: 7px;
+  font-size: 13px;
+}
+.screenMenu nav .lock {
+  display: block;
+}
+.screenMenu .boardLink em {
+  display: none;
+}
+@media (max-width: 360px) {
+  .screenMenu nav button,
+  .screenMenu .sideEnd button {
+    font-size: 12px;
+    gap: 4px;
+    padding: 6px;
+  }
+}
+@media (max-width: 760px) {
+  #root { --header-height: 96px; }
+  .stats strong { font-size: 12px; }
+  .stats small { font-size: 8px; }
+  .stats .financialStat svg { width: 10px; }
+  .finance { left: 50%; }
+}

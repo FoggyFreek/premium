@@ -1,0 +1,307 @@
+.marketHeading,
+.strategyChoices,
+.trend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.marketHeading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.marketHeading h3 {
+  color: var(--text);
+}
+.strategyChoices {
+  align-items: stretch;
+}
+.strategyChoices button {
+  flex: 1;
+  text-align: left;
+  justify-content: flex-start;
+  background: #151e30;
+  border: 1px solid #3d4c65;
+  border-radius: 8px;
+  padding: 13px 15px;
+  color: #c1cada;
+}
+.strategyChoices button[aria-pressed="true"] {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: #3fc1a50e;
+}
+.strategyChoices button:last-child[aria-pressed="true"] {
+  border-color: var(--red);
+  color: #ff9985;
+  background: #e5684f0e;
+}
+.strategyChoices p {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.consultantMessage {
+  font-style: italic;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.consultantMessage svg {
+  color: var(--teal);
+}
+
+.advice {
+  line-height: 1.55;
+}
+.advice strong {
+  color: var(--gold);
+  margin-right: 8px;
+}
+.marketDesk .advice + p {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.marketDesk .trend {
+  gap: 7px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.trend svg {
+  vertical-align: middle;
+}
+.marketDesk td {
+  padding-block: 10px;
+}
+.marketDesk .actions {
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+.marketKpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.marketKpi {
+  background: #151e30;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 14px 11px;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+.marketKpi .kpiLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.marketKpi strong { font-size: 18px; }
+.marketKpi span { color: var(--muted); font-size: 13px; }
+.kpiTrack {
+  position: absolute;
+  inset: auto 14px 4px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.kpiTrack > div { height: 100%; background: var(--teal); border-radius: inherit; }
+@container (max-width: 550px) {
+  .marketKpis {grid-template-columns: 1fr; gap: 6px;}
+  .marketKpi {display:flex;justify-content:space-between;align-items:center;}
+  .marketKpi strong {font-size:15px;}
+}
+.shortSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.shortSummary strong {
+  color: var(--text);
+}
+.shortSummary strong.amber,
+.marketDesk button.shortButton {
+  color: var(--gold);
+}
+.marketDesk button.shortButton {
+  background: #f2b33d12;
+  border: 1px solid #f2b33d50;
+}
+.marketTable .selectedMarket,
+.marketTable .shortTicket {
+  background: #12182680;
+}
+.marketTable .shortTicket td {
+  white-space: normal;
+  padding: 14px;
+  line-height: 1.55;
+}
+.marketTable .shortTicket p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.marketTable .shortTicket .actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.marketDesk {
+  container-type: inline-size;
+}
+.marketDesk .advice:empty,
+.marketDesk .advice + p:empty {
+  display: none;
+}
+.marketTable .shortTicket .watchNotice {
+  color: var(--gold);
+}
+.orderPreview button[aria-pressed="true"] {
+  outline: 1px solid var(--teal);
+  color: var(--teal);
+}
+.orderPreview {
+  scroll-margin-block: 70px 20px;
+}
+.orderPreview .actions strong {
+  margin-left: 6px;
+}
+.marketTable td:last-child:not([colspan]) {
+  width: 1%;
+  padding-right: 0;
+}
+.marketTable tr:not(.shortTicket) .actions {
+  justify-content: flex-end;
+}
+.marketDesk .lotHint {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .summaries:has(+ .marketResearch) > div {
+    padding-block: 12px;
+  }
+  .marketDesk.box {
+    padding-block: 14px;
+  }
+  .marketDesk.box > * + * {
+    margin-top: 7px;
+  }
+  .marketResearch .marketHeading {
+    justify-content: space-between;
+    align-items: center;
+  }
+  .marketResearch .marketHeading button {
+    margin-left: auto;
+  }
+  .marketResearch .strategyChoices button {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .marketResearch .advice,
+  .marketResearch .advice + p {
+    font-size: 13px;
+  }
+  .marketDesk .marketLock,
+  .marketHeadlines {
+    font-size: 12px;
+  }
+  .marketDesk .marketTable td {
+    padding-block: 7px;
+  }
+  .marketDesk .marketTable th {
+    padding-block: 9px;
+  }
+  .marketDesk .marketTable th:last-child {
+    text-align: right;
+    padding-right: 0;
+  }
+  .marketDesk .marketTable .shortTicket td {
+    padding-block: 12px;
+  }
+  .marketHeadlines details:not([open]) {
+    display: inline-block;
+    margin-left: 12px;
+  }
+}
+@container (max-width: 720px) {
+  .marketDesk .lotHint {
+    display: inline;
+  }
+  .marketTable table,
+  .marketTable tbody {
+    display: block;
+  }
+  .marketTable thead {
+    display: none;
+  }
+  .marketTable tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .marketTable td {
+    border: 0;
+    padding: 0;
+    white-space: normal;
+  }
+  .marketTable td[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--muted);
+  }
+  .marketTable .marketPosition {
+    margin-left: auto;
+  }
+  .marketTable td:last-child:not([colspan]),
+  .marketTable td[colspan] {
+    width: 100%;
+  }
+  .marketTable tr:not(.shortTicket) .actions {
+    justify-content: flex-start;
+  }
+  .marketTable .actions button {
+    min-height: 36px;
+  }
+  .marketTable .actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .marketTable .marketForecast p {
+    display: inline;
+    margin-left: 4px;
+  }
+}
+@media (max-width: 1350px) {
+  .marketDesk td,
+  .marketDesk th {
+    padding-inline: 6px;
+  }
+  .marketDesk td {
+    font-size: 12px;
+  }
+  .marketTable:has(td[data-label]) .trend svg[width="56"] {
+    display: none;
+  }
+}
+@media (min-width: 851px) and (max-width: 1150px) {
+  .marketDesk th {
+    white-space: normal;
+  }
+}
+@media (max-width: 900px) {
+  .strategyChoices {
+    flex-direction: column;
+  }
+  .marketHeading {
+    flex-wrap: wrap;
+  }
+}

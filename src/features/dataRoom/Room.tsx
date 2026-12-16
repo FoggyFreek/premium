@@ -1,0 +1,309 @@
+import { useMemo, useState } from "react";
+import { LockKeyhole } from "lucide-react";
+import { Help } from "../../components/Help";
+import { filterDims, type Filters } from "../../engine/cohorts";
+import { useGame } from "../../stores/game";
+import { money, rounded } from "../../lib/format";
+import {
+  ALL,
+  PORTFOLIOS,
+  M,
+  buckets,
+  costs,
+  dimsFor,
+  metricById,
+  metrics,
+  monthLabel,
+  filteredMonth,
+  filteredFocus,
+  focusFilters,
+  needsGroups,
+  period,
+  timeline,
+  blank,
+  focusLabel,
+  sameFocus,
+  type Focus,
+  total,
+  vectors,
+  type Dim,
+  type Month,
+  type Vec,
+} from "../../engine/analytics";
+import { dimFeature, dimReady, hasFeature } from "../../engine/systems";
+import { scopeName, dimLabels, format } from "./format";
+import { markers } from "./changes";
+import { FilterPicker, lockedTitle } from "./FilterPicker";
+import { Kpi } from "./Kpi";
+import { Box } from "./Box";
+import { Legend, TrendChart } from "./charts";
+import { Scorecard } from "./Scorecard";
+import { Analysts } from "./Analysts";
+import { Radar } from "./Radar";
+import { ProductLab } from "./ProductLab";
+import { Register } from "./Register";
+
+const ranges = [
+  { label: "12 months", n: 12 },
+  { label: "24 months", n: 24 },
+  { label: "5 years", n: 60 },
+  { label: "All", n: 0 },
+];
+
+export function Room() {
+  const g = useGame();
+  const [filters, setFilters] = useState<Filters>({}),
+    [dimChoice, setDim] = useState<Dim>("product"),
+    [metricId, setMetric] = useState("earned"),
+    [range, setRange] = useState(12),
+    [hidden, setHidden] = useState<string[]>([]),
+    [table, showTable] = useState(false),
+    [pickedFocus, setFocus] = useState<Focus | null>(null);
+  const raw = timeline(g);
+  const detailed = needsGroups(filters);
+  const filtered = detailed || !!filters.product?.length;
+  const scope = filters.product?.length === 1 ? filters.product[0] : ALL;
+  const lineScope = scope !== ALL && !detailed;
+  const title = filtered ? focusLabel(filteredFocus(filters)) : scopeName(ALL);
+  // Only the open month changes on each tick.
+  const closed = useMemo(() => g.months.map(m => filteredMonth(m, filters))
+    .filter((m): m is Month => !!m), [g.months, g.months.length, filters]);
+  const live = filteredMonth(raw.at(-1)!, filters);
+  const all = live ? [...closed, live] : closed;
+  const from = range ? Math.max(0, all.length - range) : 0;
+  const months = all.slice(from),
+    prior = range && from >= range ? all.slice(from - range, from) : [];
+  const dims = lineScope ? dimsFor(scope) : dimsFor(ALL);
+  const dim = dims.includes(dimChoice) && dimReady(g, dimChoice) ? dimChoice : dims.find(d => dimReady(g, d))!;
+  const metric0 = metricById(metricId),
+    metric = dim === "peril" && !metric0.claimsOnly ? metricById("claims") : metric0;
+  const split = new Map(all.slice(Math.max(0, from - 2)).map(m => [m, vectors(m, scope, dim)]));
+  const series = buckets(scope, dim)
+    .map((b, i) => ({ ...b, i }))
+    .filter(b => {
+      if (dim === "object" || dim === "peril") return true;
+      if (filters[dim]?.length && !filters[dim]!.includes(b.slot)) return false;
+      return dim !== "partner" || months.some(m => split.get(m)![b.i].some(Boolean));
+    });
+  const focus = pickedFocus ?? filteredFocus(filters);
+  const selectedFocus = (slot: number) => dim === "object" || dim === "peril"
+    ? { ...blank(scope), [dim === "object" ? "segment" : "peril"]: slot }
+    : filteredFocus({ ...filters, [dim]: [slot] });
+  const picked = pickedFocus ? series.find(b => sameFocus(selectedFocus(b.slot), focus))?.key : undefined;
+  const pick = (key: string) => {
+    const b = series.find(x => x.key === key);
+    if (b) setFocus(picked === key ? null : selectedFocus(b.slot));
+  };
+  const choose = (next: Filters) => {
+    setFilters(next);
+    setHidden([]);
+    setFocus(null);
+  };
+  // Ratios use a rolling three-month window so small groups do not swing wildly.
+  const data = months.map((m, j) => {
+    const row: Record<string, number | string | null> = {
+      label: monthLabel(m.m) + (m.live ? " ·" : ""),
+    };
+    const window = metric.stack ? [m] : all.slice(Math.max(0, from + j - 2), from + j + 1);
+    series.forEach((b) => {
+      const v = period(window, (x) => split.get(x)![b.i]);
+      row[b.key] = metric.value(v);
+    });
+    return row;
+  });
+  const now = period(months, (m) => total(m, scope)),
+    before = prior.length ? period(prior, (m) => total(m, scope)) : null;
+  const spend = months.reduce((s, m) => s + costs(m, scope), 0),
+    spendBefore = prior.reduce((s, m) => s + costs(m, scope), 0);
+  const change = (f: (v: Vec) => number | null) => {
+    if (!before) return null;
+    const a = f(now),
+      b = f(before);
+    return a !== null && b ? 100 * (a / b - 1) : null;
+  };
+  const freq = metricById("frequency").value,
+    sev = metricById("severity").value,
+    loss = metricById("loss").value;
+  const combinedNow = now[M.earned] ? (100 * (now[M.claimed] + spend)) / now[M.earned] : null,
+    combinedBefore = before?.[M.earned] ? (100 * (before[M.claimed] + spendBefore)) / before[M.earned] : null;
+  const marks = markers(
+    g,
+    scope >= 0 && scope < PORTFOLIOS ? scope : -1,
+    months,
+    filters,
+  );
+  const sold = g.products.some(Boolean) || g.offers.some((o) => o.state === "signed");
+
+  return (
+    <div className="analytics">
+      <div className="vizFilters" role="toolbar" aria-label="Data room filters">
+        <div className="roomFilters">
+          {filterDims.map(d => <FilterPicker key={d} g={g} dim={d} selected={filters[d] ?? []}
+            change={values => choose({ ...filters, [d]: values })} />)}
+          <button type="button" className="secondary small" disabled={!filtered} onClick={() => choose({})}>Clear filters</button>
+        </div>
+        <label>
+          <small>Metric</small>
+          <select aria-label="Metric" value={metric.id} onChange={(e) => setMetric(e.target.value)}>
+            {metrics
+              .filter((m) => dim !== "peril" || m.claimsOnly)
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+          </select>
+        </label>
+        <div className="segmented" role="group" aria-label="Split by">
+          <small>Split by</small>
+          <div>
+            {dims.map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={d === dim}
+                disabled={!dimReady(g, d)}
+                title={dimReady(g, d) ? undefined : lockedTitle(dimFeature[d]!)}
+                onClick={() => {
+                  setDim(d);
+                  setHidden([]);
+                  setFocus(null);
+                }}
+              >
+                {!dimReady(g, d) && <LockKeyhole size={11} />}
+                {dimLabels[d]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="segmented" role="group" aria-label="Period">
+          <small>Period</small>
+          <div>
+            {ranges.map((r) => (
+              <button
+                key={r.label}
+                type="button"
+                aria-pressed={range === r.n}
+                disabled={r.n !== 12 && !hasFeature(g, "archive")}
+                title={r.n !== 12 && !hasFeature(g, "archive") ? lockedTitle("archive") : undefined}
+                onClick={() => setRange(r.n)}
+              >
+                {r.n !== 12 && !hasFeature(g, "archive") && <LockKeyhole size={11} />}
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {all.length < raw.length && <p className="vizNote" role="status">
+        {all.length ? "Detailed history starts in " + monthLabel(all[0].m, true) + ". Earlier months are excluded."
+          : "Detailed history starts next month. Clear demographic and source filters to see older totals."}
+      </p>}
+      {filtered && now[M.exposure] > 0 && now[M.claims] < 8 &&
+        <p className="vizNote amber">Fewer than eight claims in this selection. Ratios may be unstable and analysts need more claims.</p>}
+      {months.length > 0 && <section className="kpis" aria-label="Key figures">
+        <Kpi label="Policies in force" value={rounded(now[M.active])} note={filtered ? "Selected policies" : "All products and books"} />
+        <Kpi label="Earned premium" value={money(now[M.earned])} delta={change((v) => v[M.earned])} good="up" />
+        <Kpi label="Claims reported" value={rounded(now[M.claims])} delta={change((v) => v[M.claims])} good="down" />
+        <Kpi label="Claim frequency" value={format("freq", freq(now))} note="Claims per policy-year" delta={change(freq)} good="down" />
+        <Kpi label="Average claim" value={format("money", sev(now))} delta={change(sev)} good="down" />
+        <Kpi label="Loss ratio" value={format("pct", loss(now))} delta={change(loss)} good="down" />
+        <Kpi label="Costs allocated" value={money(spend)} note={filtered ? "Share of company costs" : "All operating costs"} />
+        <Kpi
+          label="Combined ratio"
+          value={format("pct", combinedNow)}
+          delta={combinedNow !== null && combinedBefore ? 100 * (combinedNow / combinedBefore - 1) : null}
+          good="down"
+        />
+      </section>}
+
+      <Box
+        title={metric.label + " per month · " + title}
+        aside={
+          <button type="button" className="secondary small" aria-pressed={table} onClick={() => showTable(!table)}>
+            {table ? "Show chart" : "Show table"}
+          </button>
+        }
+      >
+        <Legend
+          items={series}
+          hidden={hidden}
+          toggle={(key) => setHidden(hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key])}
+        />
+        {!sold ? (
+          <p>Launch a product and advance time to see monthly results.</p>
+        ) : !months.length ? (
+          <p>Monthly figures will appear when detailed recording begins.</p>
+        ) : !now.some(Boolean) ? (
+          <p role="status">No matching activity in this period. Try a wider selection.</p>
+        ) : table ? (
+          <div className="table vizTable">
+            <table>
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  {series.map((s) => (
+                    <th key={s.key}>{s.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[...data].reverse().map((r) => (
+                  <tr key={String(r.label)}>
+                    <td>{r.label}</td>
+                    {series.map((s) => (
+                      <td key={s.key}>{format(metric.unit, r[s.key] as number | null)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <TrendChart data={data} series={series} metric={metric} hidden={hidden} marks={marks} picked={picked} onPick={pick} />
+        )}
+        <p className="vizNote">
+          {metric.stack ? "Stacked by " : "Rolling 3 months by "}{dimLabels[dim].toLowerCase()} · Select a series to investigate
+          <Help label="chart legend">Select a legend entry to hide it. Gold lines mark risk measure changes. A dot marks the current month.
+            Claims use reported dates and values. Frequency is claims per policy-year. Split by source book to isolate partners.</Help>
+        </p>
+      </Box>
+
+      <div className="vizSplit">
+        <Scorecard all={all} from={from} scope={scope} pick={(line, partner) =>
+          choose({ ...filters, product: [line], ...(partner >= 0 ? { partner: [partner + 1] } : {}) })} />
+        <Analysts
+          g={g}
+          months={months.length ? raw.slice(-months.length) : []}
+          focus={focus}
+          clear={pickedFocus ? () => setFocus(null) : undefined}
+          open={(f, d, m) => {
+            setFilters(focusFilters(f));
+            setHidden([]);
+            setFocus(f.segment >= 0 || f.peril >= 0 ? f : null);
+            if (d) setDim(d);
+            setMetric(m);
+          }}
+        />
+      </div>
+
+      {!filtered && hasFeature(g, "radar") && (
+        <Radar
+          g={g}
+          all={all}
+          open={(f) => {
+            setFilters(focusFilters(f));
+            setHidden([]);
+            setFocus(f);
+            setDim("object");
+            setMetric("frequency");
+          }}
+        />
+      )}
+
+      {lineScope && <ProductLab key={scope} g={g} line={scope} all={raw} months={raw.slice(from)} focus={focus} pick={(f) => setFocus(focus && sameFocus(f, focus) ? null : f)} />}
+      <Register key={JSON.stringify(filters)} g={g} scope={scope} filters={filters} />
+    </div>
+  );
+}

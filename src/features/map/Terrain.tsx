@@ -1,0 +1,231 @@
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { extend, useTick } from "@pixi/react";
+import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import { printAtlas } from "./atlas";
+import { game } from "../../stores/game";
+import { random } from "../../engine/model";
+import { republic, type Republic } from "../../engine/republic";
+import { type Look, footprint } from "./statistics";
+import { drawData } from "./drawing";
+
+extend({ Container, Graphics, Sprite });
+
+function inkCity(i: number) {
+  const s = document.createElement("canvas");
+  s.width = 420;
+  s.height = 240;
+  const c = s.getContext("2d")!;
+  c.scale(3, 3);
+  const gen = { rng: 123875 + i * 342 },
+    r = () => random(gen);
+  const ink = "#393225";
+  for (let row = 0; row < 3; row++) {
+    for (let x = 14 + row * 6; x < 125 - row * 6; ) {
+      const w = 5 + r() * 9,
+        y = 56 + row * 6,
+        h = 5 + r() * 12 + (row === 0 && x > 32 && x < 94 ? 10 : 0);
+      c.fillStyle = "#f0daae";
+      c.strokeStyle = ink;
+      c.lineWidth = 0.85;
+      c.fillRect(x, y - h, w, h);
+      c.strokeRect(x, y - h, w, h);
+      c.fillStyle = "#635240";
+      c.fillRect(x + w * 0.6, y - h, w * 0.4, h);
+      c.beginPath();
+      c.moveTo(x - 1, y - h);
+      c.lineTo(x + w * 0.45, y - h - 5);
+      c.lineTo(x + w + 1, y - h);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      for (let a = 2; a < h - 2; a += 4) c.fillRect(x + 2, y - h + a, 1.3, 2);
+      x += w;
+    }
+    if (row === 0) {
+      const box = (x: number, y: number, w: number, h: number) => {
+        c.fillStyle = "#f8eaca";
+        c.fillRect(x, y, w, h);
+        c.strokeRect(x, y, w, h);
+        c.fillStyle = ink;
+        for (let l = x + 2; l < x + w - 1; l += 3) c.fillRect(l, y + 2, 1.3, h - 4);
+      };
+      if (i === 0) {
+        box(47, 32, 46, 16);
+        box(56, 24, 28, 8);
+        c.beginPath();
+        c.arc(70, 24, 12, Math.PI, 0);
+        c.fill();
+        box(68, 6, 4, 6);
+        c.fillRect(69, 1, 1, 6);
+      } else if (i === 1) {
+        box(47, 13, 6, 35);
+        box(57, 20, 6, 29);
+        box(83, 8, 7, 41);
+        for (let a = 0; a < 15; a++) {
+          c.fillStyle = "#433c3460";
+          c.beginPath();
+          c.arc(88 + a * 1.7, 6 - a * 0.24, 1 + r() * 2, 0, 7);
+          c.fill();
+        }
+      } else {
+        box(65, 19, 10, 31);
+        c.beginPath();
+        c.moveTo(63, 20);
+        c.lineTo(70, 0);
+        c.lineTo(77, 20);
+        c.fill();
+        if (i === 3) {
+          box(61, 14, 18, 6);
+          c.fillRect(65, 32, 10, 6);
+        } else {
+          box(83, 26, 8, 22);
+          c.beginPath();
+          c.moveTo(82, 26);
+          c.lineTo(87, 9);
+          c.lineTo(92, 26);
+          c.fill();
+        }
+      }
+    }
+  }
+  return Texture.from(s);
+}
+
+// Input accumulates in map coordinates. Consume only the latest camera before Pixi renders.
+export type Camera = {
+  pending: { x: number; y: number; s: number; zoom: number } | null;
+  markers: HTMLDivElement | null;
+};
+export function Terrain({
+  rep,
+  look,
+  stamp,
+  camera,
+}: {
+  rep: Republic;
+  look: Look;
+  stamp: number;
+  camera: { current: Camera };
+}) {
+  const fx = useRef<Graphics>(null),
+    data = useRef<Graphics>(null),
+    container = useRef<Container>(null),
+    time = useRef(0);
+  const icons = useMemo(() => [0, 1, 2, 3].map((i) => inkCity(i)), []);
+  const atlas = useMemo(() => Texture.from(printAtlas(republic(rep.seed))), [rep.seed]);
+  useEffect(() => () => atlas.destroy(true), [atlas]);
+  useEffect(() => () => icons.forEach((t) => t.destroy(true)), [icons]);
+  const scale = useRef(0),
+    drawn = useRef(0),
+    settleAt = useRef(0);
+  useLayoutEffect(() => {
+    drawn.current = 0;
+  }, [rep, look, stamp]);
+  useTick((tk) => {
+    const f = fx.current,
+      layer = data.current,
+      map = container.current;
+    const { pending, markers } = camera.current;
+    if (!f || !layer || !map || !markers || (!pending && !scale.current)) return;
+    if (pending) {
+      const { x, y, s, zoom } = pending;
+      camera.current.pending = null;
+      map.position.set(x, y);
+      markers.classList.toggle("detailed", zoom >= 1.8);
+      markers.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      if (s !== scale.current || !drawn.current) {
+        map.scale.set(s);
+        markers.style.setProperty("--s", String(s));
+        scale.current = s;
+        settleAt.current = performance.now() + 100;
+      }
+    }
+    // Reuse the geometry while zooming. Bound stroke growth on long gestures,
+    // then restore exact pixel widths once the last wheel event has settled.
+    const s = scale.current;
+    if (
+      drawn.current !== s &&
+      (s > drawn.current * 1.5 || drawn.current > s * 1.5 || performance.now() >= settleAt.current)
+    ) {
+      drawData(layer, rep, game, look, s);
+      drawn.current = s;
+    }
+    time.current += tk.deltaMS / 1000;
+    const now = time.current,
+      px = 1 / s;
+    f.clear();
+    if (game.office < 0)
+      rep.sites.slice(0, 4).forEach((s, i) => {
+        const a = (now * 0.6 + i * 0.08) % 1;
+        f.circle(s.x, s.y, 15 + a * 19).stroke({ width: 3 * px * 1.5, color: 0xffe6a1, alpha: 1 - a });
+      });
+    // New claims ping their settlement.
+    let pings = 0;
+    for (const q of game.queue) {
+      if (game.day - q.day >= 2 || q.site === undefined || pings++ > 40) continue;
+      const s = rep.sites[q.site],
+        a = (now * 0.8 + q.id * 0.13) % 1;
+      f.circle(s.x, s.y, 4 + a * 14).stroke({ width: 2 * px * 1.4, color: 0xbf301e, alpha: 1 - a });
+    }
+    for (const e of game.active) {
+      if (!e.sites) continue;
+      for (const id of e.sites) {
+        const s = rep.sites[id];
+        if (e.kind === "storm") {
+          for (let i = 0; i < 3; i++) {
+            const ox = ((i * 23 + now * 9) % 60) - 30,
+              oy = -18 + Math.cos(i + now) * 4;
+            f.circle(s.x + ox, s.y + oy, 7)
+              .circle(s.x + ox + 7, s.y + oy - 4, 8)
+              .circle(s.x + ox + 14, s.y + oy, 6)
+              .fill({ color: 0x45596b, alpha: 0.5 });
+            for (let j = 0; j < 4; j++) {
+              const by = s.y + oy + 7 + ((now * 40 + j * 5) % 14);
+              f.moveTo(s.x + ox + j * 4, by)
+                .lineTo(s.x + ox + j * 4 - 2, by + 5)
+                .stroke({ color: 0x2a608b, width: 1.2 * px * 1.4 });
+            }
+          }
+        } else if (e.kind === "flood") {
+          const a = (now * 0.5) % 1;
+          f.ellipse(s.x, s.y + 4, 10 + a * 22, (10 + a * 22) * 0.55).stroke({
+            width: 2.5 * px * 1.4,
+            color: 0x2f6fa8,
+            alpha: 1 - a,
+          });
+          f.ellipse(s.x, s.y + 4, 12, 6).fill({ color: 0x3287bc, alpha: 0.35 });
+        } else if (e.kind === "fire") {
+          for (let i = 0; i < 4; i++)
+            f.circle(
+              s.x + 8 + Math.sin(now * 5 + i) * 3,
+              s.y - 6 - i * 3,
+              3 + Math.abs(Math.sin(now * 3 + i)) * 3,
+            ).fill({ color: i % 2 ? 0xf08c00 : 0xd9480f, alpha: 0.7 });
+        } else if (e.kind === "epidemic" || e.kind === "pileup") {
+          if (e.kind === "epidemic" && s.kind !== "city") continue;
+          f.circle(s.x, s.y, footprint(s) + 5 + Math.sin(now * 3) * 3).stroke({
+            width: 3 * px,
+            color: e.kind === "epidemic" ? 0x7d45ac : 0xe15d2f,
+            alpha: 0.8,
+          });
+        } else if (e.kind === "theft" || e.kind === "spree") {
+          f.circle(s.x, s.y, footprint(s) + 4 + Math.sin(now * 3) * 3).stroke({
+            width: 3 * px * 1.4,
+            color: 0xbb4127,
+            alpha: 0.6,
+          });
+        }
+      }
+    }
+  });
+  return (
+    <pixiContainer ref={container} eventMode="none">
+      <pixiSprite texture={atlas} x={-200} y={-150} width={1600} height={1100} />
+      {rep.sites.slice(0, 4).map((s, i) => (
+        <pixiSprite key={i} texture={icons[i]} x={s.x - 70} y={s.y - 65} width={140} height={80} alpha={0.75} />
+      ))}
+      <pixiGraphics ref={data} draw={() => {}} />
+      <pixiGraphics ref={fx} draw={() => {}} />
+    </pixiContainer>
+  );
+}

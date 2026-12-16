@@ -1,0 +1,11 @@
+.analytics .radar > * + * {
+  margin-top: 14px;
+}
+.radar .alertList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  gap: 8px 12px;
+}
+.radar .alertList li {
+  margin: 0;
+}

@@ -1,0 +1,73 @@
+import { useEffect, useRef, useState } from "react";
+import { Building2, Trophy, Archive, X } from "lucide-react";
+import { archiveStatus, retryArchive, useGame } from "../../stores/game";
+import { sections } from "./sections";
+import { SetupForm } from "./SetupForm";
+import { Results } from "./Results";
+
+const icons = [Building2, Trophy, Archive];
+
+export function CampaignCenter({
+  initial,
+  close,
+}: {
+  initial: string;
+  close: () => void;
+}) {
+  const g = useGame(),
+    [tab, setTab] = useState(initial);
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  const dismiss = !!g.campaign;
+  return (
+    <dialog
+      ref={ref}
+      className="companyHub"
+      aria-label="Campaigns"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (dismiss) close();
+      }}
+    >
+      <div className="companyNav">
+        <img src="/shield.svg" alt="Premium" />
+        {sections.map((key, i) => {
+          const Icon = icons[i];
+          return (
+            <button
+              key={key}
+              aria-pressed={key === tab}
+              onClick={() => setTab(key)}
+            >
+              <Icon size={16} />
+              {key}
+            </button>
+          );
+        })}
+        {dismiss && (
+          <button aria-label="Close" onClick={close}>
+            <X size={18} />
+          </button>
+        )}
+      </div>
+      <div className="companyBody">
+        {archiveStatus === "failed" && (
+          <p className="bad">
+            The final archive could not be saved. Free browser storage and{" "}
+            <button onClick={retryArchive}>retry</button>.
+          </p>
+        )}
+        <div hidden={tab !== sections[0]}>
+          <SetupForm close={close} />
+        </div>
+        {tab !== sections[0] && (
+          <Results key={tab} history={tab === sections[2]} />
+        )}
+      </div>
+    </dialog>
+  );
+}

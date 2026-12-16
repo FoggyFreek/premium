@@ -1,0 +1,113 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --bg: #121826;
+  --panel: #1c2436;
+  --line: #313c50;
+  --text: #f4f6fa;
+  --muted: #a8b4c8;
+  --gold: #f2b33d;
+  --teal: #3fc1a5;
+  --red: #e5684f;
+  --side: clamp(212px, 17vw, 255px);
+  font:
+    14px Inter,
+    sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: dark;
+  font-synthesis: none;
+}
+body {
+  margin: 0;
+}
+#root {
+  display: grid;
+  height: 100dvh;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  grid-template-rows: 78px minmax(0, 1fr) 40px;
+  overflow: hidden;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: none;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 0;
+  transition: 0.15s;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+button:hover:not(:disabled) {
+  filter: brightness(1.13);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+svg {
+  flex: none;
+  stroke-width: 1.75;
+}
+h1,
+h2,
+h3,
+strong,
+.brand {
+  font-family: "Space Grotesk", sans-serif;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 30px;
+}
+h2 {
+  font-size: 21px;
+  letter-spacing: -0.4px;
+}
+h3 {
+  font-size: 17px;
+}
+p {
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: 13px;
+}
+small {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 1.45px;
+  text-transform: uppercase;
+  color: #92a0b7;
+}
+em {
+  font-style: normal;
+  color: var(--muted);
+}
+.good {
+  color: var(--teal);
+}
+.bad {
+  color: #ff8871;
+}
+.amber {
+  color: var(--gold);
+}

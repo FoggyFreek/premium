@@ -1,0 +1,52 @@
+@media (max-width: 760px) {
+  aside {
+    grid-column: 1/-1;
+  }
+  .stats > :is(div, button) {
+    display: grid;
+    gap: 0;
+    justify-items: center;
+    text-align: center;
+  }
+  .stats strong {
+    margin: 1px 0 0;
+  }
+  .stats small {
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+}
+@media (max-width: 465px) {
+
+  .brand {
+    font-size: 13px;
+  }
+  .brand img {
+    width: 20px;
+  }
+  .date {
+    padding: 0 4px;
+  }
+  .speed {
+    gap: 0;
+    padding: 1px;
+  }
+  .speed button {
+    font-size: 11px;
+  }
+  .settings {
+    width: 24px;
+  }
+  .atlas .site.city span {
+    font-size: 11px;
+  }
+  .zoom {
+    bottom: 20%;
+  }
+  .cartouche {
+    padding: 4px;
+  }
+  .profile {
+    max-width: 92%;
+  }
+}

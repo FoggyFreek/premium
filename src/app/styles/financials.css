@@ -1,0 +1,28 @@
+/* Sidebar financials open the statement */
+.finance > button {
+  padding: 5px 6px;
+  margin-left: -6px;
+  margin-right: -6px;
+  width: calc(100% + 12px);
+  border-radius: 5px;
+}
+.finance > button span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.finance > button svg {
+  color: var(--muted);
+  opacity: 0.45;
+  transition: 0.15s;
+}
+.finance > button:hover,
+.finance > button:focus-visible {
+  background: #26314a;
+  color: white;
+}
+.finance > button:hover svg,
+.finance > button:focus-visible svg {
+  opacity: 1;
+  transform: translateX(2px);
+}

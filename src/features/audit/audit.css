@@ -1,0 +1,19 @@
+.auditNotice::backdrop {
+  background: #070e1ecc;
+}
+.auditNotice {
+  color: var(--text);
+}
+.auditFindings {
+  padding: 14px;
+  margin-block: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.auditFindings > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 9px;
+}

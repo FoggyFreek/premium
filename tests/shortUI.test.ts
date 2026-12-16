@@ -22,8 +22,8 @@ test("investment orders preview Max, support cancellation, partial cover, exit a
   const { render, fireEvent, cleanup, within } =
     await import("@testing-library/react");
   t.after(cleanup);
-  const { MarketDesk } = await import("../src/MarketDesk");
-  const { game } = await import("../src/store");
+  const { MarketDesk } = await import("../src/features/investments/MarketDesk");
+  const { game } = await import("../src/stores/game");
   Object.assign(
     game,
     startCompany(

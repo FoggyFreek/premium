@@ -1,0 +1,355 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Application } from "@pixi/react";
+import {
+  Layers,
+  ChevronDown,
+  Plus,
+  Minus,
+  Scan,
+  Building2,
+  LockKeyhole,
+  Check,
+  ArrowRight,
+} from "lucide-react";
+import { Screen } from "../../lib/screens";
+import { useGame, go } from "../../stores/game";
+import { world } from "../../engine/model";
+import { published, yearLabel } from "../../engine/republic";
+import { currentRuns } from "../../engine/prevention";
+import { countryStatistics } from "../../engine/awareness";
+import { type Camera, Terrain } from "./Terrain";
+import {
+  type Stat,
+  type Extra,
+  stats,
+  type Look,
+  extras,
+  statLabel,
+} from "./statistics";
+import { Reading } from "./Reading";
+import { Legend } from "./Legend";
+import { Timeline } from "./Timeline";
+import { SitePanel } from "./SitePanel";
+import { rounded } from "../../lib/format";
+
+export function Country() {
+  const g = useGame(),
+    rep = useMemo(() => countryStatistics(g), [g, g.period, g.seed]),
+    el = useRef<HTMLDivElement>(null),
+    terrain = useRef<HTMLDivElement>(null);
+  const view = useRef({ zoom: 1, pan: [0, 0], w: 1200, h: 800 }),
+    camera = useRef<Camera>({ pending: null, markers: null });
+  const [stat, setStat] = useState<Stat>(g.office === -1 ? "population" : "theft"),
+    [mode, setMode] = useState<"year" | "trend">("year"),
+    [pick, setPick] = useState<number | null>(null),
+    [extra, setExtra] = useState<Record<Extra, boolean>>({
+      plains: false,
+      tracks: false,
+      hazards: true,
+      book: false,
+      rivals: false,
+      fraudsters: false,
+    }),
+    [trendHazards, setTrendHazards] = useState({ tracks: false, hazards: false }),
+    [open, setOpen] = useState(false),
+    [selected, select] = useState(-1),
+    [hover, setHover] = useState(-1),
+    [whole, setWhole] = useState(false);
+  const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const [ready, setReady] = useState(false);
+  const frame = () => {
+    const { zoom, pan, w, h } = view.current,
+      base = Math.min(w / 1200, h / 800),
+      s = base * zoom;
+    return { base, s, x: (w - 1200 * s) / 2 + pan[0], y: (h - 800 * s) / 2 + pan[1] };
+  };
+  const clampPan = (p: number[], sc: number) => {
+    const { w, h } = view.current;
+    return [
+      [w, 1200, 200, 1400],
+      [h, 800, 150, 950],
+    ].map(([extent, span, before, after], i) => {
+      const center = (extent - span * sc) / 2,
+        hi = before * sc - center,
+        lo = extent - after * sc - center;
+      return lo > hi ? 0 : Math.min(hi, Math.max(lo, p[i]));
+    });
+  };
+  function queueView() {
+    const { x, y, s } = frame();
+    if (s > 0) camera.current.pending = { x, y, s, zoom: view.current.zoom };
+  }
+  useLayoutEffect(() => {
+    const r = terrain.current!.getBoundingClientRect();
+    view.current.w = r.width;
+    view.current.h = r.height;
+    queueView();
+  }, []);
+  useEffect(() => {
+    const obs = new ResizeObserver(([e]) => {
+      view.current.w = e.contentRect.width;
+      view.current.h = e.contentRect.height;
+      view.current.pan = clampPan(view.current.pan, frame().s);
+      queueView();
+    });
+    obs.observe(terrain.current!);
+    Promise.all(
+      ['20px "Special Elite"', '24px "IM Fell English SC"'].map((f) => document.fonts.load(f)),
+    ).then(() => setReady(true));
+    return () => obs.disconnect();
+  }, []);
+  const pub = published(g.period),
+    t = Math.min(pick ?? pub - 1, pub - 1);
+  const analysts = g.teams[3].count;
+  const statNow = stats.find((s) => s.id === stat)!.unlock > analysts ? "theft" : stat;
+  const look = useMemo<Look>(() => {
+    const active = mode === "trend" ? { ...extra, ...trendHazards } : extra;
+    return {
+      stat: statNow,
+      mode,
+      t,
+      extra: Object.fromEntries(extras.map((x) => [x.id, active[x.id] && x.unlock <= analysts])) as Record<
+        Extra,
+        boolean
+      >,
+      selected,
+    };
+  }, [statNow, mode, t, extra, trendHazards, selected, analysts]);
+  // Zooms around a screen point, which stays fixed under the cursor.
+  function focus(z: number, px = view.current.w / 2, py = view.current.h / 2) {
+    const { w, h } = view.current,
+      v = frame();
+    z = Math.max(1, Math.min(6, z));
+    if (z === view.current.zoom || !v.s) return;
+    const wx = (px - v.x) / v.s,
+      wy = (py - v.y) / v.s,
+      ns = v.base * z;
+    view.current.zoom = z;
+    view.current.pan = clampPan([px - wx * ns - (w - 1200 * ns) / 2, py - wy * ns - (h - 800 * ns) / 2], ns);
+    queueView();
+  }
+  const stamp = extra.book || extra.rivals || extra.fraudsters ? Math.floor(g.day / 5) : 0;
+  const tipPosition = useRef({ left: 0, top: 0 });
+  function inspect(button: HTMLButtonElement, id: number) {
+    const rect = button.getBoundingClientRect(), atlas = el.current!.getBoundingClientRect();
+    const x = rect.left + rect.width / 2 - atlas.left, y = rect.top - atlas.top;
+    tipPosition.current = {
+      left: Math.max(6, x + 290 > atlas.width ? x - 280 : x + 20),
+      top: Math.max(6, Math.min(y < 120 ? y + 30 : y - 116, atlas.height - 212)),
+    };
+    setHover(id);
+  }
+  const tip = hover >= 0 ? rep.sites[hover] : null;
+  return (
+    <div
+      className="atlas"
+      ref={el}
+      onWheel={(e) => {
+        // Zoom over the map itself; panels and controls on top of it scroll as usual.
+        if (!(e.target as Element).closest(".terrain, .site, .siteTip, .cartouche")) return;
+        if (!e.deltaY) return;
+        if (hover >= 0) setHover(-1);
+        const rect = e.currentTarget.getBoundingClientRect();
+        const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? rect.height : 1;
+        const delta = Math.max(-240, Math.min(240, e.deltaY * unit));
+        focus(view.current.zoom * Math.exp(-delta * 0.0014), e.clientX - rect.x, e.clientY - rect.y);
+      }}
+      onPointerDown={(e) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        const surface = (e.target as Element).closest(".terrain, .site");
+        if (!surface) return;
+        drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+        surface.setPointerCapture(e.pointerId);
+        setOpen(false);
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId || !(e.buttons & 1)) return;
+        const dx = e.clientX - d.x, dy = e.clientY - d.y;
+        if (!d.moved) {
+          if (Math.hypot(dx, dy) < 4) return;
+          // Capture on the atlas so a drag starting on a marker cannot select it.
+          e.currentTarget.setPointerCapture(e.pointerId);
+          d.moved = true;
+          setHover(-1);
+        }
+        d.x = e.clientX;
+        d.y = e.clientY;
+        const { pan } = view.current;
+        view.current.pan = clampPan([pan[0] + dx, pan[1] + dy], frame().s);
+        queueView();
+      }}
+      onPointerUp={(e) => {
+        if (drag.current?.id === e.pointerId) drag.current = null;
+      }}
+      onPointerCancel={(e) => {
+        if (drag.current?.id === e.pointerId) drag.current = null;
+      }}
+      onLostPointerCapture={(e) => {
+        if (drag.current?.id === e.pointerId && !e.currentTarget.hasPointerCapture(e.pointerId))
+          drag.current = null;
+      }}
+    >
+      <div className="terrain" ref={terrain}>
+        {ready && (
+          <Application resizeTo={el} resolution={Math.min(devicePixelRatio, 2)} autoDensity antialias background={0xa9c1be}>
+            <Terrain rep={rep} look={look} stamp={stamp} camera={camera} />
+          </Application>
+        )}
+      </div>
+      <div className="cartouche">
+        <small>REPUBLIC OF</small>
+        <strong>VALDORIA</strong>
+        <span>✦ &nbsp; National atlas · {yearLabel(t)} &nbsp; ✦</span>
+      </div>
+      <div className="mapMarkers" data-mode={mode} ref={(node) => { camera.current.markers = node; }}>
+        {rep.sites.map((site) => {
+          const capital = site.kind === "city";
+          return (
+            <button
+              key={site.id}
+              className={
+                "site " + site.kind + (g.office === site.id ? " hq" : "") + (selected === site.id ? " chosen" : "")
+              }
+              style={{ translate: `calc(${site.x}px * var(--s)) calc(${site.y}px * var(--s))` }}
+              onClick={() => {
+                select(site.id);
+                setWhole(false);
+                setOpen(false);
+              }}
+              onPointerEnter={(e) => inspect(e.currentTarget, site.id)}
+              onPointerMove={(e) => {
+                if (!e.buttons && hover !== site.id) inspect(e.currentTarget, site.id);
+              }}
+              onFocus={(e) => inspect(e.currentTarget, site.id)}
+              onBlur={() => setHover(-1)}
+              aria-describedby={hover === site.id && hover !== selected ? "site-tip" : undefined}
+              onPointerLeave={() => setHover(-1)}
+              aria-label={site.name}
+            >
+              <i>{capital ? g.office === site.id ? <Building2 size={15} /> : site.id === 0 ? "★" : "" : ""}</i>
+              <span>
+                {site.name}
+                {capital && currentRuns(g).some(r => !r.finished && (r.area < 0 || r.area === site.area)) &&
+                  <b className="preventionDot" title="Active prevention campaign"> ●</b>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {tip && hover !== selected && (
+        <div className="siteTip" id="site-tip" role="tooltip" style={tipPosition.current}>
+          <b>{tip.name} · {world.cities[tip.area].label}</b>
+          <span>{tip.kind === "city" ? "Capital" : tip.kind === "town" ? "Town" : "Village"}{statNow !== "population" && " · " + rounded(rep.popAt(tip.id, t)) + " residents"}</span>
+          <Reading rep={rep} site={tip} stat={statNow} t={t} mode={mode} />
+        </div>
+      )}
+      <div className="layers">
+        <button onClick={() => setOpen(!open)} className="dark">
+          <Layers size={17} />
+          {statLabel(statNow)}
+          {extras.filter((x) => look.extra[x.id]).length ? " + " + extras.filter((x) => look.extra[x.id]).length : ""}
+          <ChevronDown size={16} />
+        </button>
+        {open && (
+          <div>
+            <small>Statistic</small>
+            {stats.map((x) => {
+              const locked = analysts < x.unlock;
+              return (
+                <button key={x.id} disabled={locked} onClick={() => setStat(x.id)} role="radio" aria-checked={statNow === x.id}>
+                  {locked ? <LockKeyhole size={15} /> : <i className="radio">{statNow === x.id && <b />}</i>}
+                  {statLabel(x.id)}
+                  {locked && <small>· {x.unlock} analyst</small>}
+                </button>
+              );
+            })}
+            <small>Overlays</small>
+            {extras.map((x) => {
+              const locked = analysts < x.unlock;
+              return (
+                <button
+                  key={x.id}
+                  disabled={locked}
+                  onClick={() => {
+                    if (mode === "trend" && (x.id === "tracks" || x.id === "hazards"))
+                      setTrendHazards({ ...trendHazards, [x.id]: !trendHazards[x.id] });
+                    else setExtra({ ...extra, [x.id]: !extra[x.id] });
+                  }}
+                  role="checkbox"
+                  aria-checked={look.extra[x.id]}
+                >
+                  {locked ? <LockKeyhole size={15} /> : <i>{look.extra[x.id] && <Check size={14} />}</i>}
+                  {x.label}
+                  {(x.id === "tracks" || x.id === "hazards") && (
+                    <small>{mode === "trend" ? yearLabel(Math.max(0, t - 29)) + "–" : ""}{yearLabel(t)}</small>
+                  )}
+                  {locked && (
+                    <small>
+                      · {x.unlock} {x.unlock === 1 ? "analyst" : "analysts"}
+                    </small>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      <div className="zoom">
+        <button title="Zoom in" onClick={() => focus(view.current.zoom * 1.3)}>
+          <Plus />
+        </button>
+        <button title="Zoom out" onClick={() => focus(view.current.zoom / 1.3)}>
+          <Minus />
+        </button>
+        <button
+          title="Fit country"
+          onClick={() => {
+            view.current.zoom = 1;
+            view.current.pan = [0, 0];
+            queueView();
+          }}
+        >
+          <Scan />
+        </button>
+      </div>
+      <Legend stat={statNow} mode={mode} t={t} rep={rep} look={look} g={g} />
+      <Timeline rep={rep} g={g} stat={statNow} t={t} pub={pub} mode={mode} setMode={setMode} setPick={setPick} />
+      {selected < 0 && g.office === -1 && (
+        <div className="prompt">
+          <div className="emblem">
+            <Building2 size={26} />
+          </div>
+          <div>
+            <h2>Choose a gold capital for your HQ</h2>
+          </div>
+        </div>
+      )}
+      {selected < 0 && g.office >= 0 && !g.products.some(Boolean) && (
+        <button className="prompt" onClick={() => go(Screen.Products)}>
+          <div className="emblem">
+            <Building2 />
+          </div>
+          <div>
+            <h2>Launch your first product</h2>
+          </div>
+          <ArrowRight />
+        </button>
+      )}
+      {selected >= 0 && (
+        <SitePanel
+          rep={rep}
+          g={g}
+          site={rep.sites[selected]}
+          whole={whole}
+          setWhole={setWhole}
+          t={t}
+          pub={pub}
+          stat={statNow}
+          mode={mode}
+          onClose={() => select(-1)}
+        />
+      )}
+    </div>
+  );
+}

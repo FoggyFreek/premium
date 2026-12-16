@@ -10,8 +10,8 @@ import { tick } from "../src/engine/tick";
 
 const window = createChartWindow();
 const { render, fireEvent, cleanup } = await import("@testing-library/react");
-const { DataRoom } = await import("../src/DataRoom");
-const { game } = await import("../src/store");
+const { DataRoom } = await import("../src/features/dataRoom/DataRoom");
+const { game } = await import("../src/stores/game");
 afterEach(cleanup);
 after(() => window.close());
 

@@ -1,0 +1,58 @@
+.impactHeadline {
+  display: block;
+  margin-top: 5px;
+  color: var(--gold);
+  font-size: 12px;
+}
+.impactReview {
+  margin-top: var(--card-gap);
+  font-variant-numeric: tabular-nums;
+}
+.impactReview > * + * {
+  margin-top: 12px;
+}
+.impactTitle, .impactMeasure {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+.impactTitle select {
+  width: auto;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.impactGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 188px), 1fr));
+  gap: 14px;
+}
+.impactGrid span, .impactReview summary, .impactMeasure {
+  font-size: 13px;
+}
+.impactGrid strong {
+  display: block;
+  font-size: 19px;
+  margin: 4px 0;
+}
+.impactReview p {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.impactReview .impactEvent {
+  border-left: 3px solid var(--gold);
+  padding-left: 10px;
+  color: var(--text);
+}
+.impactReview summary {
+  color: var(--gold);
+  cursor: pointer;
+}
+.impactDetails > * {
+  margin-top: 10px;
+}
+.impactMeasure {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}

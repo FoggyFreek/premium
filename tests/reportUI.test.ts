@@ -17,9 +17,10 @@ test("reports navigate closed years and the live ledger, including legacy claims
   t.after(() => window.close());
   const { render, fireEvent, cleanup } = await import("@testing-library/react");
   t.after(cleanup);
-  const { AnnualReports } = await import("../src/AnnualReports");
-  const { Statement } = await import("../src/Statement");
-  const { game, money } = await import("../src/store");
+  const { AnnualReports } = await import("../src/features/finance/AnnualReports");
+  const { Statement } = await import("../src/features/finance/Statement");
+  const { game } = await import("../src/stores/game");
+  const { money } = await import("../src/lib/format");
   Object.assign(game, create(70));
   const ui = render(createElement(AnnualReports, { game }));
   assert.ok(ui.getByText("Annual report due 31 Dec 2025"));

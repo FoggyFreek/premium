@@ -1,0 +1,206 @@
+.dailyPaper,
+.dialog.newsArchive {
+  width: min(570px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  padding: clamp(16px, 4vw, 32px);
+  color-scheme: light;
+  color: #24211b;
+  background: linear-gradient(105deg, #f8f2de, #eee5ce 75%, #e8ddc4);
+  border: 1px solid #d5c9ad;
+  box-shadow: inset 0 0 32px #90642014, 0 24px 80px #0007;
+}
+.dailyPaper::backdrop {
+  background: #070e1ecc;
+}
+#paper-title,
+.newsArchive .paperTitle {
+  font: clamp(34px, 9vw, 60px)/1.1 "IM Fell English SC", Georgia, serif;
+  text-align: center;
+}
+.dailyPaper .edition, .newsArchive .edition, .paperActions, .paperGain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dailyPaper .edition,
+.newsArchive .edition {
+  border-block: 3px double currentColor;
+  padding: 8px 0;
+  font: 13px "Special Elite", monospace;
+}
+.dailyPaper .edition b,
+.newsArchive h2 {
+  color: #922e20;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.dialog.newsArchive {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 94vw);
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+.newsArchive .close {
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  color: inherit;
+  border-radius: 50%;
+}
+.newsArchive .close:hover {
+  background: #39271218;
+}
+.newsArchive .close:focus-visible {
+  outline-color: #922e20;
+}
+.newsArchive .paperTitle {
+  margin: 0 20px;
+  font-size: clamp(24px, 8vw, 56px);
+}
+.newsArchive .edition {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  margin-top: 8px;
+  font-size: clamp(11px, 2.5vw, 14px);
+}
+.newsArchive h2 {
+  font: inherit;
+  font-weight: bold;
+}
+.newsArchive .edition time {
+  text-align: right;
+}
+.archiveYears {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 0 0;
+  font: 600 12px Inter, sans-serif;
+}
+.archiveYears span {
+  margin-left: auto;
+  color: #665942;
+}
+.archiveYears button,
+.archiveYears select {
+  height: 30px;
+  min-width: 30px;
+  border: 1px solid #746a5670;
+  border-radius: 3px;
+  background: #fff6;
+}
+.archiveYears select {
+  padding: 0 5px;
+  cursor: pointer;
+}
+.archiveYears button:enabled:hover,
+.archiveYears select:hover {
+  background: #fff9;
+}
+.newsArchive :focus-visible {
+  outline-color: #922e20;
+}
+.newsArchive ol {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: min(140px, 40dvh);
+  scrollbar-color: #95886e transparent;
+  scrollbar-width: thin;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 18px/1.35 Georgia, serif;
+  border-bottom: 3px double;
+}
+.newsArchive li {
+  padding: 13px 0;
+}
+.newsArchive li + li {
+  display: grid;
+  grid-template-columns: 105px 1fr;
+  gap: 4px 12px;
+  padding-right: 10px;
+  border-top: 1px solid #746a5680;
+}
+.newsArchive li + li > :first-child {
+  color: #715139;
+  font: 14px/1.8 "Special Elite", monospace;
+}
+.newsArchive li:first-child {
+  padding: 20px 0;
+  font: bold clamp(24px, 5vw, 36px)/1.1 Georgia, serif;
+  text-wrap: balance;
+  text-align: center;
+}
+.newsArchive .wireLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: #922e20;
+  font: 600 11px Inter, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+.newsArchive p {
+  color: inherit;
+  text-align: center;
+}
+@media (max-width: 430px) {
+  .newsArchive li + li {
+    grid-template-columns: 1fr;
+  }
+  .archiveYears span {
+    font-size: 11px;
+    text-align: right;
+  }
+  .newsArchive .edition {
+    grid-template-columns: 1fr 1fr;
+  }
+  .newsArchive h2 {
+    grid-area: 1 / 1 / 2 / 3;
+    text-align: center;
+    font-size: 13px;
+  }
+}
+.dailyPaper article {
+  padding: 18px 0;
+  border-bottom: 1px solid #746a56;
+}
+.dailyPaper h2 {
+  font: bold clamp(26px, 6vw, 38px)/1.08 Georgia, serif;
+  text-wrap: balance;
+}
+.dailyPaper p {
+  margin: 10px 0 15px;
+  color: inherit;
+  font: 17px/1.45 Georgia, serif;
+}
+.dailyPaper .quotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font: 600 13px Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.dailyPaper .rise { color: #176044; }
+.dailyPaper .fall { color: #952b1f; }
+.paperGain { margin-top: 15px; }
+.paperActions {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.paperActions button {
+  padding: 10px 14px;
+  border: 1px solid #24211b;
+}
+.paperActions button:last-child {
+  background: #24211b;
+  color: #faf3e2;
+}

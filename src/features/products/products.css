@@ -1,0 +1,86 @@
+.productViews {
+  margin-bottom: var(--card-gap);
+}
+.lineStats {
+  font-size: 11px;
+  margin-top: 5px;
+  line-height: 1.45;
+}
+.productBook td,
+.productBook th {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.productBook td:first-child,
+.productBook th:first-child {
+  text-align: left;
+}
+.productBook td button {
+  font-weight: 500;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 0;
+}
+.productBook td button:hover,
+.productBook .picked td button {
+  color: var(--gold);
+}
+.productBook .picked {
+  background: #f2b33d0c;
+}
+.productBook .picked td:first-child {
+  box-shadow: inset 3px 0 var(--gold);
+}
+.productBook td:first-child,
+.productBook th:first-child {
+  padding-left: 12px;
+}
+.productBook p + p {
+  margin-top: 5px;
+}
+.loyalty {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 15px;
+}
+.loyalty strong {
+  display: block;
+  font-size: var(--metric-size);
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+}
+.tenureBands > div {
+  display: grid;
+  grid-template-columns: 100px auto 68px;
+  align-items: center;
+  font-size: 12px;
+  gap: 12px;
+  margin: 12px 0;
+}
+.tenureBands b {
+  text-align: right;
+  font-weight: 500;
+}
+.tenureBands > div > div {
+  height: 8px;
+  background: #344157;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.tenureBands i {
+  display: block;
+  background: var(--teal);
+  height: 100%;
+}
+@media (max-width: 1250px) {
+  .productBook td,
+  .productBook th {
+    padding: 10px 6px;
+    font-size: 11px;
+  }
+}
+@media (min-width: 851px) and (max-width: 1100px) {
+  .productBook .pinnedTable :is(td, th) {
+    padding-inline: 4px;
+  }
+}

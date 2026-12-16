@@ -20,8 +20,8 @@ test("the partner desk lets an insurer review and change future terms without a 
   t.after(() => window.close());
   const { render, fireEvent, cleanup } = await import("@testing-library/react");
   t.after(cleanup);
-  const { Partners } = await import("../src/Panels");
-  const { game } = await import("../src/store");
+  const { Partners } = await import("../src/features/partners/Partners");
+  const { game } = await import("../src/stores/game");
   Object.assign(game, create(23));
   act(game, { kind: "office", city: 0 });
   act(game, { kind: "staff", team: 3, delta: 1 });

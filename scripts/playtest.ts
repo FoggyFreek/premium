@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { replay, type Playtest } from "../src/engine/replay";
 import { report } from "../src/engine/tick";
 import { openAlerts } from "../src/engine/analytics";
-import { Screen, screenNames } from "../src/screens";
+import { Screen, screenNames } from "../src/lib/screens";
 
 const path = process.argv[2];
 if (!path)

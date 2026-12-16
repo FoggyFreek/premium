@@ -1,0 +1,31 @@
+.rememberResponse, .standingResponses > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.rememberResponse {
+  color: #c9d2e0;
+  cursor: pointer;
+}
+.standingResponses > div {
+  justify-content: space-between;
+}
+.standingResponses button {
+  flex: none;
+  padding: 8px;
+}
+.decisionPreview {
+  padding: 10px 14px;
+  margin: 12px 0;
+  background: var(--bg);
+  border-left: 3px solid var(--teal);
+  border-radius: 4px;
+  line-height: 1.45;
+}
+.decisionPreview p {
+  margin: 4px 0;
+}
+.decisionPreview small {
+  color: var(--muted);
+}

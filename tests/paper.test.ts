@@ -27,10 +27,10 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     };
     const { render, fireEvent, cleanup } =
       await import("@testing-library/react");
-    const store = await import("../src/store");
-    const { DailyPaper } = await import("../src/DailyPaper");
+    const store = await import("../src/stores/game");
+    const { DailyPaper } = await import("../src/features/news/DailyPaper");
     const { paperDue } = await import("../src/engine/marketNews");
-    const { RoutineDecision } = await import("../src/Decisions");
+    const { RoutineDecision } = await import("../src/features/news/Decisions");
     store.restart(173);
     const g = store.game;
     store.dispatch({ kind: "office", city: 0 });

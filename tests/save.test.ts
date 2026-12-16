@@ -4,7 +4,7 @@ import LZ from "lz-string";
 import { act, news } from "../src/engine/actions";
 import { create, defaults, standard } from "../src/engine/model";
 import { tick } from "../src/engine/tick";
-import { deserializeGame, serializeGame } from "../src/save";
+import { deserializeGame, serializeGame } from "../src/stores/save";
 
 test("the ticker rolls over while dated headlines survive a save", () => {
   const game = create(42, { ...defaults, samples: 100 });

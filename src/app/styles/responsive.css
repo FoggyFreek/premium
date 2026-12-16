@@ -1,0 +1,238 @@
+@media (max-height: 810px) {
+  #root {
+    grid-template-rows: 67px minmax(0, 1fr) 36px;
+  }
+  aside {
+    padding: 17px 11px 8px;
+  }
+  .site.city span {
+    font-size: 15px;
+    padding: 4px 12px;
+  }
+  .prompt {
+    padding: 15px 20px;
+    bottom: 3%;
+  }
+  .cartouche {
+    padding: 7px 11px;
+  }
+  .legend {
+    line-height: 1.4;
+  }
+}
+@media (max-width: 1180px) {
+  :root {
+    --side: 204px;
+  }
+  .stats svg {
+    display: none;
+  }
+  .stats > div:first-child {
+    padding-left: 1.3vw;
+  }
+  .stats strong {
+    font-size: 16px;
+  }
+  .brand {
+    font-size: 20px;
+    padding-left: 15px;
+  }
+  .speed button {
+    min-width: 28px;
+  }
+  .date {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  nav button {
+    font-size: 12.5px;
+    padding: 0 9px;
+    gap: 9px;
+  }
+  .settings {
+    width: 45px;
+  }
+  .legend {
+    font-size: 10px;
+    padding: 7px;
+  }
+  .prompt {
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .prompt h2 {
+    font-size: 17px;
+  }
+  .prompt p {
+    font-size: 12px;
+  }
+  .cartouche strong {
+    font-size: 23px;
+  }
+  .cartouche {
+    padding: 7px;
+  }
+  .cartouche span,
+  .cartouche small {
+    font-size: 9px;
+  }
+}
+@media (max-width: 960px) {
+  :root {
+    --side: 148px;
+  }
+  .brand {
+    font-size: 15px;
+    gap: 4px;
+    padding-left: 9px;
+  }
+  .brand img {
+    width: 23px;
+  }
+  nav button {
+    padding: 6px;
+    font-size: 11.5px;
+  }
+  nav .lock,
+  .stats em,
+  .date svg,
+  .emblem,
+  .pageHeading span {
+    display: none;
+  }
+  .stats small {
+    font-size: 8px;
+  }
+  .stats strong {
+    font-size: 13px;
+  }
+  .date {
+    font-size: 11px;
+  }
+  .speed button {
+    min-width: 23px;
+  }
+  .sideEnd button {
+    font-size: 11px;
+    padding: 0 6px;
+  }
+  .legend {
+    display: none;
+  }
+  .site.city span {
+    font-size: 13px;
+    padding: 3px 9px;
+  }
+}
+@media (max-width: 760px) {
+
+  header {
+    flex-wrap: wrap;
+    justify-content: space-around;
+  }
+  .stats {
+    order: 6;
+    flex-basis: 100%;
+  }
+  .stats > div:first-child {
+    border: 0;
+  }
+  .brand {
+    width: auto;
+  }
+  .date {
+    border: 0;
+  }
+  .settings {
+    width: 30px;
+  }
+  .cartouche {
+    left: 15px;
+    top: 16px;
+  }
+  .cartouche strong {
+    font-size: 18px;
+  }
+  .cartouche span,
+  .cartouche small {
+    font-size: 8px;
+  }
+  .layers {
+    top: 12px;
+    right: 12px;
+  }
+  .dark {
+    font-size: 12px;
+    height: 32px;
+  }
+  .zoom {
+    right: 12px;
+    bottom: 14px;
+  }
+  .zoom button {
+    height: 33px;
+    width: 33px;
+  }
+  .prompt {
+    left: 4%;
+    transform: none;
+    max-width: 80%;
+    bottom: 14px;
+  }
+  .profile {
+    min-width: 0;
+  }
+  .profile section {
+    gap: 10px;
+  }
+  .profile strong {
+    font-size: 13px;
+  }
+  .site.city i {
+    height: 22px;
+    width: 22px;
+  }
+  .site.city {
+    --pin-offset: 11px;
+    min-width: 55px;
+  }
+  .site.city span {
+    font-size: 12px;
+  }
+  .page {
+    padding: 16px;
+  }
+  .pageHeading h1 {
+    font-size: 24px;
+  }
+  .routineRequest > button span {
+    display: none;
+  }
+  footer > button:first-child {
+    padding: 0 10px;
+  }
+}
+@media (max-height: 675px) and (min-width: 761px) {
+  .prompt {
+    padding: 10px 15px;
+  }
+  .prompt h2 {
+    font-size: 16px;
+  }
+  .prompt p {
+    margin-top: 0;
+  }
+}
+.layers > div {
+  width: min(324px, 90vw);
+}
+.layers {
+  z-index: 4;
+}
+@media (min-width: 1181px) and (max-width: 1400px) {
+  nav button {
+    padding: 0 10px;
+    gap: 9px;
+    font-size: 13px;
+  }
+}

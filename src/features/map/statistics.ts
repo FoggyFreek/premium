@@ -1,0 +1,82 @@
+import {
+  familyInfo,
+  familyIndex,
+  HISTORY,
+  hazardDay,
+  nationalRate,
+  type Family,
+  type Republic,
+  type Hazard,
+  type Site,
+} from "../../engine/republic";
+
+export type Stat = "population" | Family;
+export const stats: { id: Stat; unlock: number }[] = [
+  { id: "population", unlock: 0 },
+  { id: "theft", unlock: 0 },
+  { id: "burglary", unlock: 0 },
+  { id: "collision", unlock: 0 },
+  { id: "crime", unlock: 0 },
+  { id: "fire", unlock: 0 },
+  { id: "flood", unlock: 0 },
+  { id: "storm", unlock: 0 },
+  { id: "fraud", unlock: 1 },
+];
+export const extras = [
+  { id: "plains", label: "Flood plains", unlock: 0 },
+  { id: "tracks", label: "Storm tracks", unlock: 0 },
+  { id: "hazards", label: "Floods, fires & theft waves", unlock: 0 },
+  { id: "book", label: "Your policies", unlock: 0 },
+  { id: "rivals", label: "Competitor share", unlock: 1 },
+  { id: "fraudsters", label: "Fraud signals", unlock: 3 },
+] as const;
+export type Extra = (typeof extras)[number]["id"];
+export const statLabel = (s: Stat) => (s === "population" ? "Population" : familyInfo[s].label);
+export const statShort = (s: Stat) => (s === "population" ? "Population" : familyInfo[s].short);
+export const statUnit = (s: Stat) => (s === "population" ? "residents" : familyInfo[s].unit);
+// Diverging scale against a reference: national rate (year view) or own 30-year average (trend view).
+export const diverge = ["#1f5fa8", "#7aa9d6", "#bdb39c", "#e0877a", "#b3261e"];
+// Population changes over a decade have a narrower range than incident rates.
+export const thresholds = (stat: Stat) => stat === "population" ? [90, 97, 103, 110] : [67, 87, 115, 150];
+export const bin = (r: number, stat: Stat) => {
+  if (!Number.isFinite(r)) return 2;
+  const i = thresholds(stat).findIndex((c) => r < c / 100);
+  return i < 0 ? 4 : i;
+};
+export const hex = (c: string) => parseInt(c.slice(1, 7), 16);
+export const footprint = (s: Site) => 4 + 3 * Math.sqrt(s.pop / 10000);
+
+// Value of a statistic at one settlement: a rate per 1,000 units, or residents.
+export function value(rep: Republic, stat: Stat, s: number, t: number) {
+  return stat === "population" ? rep.popAt(s, t) : rep.rates[familyIndex[stat]][s][t];
+}
+export function nationalValue(rep: Republic, stat: Stat, t: number) {
+  return stat === "population"
+    ? rep.sites.reduce((n, s) => n + rep.popAt(s.id, t), 0)
+    : nationalRate(rep, familyIndex[stat], t);
+}
+// Recent three years against the settlement's own 30-year average.
+export function trendOf(rep: Republic, stat: Stat, s: number, t: number) {
+  if (stat === "population") return rep.popAt(s, t) / rep.popAt(s, Math.max(0, t - 10));
+  const f = familyIndex[stat],
+    row = rep.rates[f][s];
+  let recent = 0,
+    long = 0;
+  const from = Math.max(0, t - 2);
+  for (let k = from; k <= t; k++) recent += row[k] / (t - from + 1);
+  const start = Math.max(0, t - 29);
+  for (let k = start; k <= t; k++) long += row[k] / (t - start + 1);
+  return long > 0 ? recent / long : NaN;
+}
+
+// A hazard is known once it has happened: in the history or earlier in play.
+export const known = (h: Hazard, pub: number, day: number) =>
+  h.t < pub || (h.t >= HISTORY && hazardDay(h) <= day);
+
+export type Look = {
+  stat: Stat;
+  mode: "year" | "trend";
+  t: number;
+  extra: Record<Extra, boolean>;
+  selected: number;
+};

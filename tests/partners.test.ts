@@ -19,7 +19,7 @@ import {
   partnerSeverity,
 } from "../src/engine/partners";
 import { studySlots } from "../src/engine/systems";
-import { deserializeGame, serializeGame } from "../src/save";
+import { deserializeGame, serializeGame } from "../src/stores/save";
 
 // Standard rates run near a 100% loss ratio: extra capital keeps multi-year tests alive.
 function company(products = true) {

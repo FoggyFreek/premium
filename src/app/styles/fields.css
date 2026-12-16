@@ -1,0 +1,99 @@
+.chart .recharts-cartesian-axis text,
+.chart .recharts-text {
+  fill: #b6c4d9;
+}
+.chart .recharts-bar-rectangle {
+  cursor: pointer;
+}
+.sliderRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.sliderRow b {
+  margin-left: auto;
+  padding-left: 6px;
+  padding-right: 10px;
+  font-size: 13px;
+  color: var(--gold);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.sliderRow input[type="range"] {
+  height: 24px;
+  margin: 0;
+}
+.gameNotes summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.gameNotes summary:hover {
+  text-decoration: underline;
+}
+.gameNotes p {
+  margin-top: 6px;
+}
+.dailyPaper .gameNotes {
+  margin: 6px 0;
+}
+button.gameHelp {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--muted);
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  margin: 0;
+  padding: 0;
+}
+button.gameHelp:hover,
+button.gameHelp:focus-visible,
+button.gameHelp[aria-expanded="true"] {
+  color: var(--gold);
+  background: #eab65018;
+}
+.gameTip {
+  position: fixed;
+  z-index: 10000;
+  width: min(320px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 12px 14px;
+  background: #101827;
+  color: #e3eaf5;
+  border: 1px solid #536078;
+  box-shadow: 0 6px 20px #0006;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.option.ruleRow {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  padding-top: 9px;
+  cursor: default;
+}
+.ruleRow label {
+  cursor: pointer;
+  font-size: inherit;
+}
+.ruleRow input {
+  margin-left: auto;
+}
+@media (pointer: coarse) {
+  button.gameHelp {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-width: 650px) {
+  .sliderRow input[type="range"] {
+    width: 100%;
+  }
+}

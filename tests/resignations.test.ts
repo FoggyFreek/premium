@@ -6,7 +6,7 @@ import { act } from "../src/engine/actions";
 import { create, defaults } from "../src/engine/model";
 import { resignationReason, tick } from "../src/engine/tick";
 import { salary } from "../src/engine/markets";
-import { deserializeGame, serializeGame } from "../src/save";
+import { deserializeGame, serializeGame } from "../src/stores/save";
 
 function company() {
   const g = create(70, { ...defaults, samples: 500, turnover: 0 });
@@ -98,7 +98,7 @@ test("fast forward stops only on the last resignation and replacement stays paus
     advance = fn;
     return 1;
   }) as typeof interval;
-  const store = await import("../src/store");
+  const store = await import("../src/stores/game");
   window.setInterval = interval;
   store.changeSpeed(1e9);
   advance();
@@ -107,7 +107,7 @@ test("fast forward stops only on the last resignation and replacement stays paus
   assert.equal(store.game.resignations.length, 2);
   const { render, fireEvent, cleanup } = await import("@testing-library/react");
   t.after(cleanup);
-  const { App } = await import("../src/App");
+  const { App } = await import("../src/app/App");
   const ui = render(createElement(App));
   const notice = ui.getByLabelText("Resignations");
   assert.ok(notice.textContent!.includes(store.game.resignations[0].reason!));

@@ -36,8 +36,9 @@ Object.defineProperties(window.HTMLElement.prototype, {
   offsetHeight: { value: 180 },
 });
 const { render, fireEvent, cleanup } = await import("@testing-library/react");
-const { Products } = await import("../src/Panels");
-const { game, pct } = await import("../src/store");
+const { Products } = await import("../src/features/products/Products");
+const { game } = await import("../src/stores/game");
+const { pct } = await import("../src/lib/format");
 afterEach(cleanup);
 after(() => window.close());
 

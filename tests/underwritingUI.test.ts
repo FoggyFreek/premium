@@ -20,8 +20,8 @@ test("underwriting updates rule choices, violations and quote urgency", async (t
   const { render, fireEvent, cleanup, within } =
     await import("@testing-library/react");
   t.after(cleanup);
-  const { Underwriting } = await import("../src/Panels");
-  const { game } = await import("../src/store");
+  const { Underwriting } = await import("../src/features/underwriting/Underwriting");
+  const { game } = await import("../src/stores/game");
   Object.assign(game, create(70));
   act(game, { kind: "office", city: 0 });
   game.day = 10;

@@ -123,6 +123,27 @@ Each batch writes strategy JSON, annual CSV, `checks.json` and a standalone `ind
 
 Playtest records stay on the device. The browser writes a JSON file in its origin-private file system when supported. **Game settings → Export playtest telemetry** downloads a conventional file. The playtest command replays recorded actions in order, compares relevant outcomes with milestones, and reports time by screen, ignored cards, active risk measures, open analyst alerts, studies run, measures unlocked, projects delivered and system disruptions. Replay requires the same engine version. A single session cannot establish a population probability.
 
+## Project structure
+
+```
+src
+├── main.tsx      entry point
+├── app           shell, navigation, dialogs, screen registry, global styles
+├── features      one folder per area: its screens, components, helpers and CSS
+├── components    UI shared by several features
+├── stores        game store, saving, company archive
+├── lib           formatting and screen IDs
+├── engine        simulation rules, free of React and browser state
+└── config        world, risk, event and system data
+```
+
+- Imports only point down this list. A feature never imports another feature: move shared code to `components`, `lib` or `engine`, or combine the features in `app`. `tests/architecture.test.ts` checks both rules.
+- Import files directly. There are no barrel (`index.ts`) files.
+- To add a screen, create its folder in `features`, add an ID and name in `lib/screens.ts`, then register it in `app/panels.ts` and `app/Sidebar.tsx`.
+- Stylesheets sit beside their feature, but load only through `app/styles/index.css`. Keep that order, because later files override earlier ones.
+
+The layout follows [Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md) and React's advice on [colocation and shallow nesting](https://legacy.reactjs.org/docs/faq-structure.html).
+
 ## Model and scope
 
 - `balance.json` contains versioned tuning values, ranges and descriptions. `src/config` holds product and province definitions, object types, perils, risk measures and emerging claim trends (`risks.json`), response text, partner parameters and the systems and projects of research and development (`systems.json`). See [BALANCE_CHANGELOG.md](BALANCE_CHANGELOG.md) for experiments.

@@ -8,7 +8,7 @@ import {
   yearlyDevelopment,
 } from "../src/engine/hr";
 import { tick } from "../src/engine/tick";
-import { deserializeGame, serializeGame } from "../src/save";
+import { deserializeGame, serializeGame } from "../src/stores/save";
 import { replay } from "../src/engine/replay";
 
 function setup(hr: number) {

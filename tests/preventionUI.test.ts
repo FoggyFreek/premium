@@ -20,8 +20,8 @@ test("campaign desk filters, previews, schedules, cancels and shows active and h
   t.after(() => window.close());
   const { render, fireEvent, cleanup } = await import("@testing-library/react");
   t.after(cleanup);
-  const { Prevention } = await import("../src/Prevention");
-  const { game } = await import("../src/store");
+  const { Prevention } = await import("../src/features/prevention/Prevention");
+  const { game } = await import("../src/stores/game");
   Object.assign(game, create(70));
   act(game, { kind: "office", city: 0 });
   act(game, { kind: "product", line: 2, value: standard(game.p, 2) });

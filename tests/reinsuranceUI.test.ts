@@ -21,8 +21,8 @@ test("renewal screen schedules, clears, rolls forward and copies annual selectio
   const { render, fireEvent, cleanup, within } =
     await import("@testing-library/react");
   t.after(cleanup);
-  const { Reinsurance } = await import("../src/Reinsurance");
-  const { game } = await import("../src/store");
+  const { Reinsurance } = await import("../src/features/reinsurance/Reinsurance");
+  const { game } = await import("../src/stores/game");
   Object.assign(game, create(70));
   act(game, { kind: "office", city: 1 });
   act(game, { kind: "product", line: 0, value: standard(game.p, 0) });

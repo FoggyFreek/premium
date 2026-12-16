@@ -9,10 +9,10 @@
   import { createRoot } from "react-dom/client";
   import "@fontsource/special-elite/latin-400.css";
   import "@fontsource/im-fell-english-sc/latin-400.css";
-  import "/src/style.css";
-  import { Country } from "/src/Map.tsx";
+  import "/src/app/styles/index.css";
+  import { Country } from "/src/features/map/Country.tsx";
   import { republic } from "/src/engine/republic.ts";
-  import { game } from "/src/store.ts";
+  import { game } from "/src/stores/game.ts";
 
   // WheelEvent coordinates can be rounded to integers. Keep the centre on a whole pixel.
   const map = document.querySelector("#map");

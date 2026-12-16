@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { createChartWindow } from "./chartWindow";
 import { act } from "../src/engine/actions";
 import { create } from "../src/engine/model";
-import { serializeGame } from "../src/save";
+import { serializeGame } from "../src/stores/save";
 
 test("management panels restore the saved tab and retain their telemetry IDs", async (t) => {
   const window = createChartWindow();
@@ -29,8 +29,8 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
     act: updateUI,
   } = await import("@testing-library/react");
   t.after(cleanup);
-  const { App } = await import("../src/App");
-  const { telemetry } = await import("../src/store");
+  const { App } = await import("../src/app/App");
+  const { telemetry } = await import("../src/stores/game");
   const ui = render(createElement(App));
   const heading = () => ui.getByRole("heading", { level: 1 }).textContent;
   assert.equal(heading(), "Prevention campaigns");

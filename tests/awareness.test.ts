@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AwarenessReport } from "../src/AwarenessReport";
+import { AwarenessReport } from "../src/features/map/AwarenessReport";
 import { act } from "../src/engine/actions";
 import { campaignCosts, timeline } from "../src/engine/analytics";
 import { awarenessReport, countryStatistics } from "../src/engine/awareness";
