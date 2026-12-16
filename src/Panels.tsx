@@ -618,7 +618,7 @@ export function Underwriting() {
           </div>
         </div>
         <div className={warned ? "uwAudit warned" : "uwAudit"}>
-          <b>Regulator audits<Help label="Regulator audits">Low ethics, complaints and close scrutiny make audits more likely. Compliance staff reduce the risk.</Help></b>
+          <b>Regulator audits<Help label="Regulator audits">Low ethics, complaints and close scrutiny make audits more likely. Short positions of at least 10% of capital trigger scrutiny. Legal trading alone never causes a violation. Compliance staff reduce the risk.</Help></b>
           <p>First violation → warning · Further violations → licence revoked</p>
           {warned && <p className="bad" role="alert">Formal warning on file. Correct any ongoing violations before resuming.</p>}
         </div>
@@ -970,7 +970,7 @@ export function Investments() {
     <>
       <Summary
         items={{
-          Portfolio: money(invested(g)),
+          "Long holdings": money(invested(g)),
           "Market gain YTD": money(g.y.investments),
           "Recommended cash": money(g.p.buffer * required(g)),
         }}

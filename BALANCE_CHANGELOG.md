@@ -212,3 +212,9 @@ The 100-seed three-year holdout produced 90 uninsured survivors versus 99 under 
 - Partner claim severity varies by seed, partner and year. A fifth of draws use 68% of ordinary severity and another fifth use 145%. Other draws range from 88% to 112%. New and renewing contracts follow baseline inflation from year six, up to 60% above the original basis.
 - Offer diligence and post-signing reviews compete for analyst capacity. A paid review scores recent results and allows one change to future terms. Existing policies keep their tariff until renewal.
 - [42 partner-only trials](PARTNER_MANAGEMENT.md) cover three ranked worlds and 12 additional sandbox seeds. The delegated claims strategy with campaigns earned positive underwriting profit in all three ranked worlds. Only the five-year run exceeded its challenge target.
+
+## 0.24.0 · Short selling
+
+- Equity shorts settle into cash as prices move. Borrowing costs 3% annually, margin is 60% and the existing 0.4% trading fee applies each way. Shorts share the gross equity cap with long positions.
+- Regulator scrutiny starts at 10% short exposure. Cash shortfalls and adverse price moves can force covers during the ranked trading lock.
+- [48 ranked playtests](SHORT_SELLING.md) compare consultant signals, public conditions, persistent shorts, long holdings and insider access.

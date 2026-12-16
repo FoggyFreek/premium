@@ -1,16 +1,22 @@
-// node --import tsx scripts/rankedLab.mjs [systems|tune|final|cash]
+// node --import tsx scripts/rankedLab.mjs [systems|tune|final|cash|ethics|events|markets|shorts]
 import { challenges, startCompany, result } from "../src/engine/campaign.ts";
+import { eventLog } from "./eventLog.mjs";
 import {
   standard,
   world,
   capital,
   ratio,
   required,
+  shortWatchActive,
+  shortValue,
+  shortLimit,
+  buyLimit,
 } from "../src/engine/model.ts";
 import { act } from "../src/engine/actions.ts";
 import { tick } from "../src/engine/tick.ts";
 import { efficiency } from "../src/engine/systems.ts";
 import { marketAdvice } from "../src/engine/markets.ts";
+import { openingTrend } from "../src/engine/marketNews.ts";
 import { defaultPlan, quotePlan, capacity } from "../src/engine/prevention.ts";
 import { initiatives } from "../src/engine/initiatives.ts";
 import { resolve, commissionOf } from "../src/engine/partners.ts";
@@ -101,6 +107,99 @@ function prevent(g, doIt) {
   if (plan) doIt({ kind: "prevent", plan });
 }
 
+// Hold bonds and, for the paired long/short runs, two equally weighted equities.
+// All decisions use only forecasts and prices available on the trading day.
+function rebalance(g, style, doIt) {
+  const c = capital(g);
+  const f = marketAdvice(g).forecasts;
+  const order = f
+    .map((x, i) => ({ i, score: x ? x.estimate + x.uncertainty : 0 }))
+    .slice(1)
+    .sort((a, b) => a.score - b.score);
+  // These three variants only use visible Max, Short one lot and Exit actions.
+  if (style.startsWith("desk")) {
+    const pick =
+      style === "deskBonds"
+        ? undefined
+        : order.find(
+            ({ i }) =>
+              f[i]?.action === "Short" ||
+              (g.stocks[i].short && f[i]?.action === "Hold"),
+          )?.i;
+    g.stocks.forEach((s, i) => {
+      if (s.short && i !== pick)
+        doIt({ kind: "short", sector: i, amount: -shortValue(s) });
+    });
+    const bonds = buyLimit(g, 0);
+    if (bonds >= 0.01) doIt({ kind: "trade", sector: 0, amount: bonds });
+    if (pick && !g.stocks[pick].short) {
+      const max = shortLimit(g, pick);
+      if (max >= 0.01)
+        doIt({
+          kind: "short",
+          sector: pick,
+          amount: style === "deskMax" ? max : Math.min(g.p.investUnit, max),
+        });
+    }
+    return;
+  }
+  const longs = style.startsWith("mixed")
+    ? order.slice(-2).map((x) => x.i)
+    : [];
+  const publicOutlook = (i) =>
+    g.p["return" + i] + openingTrend(g, i, g.day + 1) + g.marketNews.impulse[i];
+  let picks = [];
+  if (style === "public") {
+    picks = order
+      .map((x) => x.i)
+      .filter((i) => publicOutlook(i) < 0)
+      .sort((a, b) => publicOutlook(a) - publicOutlook(b))
+      .slice(0, 2);
+  } else if (style === "fixed") {
+    picks = [2, 4];
+  } else {
+    picks = order
+      .filter(({ i }) => {
+        const forecast = f[i];
+        if (!forecast) return false;
+        if (style === "negative") return forecast.estimate < -0.02;
+        if (style === "inside" || style === "weakest") return true;
+        if (!["signals", "mixedSignals", "small", "large"].includes(style))
+          return false;
+        return (
+          forecast.action === "Short" ||
+          (g.stocks[i].short && forecast.action === "Hold")
+        );
+      })
+      .slice(0, 2)
+      .map((x) => x.i);
+  }
+  const target = (i) =>
+    picks.includes(i) && !longs.includes(i)
+      ? c * (style === "small" ? 0.04 : style === "large" ? 0.1 : 0.075)
+      : 0;
+  g.stocks.forEach((s, i) => {
+    if (s.short && shortValue(s) > target(i))
+      doIt({ kind: "short", sector: i, amount: target(i) - shortValue(s) });
+    if (i && s.units && !longs.includes(i))
+      doIt({ kind: "trade", sector: i, amount: -s.price * s.units });
+  });
+  for (const sector of [0, ...longs])
+    doIt({
+      kind: "trade",
+      sector,
+      amount:
+        c * (sector ? 0.1 : 0.4) -
+        g.stocks[sector].price * g.stocks[sector].units,
+    });
+  for (const sector of picks) {
+    const amount = Math.min(
+      shortLimit(g, sector),
+      target(sector) - shortValue(g.stocks[sector]),
+    );
+    if (amount > 0) doIt({ kind: "short", sector, amount });
+  }
+}
 function play(job) {
   const {
     years,
@@ -128,6 +227,7 @@ function play(job) {
     value.excess += extra;
     doIt({ kind: "product", line, value });
   }
+  for (const key of job.rules ?? []) doIt({ kind: "rule", key, value: 1 });
   if (has("screen")) {
     doIt({ kind: "rule", key: "fraudRecord", value: 2 });
     doIt({ kind: "rule", key: "repeated", value: 1 });
@@ -136,10 +236,17 @@ function play(job) {
     peak = 0,
     reviewed = 0,
     investigated = 0;
+  const log = job.track ? eventLog(g) : null;
+  let high = 0,
+    drawdown = 0,
+    watched = 0,
+    worstDay = 0,
+    net = 0;
   while (!g.ending) {
     for (const c of [...g.cards]) {
-      if (has("response") && c.hazard !== undefined)
+      if (has("response") && !has("relief") && c.hazard !== undefined)
         doIt({ kind: "reinforce", id: c.id });
+      log?.respond(c, g.cards.includes(c) ? "relief" : "handler");
       if (g.cards.includes(c)) doIt({ kind: "respond", id: c.id, choice: 0 });
     }
     if (g.day % 14 === 0) {
@@ -195,6 +302,7 @@ function play(job) {
         year: g.period,
         choice: { xl: has("xl") ? 6 : 0, stop: has("stop") ? 95 : 0 },
       });
+    if (job.strategy && g.day % 90 === 0) rebalance(g, job.strategy, doIt);
     if (portfolio && g.day % 90 === 0) {
       const c = capital(g);
       let sectors = [...portfolio].map(Number);
@@ -222,7 +330,18 @@ function play(job) {
         });
       }
     }
+    log?.beforeTick();
     tick(g);
+    if (job.strategy) {
+      const { gross, fees, borrow } = g.shortBook;
+      const now = gross - fees - borrow;
+      worstDay = Math.min(worstDay, now - net);
+      high = Math.max(high, now);
+      drawdown = Math.max(drawdown, high - now);
+      net = now;
+      if (shortWatchActive(g)) watched++;
+    }
+    log?.closeDay();
     min = Math.min(min, ratio(g));
   }
   const {
@@ -241,6 +360,19 @@ function play(job) {
   } = result(g);
   return {
     ...job,
+    shortStats: job.strategy
+      ? { ...g.shortBook, net, drawdown, worstDay, watched }
+      : undefined,
+    events: log?.finish(),
+    marketLosses: log?.market(),
+    ethics: g.ethics,
+    step: g.step,
+    audits: g.audit.reports.length,
+    warnings: g.audit.reports.filter((r) => r.outcome === "Warning").length,
+    fines: g.lineHistory.reduce(
+      (total, y) => total + (y.items.fines ?? 0),
+      g.y.items.fines ?? 0,
+    ),
     version,
     profit,
     underwriting,
@@ -274,7 +406,70 @@ for (const { years, seed } of challenges) {
     portfolio: years === 20 ? "346" : "234",
   };
   const full = "ops hr dev partner prevent screen response xl stop advisor";
-  if (batch === "cash") {
+  if (batch === "shorts") {
+    for (const strategy of [
+      "bonds",
+      "fixed",
+      "public",
+      "advisedBonds",
+      "deskBonds",
+      "deskLot",
+      "deskMax",
+      "small",
+      "signals",
+      "large",
+      "negative",
+      "weakest",
+      "mixed",
+      "mixedSignals",
+      "insideBonds",
+      "inside",
+    ]) {
+      const advisor = ![
+        "bonds",
+        "fixed",
+        "inside",
+        "insideBonds",
+        "public",
+      ].includes(strategy);
+      jobs.push({
+        ...base,
+        portfolio: "",
+        features: ["dev", "response", ...(advisor ? ["advisor"] : [])],
+        strategy,
+        rules: strategy.startsWith("inside") ? ["inside"] : [],
+      });
+    }
+  } else if (batch === "markets") {
+    jobs.push({
+      ...base,
+      track: true,
+      lines: "01234567",
+      features: ["partner", "prevent", "dev", "response"],
+    });
+  } else if (batch === "events") {
+    const track = true;
+    jobs.push({
+      ...base,
+      track,
+      lines: "01234567",
+      features: ["partner", "prevent", "dev", "response"],
+    });
+    for (const features of [
+      ["dev", "response"],
+      ["dev", "response", "relief"],
+    ])
+      jobs.push({ ...base, track, portfolio: "", features });
+  } else if (batch === "ethics") {
+    const traits = world.traits.map(([key]) => key);
+    for (const rules of [
+      [],
+      ...traits.map((key) => [key]),
+      traits,
+      ...world.illegal.map(([key]) => [key]),
+    ])
+      jobs.push({ ...base, rules });
+  } else if (batch === "cash") {
     for (const f of ["dev", "response", "dev response"])
       jobs.push({ ...base, portfolio: "", features: f.split(" ") });
   } else if (batch === "final") {
@@ -328,7 +523,7 @@ if (process.send) {
   const rows = [];
   await Promise.all(
     Array.from(
-      { length: 8 },
+      { length: Math.min(8, jobs.length) },
       () =>
         new Promise((resolve, reject) => {
           const child = fork(process.argv[1], [batch], { windowsHide: true });
@@ -351,9 +546,66 @@ if (process.send) {
     const best = rows
       .filter((r) => r.years === years && r.eligible)
       .sort((a, b) => b.profit - a.profit)[0];
-    console.log(years, best?.profit, best?.lines, best?.features);
+    console.log(
+      years,
+      best?.profit,
+      best?.lines,
+      best?.strategy ?? best?.features,
+    );
   }
   mkdirSync("reports", { recursive: true });
+  if (batch === "shorts") {
+    const table = rows.map(
+      ({
+        years,
+        seed,
+        strategy,
+        day,
+        eligible,
+        reason,
+        profit,
+        underwriting,
+        investments,
+        shortStats,
+        min,
+        audits,
+        warnings,
+        fines,
+        step,
+      }) => ({
+        years,
+        seed,
+        strategy,
+        day,
+        eligible,
+        reason,
+        profit,
+        underwriting,
+        investments,
+        ...shortStats,
+        minSolvency: min,
+        audits,
+        warnings,
+        fines,
+        step,
+      }),
+    );
+    writeFileSync(
+      "reports/shorts.csv",
+      [
+        Object.keys(table[0]).join(","),
+        ...table.map((r) =>
+          Object.values(r)
+            .map((v) =>
+              typeof v === "number"
+                ? Math.round(v * 100) / 100
+                : JSON.stringify(v),
+            )
+            .join(","),
+        ),
+      ].join("\n") + "\n",
+    );
+  }
   writeFileSync(
     "reports/rank-" + batch + ".jsonl",
     rows.map((r) => JSON.stringify(r) + "\n").join(""),

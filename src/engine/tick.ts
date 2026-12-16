@@ -1,6 +1,6 @@
 import { advancePrevention, closePrevention } from "./prevention";
 import { hrSupport, hrTeam, onboardingDays, staffPerHR, yearlyDevelopment } from "./hr";
-import { closeAllocation } from "./allocation";
+import { closeAllocation, settleShorts } from "./allocation";
 import { countryStatistics, recordAwareness, rivalSavings } from "./awareness";
 import { overhead, costPressure } from "./growth";
 import {
@@ -24,7 +24,7 @@ import { incidents, incidentLosses } from "./concentration";
 import { inspectRecords, insiderDays, insiderFineRate } from "./audit";
 import { rolloverLines } from "./performance";
 import { consultantTeam, regularMove, reportDays, salary } from "./markets";
-import { marketImpact, marketBulletin, impulseDecay } from "./marketNews";
+import { marketImpact, marketBulletin, impulseDecay, movePrice } from "./marketNews";
 import {
   type Game,
   type Person,
@@ -868,8 +868,7 @@ function advanceInvestments(g: Game) {
       g.cash += gain;
       g.y.investments += gain;
     }
-    s.price *= 1 + change;
-    g.y.investments += value * change;
+    movePrice(g, s, change);
     if (portfolio)
       reput(
         g,
@@ -880,6 +879,7 @@ function advanceInvestments(g: Game) {
       );
   });
   marketBulletin(g);
+  settleShorts(g);
   if (g.campaign?.mode === "ranked") closeAllocation(g);
   if (day % reportDays === 0)
     g.marketNews.reportImpulse = [...g.marketNews.impulse];

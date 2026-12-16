@@ -176,6 +176,21 @@ export function paperDue(g: Game) {
   );
 }
 
+// Settle price changes directly into cash. Opening a short never creates spendable proceeds.
+export function movePrice(
+  g: Game,
+  stock: Game["stocks"][number],
+  move: number,
+) {
+  g.y.investments += stock.price * stock.units * move;
+  if (stock.short) {
+    const pnl = -stock.price * stock.short.units * move;
+    g.shortBook.gross += pnl;
+    g.cash += pnl;
+    g.y.investments += pnl;
+  }
+  stock.price *= 1 + move;
+}
 export function marketImpact(
   g: Game,
   title: string,
@@ -188,8 +203,7 @@ export function marketImpact(
   moves.forEach((move, i) => {
     if (!move) return;
     const stock = g.stocks[i];
-    g.y.investments += stock.price * move * stock.units;
-    stock.price *= 1 + move;
+    movePrice(g,stock,move);
     const cap = Math.min(0.22, g.p["vol" + i]);
     state.impulse[i] = Math.max(
       -cap,

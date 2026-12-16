@@ -18,6 +18,7 @@ export const costGroups: { label: string; items: [string, string][] }[] = [
   },
   { label: "Staff changes and trading", items: [
     ["recruitment", "Recruitment"], ["severance", "Severance"], ["trading", "Trading fees"],
+    ["shortBorrow", "Short borrowing fees"],
   ] },
   {
     label: "Reinsurance",

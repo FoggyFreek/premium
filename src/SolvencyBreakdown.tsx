@@ -6,6 +6,7 @@ import {
   capitalRequirements,
   equities,
   equityWeight,
+  shortMargin, shorts,
   solvency,
 } from "./engine/model";
 import { money, pct } from "./store";
@@ -60,6 +61,10 @@ export function SolvencyBreakdown({ game: g }: { game: Game }) {
         <dd>{money(r.bondCharge)}</dd>
         <dt>Equity risk · {pct(equityWeight(g) * 100)}</dt>
         <dd>{money(r.equityCharge)}</dd>
+        {r.shortCharge > 0 && <>
+          <dt>Short margin · {pct(shortMargin * 100)} of {money(shorts(g))}</dt>
+          <dd>{money(r.shortCharge)}</dd>
+        </>}
         <dt>Required capital</dt>
         <dd>{money(r.total)}</dd>
       </dl>

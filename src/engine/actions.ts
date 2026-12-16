@@ -20,6 +20,8 @@ import {
   claimDetection,
   balance,
   buyLimit,
+  shortLimit,
+  shortValue,
   tradeFee,
   lockedDays,
   create,
@@ -506,12 +508,49 @@ function changeStaff(g: Game, a: ActionOf<"staff">) {
   }
 }
 
+// Internal covers bypass the order lock without restarting it.
+export function coverShort(g: Game, sector: number, amount: number) {
+  const s = g.stocks[sector];
+  if (!s.short || amount <= 0) return;
+  const value = shortValue(s);
+  const fee = Math.min(value, amount) * tradeFee;
+  if (amount >= value - 1e-8) s.short = undefined;
+  else s.short.units -= amount / s.price;
+  cost(g, fee, "trading");
+  g.shortBook.fees += fee;
+}
+
+function tradeShort(g: Game, a: ActionOf<"short">) {
+  const s = g.stocks[a.sector];
+  if (
+    lockedDays(g) ||
+    !s ||
+    !a.sector ||
+    !Number.isInteger(a.sector) ||
+    !Number.isFinite(a.amount)
+  )
+    return;
+  if (a.amount < 0 && s.short) coverShort(g, a.sector, -a.amount);
+  else {
+    const amount = Math.min(a.amount, shortLimit(g, a.sector));
+    if (amount < 0.01) return;
+    const old = s.short;
+    const units = (old?.units ?? 0) + amount / s.price;
+    s.short = {
+      units,
+      entry: ((old ? old.entry * old.units : 0) + amount) / units,
+    };
+    cost(g, amount * tradeFee, "trading");
+    g.shortBook.fees += amount * tradeFee;
+  }
+  if (g.campaign?.mode === "ranked") g.allocation.traded = g.day;
+}
 function tradeStock(g: Game, a: ActionOf<"trade">) {
   if (lockedDays(g) || !g.stocks[a.sector] || !Number.isFinite(a.amount))
     return;
   const s = g.stocks[a.sector],
     amount = clamp(a.amount, -s.units * s.price, buyLimit(g, a.sector));
-  s.units = Math.max(0, s.units + amount / s.price);
+  s.units = amount <= -s.units * s.price ? 0 : s.units + amount / s.price;
   g.cash -= amount;
   if (amount) {
     cost(g, Math.abs(amount) * tradeFee, "trading");
@@ -647,6 +686,8 @@ export function act(g: Game, a: Action) {
       break;
     case "trade":
       return tradeStock(g, a);
+    case "short":
+      return tradeShort(g,a);
     case "forgetResponse":
       delete g.standing[a.type];
       break;

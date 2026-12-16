@@ -1,8 +1,9 @@
-import { type Game, type Params, normal, world, required, buyLimit, lockedDays, newAllocation, allocationDays as reportDays } from "./model";
+import { type Game, type Params, normal, world, required, buyLimit, lockedDays, newAllocation, allocationDays as reportDays, newShortBook, shortLimit, borrowRate, tradeFee } from "./model";
 import { ictTeam } from "./systems";
 import { createMarketNews, impulseDecay, openingTrend } from "./marketNews";
 
 export const consultantTeam = 7;
+export const consultantTrainingDays = 30;
 export const salary = (p: Params, team: number) =>
   p.salary * ([2, 3, 5, consultantTeam, ictTeam].includes(team) ? p.specialist : 1);
 
@@ -18,6 +19,7 @@ export function restoreMarkets(g: Game) {
     over: 0,
   };
   g.allocation ??= newAllocation();
+  g.shortBook ??= newShortBook();
   g.insideUsed ??= false;
   g.lastInsideDay ??= -1;
   g.consultantDays ??= Array(g.teams[consultantTeam].count).fill(0);
@@ -92,7 +94,15 @@ function outlook(g: Game, i: number, start: number, quality: number) {
 
 export function marketAdvice(g: Game) {
   const team = g.teams[consultantTeam];
-  const quality = Math.floor(team.skill) * Math.sqrt(g.consultantDays.filter(days => days >= 30).length);
+  const trainingLeft = Math.max(
+    0,
+    consultantTrainingDays - Math.max(0, ...g.consultantDays),
+  );
+  const quality =
+    Math.floor(team.skill) *
+    Math.sqrt(
+      g.consultantDays.filter((days) => days >= consultantTrainingDays).length,
+    );
   const start = g.day - (g.day % reportDays);
   const daysLeft = start + reportDays - g.day;
   const horizon = g.rules.inside
@@ -106,20 +116,36 @@ export function marketAdvice(g: Game) {
     const { estimate, uncertainty } = insider
       ? { estimate: regularMove(g, i, g.day + 1), uncertainty: 0 }
       : outlook(g, i, start, quality);
-    const action =
-      estimate > uncertainty && surplus >= g.p.investUnit && buyLimit(g, i) >= g.p.investUnit
-        ? "Buy"
-        : !locked && stock.units > 0 && (estimate < -uncertainty || surplus < 0)
-          ? "Sell"
-          : stock.units > 0
-            ? "Hold"
-            : "Watch";
+    const bearish =
+      estimate + uncertainty <
+      -((borrowRate * (insider ? 1 : daysLeft)) / 365 + 2 * tradeFee);
+    const action = stock.short
+      ? !locked && !bearish
+        ? "Cover"
+        : "Hold"
+      : bearish &&
+          shortLimit(g, i) >= g.p.investUnit &&
+          surplus >= g.p.investUnit
+        ? "Short"
+        : estimate > uncertainty &&
+            surplus >= g.p.investUnit &&
+            buyLimit(g, i) >= g.p.investUnit
+          ? "Buy"
+          : !locked &&
+              stock.units > 0 &&
+              (estimate < -uncertainty || surplus < 0)
+            ? "Sell"
+            : stock.units > 0
+              ? "Hold"
+              : "Watch";
     return { estimate, uncertainty, action };
   });
   const ranked = forecasts
     .map((f, i) => ({ i, score: f ? f.estimate - f.uncertainty : 0 }))
     .sort((a, b) => b.score - a.score);
   const best = ranked[0].i;
+  const cover = forecasts.findIndex((f) => f?.action === "Cover");
+  const short = forecasts.findIndex((f) => f?.action === "Short");
   const sell = ranked
     .reverse()
     .find(({ i }) => forecasts[i]?.action === "Sell");
@@ -127,9 +153,19 @@ export function marketAdvice(g: Game) {
     "Hire a consultant to get " +
     reportDays +
     "-day sector forecasts and trade suggestions.";
-  if (locked) advice = "Portfolio locked. You can trade again in " + locked + " days.";
-  else if (team.count && !quality && !insider)
-    advice = "Consultants need 30 days on staff before producing forecasts.";
+  if (!insider && trainingLeft)
+    advice =
+      "I need " +
+      trainingLeft +
+      (trainingLeft < consultantTrainingDays ? " more" : "") +
+      (trainingLeft === 1 ? " day" : " days") +
+      " before I can give you a forecast.";
+  else if (locked)
+    advice = "Portfolio locked. You can trade again in " + locked + " days.";
+  else if (cover >= 0)
+    advice =
+      world.sectors[cover] +
+      " no longer looks weak enough to short. Consider covering.";
   else if (surplus < g.p.investUnit)
     advice =
       "Keep cash available for claims. Another purchase would put you below the recommended buffer.";
@@ -145,7 +181,13 @@ export function marketAdvice(g: Game) {
       " looks weak " +
       horizon +
       ". Consider reducing your position.";
+  else if (short >= 0)
+    advice =
+      world.sectors[short] +
+      " looks weak " +
+      horizon +
+      ". Review the short cost and margin before trading.";
   else if (insider || quality)
     advice = "No sector has a strong enough signal to buy. Keep cash on hand.";
-  return { forecasts, advice, insider, quality, daysLeft };
+  return { forecasts, advice, insider, quality, daysLeft, trainingLeft };
 }

@@ -173,6 +173,7 @@ test("solvency reconciles premium reserves, both claims queues, credit and marke
     credit: 2000,
     bondCharge: 3000,
     equityCharge: 78000,
+    shortCharge: 0,
     total: 1209000,
   });
   close(ratio(g), (100 * (g.cash + 300000)) / 1209000);

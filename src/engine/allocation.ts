@@ -5,9 +5,40 @@ import {
   capital,
   equityLimit,
   sectorCap,
+  borrowRate,
+  required,
+  shortCap,
+  shortSectorCap,
+  shortStop,
+  shorts,
+  shortValue,
+  world,
   tradeFee,
 } from "./model";
-import { cost, news } from "./actions";
+import { cost, news, coverShort } from "./actions";
+
+export function settleShorts(g: Game) {
+  const exposure = shorts(g);
+  if (!exposure) return;
+  const borrow = (exposure * borrowRate) / 365;
+  cost(g, borrow, "shortBorrow");
+  g.shortBook.borrow += borrow;
+  const final = g.day === g.p.years * 365;
+  g.stocks.forEach((s, i) => {
+    if (!s.short) return;
+    const reason = final
+      ? "Term ended"
+      : s.price >= s.short.entry * (1 + shortStop)
+        ? "Short loss limit reached"
+        : g.cash < required(g)
+          ? "Margin call"
+          : "";
+    if (!reason) return;
+    if (!final) g.shortBook.calls++;
+    coverShort(g, i, shortValue(s));
+    news(g, reason + " · " + world.sectors[i] + " short covered");
+  });
+}
 
 export function closeAllocation(g: Game) {
   const a = g.allocation;
@@ -17,14 +48,31 @@ export function closeAllocation(g: Game) {
 
   // Sale fees reduce the capital used to calculate the limits. Converge to
   // post-fee limits, selling sector excess first and scaling equities together.
-  let sold = 0;
+  let sold = 0,
+    covered = 0;
   for (let pass = 0; pass < 8; pass++) {
     const assets = Math.max(0, capital(g));
+    const capped = g.stocks.map((s) =>
+      Math.min(shortValue(s), assets * shortSectorCap),
+    );
+    const shortTotal = capped.reduce((sum, n) => sum + n, 0);
+    const shrink = shortTotal
+      ? Math.min(1, (assets * shortCap) / shortTotal)
+      : 1;
+    g.stocks.forEach((s, i) => {
+      const cover = shortValue(s) - capped[i] * shrink;
+      if (cover > 1e-8) {
+        coverShort(g, i, cover);
+        covered += cover;
+      }
+    });
     const values = g.stocks.map((s, i) =>
       Math.min(s.price * s.units, assets * (i ? sectorCap : bondCap)),
     );
     const total = values.slice(1).reduce((n, v) => n + v, 0);
-    const scale = total ? Math.min(1, equityLimit(g) / total) : 1;
+    const scale = total
+      ? Math.min(1, Math.max(0, equityLimit(g) - shorts(g)) / total)
+      : 1;
     let amount = 0;
     g.stocks.forEach((s, i) => {
       const keep = values[i] * (i ? scale : 1);
@@ -34,12 +82,21 @@ export function closeAllocation(g: Game) {
         amount += sale;
       }
     });
-    if (amount < 1e-7) break;
+    if (amount < 1e-7) {
+      if (covered && capital(g) < assets - 1e-8) continue;
+      break;
+    }
     sold += amount;
     g.cash += amount;
     cost(g, amount * tradeFee, "trading");
   }
   a.trimmed += sold;
+  if (covered >= 1)
+    news(
+      g,
+      "Investment limits · Automatic cover of EUR " +
+        Math.round(covered).toLocaleString("en-GB"),
+    );
   if (sold >= 1)
     news(
       g,

@@ -373,6 +373,7 @@ export type Action =
   | { kind: "staff"; team: number; delta: number }
   | { kind: "dismissResignation"; team: number; day: number }
   | { kind: "trade"; sector: number; amount: number }
+  | { kind: "short"; sector: number; amount: number }
   // Commit the quarter's R&D roadmap; bring in specialists for a disrupted system.
   | { kind: "roadmap"; projects: string[] }
   | { kind: "hotfix"; system: number }
@@ -497,6 +498,7 @@ export function create(seed: number, params = defaults) {
       hrSkill?: number;
     }[],
     allocation: newAllocation(),
+    shortBook: newShortBook(),
     insideUsed: false,
     lastInsideDay: -1,
     consultantDays: [] as number[],
@@ -504,6 +506,7 @@ export function create(seed: number, params = defaults) {
     stocks: world.sectors.map(() => ({
       price: 100,
       units: 0,
+      short: undefined as { units: number; entry: number } | undefined,
       history: [] as number[],
       nextDraw: undefined as number | undefined,
     })),
@@ -577,13 +580,26 @@ export const bonds = (g: Game) => g.stocks[0].price * g.stocks[0].units;
 export const equities = (g: Game) =>
   g.stocks.reduce((sum, s, i) => i ? sum + s.price * s.units : sum, 0);
 export const tradeFee = 0.004;
+export const shortCap = 0.15,
+  shortSectorCap = 0.1,
+  shortWatch = 0.1;
+export const shortMargin = 0.6,
+  borrowRate = 0.03,
+  shortStop = 0.25;
+export const newShortBook = () => ({ gross: 0, fees: 0, borrow: 0, calls: 0 });
+export const shortValue = (s: Game["stocks"][number]) =>
+  (s.short?.units ?? 0) * s.price;
+export const shorts = (g: Game) =>
+  g.stocks.reduce((n, s) => n + shortValue(s), 0);
+export const shortWatchActive = (g: Game) =>
+  shorts(g) >= Math.max(1, capital(g) * shortWatch - 1e-6);
 export const bondWeight = 0.03;
 export const equityWeight = (g: Game) =>
   g.campaign?.mode === "ranked" ? balance.rankedEquityWeight : 0.15;
 const bondRisk = (g: Game) => bonds(g) * bondWeight;
 const equityRisk = (g: Game) => equities(g) * equityWeight(g);
 export const investmentReserve = (g: Game) =>
-  bondRisk(g) + equityRisk(g);
+  bondRisk(g) + equityRisk(g) + shorts(g) * shortMargin;
 export const allocationDays = 90;
 export const newAllocation = () => ({
   traded: -allocationDays, trimmed: 0,
@@ -594,15 +610,31 @@ export const lockedDays = (g: Game) =>
 export const equityLimit = (g: Game) =>
   Math.max(0, capital(g) * equityCap);
 export const buyLimit = (g: Game, i: number) => {
-  if (lockedDays(g)) return 0;
+  if (lockedDays(g) || g.stocks[i].short) return 0;
   const s = g.stocks[i], cap = i === 0 ? bondCap : sectorCap;
   // Both the fee and the new risk charge reduce available cash.
   return Math.max(0, Math.min(
-    i === 0 ? Infinity : (equityLimit(g) - equities(g)) / (1 + equityCap * tradeFee),
+    i === 0 ? Infinity : (equityLimit(g) - equities(g) - shorts(g)) / (1 + equityCap * tradeFee),
     (capital(g) * cap - s.units * s.price) / (1 + cap * tradeFee),
     (g.cash - required(g)) / (1 + tradeFee + (i === 0 ? bondWeight : equityWeight(g))),
   ));
 };
+export function shortLimit(g: Game, i: number) {
+  const s = g.stocks[i];
+  if (!s || !i || s.units || lockedDays(g)) return 0;
+  const assets = capital(g),
+    held = shorts(g);
+  return Math.max(
+    0,
+    Math.min(
+      (assets * shortSectorCap - shortValue(s)) /
+        (1 + shortSectorCap * tradeFee),
+      (assets * shortCap - held) / (1 + shortCap * tradeFee),
+      (equityLimit(g) - equities(g) - held) / (1 + equityCap * tradeFee),
+      (g.cash - required(g)) / (shortMargin + tradeFee),
+    ),
+  );
+}
 export function capitalRequirements(g: Game) {
   const base = g.p.reserveBase;
   const reserveShare = g.rules.reserve ? g.p.reserveShare : 1;
@@ -612,8 +644,9 @@ export function capitalRequirements(g: Game) {
   const credit = g.reinsurance.credit;
   const bondCharge = bondRisk(g);
   const equityCharge = equityRisk(g);
-  const total = bondCharge + equityCharge + base + premiums + claims + partnerClaims - credit;
-  return { base, reserveShare, premiums, claims, partnerClaims, credit, bondCharge, equityCharge, total };
+  const shortCharge = shorts(g) * shortMargin;
+  const total = bondCharge + equityCharge + shortCharge + base + premiums + claims + partnerClaims - credit;
+  return { base, reserveShare, premiums, claims, partnerClaims, credit, bondCharge, equityCharge, shortCharge, total };
 }
 export const required = (g: Game) => capitalRequirements(g).total;
 export const ratio = (g: Game) => solvency(capital(g), required(g));
@@ -624,7 +657,7 @@ export const combined = (y: ReturnType<typeof ledger>) =>
 export const mood = (g: Game) =>
   g.step >= 3
     ? "Investigating"
-    : g.step || g.press > 1 || ratio(g) < g.p.warning
+    : g.step || g.press > 1 || ratio(g) < g.p.warning || shortWatchActive(g)
       ? "Watching"
       : "Calm";
 export const skill = (g: Game, i: number) => {

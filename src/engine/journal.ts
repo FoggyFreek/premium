@@ -80,6 +80,9 @@ function describe(a: Action, g?: Game): string {
       );
     case "rule":
       return "Policy · " + words(a.key) + " → " + a.value;
+    case "short":
+      return (a.amount < 0 ? "Cover " : "Short ") + world.sectors[a.sector] +
+        " · €" + Math.abs(a.amount).toLocaleString("en-IE");
     case "trade":
       return (
         (a.amount < 0 ? "Sell " : "Buy ") +
