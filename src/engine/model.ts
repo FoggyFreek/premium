@@ -420,6 +420,7 @@ export function create(seed: number, params = defaults) {
     offers = createOffers(seed, p, agents);
   return {
     seed,
+    journal: undefined as import("./journal").Journal | undefined,
     balanceVersion: String(balance.version),
     campaign: null as Campaign | null,
     growthStart: 0,
@@ -469,7 +470,10 @@ export function create(seed: number, params = defaults) {
       sick: 0,
       over: 0,
     })),
+    allocation: newAllocation(),
     insideUsed: false,
+    lastInsideDay: -1,
+    consultantDays: [] as number[],
     marketNews: createMarketNews(seed),
     stocks: world.sectors.map(() => ({
       price: 100,
@@ -540,7 +544,38 @@ export const dailyReputationLoss = (longWaits: number) =>
 export const invested = (g: Game) =>
   g.stocks.reduce((v, s) => v + s.units * s.price, 0);
 export const capital = (g: Game) => g.cash + invested(g);
+export const equityCap = 0.35;
+export const equities = (g: Game) =>
+  g.stocks.reduce((sum, s, i) => i ? sum + s.price * s.units : sum, 0);
+export const tradeFee = 0.004;
+const riskWeight = (sector: number) => sector === 0 ? 0.03 : 0.15;
+export const investmentReserve = (g: Game) =>
+  g.stocks.reduce((sum, s, i) => sum + riskWeight(i) * s.price * s.units, 0);
+export const allocationDays = 90;
+export const newAllocation = () => ({
+  traded: -allocationDays, basisDay: -1, basis: [] as number[], fullRate: 0, accrued: 0,
+  premiums: Array<number>(365).fill(0), earned: 0, trimmed: 0, participationCost: 0,
+});
+export const lockedDays = (g: Game) =>
+  g.campaign?.mode === "ranked" && g.allocation.traded !== g.day
+    ? Math.max(0, g.allocation.traded + allocationDays - g.day) : 0;
+export const premiumLimit = (g: Game, bonds: boolean) =>
+  g.campaign?.mode === "ranked" ? Math.max(0, g.allocation.earned) * (bonds ? 0.25 : 0.15) : Infinity;
+export const equityLimit = (g: Game) =>
+  Math.max(0, Math.min(capital(g) * equityCap, premiumLimit(g,false)));
+export const buyLimit = (g: Game, i: number) => {
+  if (lockedDays(g)) return 0;
+  const s = g.stocks[i], cap = i === 0 ? 0.4 : 0.15;
+  // Both the fee and the new risk charge reduce available cash.
+  return Math.max(0, Math.min(
+    premiumLimit(g, i === 0) - (i === 0 ? s.units * s.price : equities(g)),
+    i === 0 ? Infinity : (capital(g) * equityCap - equities(g)) / (1 + equityCap * tradeFee),
+    (capital(g) * cap - s.units * s.price) / (1 + cap * tradeFee),
+    (g.cash - required(g)) / (1 + tradeFee + riskWeight(i)),
+  ));
+};
 export const required = (g: Game) =>
+  investmentReserve(g) +
   g.p.reserveBase +
   g.annual * g.p.reserveRate * (g.rules.reserve ? g.p.reserveShare : 1) +
   g.queue.reduce((c, q) => c + q.amount, 0) +

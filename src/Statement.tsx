@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { useState, type ReactNode } from "react";
 import { ReportCover, CombinedRatio } from "./ReportCover";
 import {
@@ -221,10 +222,8 @@ export function Statement({ focus }: { focus?: Section }) {
         </table>
       </div>
       <p className="hint">
-        Incurred claims are payments plus the change in outstanding claims, so a
-        settled or refused claim can show as a negative reserve change.
-        Reinsurance premiums increase costs and reimbursements reduce them.
-        Product claims stay gross.
+        Incurred claims = payments + reserve change
+        <Help label="claim accounting">Settled or refused claims can reduce reserves. Reinsurance premiums increase costs and reimbursements reduce them. Product claims stay gross.</Help>
         {s.estimated &&
           " Product figures for this year are partly estimated from an older save."}
       </p>

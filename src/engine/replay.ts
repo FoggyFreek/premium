@@ -6,6 +6,7 @@ import { createAudit } from "./audit";
 
 export interface Playtest {
   seed: number;
+  campaign?: ReturnType<typeof create>["campaign"];
   initial?: Params;
   auditStart?: number;
   growthStart?: number;
@@ -22,6 +23,7 @@ export interface Playtest {
 }
 export function replay(run: Playtest) {
   const g = create(run.seed, run.initial);
+  g.campaign = run.campaign ?? null;
   // Exports made before audits existed must replay under their original rules.
   g.audit = createAudit(run.seed, run.auditStart ?? run.day);
   // Saved exports include their initial balance. A bare action list uses

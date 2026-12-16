@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -38,6 +39,7 @@ import {
 } from "./store";
 import { report } from "./engine/tick";
 import { snapshot } from "./archive";
+import { CompanyTimeline } from "./CompanyTimeline";
 
 const fields = [
   "Starting cash (€)",
@@ -135,7 +137,6 @@ function SetupForm({ close }: { close: () => void }) {
       }}
     >
       <h2>Found your company</h2>
-      <p>Choose your mandate, then select a headquarters on the map.</p>
       <div className="companyFields">
         <label>
           Company name
@@ -194,13 +195,9 @@ function SetupForm({ close }: { close: () => void }) {
           <div className="boardNote">
             <Trophy size={20} />
             <p>
-              <b>
-                Challenge target {money(challenge.target)} cumulative net
-                profit.
-              </b>{" "}
-              Finish {(years * 365).toLocaleString("en-GB")} days with earned
-              premiums to rank on this fixed seed. Scores below target count
-              too.
+              <b>Net profit target · {money(challenge.target)}</b>{" "}
+              <Help label="ranked scoring">Scores below target count too. Underwriting profit excludes investments.</Help>
+              <br />Earn premiums every year. Finish with active policies and positive cumulative underwriting profit.
             </p>
           </div>
         </>
@@ -209,8 +206,7 @@ function SetupForm({ close }: { close: () => void }) {
           <div className="boardNote">
             <FlaskConical size={20} />
             <p>
-              Use your own seed and rules. Sandbox companies go into local
-              history only. Chances and rates use decimals from 0 to 1.
+              Custom rules · Local history only · Enter rates from 0 to 1.
             </p>
           </div>
           <div className="boardPresets">
@@ -347,6 +343,7 @@ function Details({
     "Earned premiums": money(r.premium),
     "Incurred claims": money(r.claims),
     "Costs net of recoveries": money(r.costs),
+    "Underwriting profit": money(r.premium - r.claims - r.costs),
     "Investment result": money(r.investments),
     Capital: money(r.capital),
     Cash: money(r.cash),
@@ -411,6 +408,8 @@ function Details({
           )
           .join(" · ") || "No active policies"}
       </p>
+      <h3>Company timeline</h3>
+      <CompanyTimeline game={g} />
       <h3>Financial history</h3>
       <div className="table">
         <table>
@@ -478,12 +477,12 @@ function Results({ history }: { history: boolean }) {
   if (detail) return <Details {...detail} back={() => select(undefined)} />;
   return (
     <div className="companyResults">
-      <h2>{history ? "Company history" : "Local leaderboards"}</h2>
-      <p>
-        {history
-          ? "Completed, failed and retired companies on this device. Open a row to inspect the final state."
-          : "Highest cumulative net profit first. Each campaign length and balance version has its own standings."}
-      </p>
+      <h2>{history ? "Company history" : "Local leaderboards"}
+        <Help label={history ? "company history" : "leaderboards"}>
+          {history ? "Open a completed, failed or retired company on this device to inspect its final state."
+            : "Ranked by cumulative net profit, grouped by duration and balance version."}
+        </Help>
+      </h2>
       {!history && (
         <div className="boardActions">
           <div className="boardSwitch">
@@ -536,7 +535,7 @@ function Results({ history }: { history: boolean }) {
               ? "Your first result will appear when the company closes."
               : "Complete a " +
                 years +
-                "-year ranked campaign with earned premiums to set the first score."}
+                "-year ranked campaign with profitable underwriting and active policies to set the first score."}
           </p>
         </div>
       ) : (

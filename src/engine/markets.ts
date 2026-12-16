@@ -1,4 +1,4 @@
-import { type Game, type Params, normal, world, required } from "./model";
+import { type Game, type Params, normal, world, required, buyLimit, lockedDays, newAllocation, allocationDays as reportDays } from "./model";
 import { ictTeam } from "./systems";
 import { createMarketNews, impulseDecay, openingTrend } from "./marketNews";
 
@@ -15,7 +15,10 @@ export function restoreMarkets(g: Game) {
     sick: 0,
     over: 0,
   };
+  g.allocation ??= newAllocation();
   g.insideUsed ??= false;
+  g.lastInsideDay ??= -1;
+  g.consultantDays ??= Array(g.teams[consultantTeam].count).fill(0);
   g.marketNews ??= createMarketNews(g.seed, g.day);
   for (const stock of g.stocks) stock.history ??= [];
 }
@@ -25,7 +28,7 @@ export function movement(stock: Game["stocks"][number]) {
   return close ? (stock.price / close - 1) * 100 : null;
 }
 
-export const reportDays = 90;
+export { reportDays };
 // Market exposure in world.sectors order. A quarter of daily variance
 // stays in the queued, unpredictable company RNG draw.
 const exposure = [0.08, 0.7, 0.64, 0.74, 0.8, 0.48, 0.69, 0.72];
@@ -87,13 +90,14 @@ function outlook(g: Game, i: number, start: number, quality: number) {
 
 export function marketAdvice(g: Game) {
   const team = g.teams[consultantTeam];
-  const quality = Math.floor(team.skill) * Math.sqrt(team.count);
+  const quality = Math.floor(team.skill) * Math.sqrt(g.consultantDays.filter(days => days >= 30).length);
   const start = g.day - (g.day % reportDays);
   const daysLeft = start + reportDays - g.day;
   const horizon = g.rules.inside
     ? "tomorrow"
     : "over the " + reportDays + "-day period";
   const insider = !!g.rules.inside;
+  const locked = lockedDays(g);
   const surplus = g.cash - required(g) * g.p.buffer;
   const forecasts = g.stocks.map((stock, i) => {
     if (!insider && !quality) return null;
@@ -101,9 +105,9 @@ export function marketAdvice(g: Game) {
       ? { estimate: regularMove(g, i, g.day + 1), uncertainty: 0 }
       : outlook(g, i, start, quality);
     const action =
-      estimate > uncertainty && surplus >= g.p.investUnit
+      estimate > uncertainty && surplus >= g.p.investUnit && buyLimit(g, i) >= g.p.investUnit
         ? "Buy"
-        : stock.units > 0 && (estimate < -uncertainty || surplus < 0)
+        : !locked && stock.units > 0 && (estimate < -uncertainty || surplus < 0)
           ? "Sell"
           : stock.units > 0
             ? "Hold"
@@ -121,7 +125,10 @@ export function marketAdvice(g: Game) {
     "Hire a consultant to get " +
     reportDays +
     "-day sector forecasts and trade suggestions.";
-  if (surplus < g.p.investUnit)
+  if (locked) advice = "Portfolio locked. You can trade again in " + locked + " days.";
+  else if (team.count && !quality && !insider)
+    advice = "Consultants need 30 days on staff before producing forecasts.";
+  else if (surplus < g.p.investUnit)
     advice =
       "Keep cash available for claims. Another purchase would put you below the recommended buffer.";
   else if (forecasts[best]?.action === "Buy")

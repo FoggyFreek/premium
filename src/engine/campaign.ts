@@ -148,6 +148,7 @@ export function totals(g: Game) {
   }
   return {
     ...t,
+    underwriting: Math.round((t.premium - t.claims - t.costs) * 100) / 100,
     profit:
       Math.round((t.premium - t.claims - t.costs + t.investments) * 100) / 100,
   };
@@ -177,9 +178,13 @@ export function result(g: Game) {
       ? c.mode === "sandbox"
         ? "Sandbox"
         : "Other ruleset"
-      : t.premium <= 0
-        ? "No earned premiums"
-        : "";
+      : g.period !== c.years || g.reports.length !== c.years || g.reports.some(r => !(r.premium > 0))
+        ? "Earn premiums every year"
+        : !g.policies
+          ? "No active policies at finish"
+          : !(t.underwriting > 0)
+            ? "No underwriting profit before investment returns"
+            : "";
   return {
     ...c,
     ...t,

@@ -37,7 +37,7 @@ for (const seed of process.argv.slice(2).map(Number))
           (!settings &&
             seed === rankedSeed(years) &&
             row.completed &&
-            row.premium > 0)
+            row.underwriting > 0 && row.policies > 0 && g.reports.every(r => r.premium > 0))
       )
         throw Error("Scoring mismatch " + row.id);
       console.log(

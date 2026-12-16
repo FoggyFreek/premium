@@ -116,9 +116,11 @@ test("a roadmap must fit the team, the budget and the progression graph", () => 
   assert.equal(quarterWeeks(g), 0);
   reject(["mart"]);
   act(g, { kind: "staff", team: ictTeam, delta: 2 });
+  const afterStaff = g.cash;
+  assert.ok(afterStaff < cash);
   act(g, { kind: "roadmap", projects: ["mart"] });
   assert.deepEqual(g.rd.plan!.projects, ["mart"]);
-  assert.equal(cash - g.cash, projectById("mart")!.cost);
+  assert.equal(afterStaff - g.cash, projectById("mart")!.cost);
   assert.equal(g.y.items.projects, projectById("mart")!.cost);
 });
 

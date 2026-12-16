@@ -46,6 +46,7 @@ after(() => window.close());
 test("Data Room multi-select, split, analyst focus, register and clear stay in sync", () => {
   Object.assign(game, create(211));
   game.p.rdIncident = -1;
+  game.p.turnover = 0;
   act(game, { kind: "office", city: 0 });
   act(game, { kind: "staff", team: 3, delta: 1 });
   act(game, { kind: "product", line: 0, value: standard(game.p, 0) });
@@ -131,6 +132,7 @@ test("quota fallback saves a readable game including the monthly groups", () => 
 test("the first analyst review leads to usable terms without a statistical alert", () => {
   Object.assign(game,create(211));
   game.p.rdIncident=-1;
+  game.p.turnover=0;
   act(game,{kind:"office",city:1});
   act(game,{kind:"staff",team:3,delta:1});
   act(game,{kind:"product",line:0,value:standard(game.p,0)});
@@ -140,7 +142,12 @@ test("the first analyst review leads to usable terms without a statistical alert
   fireEvent.click(ui.getByRole("button",{name:/Start review/}));
   assert.equal(game.cash,cash-game.p.studyFee);
   assert.equal(game.studies.length,1);
-  while(game.day<game.studies[0].due)tick(game);
+  const due = game.studies[0].due;
+  act(game,{kind:"staff",team:3,delta:-1});
+  for(let i=0;i<7;i++)tick(game);
+  assert.equal(game.studies[0].due,due+7);
+  act(game,{kind:"staff",team:3,delta:1});
+  while(game.day<due+7 && !game.ending)tick(game);
   ui.rerender(createElement(DataRoom));
   assert.ok(ui.getByText("First review complete"));
   fireEvent.click(ui.getByRole("button",{name:/Review measures/}));

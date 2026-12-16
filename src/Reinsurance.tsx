@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { treatyReview } from "./engine/review";
 import { CloudLightning, CalendarRange } from "lucide-react";
 import { dispatch, money, useGame } from "./store";
@@ -34,11 +35,12 @@ export function Reinsurance() {
         <h3>
           {xl ? <CloudLightning /> : <CalendarRange />}
           {xl ? "Event excess of loss (XL)" : "Annual stop-loss"}
+          {xl && <Help label="covered events">One incident can include a pile-up, theft spree, mass travel cancellation or weather event.</Help>}
         </h3>
         <p>
           {xl
-            ? "Groups claims from one incident, including pile-ups, theft sprees, mass travel cancellations and weather events. Pays 100% above each event’s retention."
-            : "Adds up covered claims across the year after XL. Pays 90% above the annual retention."}
+            ? "Pays 100% above the retention per event."
+            : "Pays 90% above the annual retention after XL."}
         </p>
         <div
           className="treatyOptions"
@@ -127,10 +129,7 @@ export function Reinsurance() {
                 remains.
               </p>
             )}
-            <p>
-              Fixed through December. Pending recoveries lower required capital
-              and turn into cash when you pay eligible claims.
-            </p>
+            <p>Locked through December<Help label="pending recoveries">Pending recoveries lower required capital and become cash when you pay eligible claims.</Help></p>
           </>
         )}
       </section>
@@ -150,14 +149,11 @@ export function Reinsurance() {
           </div>
           <p>
             {enabled
-              ? "Choose either contract or both. Selections save immediately and lock for one year when January starts. There is no automatic renewal."
-              : "Issue policies to get a quote. Your first cover can begin in January after your first trading year."}
+              ? "Pick one or both · Autosaves · Locks for one year in January · No auto-renewal"
+              : "Issue policies for a quote. Cover starts next January."}
           </p>
-          <p>
-            Prices, retentions and limits use annualized premium at inception,
-            currently {money(g.annual)}. If the book grows beyond that amount,
-            only the opening share of each new claim is covered. Events belong
-            to the year they start.
+          <p>Annualised premium {money(g.annual)} · Growth reduces the share covered
+            <Help label="coverage basis">Prices, retentions and limits use annualised premium at inception. If the book grows, only the opening share of each new claim is covered. Events count in the year they start.</Help>
           </p>
           {!!next.xl && (
             <p className="good">
@@ -193,12 +189,7 @@ export function Reinsurance() {
       )}
       {Object.keys(r.years).length > 0 && (
         <section>
-          <h3>Contract history</h3>
-          <p>
-            Cash received by contract year, including later settlements. See
-            Financial statement → Costs for payments by accounting year.
-            The change in solvency headroom includes cash recovered and pending reserve relief less premiums charged to date. Covered losses reflect the insured share before recoveries.
-          </p>
+          <h3>Contract history<Help label="contract history">Receipts include later settlements by contract year. See Financial statement → Costs for accounting years. Headroom change includes recoveries and reserve relief less premiums. Covered losses are before recoveries.</Help></h3>
           <div className="treatyHistory">
             <table>
               <thead>

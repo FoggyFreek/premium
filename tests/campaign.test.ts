@@ -41,11 +41,27 @@ test("negative scores qualify, empty insurers, modified rules and non-official s
   g.day = 1825;
   g.ending = "The quiet survivor";
   assert.equal(result(g).eligible, false);
-  g.y.premium = 100;
+  g.period = 5;
+  g.reports = Array.from({length: 5}, () => ({ ...report(g), premium: 20 }));
+  g.policies = 1;
   g.y.costs = 140;
   g.y.claims = 28;
   g.y.reserveChange = 20;
   g.y.investments = 2;
+  assert.equal(result(g).profit, -86);
+  assert.equal(result(g).eligible, false);
+  g.y.costs = 52;
+  g.y.investments = 100;
+  assert.equal(result(g).eligible, false);
+  g.y.costs = 50;
+  g.y.investments = -88;
+  g.policies = 0;
+  assert.equal(result(g).eligible, false);
+  g.policies = 1;
+  g.reports[2].premium = 0;
+  g.reports[1].premium = 40;
+  assert.equal(result(g).eligible, false);
+  g.reports[2].premium = g.reports[1].premium = 20;
   assert.equal(result(g).profit, -86);
   assert.equal(result(g).eligible, true);
   const r = result(g);
@@ -109,7 +125,7 @@ test("a full campaign uses the closed ledger, and failures include the following
     tick(g);
   }
   assert.equal(g.day, 1825);
-  assert.equal(result(g).eligible, true);
+  assert.equal(result(g).eligible, totals(g).underwriting > 0 && g.policies > 0 && g.reports.every(r => r.premium > 0));
   assert.ok(Math.abs(g.totalProfit - totals(g).profit) < 0.01);
   g.campaign!.years = 10;
   g.day++;

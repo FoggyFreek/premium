@@ -212,12 +212,17 @@ test("analysts trace an e-bike theft wave to its root cause, which unlocks the l
 });
 
 test("claims without trends match the pricing basis, so studies find nothing structural", () => {
-  steady(13);
-  const g = start(13, { ...defaults, turnover: 0 });
-  g.trends = [];
-  act(g, { kind: "staff", team: 3, delta: 1 });
-  advance(g, 540);
-  const months = timeline(g).slice(-12);
+  // Pool independent books so a single unusual travel year doesn't decide calibration.
+  function calm(seed: number) {
+    steady(seed);
+    const g = start(seed, { ...defaults, turnover: 0, conflict: 0 });
+    g.trends = [];
+    act(g, { kind: "staff", team: 3, delta: 1 });
+    advance(g, 540);
+    return g;
+  }
+  const g = calm(13);
+  const months = [g, calm(14), calm(15), calm(16)].flatMap(book => timeline(book).slice(-12));
   for (let l = 0; l < world.lines.length; l++) {
     const v = period(months, (m) => lineTotal(m, l));
     const t = check(v, "frequency")!;

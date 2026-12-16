@@ -118,7 +118,7 @@ export const focusReady = (g: Game, f: Focus) =>
   ((f.segment < 0 && f.peril < 0) || hasFeature(g, "mart")) &&
   ((!f.multi?.channel && !f.multi?.age && !f.multi?.partner && f.channel < 0 && f.age < 0 && (f.partner ?? -1) < 0) || hasFeature(g, "segments"));
 export const studyDays = (g: Game) =>
-  Math.ceil(studyLength(g.p, skill(g, 3)) * (1 - bonus(g, "study")));
+  Math.ceil(studyLength(g.p, skill(g, 3)) * (1 - bonus(g, "study")) * (g.office === 3 && g.day >= g.growthStart ? 0.65 : 1));
 export const studySlots = (g: Game) => g.teams[3].count * (1 + bonus(g, "slots"));
 const points = (n: number) => Math.round(100 * n) + "%";
 const effectText: Record<string, (n: number, g: Game) => string> = {
@@ -218,6 +218,7 @@ function weeksPerDay(g: Game) {
   return (
     (t.count *
       g.p.rdWeeks *
+      (g.day >= g.growthStart && g.office === 2 ? 1.2 : 1) *
       Math.max(0.2, 1 + g.p.productivity * (t.skill - 3)) *
       (1 - t.sick) *
       efficiency(g, ictTeam)) /

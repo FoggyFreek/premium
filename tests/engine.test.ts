@@ -90,9 +90,11 @@ test("fraud detection includes the team, systems and cap", () => {
 test("solvency includes portfolio assets and pending losses", () => {
   assert.equal(solvency(1e6, 1e6), 100);
   const g = setup();
-  const old = ratio(g);
+  const old = ratio(g), assets = capital(g), reserve = required(g);
   act(g, { kind: "trade", sector: 0, amount: 500000 });
-  assert.equal(ratio(g), old);
+  assert.ok(ratio(g) < old);
+  assert.equal(capital(g), assets - 2000);
+  assert.equal(required(g), reserve + 15000);
   g.cash = required(g) - 500001;
   tick(g);
   assert.equal(g.ending, "Bankrupt");

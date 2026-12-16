@@ -1,3 +1,4 @@
+import { salary, consultantTeam } from "./markets";
 import { hireSkill, introLine } from "./growth";
 import {
   type Game,
@@ -16,7 +17,7 @@ import {
   skill,
   claimDetection,
   balance,
-  required,
+  buyLimit, tradeFee, lockedDays,
   create,
 } from "./model";
 import { changeReserve, policyYear } from "./performance";
@@ -35,6 +36,11 @@ import {
 } from "./analytics";
 import { deviceCost, flagMeasure, measureById } from "./risk";
 import { commit, dataDown, focusReady, fraudFactors, hotfix, quarterOf, studyDays, studySlots } from "./systems";
+export function recordInside(g: Game) {
+  if (g.lastInsideDay === g.day) return;
+  g.lastInsideDay = g.day;
+  g.audit.evidence.insider++;
+}
 export const news = (g: Game, message: string) => {
   g.news.unshift(message);
   g.news.length = Math.min(12, g.news.length);
@@ -387,7 +393,10 @@ export function act(g: Game, a: Action) {
       break;
     }
     case "rule":
-      if (a.key === "inside" && a.value) g.insideUsed = true;
+      if (a.key === "inside" && a.value) {
+        g.insideUsed = true;
+        recordInside(g);
+      }
       g.rules[a.key] = a.value;
       break;
     case "staff": {
@@ -396,7 +405,14 @@ export function act(g: Game, a: Action) {
         t.skill =
           (t.skill * t.count + hireSkill(g, a.team) * a.delta) /
           (t.count + a.delta);
-      t.count = Math.max(0, t.count + a.delta);
+      const change = Math.max(-t.count, a.delta);
+      if (change) cost(g, Math.abs(change) * salary(p, a.team) * (change > 0 ? 7 : 30) / 365,
+        change > 0 ? "recruitment" : "severance");
+      t.count += change;
+      if (a.team === consultantTeam) {
+        if (change > 0) g.consultantDays.push(...Array(change).fill(0));
+        else g.consultantDays.length = t.count;
+      }
       break;
     }
     case "roadmap":
@@ -406,14 +422,19 @@ export function act(g: Game, a: Action) {
       hotfix(g, a.system);
       break;
     case "trade": {
+      if (lockedDays(g) || !g.stocks[a.sector] || !Number.isFinite(a.amount)) break;
       const s = g.stocks[a.sector],
         amount = clamp(
           a.amount,
           -s.units * s.price,
-          Math.max(0, g.cash - required(g)),
+          buyLimit(g, a.sector),
         );
       s.units = Math.max(0, s.units + amount / s.price);
       g.cash -= amount;
+      if (amount) {
+        cost(g, Math.abs(amount) * tradeFee, "trading");
+        if (g.campaign?.mode === "ranked") g.allocation.traded = g.day;
+      }
       break;
     }
     case "forgetResponse":

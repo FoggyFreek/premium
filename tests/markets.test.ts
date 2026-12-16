@@ -5,7 +5,7 @@ import {
 } from "../src/engine/marketNews";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { create, defaults, events, normal, world } from "../src/engine/model";
+import { create, defaults, events, normal, world, capital, required, standard, buyLimit, equities } from "../src/engine/model";
 import {
   marketAdvice,
   regularMove,
@@ -17,6 +17,54 @@ import {
 } from "../src/engine/markets";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
+
+test("sector limits, capital charges and round-trip costs apply to bulk orders", () => {
+  const g = company(), cash = g.cash, reserve = required(g);
+  act(g, {kind:"trade",sector:4,amount:1e9});
+  const value = g.stocks[4].price * g.stocks[4].units;
+  assert.ok(Math.abs(value - capital(g) * 0.15) < 1e-6);
+  assert.ok(Math.abs(required(g) - reserve - value * 0.15) < 1e-6);
+  assert.ok(buyLimit(g,4) < 1e-6);
+  act(g, {kind:"trade",sector:4,amount:-1e9});
+  assert.ok(Math.abs(cash - g.cash - value * 0.008) < 1e-6);
+  // Isolate the equity constraint before adding bonds or exhausting cash.
+  for (let sector = 1; sector < g.stocks.length; sector++)
+    act(g, {kind:"trade",sector,amount:1e9});
+  assert.ok(Math.abs(equities(g) - 0.35 * capital(g)) < 1e-6);
+  assert.ok(g.cash >= required(g));
+  g.stocks[1].price *= 2;
+  for (let i=1; i<g.stocks.length; i++) assert.equal(buyLimit(g,i),0);
+  act(g,{kind:"trade",sector:1,amount:-1e9});
+  assert.ok(buyLimit(g,6)>0);
+  const liquid = company();
+  act(liquid,{kind:"trade",sector:0,amount:1e9});
+  assert.ok(Math.abs(liquid.stocks[0].units * liquid.stocks[0].price - capital(liquid)*0.4) < 1e-6);
+  for (let sector=1; sector<8; sector++)
+    act(liquid,{kind:"trade",sector,amount:1e9});
+  assert.ok(equities(liquid) <= capital(liquid)*0.35 + 1e-6);
+  assert.ok(Math.abs(liquid.cash - required(liquid)) < 1e-6);
+});
+
+test("temporary consultants cost money and lose their tenure on dismissal", () => {
+  const g = company(), cash = g.cash;
+  act(g, {kind:"staff", team: consultantTeam, delta:1});
+  act(g, {kind:"staff", team: consultantTeam, delta:-1});
+  act(g, {kind:"staff", team: consultantTeam, delta:-1});
+  assert.ok(Math.abs(cash - g.cash - 37 * salary(g.p, consultantTeam) / 365) < 1e-6);
+  assert.deepEqual(g.consultantDays, []);
+  assert.equal(marketAdvice(g).forecasts[0], null);
+});
+
+test("insurance volume cannot reroll the market", () => {
+  const g = company(), control = company();
+  act(g, {kind:"product", line:0, value: standard(g.p,0)});
+  for (let d=0; d<365; d++) {
+    tick(g);
+    tick(control);
+    assert.deepEqual(g.stocks.map(s => s.price), control.stocks.map(s => s.price));
+  }
+  assert.ok(g.policies > 0);
+});
 
 function company() {
   const g = create(173, { ...defaults, turnover: 0 });
@@ -42,12 +90,16 @@ test("consultants cost specialist wages and hiring and training improve forecast
   tick(g);
   tick(control);
   assert.ok(
-    Math.abs(g.y.costs - control.y.costs - salary(g.p, consultantTeam) / 365) <
+    Math.abs(g.y.costs - control.y.costs - 8 * salary(g.p, consultantTeam) / 365) <
       0.001,
   );
+  for (let d = 1; d < 29; d++) tick(g);
+  assert.equal(marketAdvice(g).forecasts[0], null);
+  tick(g);
   const uncertainty = () => marketAdvice(g).forecasts[0]!.uncertainty;
   const first = uncertainty();
   act(g, { kind: "staff", team: consultantTeam, delta: 1 });
+  for (let d = 0; d < 30; d++) tick(g);
   const second = uncertainty();
   assert.ok(second < first);
   g.teams[consultantTeam].skill = 5;
@@ -79,6 +131,7 @@ test("switching off foresight leaves an ethics and regulator consequence", () =>
   const g = company();
   g.p.investigate = 1;
   for (const value of [1, 0]) act(g, { kind: "rule", key: "inside", value });
+  assert.equal(g.audit.evidence.insider, 1);
   for (let i = 0; i < 31; i++) tick(g);
   assert.equal(g.step, 1);
   assert.ok(g.ethics < defaults.ethics);
@@ -100,6 +153,7 @@ test("older saves keep their existing holdings when consultants are added", () =
 test("consultants publish one outlook per 90 days without advancing RNG", () => {
   const g = company();
   act(g, { kind: "staff", team: consultantTeam, delta: 1 });
+  for (let d = 0; d < reportDays; d++) tick(g);
   const before = g.rng;
   const first = marketAdvice(g);
   assert.equal(first.daysLeft, 90);

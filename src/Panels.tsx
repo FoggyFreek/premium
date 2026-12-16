@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { costPressure, overhead, officeBenefits, specialist } from "./engine/growth";
 import { acquisitionPreview } from "./engine/review";
 import { Acceptance, MarketBrief } from "./Acceptance";
@@ -52,7 +53,6 @@ import {
   Plus,
   Minus,
   ArrowUpRight,
-  Info,
 } from "lucide-react";
 import { useGame, dispatch, city, money, date, pct, go } from "./store";
 import {
@@ -94,10 +94,10 @@ const tip = {
   borderRadius: 6,
   color: "white",
 };
-function Box({ title, children }: { title: string; children: ReactNode }) {
+function Box({ title, help, children }: { title: string; help?: ReactNode; children: ReactNode }) {
   return (
     <section className="box">
-      <h3>{title}</h3>
+      <h3>{title}{help && <Help label={title}>{help}</Help>}</h3>
       {children}
     </section>
   );
@@ -113,18 +113,18 @@ function Toggle({
   value: boolean;
   set: (n: boolean) => void;
 }) {
+  const id = useId();
   return (
-    <label className="option">
-      <span>
-        {title}
-        {info && <p>{info}</p>}
-      </span>
+    <div className="option ruleRow">
+      <label htmlFor={id}>{title}</label>
+      {info && <Help label={title}>{info}</Help>}
       <input
+        id={id}
         type="checkbox"
         checked={value}
         onChange={(e) => set(e.target.checked)}
       />
-    </label>
+    </div>
   );
 }
 function Slider({
@@ -147,37 +147,11 @@ function Slider({
   step?: number;
 }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
   const display = unit === "€" ? money(value) : value + unit;
   return (
     <div className="sliderRow">
       <label htmlFor={id}>{title}</label>
-      {info && (
-        <button
-          className="sliderInfo"
-          type="button"
-          aria-label={"About " + title}
-          aria-expanded={open}
-          aria-controls={id + "-help"}
-          onClick={() => setOpen(!open)}
-          onBlur={() => setOpen(false)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setOpen(false);
-          }}
-        >
-          <Info size={16} />
-        </button>
-      )}
-      {info && (
-        <span
-          className="sliderHelp"
-          id={id + "-help"}
-          role="tooltip"
-          hidden={!open}
-        >
-          {info}
-        </span>
-      )}
+      {info && <Help label={title} descriptionId={id + "-help"}>{info}</Help>}
       <b>{display}</b>
       <input
         id={id}
@@ -266,14 +240,18 @@ function Editor({ line }: { line: number }) {
     <div className="stack">
       <MarketBrief line={line} m={forecast} />
       <div className="box">
-        <b>Portfolio outlook</b>
-        <p>Annual overhead at current volume {money(overhead(g))}. It scales from 25% to 100% of the local rate as annual premiums reach {money(5e6)}.</p>
-        <p>{specialist(g, line) ? "This quote includes focused marketing. " : ""}
-          One or two products get the full sales boost, three get half and four or more lose it across all lines.</p>
+        <p>Overhead <strong>{money(overhead(g))}/yr</strong>
+          {specialist(g, line) && " · Focused marketing"}
+          <Help label="portfolio outlook">
+            Overhead rises from 25% to 100% of local rates as annual premiums reach {money(5e6)}.
+            The sales boost is full for 1–2 products, half for 3 and zero for 4 or more.
+          </Help>
+        </p>
         {g.period >= 4 && <p className="amber">
-          {world.lines[line]} claim costs vs launch · +{costPressure(g,line)}% now
-          {g.period + 1 < g.p.years && <> · +{costPressure(g,line,g.period+1)}% next year</>}.
-          From year six, claims inflation rises by three points a year up to 30%. Two lines face another 30 points for two years at a time.
+          Claim costs vs launch · +{costPressure(g,line)}% now
+          {g.period + 1 < g.p.years && <> · +{costPressure(g,line,g.period+1)}% next year</>}
+          <Help label="claim costs">From year six, costs rise 4 percentage points per year up to 60%.
+            Two lines rotate every two years with 30 extra points, rising to 40 in year eleven.</Help>
         </p>}
       </div>
       <Box
@@ -284,10 +262,7 @@ function Editor({ line }: { line: number }) {
         }
       >
         {product && (
-          <p>
-            Changes apply to new policies and renewals. Current policies keep
-            their agreed terms.
-          </p>
+          <p>Changes apply at sale or renewal.</p>
         )}
         <Slider
           title="Annual base premium"
@@ -317,15 +292,12 @@ function Editor({ line }: { line: number }) {
           set={(excess) => update({ excess })}
         />
         <p className={value < 0.15 ? "amber" : ""}>
-          {value < 0.15 ? "Low protection · " : ""}On a {money(severity)} loss,
-          this policy pays {money(Math.max(0, severity * x.cover - x.excess))}.
-          Across all loss sizes, it pays about {pct(value * 100)} of full cover
-          on average.
+          {value < 0.15 ? "Low protection · " : ""}On a {money(severity)} loss, this policy pays {money(Math.max(0, severity * x.cover - x.excess))}.
+          {" "}· Average cover {pct(value * 100)}
         </p>
         <div className="options">
           <Toggle
-            title="Bundle discount"
-            info={"Customers with four or more products pay " + pct(g.p.bundle * 100) + " less."}
+            title={"Bundle discount · −" + pct(g.p.bundle * 100) + " for 4+ products"}
             value={x.bundle}
             set={(v) => update({ bundle: v })}
           />
@@ -390,8 +362,8 @@ function Editor({ line }: { line: number }) {
                   {available.map((m) => (
                     <Toggle
                       key={m.id}
-                      title={m.kind + " · " + m.name}
-                      info={m.info + (m.cost ? " " + money(m.cost) + " per policy a year." : "")}
+                      title={m.kind + " · " + m.name + (m.cost ? " · " + money(m.cost) + "/policy/yr" : "")}
+                      info={m.info}
                       value={!!x.measures?.includes(m.id)}
                       set={(v) =>
                         update({
@@ -407,9 +379,8 @@ function Editor({ line }: { line: number }) {
             </details>
           );
         })()}
-        <p>
-          Final prices reflect location, age, object value and claims history. A
-          clean record saves {pct(g.p.noClaim * 100)}.
+        <p>Claim-free discount · {pct(g.p.noClaim * 100)}
+          <Help label="final price">Location, age, object value and claims history affect each quote.</Help>
         </p>
         {!ok && (
           <p className="bad">
@@ -516,17 +487,13 @@ function Editor({ line }: { line: number }) {
           </p>
         )}
         <p className={draft && draft.price >= avg * 1.5 ? "bad" : ""}>
-          Reputation matters within 10% of market. At 50% above market or more,
-          customers choose a rival at purchase or renewal. Regional prices,
-          surcharges and bundle discounts count toward that threshold.
+          Buyers switch at 50% above market.
+          <Help label="price sensitivity">Reputation matters within 10% of market. Regional prices, surcharges and discounts count at purchase and renewal.</Help>
         </p>
         <p>
-          At current rates, expect about{" "}
-          <strong>{Math.round(forecast.expectedPolicies).toLocaleString("en-GB")}</strong>{" "}
-          policies from {Math.round(forecast.expectedQuotes).toLocaleString("en-GB")} direct
-          quotes over a year, including renewals. Regional prices are included.{" "}
-          Veritas {money(g.rivals[0][line])} · Harbour Mutual{" "}
-          {money(g.rivals[1][line])}
+          {Math.round(forecast.expectedQuotes).toLocaleString("en-GB")} direct quotes →{" "}
+          <strong>{Math.round(forecast.expectedPolicies).toLocaleString("en-GB")}</strong> policies/yr including renewals
+          {" "}· Veritas {money(g.rivals[0][line])} · Harbour Mutual {money(g.rivals[1][line])}
         </p>
       </Box>
     </div>
@@ -617,12 +584,8 @@ export function Underwriting() {
             world.illegal.filter(([k]) => r[k]).length + Number(biased(r)),
         }}
       />
-      <Box title="Regulator audits">
-        <p>
-          Low ethics, complaints and close scrutiny raise the chance of an audit.
-          The first finding brings a warning. A second finding on new records
-          ends your licence.
-        </p>
+      <Box title="Regulator audits" help="Low ethics, complaints and close scrutiny make audits more likely. Compliance staff reduce the risk.">
+        <p>First violation → warning · New violations after warning → licence revoked</p>
         {g.audit.reports.some((r) => r.outcome === "Warning") && !g.ending && (
           <p className="bad">Formal warning on file · Correct any ongoing violations before resuming.</p>
         )}
@@ -638,9 +601,7 @@ export function Underwriting() {
         <div className="stack">
           <Box title="Discriminatory exclusions · Evil">
             <p className="bad">
-              Blanket age and province bans are illegal in Valdoria. Each biased
-              refusal generates a complaint and harms reputation. The regulator
-              can suspend your licence.
+              Illegal bans · Each refusal costs reputation and triggers a complaint. Risk of suspension.
             </p>
             <p>
               {g.desk.biased.toLocaleString()} policies refused by these bans
@@ -670,10 +631,6 @@ export function Underwriting() {
             licence revocation.
           </p>
           {world.illegal.map(option)}
-          <p>
-            Complaints, whistleblowers and media attention raise scrutiny.
-            Compliance staff reduce the risk.
-          </p>
           {g.suspended > g.day && (
             <p>New sales suspended until {date(g.suspended)}.</p>
           )}
@@ -719,38 +676,25 @@ export function Claims() {
                   : "")}
           </p>
           <button className="secondary" onClick={() => go(8)}>
-            Improve in research & development <ArrowUpRight size={14} />
+            Upgrade in R&amp;D <ArrowUpRight size={14} />
           </button>
         </Box>
         <Box title="Review policy">
           <Slider
             title="Strictness"
+            info="Stricter screening catches more fraud and flags more honest customers."
             min={0}
             max={100}
             value={g.rules.strict}
             set={(n) => rule("strict", n)}
           />
-          <p>
-            Stricter screening catches more fraud and flags more honest
-            customers.
-          </p>
         </Box>
       </div>
-      <ImpactReview />
-      <Box title="Claims desk">
+      <Box title="Claims desk" help={<>After {g.p.late} days each open claim costs {money(g.p.lateCaseCost)}/day. After {longWaitDays} days it also costs reputation daily.</>}>
         {view === "queue" && (
           <>
-            <p className={overdue ? "amber" : ""}>
-              After {g.p.late} days, each open claim costs {money(g.p.lateCaseCost)} per day in follow-up work.
-              {overdue > 0 && (
-                <> Current cost <strong>{money(overdue * g.p.lateCaseCost)}/day</strong>.</>
-              )}
-            </p>
-            <p className={longWaits ? "bad" : ""}>
-              {longWaits
-                ? `${longWaits} waiting over ${longWaitDays} days · −${dailyReputationLoss(longWaits).toFixed(3)} reputation per day. Customers comparing similar prices are more likely to leave.`
-                : `Claims left open for more than ${longWaitDays} days hurt reputation every day until resolved.`}
-            </p>
+            {overdue > 0 && <p className="amber">{overdue} overdue · {money(overdue * g.p.lateCaseCost)}/day</p>}
+            {longWaits > 0 && <p className="bad">{longWaits} waiting over {longWaitDays} days · −{dailyReputationLoss(longWaits).toFixed(3)} reputation/day</p>}
           </>
         )}
         <div className="actions">
@@ -848,10 +792,11 @@ export function Claims() {
           <p>
             {history
               ? "No decisions yet."
-              : "No pending claims. Handlers review incoming claims automatically."}
+              : "Queue empty · Automatic review active."}
           </p>
         )}
       </Box>
+      <ImpactReview />
     </>
   );
 }
@@ -872,7 +817,9 @@ export function Workforce() {
         }}
       />
       <Box title="Departments">
-        <p>{officeBenefits[g.office]}</p>
+        <p>Hiring · 7 days’ pay <span> · Severance · 30 days’ pay</span>
+          <Help label="staffing">Consultants advise after 30 days on staff. {officeBenefits[g.office]}</Help>
+        </p>
         <Table
           head={[
             "Department",
@@ -888,7 +835,7 @@ export function Workforce() {
             <tr key={i}>
               <td>
                 {world.teams[i]}
-                <p>
+                <Help label={world.teams[i]}>
                   {
                     [
                       "Risk selection",
@@ -902,7 +849,7 @@ export function Workforce() {
                       "Roadmap capacity and success",
                     ][i]
                   }
-                </p>
+                </Help>
               </td>
               <td>
                 <div className="count">
@@ -1078,10 +1025,7 @@ export function Partners() {
   if (!arrived.length)
     return (
       <Box title="No offers yet">
-        <p>
-          Partners approach you during the year with their portfolios. The
-          first offer arrives soon.
-        </p>
+        <p>New portfolios arrive throughout the year.</p>
       </Box>
     );
   const id = arrived.some((x) => x.i === picked) ? picked : arrived[0].i,
@@ -1121,9 +1065,8 @@ export function Partners() {
         ))}
       </section>
       <div className="stack">
-        <Box title={info.name + " · " + info.role}>
+        <Box title={info.name + " · " + info.role} help={info.pitch}>
           <small className="tag">{roleOf(info, services)}</small>
-          <p>{info.pitch}</p>
           <Summary
             items={{
               "Product line": line,
@@ -1142,11 +1085,8 @@ export function Partners() {
           </p>
           <p>
             {info.migration
-              ? "Policies keep " + info.name + " terms until renewal and then move to your " + line.toLowerCase() + " product" +
-                (g.products[info.line] ? "." : ". You do not sell it yet: launch it, or these customers leave at renewal.")
-              : "Policies stay on " + info.name + "'s product and renew through the partner" +
-                (info.growth ? ", which also sells to new customers" : "") +
-                ". You carry the risk; you do not need your own " + line.toLowerCase() + " product."}
+              ? g.products[info.line] ? "Switches to your " + line + " product at renewal." : "Launch " + line + " before renewal or lose these customers."
+              : "Partner handles renewals" + (info.growth ? " and new sales" : "") + ". You carry the risk without needing your own product."}
           </p>
           {open && (
             <p className="muted">
@@ -1300,12 +1240,7 @@ function PartnerLive({ id }: { id: number }) {
           "Open with partner": open,
         }}
       />
-      <p>
-        These policies and claims are part of your{" "}
-        {world.lines[world.partners[id].line].toLowerCase()} book. Split any
-        data room chart by source book to follow them, or point your analysts
-        at {world.partners[id].name}'s book.
-      </p>
+      <button className="secondary" onClick={() => go(7)}>Data room · Split by source book <ArrowUpRight size={14} /></button>
     </>
   );
 }

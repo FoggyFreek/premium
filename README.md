@@ -32,7 +32,9 @@ Partners offer their portfolios during the year; an offer stays open for a few m
 
 Ranked campaigns share a fixed world per duration and balance version. The Founder runs for five years on seed 36489 with a €1M target. The CEO runs for ten years on seed 91 with a €7M target. The Tycoon runs for twenty years on seed 501 with a €14M target.
 
-Scores equal cumulative earned premiums less incurred claims and costs, plus investment results, rounded once to cents. Reinsurance premiums and recoveries are already included in costs. The office purchase reduces opening cash outside the profit ledger. Complete the selected term under official rules with positive earned premiums to rank. Scores below target and negative scores still count. Ties favor the earlier finish. Sandbox offers custom seeds, presets and one to 25 years. Select a ranked card and switch to Sandbox to practice that challenge. Developer balance controls (Ctrl + Shift + B) are available during Sandbox play.
+Scores equal cumulative earned premiums less incurred claims and costs, plus investment results, rounded once to cents. Reinsurance premiums and recoveries are already included in costs. The office purchase reduces opening cash outside the profit ledger. Complete the selected term under official rules with earned premiums every year, active policies at close and positive cumulative underwriting profit before investment returns to rank. Recruitment costs seven days of salary and severance costs thirty. Consultants qualify after thirty days. Trading fees of 0.4% count as costs on each transaction. Purchases are capped at 35% of capital across equities, 15% per equity sector and 40% for bonds. Investment reserves are 15% and 3% respectively. The final audit covers outstanding evidence even during a cooldown. Each insider access day costs 1% of closing capital before the fine, capped at 30%. Thirty days across the campaign revoke the licence. Scores below target and negative scores still count. Ties favor the earlier finish. Sandbox offers custom seeds, presets and one to 25 years. Select a ranked card and switch to Sandbox to practice that challenge. Developer balance controls (Ctrl + Shift + B) are available during Sandbox play.
+
+Ranked investments use rolling 90-day commitments. Place all orders on the same day. Equity and bond limits also depend on premiums earned over the last 365 days (15% and 25% respectively). Each equity sector earns 40% of gains on the portion above 5% of those premiums at allocation and bears full losses. Automatic sales restore limits every 90 days and at the finish. Sandbox keeps unrestricted trading dates and the capital-based limits.
 
 The active company autosaves locally. Reloading pauses time. A run starts when an office opens. Starting over retires an active company after confirmation. Every finish, failure and retirement gets a separate read-only snapshot in IndexedDB. Open Company history to review or export the full state. Records stay in this browser profile and site origin. Clearing site data removes them. Pre-campaign saves remain playable and unranked.
 
@@ -62,6 +64,7 @@ npm run sim -- --strategy all --runs 200 --out reports/batch
 npm run sim -- --strategy all --sweep mh --out reports/hazard
 npm run sim -- --strategy all --sweep mh,elasticity --out reports/grid
 npm run playtest -- path/to/premium-42.json
+node --import tsx scripts/rankedStress.mjs 5
 npx tsx scripts/priceSweep.ts fixed 24 0,5,10,15,20,25,30,50 managed
 npx tsx scripts/priceSweep.ts live 24 0,5,10,15,20,25,30,50 managed
 ```

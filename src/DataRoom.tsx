@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { introLine } from "./engine/growth";
 import { preventionReview } from "./engine/review";
 import { filterDims, matches, unpackKey, groupKey, type Filters, type FilterDim } from "./engine/cohorts";
@@ -349,8 +350,7 @@ export function DataRoom() {
       <div className="locked">
         <TriangleAlert size={18} className="amber" />
         <p>
-          The data warehouse is down until around {date(outage.end - 1)}. Reports and alerts are
-          unavailable and running studies stand still. Every month is still recorded.
+          Reports, alerts and studies paused until around {date(outage.end - 1)}. Recording continues.
         </p>
         <button type="button" className="secondary small" onClick={() => go(8)}>
           Open research & development
@@ -585,7 +585,7 @@ function Room() {
           toggle={(key) => setHidden(hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key])}
         />
         {!sold ? (
-          <p>Launch a product and advance time. The data room records every month from your first policy.</p>
+          <p>Launch a product and advance time to see monthly results.</p>
         ) : !months.length ? (
           <p>Monthly figures will appear when detailed recording begins.</p>
         ) : !now.some(Boolean) ? (
@@ -617,10 +617,9 @@ function Room() {
           <TrendChart data={data} series={series} metric={metric} hidden={hidden} marks={marks} picked={picked} onPick={pick} />
         )}
         <p className="vizNote">
-          {metric.stack
-            ? "Stacked by " + dimLabels[dim].toLowerCase() + ". Select a legend entry to hide it. "
-            : "One line per " + dimLabels[dim].toLowerCase() + ", rolling three months. "}
-          Claims count when reported, at their reported value. Frequency is claims per policy-year. Partner books are part of their product line; split by source book to see them. Gold lines mark risk measure changes. The current month (·) is in progress. Select a bar or line to point your analysts at it.
+          {metric.stack ? "Stacked by " : "Rolling 3 months by "}{dimLabels[dim].toLowerCase()} · Select a series to investigate
+          <Help label="chart legend">Select a legend entry to hide it. Gold lines mark risk measure changes. A dot marks the current month.
+            Claims use reported dates and values. Frequency is claims per policy-year. Split by source book to isolate partners.</Help>
         </p>
       </Box>
 
@@ -686,7 +685,7 @@ function Radar({ g, all, open }: { g: Game; all: Month[]; open: (f: Focus) => vo
         <p>No object type or peril runs above its pricing basis.</p>
       )}
       <p className="vizNote">
-        Last six months, all products. Early signals can still be chance. Select one to point the analysts at it.
+        Last 6 months · All products · Select a signal to investigate. Early results may be random.
       </p>
     </Box>
   );
@@ -757,7 +756,8 @@ function Scorecard({ all, from, pick, scope }: { all: Month[]; from: number; pic
       </div>
       {!rows.length && <p>No policies yet in this period.</p>}
       <p className="vizNote">
-        Selected period. Frequency trend compares the last three months with the twelve before. Costs follow the company allocation: partner commission to the partner's book, other costs by policy-days. Partner rows are part of their product line. Select a row to narrow the filters. Object and peril details require one product with no other filters.
+        Select a row to filter. For object and peril details, select only one product.
+        <Help label="scorecard">Frequency compares the last 3 months with the previous 12. Partner rows count toward product totals. Commission goes to the partner book and other costs follow policy-days.</Help>
       </p>
     </Box>
   );
@@ -812,7 +812,7 @@ function Analysts({
   const busy = running.length >= slots,
     broke = g.cash < g.p.studyFee;
   return (
-    <Box title="Analyst desk" className="signals analysts" aside={<small>{running.length}/{slots} studies running</small>}>
+    <Box title="Analyst desk" className="signals analysts" aside={<small>{Math.min(running.length, slots)}/{slots} studies running{running.length > slots && ` · ${running.length - slots} paused until staffed`}</small>}>
       {starter >= 0 && (
         <section className="decisionPreview">
           <strong>First review · {world.lines[starter]}</strong>
@@ -885,7 +885,7 @@ function Analysts({
           </ul>
         )}
         <p className="vizNote">
-          Each study takes about {days} days and costs {money(g.p.studyFee)} in data. Analysts only take on figures well above the pricing basis.
+          Study · ~{days} days · {money(g.p.studyFee)} · Requires results well above the pricing basis.
         </p>
       </section>
 
@@ -1007,8 +1007,7 @@ function ProductLab({
           <div className="locked">
             <LockKeyhole size={18} />
             <p>
-              The basic data warehouse stores claims per product only. The {featureProject("mart").name.toLowerCase()} adds
-              object types and perils, and lets analysts look for root causes there.
+              Unlock {featureProject("mart").name} for object and peril analysis.
             </p>
             <button type="button" className="secondary small" onClick={() => go(8)}>
               Open research & development
@@ -1095,7 +1094,8 @@ function ProductLab({
           </table>
         </div>
         <p className="vizNote">
-          Each cell: claim frequency, then claims · average claim. Red cells run above the claims priced in, blue cells below. Select a cell, object type or peril to point the analysts at it.
+          Red above pricing · Blue below · Select a cell to investigate.
+          <Help label="matrix cells">Each cell shows frequency, claim count and average claim. Select an object type or peril to investigate the whole group.</Help>{" "}
           Line total {num(lineTotalV[M.claims])} claims over {lineTotalV[M.exposure].toFixed(0)} policy-years.
         </p>
       </Box>
@@ -1132,7 +1132,7 @@ function Measures({ g, line, all }: { g: Game; line: number; all: Month[] }) {
   return (
     <Box title={world.lines[line] + " · Risk measures"} className="measures">
       <p>
-        Measures become part of the policy terms. New customers get them at once; existing customers at their next renewal, so the effect builds over a year.
+        New policies apply measures immediately. Existing policies switch at renewal.
         {!product && " Put the product on sale to change its terms."}
       </p>
       {review.groups.size > 0 && (
@@ -1148,7 +1148,7 @@ function Measures({ g, line, all }: { g: Game; line: number; all: Month[] }) {
         <div className="locked">
           <LockKeyhole size={18} />
           <p>
-            No measures found yet for {world.lines[line].toLowerCase()}. When a figure runs well above the pricing basis, point your analysts at it and ask them to find out why. A root cause unlocks the measures that fix it.
+            Investigate high claims to unlock measures for {world.lines[line].toLowerCase()}.
           </p>
         </div>
       )}

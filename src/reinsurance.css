@@ -1,16 +1,15 @@
 .treaties {
-  max-width: 1120px;
   display: grid;
-  gap: 14px;
+  gap: var(--card-gap);
   grid-template-columns: minmax(0, 1fr);
 }
 .treaties section {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 11px;
-  padding: 20px;
+  padding: var(--card-padding);
   display: grid;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
 }
 .treaties .treatyHeader {
@@ -36,7 +35,7 @@
 .treatyGrid,
 .treatyStats {
   display: grid;
-  gap: 14px;
+  gap: var(--card-gap);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .treatyStats {

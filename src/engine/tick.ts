@@ -1,3 +1,4 @@
+import { openAllocation, closeAllocation } from "./allocation";
 import { overhead, costPressure } from "./growth";
 import {
   screen,
@@ -14,9 +15,9 @@ import { closeImpact, hazardImpact, preventionEstimate } from "./impact";
 import { hazardPeril, localFrequency } from "./localRisk";
 import { bind, notifyClaim } from "./reinsurance";
 import { incidents, incidentLosses } from "./concentration";
-import { inspectRecords } from "./audit";
+import { inspectRecords, insiderDays, insiderFineRate } from "./audit";
 import { changeReserve } from "./performance";
-import { regularMove, reportDays, salary } from "./markets";
+import { consultantTeam, regularMove, reportDays, salary } from "./markets";
 import { marketImpact, marketBulletin, impulseDecay } from "./marketNews";
 import {
   type Game,
@@ -94,9 +95,11 @@ import {
   ictWork,
   quarterOf,
   intakeDown,
+  studySlots,
   upkeep,
 } from "./systems";
 import {
+  recordInside,
   adjustBook,
   underwrite,
   settle,
@@ -589,10 +592,9 @@ function watch(g: Game) {
 }
 // Finished studies report back; a root cause unlocks its risk measures.
 function studies(g: Game) {
-  const frozen = dataDown(g);
+  let slots = dataDown(g) ? 0 : studySlots(g);
   for (const s of g.studies) {
-    // Without the data warehouse a running study stands still.
-    if (!s.done && frozen) s.due++;
+    if (!s.done && slots-- <= 0) { s.due++; continue; }
     if (s.done || s.due > g.day) continue;
     s.done = true;
     s.result = s.intro ? {
@@ -680,7 +682,14 @@ function monthly(g: Game) {
     if (g.step === 5) g.ending = "Licence revoked";
     news(g, "Regulator · " + world.steps[g.step]);
   }
-  const finding = inspectRecords(g);
+  const final = g.day === p.years * 365;
+  const days = final ? insiderDays(g) : 0;
+  const fine = days ? Math.max(0, capital(g)) * Math.min(0.3, days * insiderFineRate) : 0;
+  if (days && !g.ending) {
+    cost(g, fine, "fines");
+    news(g, "Final audit · Insider fine for " + days + " days of access");
+  }
+  const finding = inspectRecords(g, final ? { insiderDays: days, fine } : undefined);
   if (finding) news(g, "Regulator audit · " + finding);
   g.weak =
     ratio(g) >= p.solvency &&
@@ -761,11 +770,21 @@ function endYear(g: Game) {
       !g.reinsurance.next.xl && !g.reinsurance.next.stop)
     news(g, "Reinsurance expired · Review cover before advancing");
 }
+// Restart independent streams so changes in book size cannot reroll external events.
+function stream(g: Game, channel: number, entity = 0) {
+  let x = g.seed ^ Math.imul(g.day, 0x9e3779b1) ^ Math.imul(channel, 0x85ebca6b) ^ Math.imul(entity, 0xc2b2ae35);
+  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+  g.rng = (x ^ (x >>> 16)) || 1;
+}
 export function tick(g: Game) {
   if (g.office < 0 || g.ending) return;
+  if (g.rules.inside) recordInside(g);
+  if (g.campaign?.mode === "ranked") openAllocation(g);
   const p = g.p,
     d = ++g.day,
     day = (d - 1) % 365;
+  stream(g, 1);
   if (monthOf(d) !== g.month.m) closeMonth(g, monthOf(d));
   if (day === 0) {
     if (d >= g.growthStart && g.period >= 5) {
@@ -793,10 +812,12 @@ export function tick(g: Game) {
     s.history.push(s.price);
     if (s.history.length > 7) s.history.shift();
   }
+  stream(g, 2);
   if (!day) g.ring = random(g) < p.ring;
   g.active = g.active.filter((e) => e.end > d);
   for (const c of [...g.cards])
     if (c.due <= d) respond(g, c.id, events.cards[c.type].default);
+  stream(g, 3);
   if (d >= g.nextCard) {
     raiseCard(g, Math.floor(random(g) * (events.cards.length - 1)));
     g.nextCard =
@@ -806,8 +827,11 @@ export function tick(g: Game) {
         Math.round(((0.65 + 0.7 * random(g)) * 365) / (p.cards * p.minutes)),
       );
   }
-  for (let i = 0; i < events.shocks.length; i++)
+  for (let i = 0; i < events.shocks.length; i++) {
+    stream(g, 4, i);
     if (random(g) < p[events.shocks[i][0]] / 365) shock(g, i);
+  }
+  stream(g, 5);
   const rep = republic(g.seed);
   for (const h of calendar(rep).get(d) ?? []) strike(g, rep, h);
   for (const e of g.active) {
@@ -822,6 +846,7 @@ export function tick(g: Game) {
       fileLoss(g, a, peril, severity, 1, false, e.hazard));
   }
   if (d % Math.round(p.reprice) === 0) {
+    stream(g, 6);
     g.rivals.forEach((prices, j) => {
       const aggression = j ? p.harbour : p.veritas;
       let loss = 0;
@@ -854,6 +879,7 @@ export function tick(g: Game) {
   for (let i = day; i < g.agents.length; i += 365) {
     const a = g.agents[i],
       old = a.owner;
+    stream(g, 7, i);
     renew(g, a);
     if (old === 0 && a.owner !== 0) {
       const last = g.book.pop()!;
@@ -882,12 +908,17 @@ export function tick(g: Game) {
       news(g, world.partners[i].name + " · A new portfolio offer is available");
     if (o.analysis && g.teams[3].count && !--o.analysis) finishAnalysis(g, i);
   }
+  stream(g, 8);
   claims(g);
   partnerSettlements(g);
   lapseOffers(g);
+  stream(g, 9);
   workforce(g);
+  g.consultantDays.length = g.teams[consultantTeam].count;
+  for (let i = 0; i < g.consultantDays.length; i++)
+    g.consultantDays[i] = (g.consultantDays[i] ?? 0) + 1;
+  stream(g, 10);
   const portfolio = invested(g);
-  if (g.rules.inside && portfolio > 0) g.audit.evidence.insider++;
   if (g.rules.reserve && g.annual > 0 && p.reserveShare < 1)
     g.audit.evidence.reserves++;
   g.stocks.forEach((s, i) => {
@@ -903,9 +934,10 @@ export function tick(g: Game) {
     s.price *= 1 + change;
     g.y.investments += value * change;
     if (portfolio)
-      reput(g, (p["image" + i] * value) / portfolio / p.holding / 365);
+      reput(g, (p["image" + i] * value) / Math.max(portfolio, p.investUnit) / p.holding / 365);
   });
   marketBulletin(g);
+  if (g.campaign?.mode === "ranked") closeAllocation(g, revenue);
   if (d % reportDays === 0)
     g.marketNews.reportImpulse = [...g.marketNews.impulse];
   for (const t of g.trends)
@@ -917,6 +949,7 @@ export function tick(g: Game) {
       t.announced = true;
       news(g, "Press · " + trendTemplates[t.template].news);
     }
+  stream(g, 11);
   if (Math.floor(((day + 1) * 12) / 365) > Math.floor((day * 12) / 365))
     monthly(g);
   if (g.cash < required(g) * p.buffer) g.buffered = false;

@@ -228,22 +228,12 @@ export function ProductPerformance({
             </tbody>
           </table>
         </div>
-        <p>
-          Claim frequency is claims per 100 policy-years; average claim is the
-          reported value per claim. Partner books are part of their product
-          line and show beneath it with claims at their reported value.
-        </p>
-        <p>
-          Active counts are at period end. Incurred claims equal payments plus
-          the change in outstanding claims. Combined ratio divides incurred
-          claims plus allocated costs by earned premium. Below 100% means an
-          underwriting profit. Renewal rate counts policies retained when due.
-        </p>
-        <p>
-          Partner commission is charged to the partner's book and its line.
-          Product lines split the other costs by insured policy-days.
-          Investment income is excluded.
-        </p>
+        <details className="gameNotes">
+          <summary>Performance metrics</summary>
+          <p>Frequency counts claims per 100 policy-years. Average claim uses reported values. Active policies are counted at period end. Renewal rate counts policies retained when due.</p>
+          <p>Incurred claims include payments and changes in outstanding claims. Combined ratio divides incurred claims plus costs by earned premium. Below 100% means an underwriting profit.</p>
+          <p>Partner books count toward their product line and carry their own commission. Other costs follow insured policy-days. Investment income is excluded.</p>
+        </details>
         {estimated && (
           <p className="amber">
             Legacy data · Earlier terms and lapses may be missing. Archived
@@ -270,10 +260,7 @@ function Loyalty({ line }: { line: number }) {
     <section className="box productBook">
       <h3>{world.lines[line]} · Customer loyalty today</h3>
       {!t.count ? (
-        <p>
-          No active policies in this line. Select another product above to view
-          its customers.
-        </p>
+        <p>No active policies · Select another product.</p>
       ) : (
         <>
           <div className="loyalty">
@@ -311,10 +298,7 @@ function Loyalty({ line }: { line: number }) {
               ),
             )}
           </div>
-          <p>
-            Continuous cover since joining, including renewals. A lapse resets
-            tenure. Each row represents a group of policies with the same terms.
-          </p>
+          <p>Tenure resets after a lapse. Rows group matching policy terms.</p>
           <div className="table">
             <table>
               <thead>

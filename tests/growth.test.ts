@@ -21,7 +21,7 @@ import {
   treatyReview,
   preventionReview,
 } from "../src/engine/review";
-import { ictTeam } from "../src/engine/systems";
+import { ictTeam, quarterWeeks, studyDays } from "../src/engine/systems";
 import { bind } from "../src/engine/reinsurance";
 import { replay } from "../src/engine/replay";
 import { blank } from "../src/engine/analytics";
@@ -35,20 +35,41 @@ const opening = (city = 1) => {
 test("HQ benefits apply to hires and overhead grows only up to the local cap", () => {
   for (const [city, team, expected] of [
     [0, 0, 4],
-    [1, 2, 4.5],
-    [2, ictTeam, 4],
-    [3, 3, 4],
+    [1, 1, 5],
+    [1, 2, 5],
+    [2, ictTeam, 5],
+    [3, 3, 5],
   ]) {
     const g = opening(city);
     act(g, { kind: "staff", team, delta: 2 });
     assert.equal(g.teams[team].skill, expected);
-    const full = g.p.overhead * (city === 3 ? 0.75 : 1);
+    const full = g.p.overhead * (city === 3 ? 0.5 : 1);
     assert.equal(overhead(g), full / 4);
     g.annual = 2.5e6;
     assert.equal(overhead(g), full * 0.625);
     g.annual = 10e6;
     assert.equal(overhead(g), full);
   }
+});
+
+test("Saltmere shortens studies even at equal analyst skill", () => {
+  const local = opening(3), control = opening(0);
+  for (const g of [local, control]) {
+    act(g,{kind:"staff",team:3,delta:1});
+    g.teams[3].skill = 5;
+  }
+  assert.ok(studyDays(local) < studyDays(control));
+});
+
+test("Highfold improves both planned and delivered capacity", () => {
+  const local = opening(2), control = opening(0);
+  for (const g of [local,control]) {
+    act(g,{kind:"staff",team:ictTeam,delta:1});
+    g.teams[ictTeam].skill = 5;
+    tick(g);
+  }
+  assert.ok(Math.abs(local.rd.worked - control.rd.worked * 1.2) < 1e-8);
+  assert.ok(Math.abs(quarterWeeks(local) - quarterWeeks(control) * 1.2) < 1e-8);
 });
 
 test("specialist boost previews the new catalogue and tapers across all lines", () => {
@@ -66,16 +87,16 @@ test("costs rotate in two-year cycles after year five and preserve the random st
   const rates = (year: number) =>
     world.lines.map((_, line) => costPressure(g, line, year));
   assert.ok(rates(4).every((n) => n === 0));
-  assert.equal(rates(5).filter((n) => n === 33).length, 2);
+  assert.equal(rates(5).filter((n) => n === 34).length, 2);
   assert.deepEqual(
-    rates(5).map((n) => n + 3),
+    rates(5).map((n) => n + 4),
     rates(6),
   );
   assert.notDeepEqual(
-    rates(6).map((n) => n + 3),
+    rates(6).map((n) => n + 4),
     rates(7),
   );
-  assert.equal(Math.max(...rates(19)), 60);
+  assert.equal(Math.max(...rates(19)), 100);
   assert.equal(g.rng, rng);
 });
 

@@ -45,7 +45,10 @@ export function DailyPaper() {
         .map((item, index) => (
           <article key={index}>
             <h2>{item.title}</h2>
-            <p>{item.article}</p>
+            <details className="gameNotes">
+              <summary>Read story</summary>
+              <p>{item.article}</p>
+            </details>
             <div className="quotes">
               {item.moves.split(" · ").map((move) => (
                 <span

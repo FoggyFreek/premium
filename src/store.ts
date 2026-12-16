@@ -1,4 +1,5 @@
 import { archive, historyRows } from "./archive";
+import { logDecision, recordDay } from "./engine/journal";
 import { rankedSeed, startCompany, type Setup } from "./engine/campaign";
 import LZ from "lz-string";
 import { useSyncExternalStore } from "react";
@@ -121,6 +122,11 @@ let revision = 0,
   logs: Record<string, unknown>[] = JSON.parse(
     localStorage.getItem(logKey) || "[]",
   );
+if (!game.journal) {
+  for (const entry of logs)
+    if (entry.kind === "decision" && entry.action && typeof entry.day === "number" && entry.day <= game.day)
+      logDecision(game, entry.action as Action, entry.day);
+}
 const cardTimes = new Map<number, number>(
   game.cards.map((c) => [c.id, Date.now()]),
 );
@@ -275,6 +281,7 @@ export function dispatch(a: Action) {
     });
   }
   log("decision", { action: a });
+  logDecision(game, a);
   act(game, a);
   if (a.kind === "office") speed = 1;
   update();
@@ -388,6 +395,7 @@ window.setInterval(() => {
       if (c.due <= game.day + 1)
         log("ignored", { id: c.id, default: events.cards[c.type].default });
     tick(game);
+    recordDay(game);
     for (const c of game.cards)
       if (!cardTimes.has(c.id)) {
         cardTimes.set(c.id, Date.now());

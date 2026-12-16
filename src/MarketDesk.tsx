@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import {
   TrendingUp,
   TrendingDown,
@@ -13,7 +14,8 @@ import {
   consultantTeam,
   salary,
 } from "./engine/markets";
-import { type Game, world, required } from "./engine/model";
+import { insiderDays, insiderLicenceLimit, insiderFineRate } from "./engine/audit";
+import { type Game, world, required, capital, equities, equityLimit, equityCap, lockedDays, premiumLimit, buyLimit, investmentReserve, tradeFee } from "./engine/model";
 import { openingTrend } from "./engine/marketNews";
 
 function signed(n: number) {
@@ -57,6 +59,7 @@ function Trend({ stock }: { stock: Game["stocks"][number] }) {
 
 export function MarketDesk() {
   const g = useGame(),
+    locked = lockedDays(g),
     lot = g.p.investUnit,
     team = g.teams[consultantTeam];
   const { insider, quality, advice, forecasts, daysLeft } = marketAdvice(g);
@@ -97,8 +100,8 @@ export function MarketDesk() {
             <span>
               <strong>Evil · Trade with foresight</strong>
               <p>
-                Illegal insider tips. Harms ethics and risks fines or licence
-                loss.
+                Illegal. Final audit fines {pct(100 * insiderFineRate)} of capital per day
+                of access, up to 30%. At {insiderLicenceLimit} days you lose your licence.
               </p>
             </span>
           </button>
@@ -115,30 +118,46 @@ export function MarketDesk() {
         </div>
         <p>
           {insider
-            ? "Tomorrow’s regular move is revealed. Insider trading also pays " +
-              pct(100 * g.p.insiderGain) +
-              " annualised on holdings. "
-            : `Outlook covers the full ${reportDays}-day period. Next report in ${daysLeft} ${daysLeft === 1 ? "day" : "days"}. More consultants and higher skill levels narrow the forecast error. `}
-          Unexpected events can still move prices.{" "}
-          {g.insideUsed &&
-            !insider &&
-            "Past insider activity remains subject to review this month."}
+            ? "Tomorrow’s move · +" + pct(100 * g.p.insiderGain) + " annualised on holdings"
+            : `${reportDays}-day outlook · Next report in ${daysLeft}d`}
+          <Help label="forecast accuracy">More consultants and higher skill narrow forecast errors. Unexpected events can still move prices.</Help>{" "}
+          {insiderDays(g) > 0 && <strong className="bad">
+            Insider access on {insiderDays(g)} days. Switching off leaves the evidence on file.
+          </strong>}
         </p>
       </section>
       <section className="box marketDesk">
         <div className="marketHeading">
-          <h3>Sector markets</h3>
-          <span>Liquid reserve {money(required(g))}</span>
+          <h3>Sector markets<Help label="market trends">Trends start at the beginning of the chart. News shows immediate price moves and can shift returns for months. Forecasts use current conditions, with uncertainty in percentage points. Reputation effects apply per 10% allocation.</Help></h3>
+          <span>Required {money(required(g))} including {money(investmentReserve(g))} investment risk</span>
         </div>
+        {g.day < 730 && <p><strong>{world.sectors[leader]}</strong> · Early demand boost fades over time.</p>}
         <p>
-          {g.day < 730 && (
-            <>
-              <strong>{world.sectors[leader]}</strong> started with strong
-              investment demand. That advantage fades over time.{" "}
-            </>
-          )}
-          News can shift returns for months and influence later stories.
+          <strong>Equities {money(equities(g))} / {money(equityLimit(g))}</strong>
+          {" "}· Bonds {money(g.stocks[0].price * g.stocks[0].units)} / {money(Math.max(0, Math.min(capital(g)*0.4, premiumLimit(g,true))))}
+          {" "}· Fee {pct(100 * tradeFee)} each way
+          <Help label="trading limits">Capital limits · {pct(100 * equityCap)} equities, 15% per sector and 40% bonds.
+            Max buys to the limit. Gains can take holdings above it. Exit sells the entire position.
+            Reserves include 15% of equities and 3% of bonds.</Help>
         </p>
+        {g.campaign?.mode === "ranked" && (
+          <>
+            <p>
+              <strong>{locked ? "Trading resumes in " + locked + " days" :
+                g.allocation.traded === g.day ? "Finish your orders today" : "Ranked allocation"}</strong>
+              {" "}· First order locks holdings for 90 days. Edit same day only. Excess sells at each close and campaign end.
+            </p>
+            <details>
+              <summary>Limits based on {money(g.allocation.earned)} earned over the last 365 days</summary>
+              <p>Equities are limited to 15% of these premiums and bonds to 25%. The lower of the
+              capital and premium limits applies. Earn premiums before investing.</p>
+              <p>For each equity sector, the portion above 5% of premiums at allocation earns
+              40% of its gains and bears all losses. The 5% button buys or sells toward
+              that threshold within available capacity. Investment results include this adjustment.
+              Automatic sales so far total {money(g.allocation.trimmed)}.</p>
+            </details>
+          </>
+        )}
         {headlines.length > 0 && (
           <div className="advice">
             <strong>
@@ -183,6 +202,7 @@ export function MarketDesk() {
             <tbody>
               {g.stocks.map((s, i) => {
                 const forecast = forecasts[i];
+                const toThreshold = 0.05 * g.allocation.earned - s.units * s.price;
                 return (
                   <tr key={i}>
                     <td>{world.sectors[i]}</td>
@@ -222,24 +242,33 @@ export function MarketDesk() {
                     <td>{money(s.units * s.price)}</td>
                     <td>
                       <div className="actions">
-                        {[1, -1].map((n) => (
+                        {i > 0 && g.campaign?.mode === "ranked" && (
+                          <button
+                            className="secondary"
+                            disabled={locked > 0 || Math.abs(toThreshold) < 0.01 || (toThreshold > 0 && buyLimit(g,i) < 0.01)}
+                            title={"Adjust toward 5% of earned premiums (" + money(0.05*g.allocation.earned) + ")"}
+                            onClick={() => dispatch({kind:"trade",sector:i,amount:toThreshold})}
+                          >5%</button>
+                        )}
+                        {[1, -1, 2, -2].map((n) => (
                           <button
                             key={n}
+                            title={n === 2 ? "Buy up to " + money(buyLimit(g, i)) : undefined}
                             className={n === 1 ? "primary" : "secondary"}
                             disabled={
-                              n === 1
-                                ? g.cash - required(g) < lot
-                                : s.units <= 0
+                              locked > 0 || (n > 0
+                                ? buyLimit(g, i) < (n === 1 ? lot : 0.01)
+                                : s.units <= 0.000001)
                             }
                             onClick={() =>
                               dispatch({
                                 kind: "trade",
                                 sector: i,
-                                amount: n * lot,
+                                amount: n === 2 ? buyLimit(g, i) : n === -2 ? -s.units * s.price : n * lot,
                               })
                             }
                           >
-                            {n === 1 ? "Buy" : "Sell"}
+                            {n === 1 ? "Buy" : n === -1 ? "Sell" : n === 2 ? "Max" : "Exit"}
                           </button>
                         ))}
                       </div>
@@ -250,13 +279,6 @@ export function MarketDesk() {
             </tbody>
           </table>
         </div>
-        <p>
-          Trends compare the latest price with the start of the displayed
-          period. News percentages show the immediate price impact. Expected
-          annual returns include current conditions, which can change before the
-          next report. Forecast uncertainty is in percentage points. Reputation
-          effects apply per 10% allocation.
-        </p>
       </section>
     </>
   );

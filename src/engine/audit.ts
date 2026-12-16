@@ -6,7 +6,7 @@ export const evidenceLabels = {
   excluded: "Policies refused by blanket exclusions",
   refused: "Valid claims wrongfully refused",
   reserves: "Days with understated reserves",
-  insider: "Days earning insider gains",
+  insider: "Days accessing insider information",
 };
 type Evidence = Record<keyof typeof evidenceLabels, number>;
 const empty = (): Evidence => ({
@@ -22,6 +22,7 @@ export type AuditReport = {
   day: number;
   evidence: Evidence;
   complaints: number;
+  final?: { insiderDays: number; fine: number };
   outcome: "Clear" | "Warning" | "Licence revoked";
 };
 export function createAudit(seed: number, start = 0) {
@@ -47,16 +48,24 @@ export function auditChance(g: Game) {
   );
 }
 
-export function inspectRecords(g: Game) {
+export const insiderDays = (g: Game) =>
+  g.audit.reports.reduce((sum, r) => sum + r.evidence.insider, g.audit.evidence.insider);
+export const insiderLicenceLimit = 30;
+export const insiderFineRate = 0.01;
+
+export function inspectRecords(g: Game, final?: AuditReport["final"]) {
   const file = g.audit;
   if (g.ending || g.day <= file.start) return;
   const last = file.reports.at(-1);
-  if (last && g.day - last.day < (g.p.escalate * 365) / 12) return;
-  if (random(file) >= auditChance(g)) return;
+  if (!final && last && g.day - last.day < (g.p.escalate * 365) / 12) return;
+  if (!final && random(file) >= auditChance(g)) return;
   const found = Object.values(file.evidence).some((n) => n > 0);
   const warned = file.reports.some((r) => r.outcome === "Warning");
-  const outcome = !found ? "Clear" : warned ? "Licence revoked" : "Warning";
+  // A final review covers the whole term, including days in earlier audits.
+  const revoke = (found && warned) || (final && insiderDays(g) >= insiderLicenceLimit);
+  const outcome = revoke ? "Licence revoked" : found ? "Warning" : "Clear";
   file.reports.push({
+    ...(final && { final }),
     from: file.from,
     day: g.day,
     evidence: file.evidence,
@@ -65,9 +74,9 @@ export function inspectRecords(g: Game) {
   });
   file.from = g.day + 1;
   file.evidence = empty();
-  if (found) {
-    file.pending = true;
-    if (warned) {
+  if (found || revoke) {
+    file.pending = !final;
+    if (revoke) {
       g.step = 5;
       g.ending = "Licence revoked";
     } else {

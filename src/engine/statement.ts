@@ -6,6 +6,9 @@ import world from "../config/world.json";
 
 // Cost categories recorded by cost() in engine/actions.ts, grouped for the statement.
 export const costGroups: { label: string; items: [string, string][] }[] = [
+  { label: "Staff changes and trading", items: [
+    ["recruitment", "Recruitment"], ["severance", "Severance"], ["trading", "Trading fees"],
+  ] },
   {
     label: "Reinsurance",
     items: [

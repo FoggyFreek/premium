@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { useState } from "react";
 import { ShieldCheck, ArrowUpRight, MapPin } from "lucide-react";
 import { world } from "./engine/model";
@@ -111,17 +112,11 @@ export function Acceptance() {
   return (
     <div className="split intake">
       <section className="box">
-        <h3>Acceptance rules</h3>
-        <p>
-          Choose how to handle each risk. Decline takes priority. Review applies
-          to new business only. Renewals pass unless a decline rule applies.
-        </p>
+        <h3>Acceptance rules<Help label="acceptance rules">Rules affect future requests. Renewals pass unless a decline rule applies. Other requests are accepted instantly unless you turn on review.</Help></h3>
+        <p>Decline takes priority · Review applies to new business only.</p>
         {filters.map(([key, title, info]) => (
-          <label className="option" key={key}>
-            <span>
-              {title}
-              <p>{info}</p>
-            </span>
+          <div className="option" key={key}>
+            <span>{title}<Help label={title}>{info}</Help></span>
             <select
               aria-label={title}
               value={r[key] || 0}
@@ -131,27 +126,21 @@ export function Acceptance() {
               <option value={1}>Review</option>
               <option value={2}>Decline</option>
             </select>
-          </label>
+          </div>
         ))}
         <label className="option">
-          <span>
-            Review all other new requests
-            <p>Off by default. Routine requests are accepted instantly.</p>
-          </span>
+          <span>Review all other new requests</span>
           <input
             type="checkbox"
             checked={!!r.reviewAll}
             onChange={(e) => change("reviewAll", +e.target.checked)}
           />
         </label>
-        <p>
-          Rules affect future requests. Missed payments add €25 per new policy
-          in collection costs. Confirmed fraud doubles simulated fraud risk.
-        </p>
+        <p>Missed payments · +€25 per new policy<br />Confirmed fraud · 2× fraud risk</p>
       </section>
       <section className="box">
         <div className="briefHeader">
-          <h3>Applications</h3>
+          <h3>Applications<Help label="application totals">Totals include renewals since tracking began. Each request groups similar customers.</Help></h3>
           <ShieldCheck size={20} className="good" />
         </div>
         <div className="briefNumbers">
@@ -165,10 +154,6 @@ export function Acceptance() {
             Expired<strong>{num(d.expired)}</strong>
           </div>
         </div>
-        <p>
-          Policy totals since tracking began, including renewals. Each request
-          represents a group of similar customers.
-        </p>
         <div className="actions">
           {[false, true].map((h) => (
             <button
@@ -186,8 +171,8 @@ export function Acceptance() {
         {!list.length && (
           <p>
             {history
-              ? "Decisions appear here when customers apply."
-              : "No pending requests. Set a rule to Review to inspect matching applicants."}
+              ? "No decisions yet."
+              : "Queue empty · Choose Review to inspect applicants."}
           </p>
         )}
         {!history && !!list.length && (

@@ -784,6 +784,9 @@ main {
   z-index: 4;
 }
 .page {
+  --card-gap: 16px;
+  --card-padding: 16px 20px;
+  scrollbar-gutter: stable;
   height: 100%;
   overflow: auto;
   background: #111827;
@@ -793,7 +796,9 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 22px;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-bottom: var(--card-gap);
 }
 .pageHeading span {
   display: flex;
@@ -1021,13 +1026,6 @@ input[type="checkbox"] {
   .settings {
     width: 30px;
   }
-  .stats strong {
-    display: inline;
-    margin-left: 4px;
-  }
-  .stats small {
-    letter-spacing: 0;
-  }
   aside {
     grid-row: 3;
     flex-direction: row;
@@ -1051,6 +1049,7 @@ input[type="checkbox"] {
   }
   nav span,
   nav small,
+  .sideEnd .boardLink span,
   .finance {
     display: none;
   }
@@ -1163,10 +1162,11 @@ input[type="checkbox"] {
 .split {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-  align-items: start;
+  gap: var(--card-gap);
+  align-items: stretch;
 }
 .split.narrow {
+  align-items: start;
   grid-template-columns: minmax(230px, 30%) minmax(0, 1fr);
 }
 .stack,
@@ -1178,17 +1178,17 @@ input[type="checkbox"] {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 11px;
-  padding: 21px 23px;
+  padding: var(--card-padding);
 }
-.box + .box,
-.split + .box {
-  margin-top: 19px;
+.page > :is(.box, .split) + :is(.box, .split),
+.stack > .box + .box {
+  margin-top: var(--card-gap);
 }
 .box > * + * {
-  margin-top: 17px;
+  margin-top: 12px;
 }
 .box > h3 {
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 .actions {
   display: flex;
@@ -1199,19 +1199,28 @@ input[type="checkbox"] {
 }
 .summaries {
   display: flex;
-  gap: 16px;
-  margin-bottom: 19px;
   flex-wrap: wrap;
+  gap: var(--card-gap);
+  margin-bottom: var(--card-gap);
 }
 .summaries > div {
-  flex: 1;
-  padding: 16px 21px;
+  flex: 1 1 145px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
 }
 .summaries strong {
   display: block;
-  font-size: 22px;
-  margin-top: 6px;
-  white-space: nowrap;
+  font-size: clamp(18px, 1.65vw, 22px);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 851px) and (max-width: 1279px) {
+  .summaries:has(> :nth-child(6):last-child) > div {
+    flex-basis: calc((100% - 2 * var(--card-gap)) / 3);
+  }
 }
 .box.list {
   padding: 10px;
@@ -1338,15 +1347,9 @@ td button.secondary {
   color: var(--muted);
 }
 @media (max-width: 1100px) {
-  .box {
-    padding: 16px;
-  }
-  .vizSplit,
-  .vizPair {
-    grid-template-columns: 1fr;
-  }
-  .split {
-    gap: 14px;
+  .page {
+    --card-gap: 12px;
+    --card-padding: 16px;
   }
   .options {
     grid-template-columns: 1fr;
@@ -1364,13 +1367,16 @@ td button.secondary {
 @media (max-width: 850px) {
   .split,
   .split.narrow {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .list button {
     padding: 9px;
   }
   .summaries {
     gap: 8px;
+  }
+  .summaries > div {
+    flex-basis: 135px;
   }
   .box.list {
     display: flex;
@@ -1381,9 +1387,6 @@ td button.secondary {
   }
   .list button {
     width: auto;
-  }
-  .pageHeading {
-    margin-bottom: 14px;
   }
 }
 .register {
@@ -1556,9 +1559,10 @@ td button.secondary {
     display: grid;
     gap: 0;
     justify-items: center;
+    text-align: center;
   }
   .stats strong {
-    margin-left: 0;
+    margin: 1px 0 0;
   }
   .stats small {
     font-size: 9px;
@@ -1566,6 +1570,9 @@ td button.secondary {
   }
 }
 @media (max-width: 465px) {
+  #root {
+    grid-template-rows: 104px minmax(0, 1fr) 50px 34px;
+  }
   .mobileRatio {
     order: 6;
     flex: 0 0 100%;
@@ -1633,33 +1640,71 @@ td button.secondary {
   height: 24px;
   margin: 0;
 }
-.sliderInfo {
+.gameNotes summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.gameNotes summary:hover {
+  text-decoration: underline;
+}
+.gameNotes p {
+  margin-top: 6px;
+}
+.dailyPaper .gameNotes {
+  margin: 6px 0;
+}
+button.gameHelp {
+  display: inline-flex;
+  vertical-align: middle;
   color: var(--muted);
-  height: 24px;
-  width: 24px;
-  border-radius: 4px;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  margin: 0;
+  padding: 0;
 }
-.sliderInfo:hover,
-.sliderInfo[aria-expanded="true"] {
+button.gameHelp:hover,
+button.gameHelp:focus-visible,
+button.gameHelp[aria-expanded="true"] {
   color: var(--gold);
+  background: #eab65018;
 }
-.sliderHelp {
-  position: absolute;
-  z-index: 3;
-  top: calc(100% + 4px);
-  left: 0;
-  max-width: min(330px, 100%);
+.gameTip {
+  position: fixed;
+  z-index: 10000;
+  width: min(320px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
   padding: 12px 14px;
   background: #101827;
+  color: #e3eaf5;
   border: 1px solid #536078;
-  box-shadow: 0 6px 14px #0004;
-  border-radius: 7px;
+  box-shadow: 0 6px 20px #0006;
+  border-radius: 8px;
   font-size: 13px;
   line-height: 1.55;
 }
-@media (hover: hover) {
-  .sliderInfo:hover:not(:focus) + .sliderHelp {
-    display: block;
+.option.ruleRow {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  padding-top: 9px;
+  cursor: default;
+}
+.ruleRow label {
+  cursor: pointer;
+  font-size: inherit;
+}
+.ruleRow input {
+  margin-left: auto;
+}
+@media (pointer: coarse) {
+  button.gameHelp {
+    width: 34px;
+    height: 34px;
   }
 }
 @media (max-width: 650px) {
@@ -1676,6 +1721,7 @@ td button.secondary {
 }
 .marketHeading {
   justify-content: space-between;
+  flex-wrap: wrap;
   font-size: 12px;
   color: var(--muted);
 }
@@ -1757,7 +1803,7 @@ td button.secondary {
   }
 }
 .productViews {
-  margin-bottom: 18px;
+  margin-bottom: var(--card-gap);
 }
 .lineStats {
   font-size: 11px;
@@ -1909,12 +1955,6 @@ td button.secondary {
 .riskBreakdown b {
   text-align: right;
 }
-.intake {
-  margin-bottom: 20px;
-}
-.intake > .box + .box {
-  margin-top: 0;
-}
 .intake .option span {
   flex: 1;
   min-width: 120px;
@@ -1936,7 +1976,8 @@ td button.secondary {
 /* Data room · analytics suite */
 .analytics {
   display: grid;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--card-gap);
   min-width: 0;
 }
 .analytics .box + .box,
@@ -2193,13 +2234,19 @@ button.small {
 .vizSplit {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
-  gap: 18px;
+  gap: var(--card-gap);
   align-items: start;
 }
 .vizPair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: var(--card-gap);
+}
+@media (max-width: 1100px) {
+  .vizSplit,
+  .vizPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .scorecard td,
 .scorecard th {
@@ -3504,7 +3551,7 @@ ul.tests {
   font-size: 12px;
 }
 .impactReview {
-  margin-top: 16px;
+  margin-top: var(--card-gap);
   font-variant-numeric: tabular-nums;
 }
 .impactReview > * + * {
@@ -3569,7 +3616,7 @@ ul.tests {
   position: sticky;
   top: -29px;
   z-index: 2;
-  padding: 16px 20px;
+  padding: var(--card-padding);
   box-shadow: 0 6px 18px #0b102866;
 }
 .rdPlan.due {
@@ -3674,14 +3721,14 @@ ul.tests {
 .rdSplit {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 264px;
-  gap: 16px;
+  gap: var(--card-gap);
   align-items: start;
-  margin-top: 14px;
+  margin-top: var(--card-gap);
 }
 .rdLanes {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--card-gap);
 }
 .rdLane {
   padding: 15px 18px 17px;
@@ -3928,15 +3975,12 @@ aside.rdDetail {
   width: 3px;
   background: #f4f6fa;
 }
-.split > .box + .box {
-  margin-top: 0;
-}
 .analytics .radar > * + * {
   margin-top: 14px;
 }
 .radar .alertList {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
   gap: 8px 12px;
 }
 .radar .alertList li {

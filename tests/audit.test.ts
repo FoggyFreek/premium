@@ -66,6 +66,41 @@ test("an audit catches wrongful refusals after a rule is disabled and never coun
   assert.equal(g.day, day);
 });
 
+test("closing audit ignores cooldown and books a day of paused access exactly once", () => {
+  const g = create(22, {...defaults, years: 1, investigate: 0});
+  act(g, {kind:"office", city: 0});
+  for (let i=0; i<364; i++) tick(g);
+  g.p.investigate = 10;
+  assert.equal(inspectRecords(g), "Clear");
+  g.p.investigate = 0;
+  for (const value of [1,0,1,0]) act(g,{kind:"rule", key:"inside",value});
+  tick(g);
+  const review = g.audit.reports.at(-1)!;
+  assert.equal(review.outcome, "Warning");
+  assert.equal(review.final!.insiderDays, 1);
+  assert.equal(g.last.items.fines, review.final!.fine);
+  assert.ok(Math.abs((g.cash+review.final!.fine)*0.01-review.final!.fine)<0.001);
+  assert.equal(g.audit.pending,false);
+  assert.equal(g.reports[0].costs, g.last.costs);
+});
+
+test("closing audit counts earlier insider findings even with no new evidence", () => {
+  const g = create(22, {...defaults, years:1, investigate:0});
+  act(g,{kind:"office",city:0});
+  for(let i=0;i<334;i++) tick(g);
+  act(g,{kind:"rule",key:"inside",value:1});
+  for(let i=0;i<30;i++) tick(g);
+  act(g,{kind:"rule",key:"inside",value:0});
+  g.p.investigate = 10;
+  assert.equal(inspectRecords(g), "Warning");
+  assert.equal(g.audit.reports.at(-1)!.evidence.insider,30);
+  tick(g);
+  assert.equal(g.ending,"Licence revoked");
+  assert.equal(g.audit.reports.at(-1)!.final!.insiderDays,30);
+  assert.equal(g.audit.reports.at(-1)!.evidence.insider,0);
+  assert.equal(g.reports[0].ending,"Licence revoked");
+});
+
 test("only new telemetry enables the independent monthly audit stream", () => {
   const initial = { ...defaults, investigate: 10 };
   const run = {

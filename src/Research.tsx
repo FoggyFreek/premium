@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { roadmapPreview } from "./engine/review";
 import { useEffect, useState } from "react";
 import { ImpactHeadline, ImpactReview } from "./ImpactReview";
@@ -162,12 +163,12 @@ function Plan({
             {plan
               ? list.length
                 ? "In development. Results follow in " + daysLeft(g) + " days."
-                : "Maintenance only this quarter. The next roadmap is due in " +
+                : "Maintenance · Next roadmap in " +
                   daysLeft(g) +
                   " days."
               : due
-                ? "Time is paused. Choose projects for this quarter, or spend it on maintenance."
-                : "Choose a first roadmap whenever you are ready. From next quarter on, the clock waits for one."}
+                ? "Paused · Pick projects or choose maintenance."
+                : "First roadmap optional · Required next quarter."}
           </p>
         </div>
         <div className="rdTeam">
@@ -224,8 +225,8 @@ function Plan({
       {!plan && (
         <section className="decisionPreview">
           <strong>Quarter budget · {money(budget.price + budget.payroll)}</strong>
-          <p>Projects {money(budget.price)} · remaining developer payroll and training {money(budget.payroll)} · added annual upkeep if delivered {money(budget.upkeep)}</p>
-          {budget.capacityValue > 0 && <p>Direct efficiency gains could free up work worth {money(budget.capacityValue)} in annual salaries. Payroll stays unchanged until you adjust staffing.</p>}
+          <p>Projects {money(budget.price)} · Payroll &amp; training {money(budget.payroll)} · Upkeep on delivery +{money(budget.upkeep)}/yr</p>
+          {budget.capacityValue > 0 && <p>Potential capacity +{money(budget.capacityValue)}/yr · Payroll unchanged</p>}
           <p className={budget.margin < 0 ? "bad" : ""}>
             {money(Math.abs(budget.margin))} {budget.margin < 0 ? "below" : "above"} the solvency minimum after this budget, holding other income and costs fixed.
           </p>
@@ -566,8 +567,7 @@ function Detail({
   return (
     <aside className="box rdDetail" aria-label="Project details">
       <small>{systems[x.system].name}</small>
-      <h3>{x.name}</h3>
-      <p>{x.info}</p>
+      <h3>{x.name}<Help label={x.name}>{x.info}</Help></h3>
       <ul>
         {gains(g, x).map((t) => (
           <li key={t}>{t}</li>
@@ -580,7 +580,7 @@ function Detail({
       )}
       {after.length > 0 && (
         <p>
-          Opens the way to <Links ids={after} pick={pick} />
+          Unlocks <Links ids={after} pick={pick} />
         </p>
       )}
       {done !== undefined ? (
@@ -592,19 +592,14 @@ function Detail({
             <dd>{weeks(weeksOf(g, x))} weeks</dd>
             <dt>Cost</dt>
             <dd>{money(x.cost)}</dd>
-            <dt>Chance of success</dt>
+            <dt>Success<Help label="project success">Skilled developers, expert staff ({expert}), low system debt and spare time improve your odds. Retrying a failed project takes less work.</Help></dt>
             <dd>
               {team.count
                 ? percent(successChance(g, x, booking))
                 : "No developers"}
             </dd>
           </dl>
-          <p>
-            The chance rises with developer skill, expert staff ({expert}), low
-            debt in this system and spare time in the quarter. A failed project
-            loses its budget and adds debt, but the next attempt takes less
-            work.
-          </p>
+          <p>Failure costs the budget and adds debt.</p>
           {toggle && !needs.length && (
             <button
               className={active ? "secondary" : "primary"}

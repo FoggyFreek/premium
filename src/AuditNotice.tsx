@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { evidenceLabels, type AuditReport } from "./engine/audit";
-import { acknowledgeAudit, date, go, useGame } from "./store";
+import { acknowledgeAudit, money, date, go, useGame } from "./store";
 
 export function Findings({ report }: { report: AuditReport }) {
   const keys = Object.keys(evidenceLabels) as (keyof typeof evidenceLabels)[];
@@ -9,7 +9,10 @@ export function Findings({ report }: { report: AuditReport }) {
       <strong>
         {date(report.from)} – {date(report.day)}
       </strong>
-      {report.outcome === "Clear" && <p>No violations found.</p>}
+      {report.final && (
+        <p>Final review · {report.final.insiderDays} insider access days across the campaign · {money(report.final.fine)} fine</p>
+      )}
+      {report.outcome === "Clear" && <p>No new violations found.</p>}
       {keys.map(
         (key) =>
           report.evidence[key] > 0 && (

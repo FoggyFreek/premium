@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { officeBenefits } from "./engine/growth";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Application, extend, useTick } from "@pixi/react";
@@ -770,7 +771,7 @@ export function Country() {
             <Building2 size={26} />
           </div>
           <div>
-            <h2>Select a gold capital to open your first office</h2>
+            <h2>Choose a gold capital for your HQ</h2>
           </div>
         </div>
       )}
@@ -781,7 +782,6 @@ export function Country() {
           </div>
           <div>
             <h2>Launch your first product</h2>
-            <p>Set cover and pricing to start attracting customers.</p>
           </div>
           <ArrowRight />
         </button>
@@ -1150,7 +1150,7 @@ function SitePanel({
       </div>
       {capital && (
         <section className="office">
-          <p>{info.info} {officeBenefits[site.area]}</p>
+          <p>{officeBenefits[site.area]}<Help label={info.label}>{info.info}</Help></p>
           <div>
             <span>
               Talent <strong>{info.talent} / 5</strong>
@@ -1214,15 +1214,14 @@ function SitePanel({
           </tbody>
         </table>
       </details>
-      <h3>Tariffs against recent figures</h3>
-      <p className="hint">
+      <h3>Tariffs vs recent years<Help label="location factors">
         Tariffs charge a location factor from this record, weighted to recent years. The last three years show where it
         lags. 1.00× is the national average.
         {g.office >= 0 &&
           " Your price sets a factor for all of " +
             info.label +
             ". It applies to new policies and renewals; rivals keep their national rates."}
-      </p>
+      </Help></h3>
       <table className="tariff">
         <thead>
           <tr>

@@ -84,6 +84,9 @@ import "./style.css";
 import "./campaign.css";
 import "./reinsurance.css";
 import { AnnualReports } from "./AnnualReports";
+import { CompanyTimeline } from "./CompanyTimeline";
+import { lastDay } from "./engine/journal";
+import "./timeline.css";
 import "./annual.css";
 
 const menu = [
@@ -134,7 +137,7 @@ function Header({ settings }: { settings: () => void }) {
       </div>
       <div className="date">
         <CalendarDays />
-        {date(g.day)}
+        {date(lastDay(g))}
       </div>
       <div className="speed">
         {[0, 1, 2, 4].map((n) => (
@@ -308,6 +311,9 @@ function Sidebar({
             </em>
           </span>
         </button>
+        <button title="Company timeline" onClick={() => show("Company timeline")}>
+          <ChartNoAxesCombined size={17} /> Company timeline
+        </button>
         <button title="Annual reports" onClick={() => show("Annual reports")}>
           <FileChartColumn size={17} />
           Annual reports {g.reports.length || ""}
@@ -332,6 +338,7 @@ function Dialog({
   focus?: Section;
 }) {
   const g = useGame(),
+    audit = g.audit.reports.at(-1),
     [search, filter] = useState("");
   function download() {
     const link = document.createElement("a");
@@ -352,7 +359,7 @@ function Dialog({
       <div
         className={
           "dialog" +
-          (name === "Annual reports" || name === "Financial statement"
+          (name === "Annual reports" || name === "Financial statement" || name === "Company timeline"
             ? " annualDialog"
             : "")
         }
@@ -364,8 +371,7 @@ function Dialog({
         {name === "Game settings" && (
           <>
             <p>
-              {storageWarning ||
-                "This company saves automatically in this browser."}
+              {storageWarning || "Autosaved in this browser."}
             </p>
             <p>
               Seed {g.seed} · Balance {g.balanceVersion}
@@ -379,6 +385,15 @@ function Dialog({
               {g.campaign?.mode} · {g.p.years} years ·{" "}
               {scoreMoney(totals(g).profit)} cumulative net profit
             </p>
+            {g.campaign?.mode === "ranked" && (
+              <p>
+                {scoreMoney(totals(g).underwriting)} underwriting profit ·{" "}
+                {g.policies.toLocaleString()} active policies.{" "}
+                {g.reports.some(r => r.premium <= 0)
+                  ? "Unranked · A year ended without earned premiums."
+                  : "Earn premiums each year and finish with active policies and positive underwriting profit to rank."}
+              </p>
+            )}
             {sections.map((key, i) => (
               <button
                 key={key}
@@ -395,35 +410,44 @@ function Dialog({
         )}
         {name === "Field guide" && (
           <>
-            <h3>Found your company</h3>
-            <p>
+            <details className="gameNotes">
+              <summary>Found your company</summary>
+              <p>
               Compare the four cities, then open an office. Your clock starts at
               1×. Use Space to pause. Each year lasts {g.p.minutes} minutes.
             </p>
-            <h3>Decisions</h3>
-            <p>
+            </details>
+            <details className="gameNotes">
+              <summary>Decisions</summary>
+              <p>
               Open routine requests beside Live news. If time runs out, the
               default response applies. You can repeat a choice automatically
               and cancel it in Game settings. Emergencies pause the clock until
               you choose a response in The Daily Paper.
             </p>
-            <h3>Quarterly results</h3>
-            <p>
+            </details>
+            <details className="gameNotes">
+              <summary>Quarterly results</summary>
+              <p>
               Check Claims &amp; fraud or the roadmap for the last eight
               quarters. Review losses avoided, claims service and projected
               sales. Above 50, reputation fades each month and good service
               earns less credit. False flags, slow payments and long waits still
               hurt in full.
             </p>
-            <h3>Write policies</h3>
-            <p>
+            </details>
+            <details className="gameNotes">
+              <summary>Write policies</summary>
+              <p>
               Launch cover in Products & pricing. Hire claims handlers in
               Workforce before the queue grows. Study trends in the data room
               and add locks, trackers or exclusions when claims rise. Analysts
               flag unusual patterns and unlock map layers.
             </p>
-            <h3>Develop your systems</h3>
-            <p>
+            </details>
+            <details className="gameNotes">
+              <summary>Develop your systems</summary>
+              <p>
               You start with basic policy, fraud, office and data systems. Hire
               developers in Research & development and choose a roadmap each
               quarter; the clock waits until you do. Projects make teams faster,
@@ -431,23 +455,29 @@ function Dialog({
               build up technical debt, which leads to disruptions and data
               breaches.
             </p>
-            <h3>Protect your capital</h3>
-            <p>
+            </details>
+            <details className="gameNotes">
+              <summary>Protect your capital</summary>
+              <p>
               Combined ratio = (incurred claims + costs) / earned premium. Below
               100% is an underwriting profit. Keep solvency above {g.p.solvency}
               % to stay in business. Investments can help.
             </p>
-            <h3>Respond in time</h3>
-            <p>
+            </details>
+            <details className="gameNotes">
+              <summary>Respond in time</summary>
+              <p>
               The clock continues while decisions are open. Default choices
               apply when deadlines expire. A run lasts {g.p.years} years unless
               your company fails or is taken over.
             </p>
+            </details>
           </>
         )}
         {name === "Financial statement" && <Statement focus={focus} />}
         {name === "News archive" && g.news.map((n, i) => <p key={i}>{n}</p>)}
         {name === "Annual reports" && <AnnualReports game={g} />}
+        {name === "Company timeline" && <CompanyTimeline game={g} />}
         {name === "Balance controls" && import.meta.env.DEV && (
           <>
             <p>
@@ -513,6 +543,13 @@ function Dialog({
               Cumulative net profit · {g.p.years} years ·{" "}
               {result(g).eligible ? "Ranked" : result(g).reason}
             </p>
+            {audit?.final && (
+              <p>
+                Final audit · {audit.outcome} · Insider access on{" "}
+                {audit.final.insiderDays} days · Fine{" "}
+                {money(audit.final.fine)}
+              </p>
+            )}
             <p role="status">
               {archiveStatus === "saved"
                 ? "Saved to local company history"
@@ -525,12 +562,17 @@ function Dialog({
                 Retry archive
               </button>
             )}
-            <button className="secondary" onClick={() => show("Leaderboards")}>
-              Leaderboards
-            </button>
-            <button className="primary" onClick={close}>
-              Review company
-            </button>
+            <div className="endingActions">
+              <button className="secondary" onClick={() => show("Company timeline")}>
+                Company timeline
+              </button>
+              <button className="secondary" onClick={() => show("Leaderboards")}>
+                Leaderboards
+              </button>
+              <button className="primary" onClick={close}>
+                Review company
+              </button>
+            </div>
           </>
         )}
       </div>
@@ -543,7 +585,7 @@ function App() {
     [focus, setFocus] = useState<Section>(),
     Panel = panels[screen];
   function show(name: string) {
-    if (sections.includes(name) && speed) changeSpeed(0);
+    if ((sections.includes(name) || name === "Company timeline") && speed) changeSpeed(0);
     setDialog(name);
   }
   useEffect(() => {
