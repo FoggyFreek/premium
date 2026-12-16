@@ -17,6 +17,7 @@ import { Screen } from "../../lib/screens";
 import { useGame, preventionDraft, go } from "../../stores/game";
 import { money } from "../../lib/format";
 import { world } from "../../engine/model";
+import { familyInfo, HISTORY, republic } from "../../engine/republic";
 import { dataDown } from "../../engine/systems";
 import {
   initiative,
@@ -79,6 +80,10 @@ export function Prevention() {
       </section>
     );
   const suggestions = tab === "Recommendations" ? recommendations(g) : [];
+  const event = g.day > g.period * 365 && republic(g.seed).regionalEvents.find(e => e.t === HISTORY + g.period);
+  const responses = event ? initiatives.filter(x =>
+    x.type === 0 && x.statistic && (event.factors[x.statistic] ?? 1) > 1,
+  ) : [];
   const filtered = initiatives.filter(
     (x) =>
       (line === -1 ||
@@ -86,7 +91,8 @@ export function Prevention() {
           ? Object.keys(x.targets).length > 1
           : !!x.targets[line])) &&
       (type < 0 || x.type === type) &&
-      [x.name, x.info, ...Object.keys(x.targets).map((l) => target(x, +l))]
+      [x.name, x.info, x.statistic && familyInfo[x.statistic].label,
+        ...Object.keys(x.targets).map((l) => target(x, +l))]
         .join(" ")
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
@@ -151,6 +157,20 @@ export function Prevention() {
               color={tone(saved - spent)}
             />
           </div>
+          {event && (
+            <section className="box">
+              <h3>{world.cities[event.area].label} · {event.title}</h3>
+              <p>{event.detail}</p>
+              <div className="actions">
+                {responses.map(x => (
+                  <button className="secondary" key={x.id}
+                    onClick={() => edit({ ...defaultPlan(g, x.id), area: event.area })}>
+                    {x.name} <ArrowRight size={15} />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
           {!active.length && !scheduled.length && (
             <section className="box pvStart">
               <div className="pvIntro">
@@ -207,7 +227,7 @@ export function Prevention() {
               <input
                 aria-label="Search campaigns"
                 value={search}
-                placeholder="Search initiatives or perils"
+                placeholder="Campaign, peril or statistic"
                 onChange={(e) => setSearch(e.target.value)}
               />
             </label>

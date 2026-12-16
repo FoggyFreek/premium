@@ -20,7 +20,7 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   });
   const company = create(70);
   act(company, { kind: "office", city: 0 });
-  window.localStorage.setItem("premium:save:5", serializeGame(company));
+  window.localStorage.setItem("premium:save:6", serializeGame(company));
   window.sessionStorage.setItem("premium:panel", "10");
   const {
     render,

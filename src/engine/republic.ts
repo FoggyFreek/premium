@@ -2,8 +2,9 @@
 // history (1995–2024), continued for the years the game plays. Every statistic
 // comes from one latent process per settlement. The history the player can study
 // prices the tariffs; the same process, run forward, sets the claims in play.
-import { localModel, localFrequency } from "./localRisk";
+import { localModel, localFrequency, lineWeights } from "./localRisk";
 import { perilShares } from "./risk";
+import { regionalCalendar } from "./regionalEvents";
 import world from "../config/world.json";
 import {
   type Point,
@@ -19,6 +20,18 @@ import {
 export const START_YEAR = 1995,
   HISTORY = 30,
   HORIZON = 56;
+// Annual simulation rates per 1,000 exposed units, before local variation.
+const additionalRates = {
+  waterDamage: 26,
+  hail: 6,
+  vandalism: 12,
+  personalAccident: 24,
+  propertyDamage: 18,
+  travelIncident: 21,
+  travelDisruption: 32,
+};
+type AdditionalFamily = keyof typeof additionalRates;
+const additional = Object.keys(additionalRates) as AdditionalFamily[];
 export const families = [
   "theft",
   "burglary",
@@ -28,6 +41,7 @@ export const families = [
   "fraud",
   "flood",
   "storm",
+  ...additional,
 ] as const;
 export type Family = (typeof families)[number];
 export const familyInfo: Record<
@@ -42,6 +56,13 @@ export const familyInfo: Record<
   fraud: { label: "Insurance fraud cases", short: "Fraud", unit: "per 1,000 insured homes", per: 1000 },
   flood: { label: "Homes flooded", short: "Floods", unit: "per 1,000 homes", per: 1000 },
   storm: { label: "Storm damage", short: "Storms", unit: "homes per 1,000", per: 1000 },
+  waterDamage: { label: "Water damage", short: "Water", unit: "per 1,000 homes", per: 1000 },
+  hail: { label: "Hail damage", short: "Hail", unit: "per 1,000 properties", per: 1000 },
+  vandalism: { label: "Vandalism", short: "Vandalism", unit: "per 1,000 residents", per: 1000 },
+  personalAccident: { label: "Personal accidents", short: "Accidents", unit: "per 1,000 residents", per: 1000 },
+  propertyDamage: { label: "Accidental property damage", short: "Property damage", unit: "per 1,000 households", per: 1000 },
+  travelIncident: { label: "Travel incidents", short: "Travel incidents", unit: "per 1,000 trips", per: 1000 },
+  travelDisruption: { label: "Travel disruptions", short: "Travel disruptions", unit: "per 1,000 trips", per: 1000 },
 };
 const F = Object.fromEntries(families.map((f, i) => [f, i])) as Record<Family, number>;
 const LATENT = 6; // theft … fraud follow a latent rate; flood and storm come from events.
@@ -49,25 +70,16 @@ const LATENT = 6; // theft … fraud follow a latent rate; flood and storm come 
 const base = [14, 7, 22, 1.1, 48, 2.2];
 const HOUSEHOLD = 2.3;
 function unitsOf(f: number, pop: number) {
-  if (f === F.crime) return pop;
+  if (f === F.crime || f === F.vandalism || f === F.personalAccident) return pop;
+  // Residents make an estimated 1.4 trips per year, regardless of destination.
+  if (f === F.travelIncident || f === F.travelDisruption) return pop * 1.4;
   const homes = pop / HOUSEHOLD;
   if (f === F.collision) return homes * 1.15;
   if (f === F.fraud) return homes * 0.6;
   return homes;
 }
 
-// How much the historical tariff leans on each statistic. "one" is
-// the part no regional statistic explains.
-export const lineWeights: Partial<Record<Family | "one", number>>[] = [
-  { collision: 0.62, theft: 0.2, flood: 0.05, storm: 0.05, crime: 0.08 },
-  { collision: 0.58, theft: 0.35, crime: 0.07 },
-  { theft: 0.85, collision: 0.1, crime: 0.05 },
-  { one: 0.9, crime: 0.1 },
-  { storm: 0.35, theft: 0.25, collision: 0.2, flood: 0.2 },
-  { flood: 0.35, storm: 0.25, fire: 0.3, burglary: 0.1 },
-  { burglary: 0.5, flood: 0.15, fire: 0.15, storm: 0.1, theft: 0.1 },
-  { one: 0.7, crime: 0.3 },
-];
+export { lineWeights };
 // Which statistics a line's book is most exposed to, for the atlas.
 export const lineFamilies = lineWeights.map((w) =>
   (Object.entries(w) as [Family | "one", number][])
@@ -376,9 +388,9 @@ function buildStories(sites: Site[], r: () => number) {
     const pick = r();
     if (pick < 0.18 && s.urban)
       story(s, "gang", "A theft ring is operating out of " + s.name, "Police break up the " + s.name + " theft ring",
-        { theft: 0.4 + 0.45 * r(), burglary: 0.15 + 0.25 * r() }, false, 3 + Math.floor(r() * 6));
+        { theft: 0.4 + 0.45 * r(), burglary: 0.15 + 0.25 * r(), vandalism: 0.18 }, false, 3 + Math.floor(r() * 6));
     else if (pick < 0.3 && s.road)
-      story(s, "bypass", "The " + s.name + " bypass opens to traffic", "", { collision: -0.25 - 0.2 * r() }, true);
+      story(s, "bypass", "The " + s.name + " bypass opens to traffic", "", { collision: -0.25 - 0.2 * r(), personalAccident: -0.1 }, true);
     else if (pick < 0.42 && s.urban)
       story(s, "closure", employers[Math.floor(r() * employers.length)] + " closes its " + s.name + " works",
         "Employment recovers in " + s.name, { crime: 0.3, theft: 0.2, fraud: 0.35 }, false, 8 + Math.floor(r() * 8));
@@ -386,13 +398,13 @@ function buildStories(sites: Site[], r: () => number) {
       story(s, "defence", "Flood barrier completed at " + s.name, "", { flood: -(0.5 + 0.3 * r()) }, true);
     else if (pick < 0.7)
       story(s, "patrol", "Neighbourhood watch scheme starts in " + s.name, "The " + s.name + " watch scheme winds down",
-        { theft: -0.3, burglary: -0.35 }, false, 4 + Math.floor(r() * 5));
+        { theft: -0.3, burglary: -0.35, vandalism: -0.22 }, false, 4 + Math.floor(r() * 5));
     else if (pick < 0.8 && s.urban)
       story(s, "cameras", "Traffic cameras installed across " + s.name, "", { collision: -0.2, theft: -0.12 }, true);
     else if (pick < 0.9 && s.forest > 0.15)
       story(s, "firebreak", "Firebreaks cut in the woods around " + s.name, "", { fire: -0.4 }, true);
     else
-      story(s, "estate", "A new housing estate opens in " + s.name, "", { burglary: 0.15 }, true);
+      story(s, "estate", "A new housing estate opens in " + s.name, "", { burglary: 0.15, waterDamage: -0.12 }, true);
   }
   for (const s of sites) {
     const n = (s.kind === "village" ? 0.8 : 1.6) * (0.5 + r());
@@ -405,7 +417,7 @@ function buildStories(sites: Site[], r: () => number) {
     if (t < st.end) return Math.min(1, (t - st.t + 1) / 1.5);
     return Math.max(0, 1 - (t - st.end + 1) / 2.5);
   }
-  const storyLog = sites.map(() => Array.from({ length: LATENT + 2 }, () => new Float64Array(T)));
+  const storyLog = sites.map(() => Array.from({ length: families.length }, () => new Float64Array(T)));
   for (const st of stories)
     for (const [f, v] of Object.entries(st.effects))
       for (let t = st.t; t < T; t++) storyLog[st.site][F[f as Family]][t] += v! * shape(st, t);
@@ -514,6 +526,56 @@ function build(seed: number) {
     return { climate, storminess, basin, plainAt, stormExposure, expected };
   }
   const { climate, storminess, basin, plainAt, stormExposure, expected } = expectedRates();
+
+  // Independent stream keeps the weather calendar and original records comparable.
+  // Shared local traits correlate related series without making them identical.
+  const statisticsRng = { rng: (seed ^ 0x78a42319) >>> 0 || 1 };
+  const eventRng = { rng: (seed ^ 0x536bd12f) >>> 0 || 1 };
+  const regionalEvents = regionalCalendar(T, world.cities.length, () => draw(eventRng));
+  for (const event of regionalEvents)
+    for (const s of sites)
+      if (s.area === event.area)
+        for (const [key, factor] of Object.entries(event.factors))
+          storyLog[s.id][F[key as Family]][event.t] += Math.log(factor);
+  const normal = () => gauss(statisticsRng);
+  const traits = sites.map(s => {
+    const density = Math.log(s.pop / 40000);
+    const housingAge = normal() - 10 * s.growth;
+    const household = normal(), destinations = normal();
+    return {
+      waterDamage: 0.19 * housingAge + 0.22 * s.elevation,
+      hail: 0.32 * s.elevation,
+      vandalism: 0.12 * density + (s.urban ? 0.14 : 0),
+      personalAccident: 0.13 * household + 0.04 * s.road,
+      propertyDamage: 0.16 * household + 0.05 * density,
+      travelIncident: 0.17 * destinations + 0.07 * household,
+      travelDisruption: 0.17 * destinations + (s.urban ? 0.1 : 0),
+    };
+  });
+  for (const key of additional) {
+    const f = F[key];
+    const slope = 0.007 * normal();
+    const provinces = world.cities.map(() => {
+      const offset = 0.21 * normal();
+      let trend = 0;
+      return Array.from({ length: T }, (_, t) => {
+        trend = 0.86 * trend + 0.09 * normal();
+        return offset + trend + slope * (t - HISTORY);
+      });
+    });
+    for (const s of sites) {
+      const local = traits[s.id][key] + 0.16 * normal();
+      let noise = 0;
+      for (let t = 0; t < T; t++) {
+        noise = 0.65 * noise + settlementTraits[s.kind].noise * normal();
+        let related = 1;
+        if (key === "hail") related = climate[t] * storminess * Math.exp(0.35 * normal());
+        if (key === "vandalism") related = (expected[F.crime][s.id][t] / base[F.crime]) ** 0.32;
+        expected[f][s.id][t] = additionalRates[key] * related *
+          Math.exp(local + provinces[s.area][t] + noise + storyLog[s.id][f][t]);
+      }
+    }
+  }
 
   // Hazards: storms, river floods, theft waves and wildfires, year by year.
   const hazards: Hazard[] = [];
@@ -672,9 +734,10 @@ function build(seed: number) {
     for (const s of sites)
       for (let t = 0; t < T; t++)
         families.forEach((_, f) => {
-          const units = f < LATENT ? unitsOf(f, popAt(s, t)) : homes(s, t);
+          const units = unitsOf(f, popAt(s, t));
           let background = 0;
-          if (f < LATENT) background = poisson(g, (units * expected[f][s.id][t]) / 1000);
+          if (f !== F.flood && f !== F.storm)
+            background = poisson(f < LATENT ? g : statisticsRng, (units * expected[f][s.id][t]) / 1000);
           else if (f === F.flood) background = poisson(g, units * 0.0008 * climate[t]);
           const n = background + extra[f][s.id][t];
           counts[f][s.id][t] = n;
@@ -700,22 +763,23 @@ function build(seed: number) {
   );
   const basisRel = families.map((_, f) =>
     sites.map((s) => {
-      const n = (f < LATENT ? unitsOf(f, s.pop) : s.pop / HOUSEHOLD) * HISTORY * (natObserved[f] / 1000),
+      const n = unitsOf(f, s.pop) * HISTORY * (natObserved[f] / 1000),
         // Floods and storms are rare and lumpy: tariffs lean on hazard models for them.
-        z = n / (n + (f < LATENT ? 60 : 4000)),
+        z = n / (n + (f === F.flood || f === F.storm ? 4000 : 60)),
         observed = recent(rates[f][s.id]) / natObserved[f],
         truth = recent(expected[f][s.id]) / natExpected[f];
       return Math.min(8, z * observed + (1 - z) * truth);
     }),
   );
-  const combine = (w: Partial<Record<Family | "one", number>>, value: (f: number) => number) =>
-    Object.entries(w).reduce((n, [k, v]) => n + v! * (k === "one" ? 1 : value(F[k as Family])), 0);
-  const rawBasis = sites.map((s) => lineWeights.map((w) => combine(w, (f) => basisRel[f][s.id])));
-  const scale = lineWeights.map((_, l) => sites.reduce((n, s) => n + weight[s.id] * rawBasis[s.id][l], 0) / wsum);
-  // basis[s][line]: the tariff's location factor, population mean 1 for every line.
-  const basis = rawBasis.map((row) => row.map((v, l) => v / scale[l]));
   const costRng = { rng: (seed ^ 0x4b58a78f) >>> 0 || 1 };
-  const { local, current, costs } = localModel(sites, families, basisRel, rel, counts, recency, () => gauss(costRng));
+  const supplementalCosts = { rng: (seed ^ 0x51c4ad93) >>> 0 || 1 };
+  const { local, current, costs, scale } = localModel(
+    sites, families, basisRel, rel, counts, recency,
+    (family) => gauss(family && additional.includes(family as AdditionalFamily) ? supplementalCosts : costRng),
+  );
+  // Normalise each statistic before mixing so national risk stays at one.
+  const basis = local.map(lines => lines.map(({ history }, l) =>
+    history.reduce((n, v, k) => n + perilShares[l][k] * v, 0)));
   const factor = current.map(rows => rows.map((lines, i) => lines.map((values, l) =>
     values.reduce((n, v, k) => n + perilShares[l][k] * localFrequency(local[i][l].history[k], v), 0))));
   const peak = factor.map((rows) => Math.max(1, ...rows.flat()));
@@ -726,6 +790,7 @@ function build(seed: number) {
     sites,
     roads,
     stories,
+    regionalEvents,
     hazards,
     counts,
     rates,
@@ -807,7 +872,7 @@ export function provinceRate(rep: Republic, f: number, area: number, t: number) 
 }
 export function unitsFor(rep: Republic, f: number, s: number, t: number) {
   const pop = rep.popAt(s, t);
-  return f < LATENT ? unitsOf(f, pop) : pop / HOUSEHOLD;
+  return unitsOf(f, pop);
 }
 export function nationalRate(rep: Republic, f: number, t: number) {
   let n = 0,
@@ -837,6 +902,7 @@ export function steady(seed: number) {
   const calm: Republic = {
     ...rep,
     steady: true,
+    regionalEvents: rep.regionalEvents.filter(e => e.t < HISTORY),
     current: rep.current.map((rows, t) => t < HISTORY ? rows : rep.local.map(lines => lines.map(r => r.history))),
     factor: rep.factor.map((rows, t) => t < HISTORY ? rows : baseline),
     peak: rep.peak.map((v, t) => (t < HISTORY ? v : Math.max(1, ...baseline.flat()))),
@@ -864,9 +930,9 @@ export function observedFactor(rep: Republic, sites: number[], line: number, fro
       const f = F[k as Family];
       let mean = 0;
       for (let t = from; t <= to; t++) mean += rep.rates[f][s][t] / (to - from + 1);
-      v += (weight! * mean) / rep.natObserved[f];
+      v += (weight! * mean) / (rep.natObserved[f] * rep.scale[f]);
     }
-    total += rep.sites[s].pop * (v / rep.scale[line]);
+    total += rep.sites[s].pop * v;
     pop += rep.sites[s].pop;
   }
   return pop ? total / pop : 1;

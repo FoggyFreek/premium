@@ -90,7 +90,7 @@ test("quota fallback saves a readable game including the monthly groups", () => 
   };
   try {
     window.dispatchEvent(new window.Event("pagehide"));
-    const raw = storage.getItem("premium:save:5")!;
+    const raw = storage.getItem("premium:save:6")!;
     assert.ok(raw.startsWith("lz:"));
     const restored = JSON.parse(LZ.decompressFromUTF16(raw.slice(3)));
     assert.equal(restored.day, game.day);

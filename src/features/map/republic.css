@@ -222,8 +222,11 @@
 .siteTip span b {
   color: white;
 }
+.atlas .layers {
+  max-height: calc(100% - 48px);
+  grid-template-rows: auto minmax(0, 1fr);
+}
 .layers > div {
-  max-height: calc(100% - 60px);
   overflow: auto;
 }
 .layers > div > small {
@@ -521,6 +524,9 @@
   color: var(--muted);
   padding: 2px 4px;
   border-radius: 5px;
+}
+.spark > span {
+  overflow-wrap: anywhere;
 }
 .spark.active {
   background: #f2b33d14;

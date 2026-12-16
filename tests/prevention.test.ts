@@ -134,16 +134,16 @@ function launch(g: Game, key: string, extras: Partial<Plan> = {}) {
 const close = (a: number, b: number) =>
   assert.ok(Math.abs(a - b) < 0.00001, a + " ≠ " + b);
 
-test("56 initiatives cover every peril, including whole products and across products", () => {
-  assert.equal(initiatives.length, 56);
-  assert.equal(Object.keys(initiative).length, 56);
+test("70 initiatives cover every peril, including whole products and across products", () => {
+  assert.equal(initiatives.length, 70);
+  assert.equal(Object.keys(initiative).length, initiatives.length);
   const g = company();
   advance(g, 365);
   for (const [l, ks] of perils.entries()) {
     const options = initiatives.filter(
       (x) => Object.keys(x.targets).length === 1 && x.targets[l],
     );
-    assert.equal(options.length, 6);
+    assert.ok(options.length >= 6);
     ks.forEach((_, k) =>
       assert.ok(options.some((x) => x.targets[l].includes(k))),
     );

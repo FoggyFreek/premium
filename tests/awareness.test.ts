@@ -124,7 +124,8 @@ test("overlapping home ads affect only relevant lines and leave player-only meas
     weather = advertise(g, "weather");
   advance(g, 56);
   const rows = awarenessReport(g, t);
-  assert.deepEqual([...new Set(rows.map((r) => r.line))].sort(), [4, 5, 6, 7]);
+  assert.deepEqual([...new Set(rows.map((r) => r.line))].sort(), [0, 4, 5, 6, 7]);
+  assert.deepEqual(rows.filter(r => r.line === 0).map(r => r.peril), [1]);
   const a = g.agents.find((a) => a.line === 5 && a.owner === 1)!;
   const effect = protection(g, a, 0, false);
   close(effect.freq, 1 - 0.04 * home.strength);
@@ -140,9 +141,26 @@ test("overlapping home ads affect only relevant lines and leave player-only meas
       : g.agents.find((a) => a.line === 0 && a.owner === 2)!;
   assert.equal(protection(g, rival, 0, false).freq, 1);
   assert.equal(
-    awarenessReport(g, t).some((r) => r.line === 0),
+    awarenessReport(g, t).some((r) => r.line === 0 && r.peril === 0),
     false,
   );
+});
+
+test("targeted public campaigns reduce only their own published statistic in the chosen province", () => {
+  const keys = ["thaw", "hailAlert", "litParking", "paths", "move", "travelBrief", "reroute"];
+  for (const key of keys) {
+    const g = open(), base = republic(g.seed);
+    const stat = initiatives.find(x => x.id === key)!.statistic!;
+    const f = familyIndex[stat];
+    assert.ok(initiatives.some(x => x.statistic === stat && x.type !== 0));
+    advertise(g, key, { area: 1 });
+    advance(g, 365);
+    const rep = countryStatistics(g);
+    assert.ok(provinceRate(rep, f, 1, t) < provinceRate(base, f, 1, t), key);
+    assert.equal(provinceRate(rep, f, 0, t), provinceRate(base, f, 0, t));
+    for (const [i, counts] of rep.counts.entries())
+      if (i !== f) assert.equal(counts, base.counts[i], key);
+  }
 });
 
 test("provincial ads publish local and national totals once, without changing another game or earlier records", () => {

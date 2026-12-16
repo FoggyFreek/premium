@@ -1,3 +1,5 @@
+import type { Family } from "./republic";
+
 // Stable keys are used in saves and decision replays. Effects are relative percentage reductions
 // at standard reach, except rep (company reputation points).
 export const types = [
@@ -23,6 +25,7 @@ export type Initiative = {
   retention?: number;
   acquisition?: number;
   complaints?: number;
+  statistic?: Family;
 };
 const catalogue: Initiative[] = [];
 function add(
@@ -188,7 +191,9 @@ add(
   15,
   0,
   8,
-  "Publish a guide to well-lit motorcycle parking near popular destinations.",
+  "Map staffed motorcycle parking and encourage riders to report vandalism hotspots.",
+  0,
+  { statistic: "vandalism" },
 );
 
 add(
@@ -330,7 +335,9 @@ add(
   16,
   0,
   8,
-  "Send luggage security reminders around busy departure dates.",
+  "Remind travellers to tag luggage and keep valuables in hand baggage.",
+  0,
+  { statistic: "travelIncident" },
 );
 
 add(
@@ -438,7 +445,9 @@ add(
   17,
   0,
   12,
-  "Teach owners to insulate pipes and winterise empty properties.",
+  "Teach owners and tenants to insulate pipes and winterise empty properties.",
+  0,
+  { statistic: "waterDamage", targets: { 5: [0], 6: [1] } },
 );
 add(
   5,
@@ -521,7 +530,9 @@ add(
   0,
   17,
   10,
-  "Encourage residents to move valuables above likely flood levels.",
+  "Move valuables away from pipework and store documents above likely flood levels.",
+  0,
+  { statistic: "waterDamage" },
 );
 add(
   6,
@@ -556,7 +567,9 @@ add(
   12,
   0,
   8,
-  "Remind residents to protect neighbouring property during renovations.",
+  "Protect neighbouring property during renovations and check borrowed tools before use.",
+  0,
+  { statistic: "propertyDamage" },
 );
 add(
   7,
@@ -578,7 +591,9 @@ add(
   16,
   0,
   20,
-  "Run home safety sessions on removing common trip hazards.",
+  "Run home safety sessions on trip hazards, stairs and safe access for visitors.",
+  0,
+  { statistic: "personalAccident" },
 );
 add(
   7,
@@ -654,9 +669,9 @@ add(
   0,
   10,
   8,
-  "Send storm alerts and property protection checklists.",
+  "Send storm alerts and checklists for securing vehicles, roofs and valuables.",
   0,
-  { targets: { 4: [0], 5: [0, 1], 6: [1] } },
+  { targets: { 0: [1], 4: [0], 5: [0, 1], 6: [1] } },
 );
 add(
   -1,
@@ -667,9 +682,9 @@ add(
   8,
   0,
   16,
-  "Support neighbourhood theft and burglary prevention groups.",
+  "Support neighbourhood groups that report theft, burglary and vandalism.",
   0,
-  { targets: { 0: [2], 1: [1], 2: [0], 4: [2], 6: [0] }, rep: 0.4 },
+  { targets: { 0: [1, 2], 1: [1, 2], 2: [0, 2], 4: [2], 6: [0] }, rep: 0.4 },
 );
 add(
   -1,
@@ -722,6 +737,189 @@ add(
   "Host public prevention events across the selected communities.",
   0,
   { targets: all, rep: 1.5 },
+);
+// Each regional risk has a public response and a more intensive policyholder option.
+add(
+  -1,
+  "thaw",
+  "Before the Thaw",
+  0,
+  -1,
+  11,
+  6,
+  8,
+  "Send frost alerts and checklists for spotting leaks in unoccupied homes.",
+  0,
+  { statistic: "waterDamage", targets: { 5: [0], 6: [1] } },
+);
+add(
+  5,
+  "plumber",
+  "Pipe Inspection Vouchers",
+  2,
+  0,
+  20,
+  10,
+  32,
+  "Help owners pay for inspections of ageing joints and exposed pipes.",
+  32,
+  { statistic: "waterDamage" },
+);
+add(
+  -1,
+  "hailAlert",
+  "Under Cover Before Hail",
+  0,
+  -1,
+  9,
+  8,
+  5,
+  "Share shelter locations and reminders to close roof shutters before hail arrives.",
+  0,
+  { statistic: "hail", targets: { 0: [1], 4: [0], 5: [1] } },
+);
+add(
+  4,
+  "hailCover",
+  "Padded Caravan Covers",
+  2,
+  0,
+  8,
+  24,
+  36,
+  "Contribute to fitted hail covers for parked caravans and campers.",
+  40,
+  { statistic: "hail" },
+);
+add(
+  -1,
+  "litParking",
+  "Park in the Light",
+  0,
+  -1,
+  10,
+  0,
+  10,
+  "Publish supervised parking and cycle stand locations near busy venues.",
+  0,
+  { statistic: "vandalism", targets: { 0: [1], 1: [2], 2: [2] } },
+);
+add(
+  2,
+  "bikeLocker",
+  "Secure Cycle Lockers",
+  2,
+  2,
+  10,
+  4,
+  26,
+  "Subsidise enclosed lockers at railway stations to prevent theft and deliberate damage.",
+  18,
+  { statistic: "vandalism", targets: { 2: [0, 2] } },
+);
+add(
+  -1,
+  "paths",
+  "Share the Path",
+  0,
+  -1,
+  9,
+  3,
+  8,
+  "Mark safer detours and promote safe passing on crowded shared paths.",
+  0,
+  { statistic: "personalAccident", targets: { 2: [1], 7: [1] } },
+);
+add(
+  7,
+  "handrails",
+  "Safer Steps Grant",
+  2,
+  1,
+  18,
+  12,
+  40,
+  "Provide vouchers for slip-resistant stair strips at entrances and landings.",
+  8,
+  { statistic: "personalAccident" },
+);
+add(
+  7,
+  "move",
+  "Moving Day Checklist",
+  0,
+  0,
+  13,
+  4,
+  14,
+  "Protect shared entrances and neighbours’ belongings when moving heavy furniture.",
+  0,
+  { statistic: "propertyDamage" },
+);
+add(
+  7,
+  "repair",
+  "Neighbour Repair Service",
+  3,
+  0,
+  0,
+  30,
+  26,
+  "Arrange prompt repairs after customers or their pets damage someone else’s property.",
+  0,
+  { statistic: "propertyDamage", targets: { 7: [0, 2] } },
+);
+add(
+  3,
+  "travelBrief",
+  "Departure Briefing",
+  0,
+  -1,
+  10,
+  5,
+  6,
+  "Send destination health alerts, assistance contacts and baggage checklists.",
+  0,
+  { statistic: "travelIncident", targets: { 3: [0, 2] } },
+);
+add(
+  3,
+  "bagTrace",
+  "Baggage Tracing Service",
+  3,
+  2,
+  0,
+  28,
+  26,
+  "Arrange rapid tracing and return of misplaced bags before replacement.",
+  0,
+  { statistic: "travelIncident" },
+);
+add(
+  3,
+  "reroute",
+  "Check Before Departure",
+  0,
+  -1,
+  11,
+  6,
+  5,
+  "Send service alerts, rebooking instructions and baggage transfer reminders.",
+  0,
+  { statistic: "travelDisruption", targets: { 3: [1, 2] } },
+);
+add(
+  3,
+  "rebook",
+  "Emergency Rebooking Desk",
+  3,
+  1,
+  0,
+  26,
+  12,
+  "Reserve alternative departures and help customers reclaim cancelled fares.",
+  0,
+  { statistic: "travelDisruption" },
 );
 export const initiatives = catalogue;
 export const initiative = Object.fromEntries(catalogue.map((x) => [x.id, x]));

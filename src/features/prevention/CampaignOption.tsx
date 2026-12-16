@@ -2,6 +2,7 @@ import { Layers, ArrowRight, Clock3 } from "lucide-react";
 import { useGame } from "../../stores/game";
 import { money } from "../../lib/format";
 import type { Initiative } from "../../engine/initiatives";
+import { familyInfo } from "../../engine/republic";
 import {
   catalogueEstimate,
   defaultPlan,
@@ -39,7 +40,7 @@ export function CampaignOption({
         <Product size={16} />
         {target(x, plan.line)}
       </b>
-      <p>{x.info}</p>
+      <p>{x.statistic && <strong>{familyInfo[x.statistic].label} · </strong>}{x.info}</p>
       <b className="pvImpact">
         {estimate.count
           ? effects(

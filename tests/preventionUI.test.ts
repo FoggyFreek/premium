@@ -93,6 +93,22 @@ test("campaign desk filters, previews, schedules, cancels and shows active and h
   assert.equal(game.prevention.at(-1)?.start, game.day + 365);
   assert.equal(game.prevention.at(-1)?.fatigue, 1);
   window.dispatchEvent(new window.Event("pagehide"));
-  const restored = JSON.parse(window.localStorage.getItem("premium:save:5")!);
+  const restored = JSON.parse(window.localStorage.getItem("premium:save:6")!);
   assert.deepEqual(restored.prevention, game.prevention);
+
+  Object.assign(game, create(1));
+  act(game, { kind: "office", city: 0 });
+  tick(game);
+  assert.ok(game.newsArchive.some(item => item.headline.includes("Regional airline collapse")));
+  ui.rerender(createElement(Prevention));
+  click("Overview");
+  click("Check Before Departure");
+  assert.equal((ui.getByLabelText("Geography") as HTMLSelectElement).value, "3");
+  click("Catalogue");
+  fireEvent.change(ui.getByLabelText("Search campaigns"), {
+    target: { value: "travel disruptions" },
+  });
+  assert.ok(ui.getByText("Emergency Rebooking Desk"));
+  assert.ok(ui.getByText("Check Before Departure"));
+  assert.equal(ui.queryByText("Baggage Tracing Service"), null);
 });

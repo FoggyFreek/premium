@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import type { Game } from "../../engine/model";
-import { yearLabel, type Republic } from "../../engine/republic";
+import { world, type Game } from "../../engine/model";
+import { HISTORY, lineFamilies, yearLabel, type Republic } from "../../engine/republic";
 import { AwarenessReport } from "./AwarenessReport";
 import {
   type Stat,
@@ -36,6 +36,9 @@ export function Legend({
     return () => narrow.removeEventListener("change", resize);
   }, []);
   const unit = mode === "year" ? dots(rep, stat, t).unit : 0;
+  const event = stat !== "population" && rep.regionalEvents.find(e =>
+    e.factors[stat] && e.t === HISTORY + g.period && g.day > 365 * g.period,
+  );
   return (
     <div className="legend">
       <button className="legendTitle" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
@@ -44,6 +47,20 @@ export function Legend({
       {!collapsed && (
         <>
           <AwarenessReport g={g} rep={rep} t={t} />
+          {event && (
+            <div className="ringNote">
+              <strong>Live · {world.cities[event.area].label} · {yearLabel(event.t)}</strong>
+              <div>{event.title} · {event.detail}</div>
+            </div>
+          )}
+          {stat === "travelIncident" && <div>Medical and baggage incidents on residents’ trips.</div>}
+          {stat === "travelDisruption" && <div>Cancelled or interrupted trips by residents.</div>}
+          {stat === "waterDamage" && <div>Domestic leaks and burst pipes. Floods are recorded separately.</div>}
+          {stat !== "population" && stat !== "fraud" && (
+            <div className="ringNote">
+              <strong>Products</strong> · {world.lines.filter((_, l) => lineFamilies[l].includes(stat)).join(", ")}
+            </div>
+          )}
           {mode === "year" ? (
             <>
               <div>

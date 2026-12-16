@@ -218,3 +218,10 @@ The 100-seed three-year holdout produced 90 uninsured survivors versus 99 under 
 - Equity shorts settle into cash as prices move. Borrowing costs 3% annually, margin is 60% and the existing 0.4% trading fee applies each way. Shorts share the gross equity cap with long positions.
 - Regulator scrutiny starts at 10% short exposure. Cash shortfalls and adverse price moves can force covers during the ranked trading lock.
 - [48 ranked playtests](SHORT_SELLING.md) compare consultant signals, public conditions, persistent shorts, long holdings and insider access.
+
+## 0.25.0 · Regional claim risk
+
+- Added seven map statistics and changed regional claim weights across all eight products. Regional tariffs and recent risk comparisons now follow the same claim mix. Base premiums, claim shares, national frequency settings and event calendars are unchanged.
+- New games use separate save and decision log keys. Older campaigns stay in their previous storage slots.
+- Expanded prevention from 56 to 70 campaigns. Ten regional events change the annual statistics, with local response plans available from the campaign overview.
+- The [regional risk report](REGIONAL_RISK.md) lists the weights and compares geographic variation and campaign results across 200 matched seeds.

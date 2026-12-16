@@ -18,9 +18,9 @@ import { act } from "../engine/actions";
 import { roadmapDue } from "../engine/systems";
 import { tick, report } from "../engine/tick";
 
-// Research and development added ICT systems to the state; older saves are not read.
-const saveKey = "premium:save:5",
-  logKey = "premium:log:5";
+// Start fresh when seeded regional risks change. Keep earlier saves and logs separate.
+const saveKey = "premium:save:6",
+  logKey = "premium:log:6";
 function load() {
   const raw = localStorage.getItem(saveKey);
   if (raw) {

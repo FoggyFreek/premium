@@ -4,32 +4,65 @@ import { perilShares, perils } from "./risk";
 // Peril names are scoped to a product. For example, vehicle theft cannot
 // generate a collision or a broken windscreen. The remainder is national risk.
 type Exposure = Partial<Record<Family, number>>;
-const exposures: Record<string, Exposure>[] = [
+export const exposures: Record<string, Exposure>[] = [
   {
     Collision: { collision: 1 },
-    Glass: { crime: 0.4, storm: 0.3, flood: 0.3 },
+    Glass: { hail: 0.35, collision: 0.3, vandalism: 0.2, storm: 0.15 },
     Theft: { theft: 1 },
   },
-  { Accident: { collision: 1 }, Theft: { theft: 1 }, Vandalism: { crime: 1 } },
+  {
+    Accident: { collision: 1 },
+    Theft: { theft: 1 },
+    Vandalism: { vandalism: 0.8, crime: 0.2 },
+  },
   {
     Theft: { theft: 1 },
-    "Accident damage": { collision: 1 },
-    Vandalism: { crime: 1 },
+    "Accident damage": { collision: 0.65, personalAccident: 0.35 },
+    Vandalism: { vandalism: 0.8, crime: 0.2 },
   },
-  { Medical: {}, Cancellation: {}, Baggage: { crime: 0.5 } },
   {
-    Storm: { storm: 0.65, flood: 0.35 },
+    Medical: { travelIncident: 0.7 },
+    Cancellation: { travelDisruption: 0.75 },
+    Baggage: { travelIncident: 0.65, travelDisruption: 0.15 },
+  },
+  {
+    Storm: { storm: 0.45, hail: 0.35, flood: 0.2 },
     Collision: { collision: 1 },
     Theft: { theft: 1 },
   },
-  { Water: { flood: 0.8 }, Storm: { storm: 1 }, Fire: { fire: 1 } },
   {
-    Burglary: { burglary: 0.8, theft: 0.2 },
-    Water: { flood: 0.6, storm: 0.4 },
+    Water: { waterDamage: 0.7, flood: 0.2, storm: 0.1 },
+    Storm: { storm: 0.75, hail: 0.25 },
     Fire: { fire: 1 },
   },
-  { "Property damage": { crime: 0.6 }, Injury: {}, "Pet damage": {} },
+  {
+    Burglary: { burglary: 0.9, crime: 0.1 },
+    Water: { waterDamage: 0.6, flood: 0.3, storm: 0.1 },
+    Fire: { fire: 1 },
+  },
+  {
+    "Property damage": { propertyDamage: 0.85 },
+    Injury: { personalAccident: 0.8 },
+    "Pet damage": { propertyDamage: 0.4, personalAccident: 0.25 },
+  },
 ];
+
+// Price the same mix of claims that the atlas and simulation describe.
+export const lineWeights = perils.map((names, l) => {
+  const weights: Partial<Record<Family | "one", number>> = {};
+  names.forEach((name, k) => {
+    const mix = exposures[l][name];
+    const share = perilShares[l][k];
+    let remaining = 1;
+    for (const key of Object.keys(mix) as Family[]) {
+      const weight = mix[key]!;
+      weights[key] = (weights[key] ?? 0) + share * weight;
+      remaining -= weight;
+    }
+    if (remaining > 1e-10) weights.one = (weights.one ?? 0) + share * remaining;
+  });
+  return weights;
+});
 
 const shocks: Record<string, Record<number, string>> = {
   theft: { 0: "Theft", 1: "Theft", 2: "Theft", 4: "Theft", 6: "Burglary" },
@@ -63,7 +96,7 @@ export function localModel(
   rel: number[][][],
   counts: Float64Array[][],
   recency: number[],
-  normal: () => number,
+  normal: (family?: Family) => number,
 ) {
   const total = sites.reduce((n, s) => n + s.pop, 0);
   const mean = (fn: (i: number) => number) =>
@@ -101,7 +134,7 @@ export function localModel(
         cases = 30;
       for (let t = 0; t < recency.length; t++) {
         const n = recency[t] * counts[f][s.id][t];
-        amount += n * Math.exp(index + 0.1 * normal() - 0.005);
+        amount += n * Math.exp(index + 0.1 * normal(family) - 0.005);
         cases += n;
       }
       return Math.max(0.7, Math.min(1.4, amount / cases));
@@ -159,5 +192,5 @@ export function localModel(
       ),
     ),
   );
-  return { local, current, costs };
+  return { local, current, costs, scale };
 }

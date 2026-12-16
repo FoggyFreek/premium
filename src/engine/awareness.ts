@@ -26,6 +26,8 @@ type Impact = {
   peril: number;
   frequency: number;
   severity: number;
+  targeted?: Partial<Record<Family, number>>;
+  general?: number;
 };
 type Year = Record<string, Impact>;
 export type Awareness = {
@@ -115,12 +117,21 @@ export function recordAwareness(g: Game) {
               const strength =
                 (publicReach(r, resident, peril) * r.strength) / 100;
               if (!strength) continue;
+              const before = f;
+              const statistic = initiative[r.key].statistic;
               ({ freq: f, sev: s } = reducedRisk(
                 f,
                 s,
                 initiative[r.key],
                 strength,
               ));
+              // Glass and baggage each have multiple causes. Credit only the
+              // intended series, even when two ads cover the same claim type.
+              const delta = incidentShares[line][segment] * (before - f);
+              if (statistic) {
+                const targeted = (row.targeted ??= {});
+                targeted[statistic] = (targeted[statistic] ?? 0) + delta;
+              } else row.general = (row.general ?? 0) + delta;
             }
             if (f === 1 && s === 1) continue;
             const weight = incidentShares[line][segment];
@@ -173,11 +184,51 @@ const series: Partial<Record<Family, [number, number][]>> = {
     [4, 2],
   ],
   burglary: [[6, 0]],
+  waterDamage: [
+    [5, 0],
+    [6, 1],
+  ],
+  hail: [
+    [0, 1],
+    [4, 0],
+    [5, 1],
+  ],
+  vandalism: [
+    [0, 1],
+    [1, 2],
+    [2, 2],
+  ],
+  personalAccident: [
+    [2, 1],
+    [7, 1],
+  ],
+  propertyDamage: [[7, 0]],
+  travelIncident: [
+    [3, 0],
+    [3, 2],
+  ],
+  travelDisruption: [
+    [3, 1],
+    [3, 2],
+  ],
   fire: [
     [5, 2],
     [6, 2],
   ],
 };
+
+function prevented(row: Impact | undefined, family: Family) {
+  if (!row) return 0;
+  const specific = row.targeted?.[family] ?? 0;
+  // Count general baggage advice under travel incidents only.
+  if (
+    family === "hail" ||
+    (family === "vandalism" && row.line === 0) ||
+    (family === "travelDisruption" && row.peril === 2)
+  )
+    return specific;
+  return specific + (row.general ?? 0);
+}
 
 // Never write into the shared seeded world. Only completed years are published.
 export function countryStatistics(g: Game): Republic {
@@ -201,7 +252,9 @@ export function countryStatistics(g: Game): Republic {
         const reduction =
           mix.reduce(
             (n, [l, k], i) =>
-              n + weights[i] * (year[impactKey(area, l, k)]?.frequency ?? 0),
+              n +
+              weights[i] *
+                prevented(year[impactKey(area, l, k)], name as Family),
             0,
           ) /
           (365 * total);

@@ -90,7 +90,7 @@ test("fast forward stops only on the last resignation and replacement stays paus
   act(g, { kind: "staff", team: 1, delta: 1 });
   g.p.turnover = 10000;
   g.marketNews.headlines = [];
-  window.localStorage.setItem("premium:save:5", serializeGame(g));
+  window.localStorage.setItem("premium:save:6", serializeGame(g));
   window.sessionStorage.setItem("premium:panel", "4");
   let advance!: () => void;
   const interval = window.setInterval;

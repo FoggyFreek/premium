@@ -63,6 +63,8 @@ import {
   hazardDay,
   published,
   provinceRate,
+  families,
+  HISTORY,
   familyIndex,
   familyInfo,
   yearLabel,
@@ -397,7 +399,7 @@ function statistics(g: Game, rep: Republic) {
   const t = published(g.period) - 1;
   if (t < 5) return;
   let best = { score: 0, text: "" };
-  for (const f of ["theft", "burglary", "collision", "fire", "crime"] as const)
+  for (const f of families.filter(f => f !== "fraud" && f !== "flood" && f !== "storm"))
     for (let area = 0; area < 4; area++) {
       const i = familyIndex[f],
         now = provinceRate(rep, i, area, t);
@@ -683,6 +685,9 @@ function beginDay(g: Game, dayOfYear: number) {
   const month = monthOf(day);
   if (month !== g.month.m) closeMonth(g, month);
   if (dayOfYear === 0) {
+    const event = republic(g.seed).regionalEvents.find(e => e.t === HISTORY + g.period);
+    if (event)
+      news(g, world.cities[event.area].label + " · " + event.title + " · " + event.detail);
     if (day >= g.growthStart && g.period >= 5) {
       const rates = world.lines.map((_, l) => costPressure(g, l));
       const highest = Math.max(...rates);

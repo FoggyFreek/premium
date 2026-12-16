@@ -17,9 +17,16 @@ export const stats: { id: Stat; unlock: number }[] = [
   { id: "burglary", unlock: 0 },
   { id: "collision", unlock: 0 },
   { id: "crime", unlock: 0 },
+  { id: "vandalism", unlock: 0 },
+  { id: "personalAccident", unlock: 0 },
+  { id: "propertyDamage", unlock: 0 },
   { id: "fire", unlock: 0 },
+  { id: "waterDamage", unlock: 0 },
   { id: "flood", unlock: 0 },
   { id: "storm", unlock: 0 },
+  { id: "hail", unlock: 0 },
+  { id: "travelIncident", unlock: 0 },
+  { id: "travelDisruption", unlock: 0 },
   { id: "fraud", unlock: 1 },
 ];
 export const extras = [

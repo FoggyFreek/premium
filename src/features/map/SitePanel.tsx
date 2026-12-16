@@ -29,7 +29,7 @@ import {
 import { currentRuns } from "../../engine/prevention";
 import { AwarenessReport } from "./AwarenessReport";
 import { initiative } from "../../engine/initiatives";
-import { type Stat, type Look, known } from "./statistics";
+import { type Stat, type Look, known, stats } from "./statistics";
 import { Reading } from "./Reading";
 
 // A settlement's (or its province's) records: what tariffs price and what happened.
@@ -74,6 +74,9 @@ export function SitePanel({
   const policies = g.book.reduce((n, i) => (ids.includes(g.agents[i].site) ? n + g.agents[i].count : n), 0);
   const pending = g.queue.filter((q) => q.site !== undefined && ids.includes(q.site)).length;
   const chronicle = [
+    ...rep.regionalEvents
+      .filter(e => e.area === site.area && (e.t < pub || (e.t === pub && g.day > g.period * 365)))
+      .map(e => ({ t: e.t, kind: "regional", text: e.title + " · " + e.detail })),
     ...rep.stories.flatMap((st) =>
       ids.includes(st.site)
         ? [
@@ -234,12 +237,12 @@ export function SitePanel({
       </table>
       <h3>Records {yearLabel(0)}–{yearLabel(pub - 1)}</h3>
       <div className="records">
-        {(["theft", "burglary", "collision", "crime", "fire", "flood", "storm", "fraud"] as Family[]).map((f) => {
+        {stats.map(({ id: f, unlock }) => {
+          if (f === "population" || g.teams[3].count < unlock) return null;
           const i = familyIndex[f],
             data = series(i),
             national = Array.from({ length: pub }, (_, k) => nationalRate(rep, i, k)),
             avg = data.slice(Math.max(0, pub - 30)).reduce((a, b) => a + b, 0) / Math.min(30, pub);
-          if (f === "fraud" && g.teams[3].count < 1) return null;
           return <Spark key={f} f={f} data={data} national={national} avg={avg} t={t} active={stat === f} />;
         })}
       </div>

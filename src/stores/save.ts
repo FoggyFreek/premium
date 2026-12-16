@@ -9,7 +9,7 @@ import { desk } from "../engine/underwriting";
 import { createAudit } from "../engine/audit";
 import { impactHistory } from "../engine/impact";
 
-// Agent rows are positional in version 5 saves. Append new fields at the end.
+// Agent rows are positional. Append new fields at the end.
 const mutable = [
   "owner",
   "years",
