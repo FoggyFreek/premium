@@ -1,3 +1,4 @@
+import { Screen } from "./screens";
 import { Help } from "./Help";
 import {
   TrendingUp,
@@ -15,7 +16,11 @@ import {
   salary,
 } from "./engine/markets";
 import { insiderDays, insiderLicenceLimit, insiderFineRate } from "./engine/audit";
-import { type Game, world, required, capital, equities, equityLimit, equityCap, lockedDays, premiumLimit, buyLimit, investmentReserve, tradeFee } from "./engine/model";
+import {
+  type Game, world, required, capital, equities, bonds, equityLimit,
+  equityCap, sectorCap, bondCap, equityWeight, bondWeight, allocationDays,
+  lockedDays, buyLimit, investmentReserve, tradeFee,
+} from "./engine/model";
 import { openingTrend } from "./engine/marketNews";
 
 function signed(n: number) {
@@ -72,7 +77,7 @@ export function MarketDesk() {
       <section className="box marketDesk">
         <div className="marketHeading">
           <h3>Investment strategy</h3>
-          <button className="secondary" onClick={() => go(4)}>
+          <button className="secondary" onClick={() => go(Screen.Workforce)}>
             {team.count ? "Manage consultants" : "Hire consultants"} ↗
           </button>
         </div>
@@ -134,29 +139,23 @@ export function MarketDesk() {
         {g.day < 730 && <p><strong>{world.sectors[leader]}</strong> · Early demand boost fades over time.</p>}
         <p>
           <strong>Equities {money(equities(g))} / {money(equityLimit(g))}</strong>
-          {" "}· Bonds {money(g.stocks[0].price * g.stocks[0].units)} / {money(Math.max(0, Math.min(capital(g)*0.4, premiumLimit(g,true))))}
+          {" "}· Bonds {money(bonds(g))} / {money(Math.max(0, capital(g) * bondCap))}
           {" "}· Fee {pct(100 * tradeFee)} each way
-          <Help label="trading limits">Capital limits · {pct(100 * equityCap)} equities, 15% per sector and 40% bonds.
-            Max buys to the limit. Gains can take holdings above it. Exit sells the entire position.
-            Reserves include 15% of equities and 3% of bonds.</Help>
+          <Help label="trading limits">You can invest up to {pct(100 * equityCap)} of capital in equities,
+            {" "}{pct(100 * sectorCap)} per sector and {pct(100 * bondCap)} in bonds.
+            Max leaves enough cash to cover required capital after fees. Exit sells the entire position.</Help>
         </p>
+        <p>Each {money(lot)} purchase raises required capital by {money(lot * equityWeight(g))} for equities
+          or {money(lot * bondWeight)} for bonds. Click Solvency to see the calculation.</p>
         {g.campaign?.mode === "ranked" && (
-          <>
-            <p>
-              <strong>{locked ? "Trading resumes in " + locked + " days" :
-                g.allocation.traded === g.day ? "Finish your orders today" : "Ranked allocation"}</strong>
-              {" "}· First order locks holdings for 90 days. Edit same day only. Excess sells at each close and campaign end.
-            </p>
-            <details>
-              <summary>Limits based on {money(g.allocation.earned)} earned over the last 365 days</summary>
-              <p>Equities are limited to 15% of these premiums and bonds to 25%. The lower of the
-              capital and premium limits applies. Earn premiums before investing.</p>
-              <p>For each equity sector, the portion above 5% of premiums at allocation earns
-              40% of its gains and bears all losses. The 5% button buys or sells toward
-              that threshold within available capacity. Investment results include this adjustment.
-              Automatic sales so far total {money(g.allocation.trimmed)}.</p>
-            </details>
-          </>
+          <p>
+            <strong>{locked ? "Trading resumes in " + locked + " days" :
+              g.allocation.traded === g.day ? "Finish your orders today" : "Ranked allocation"}</strong>
+            {" "}· Place all orders on the same day. You can trade again after {allocationDays} days.
+            You keep all gains and losses. Holdings above the capital limits sell automatically
+            every {allocationDays} days from your last trade and at campaign end.
+            {g.allocation.trimmed >= 1 && " Automatic sales so far total " + money(g.allocation.trimmed) + "."}
+          </p>
         )}
         {headlines.length > 0 && (
           <div className="advice">
@@ -180,7 +179,7 @@ export function MarketDesk() {
             )}
           </div>
         )}
-        <div className="table">
+        <div className="table pinnedTable">
           <table>
             <thead>
               <tr>
@@ -202,7 +201,6 @@ export function MarketDesk() {
             <tbody>
               {g.stocks.map((s, i) => {
                 const forecast = forecasts[i];
-                const toThreshold = 0.05 * g.allocation.earned - s.units * s.price;
                 return (
                   <tr key={i}>
                     <td>{world.sectors[i]}</td>
@@ -242,14 +240,6 @@ export function MarketDesk() {
                     <td>{money(s.units * s.price)}</td>
                     <td>
                       <div className="actions">
-                        {i > 0 && g.campaign?.mode === "ranked" && (
-                          <button
-                            className="secondary"
-                            disabled={locked > 0 || Math.abs(toThreshold) < 0.01 || (toThreshold > 0 && buyLimit(g,i) < 0.01)}
-                            title={"Adjust toward 5% of earned premiums (" + money(0.05*g.allocation.earned) + ")"}
-                            onClick={() => dispatch({kind:"trade",sector:i,amount:toThreshold})}
-                          >5%</button>
-                        )}
                         {[1, -1, 2, -2].map((n) => (
                           <button
                             key={n}

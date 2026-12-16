@@ -10,6 +10,7 @@ export interface Playtest {
   initial?: Params;
   auditStart?: number;
   growthStart?: number;
+  hrStart?: number;
   pricingStart?: number;
   impactStart?: number;
   day: number;
@@ -23,12 +24,15 @@ export interface Playtest {
 }
 export function replay(run: Playtest) {
   const g = create(run.seed, run.initial);
+  for (const key of ["campaignCost", "campaignLife", "campaignReach"])
+    g.p[key] ??= defaults[key];
   g.campaign = run.campaign ?? null;
   // Exports made before audits existed must replay under their original rules.
   g.audit = createAudit(run.seed, run.auditStart ?? run.day);
   // Saved exports include their initial balance. A bare action list uses
   // today's defaults, including today's pricing and service rules.
   g.growthStart = run.growthStart ?? (run.initial ? run.day + 1 : 0);
+  g.hrStart = run.hrStart ?? (run.initial ? run.day + 1 : 0);
   g.pricingStart = run.pricingStart ?? (run.initial ? run.day + 1 : 0);
   g.impactStart = run.impactStart ?? (run.initial ? run.day + 1 : 0);
   g.p.reputationFade ??= defaults.reputationFade;

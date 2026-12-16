@@ -1,6 +1,7 @@
+import { Screen } from "./screens";
 import { Help } from "./Help";
 import { useState } from "react";
-import { ShieldCheck, ArrowUpRight, MapPin } from "lucide-react";
+import { Clock3, Inbox, ArrowUpRight, MapPin } from "lucide-react";
 import { world } from "./engine/model";
 import { biased, filters, type opportunity, flags } from "./engine/underwriting";
 import { useGame, dispatch, city, money, pct, go } from "./store";
@@ -27,7 +28,7 @@ export function MarketBrief({ line, m }: { line: number; m: ReturnType<typeof op
     <section className="box brief">
       <div className="briefHeader">
         <h3>{world.lines[line]} · Market potential</h3>
-        <button className="secondary" onClick={() => go(2)}>
+        <button className="secondary" onClick={() => go(Screen.Underwriting)}>
           Underwriting <ArrowUpRight size={14} />
         </button>
       </div>
@@ -55,6 +56,9 @@ export function MarketBrief({ line, m }: { line: number; m: ReturnType<typeof op
           </strong>
         </div>
       </div>
+      {m.awareness && (
+        <p>Projected claims include public awareness ads and their fading effect over the next policy year.</p>
+      )}
       <details>
         <summary>
           <MapPin size={14} /> {m.active ? "Book" : "Market"} concentration ·{" "}
@@ -106,6 +110,8 @@ export function Acceptance() {
   const [history, show] = useState(false);
   const [page, setPage] = useState(0);
   const list = history ? d.recent : d.pending;
+  const daysLeft = (day: number) => 7 - (g.day - day);
+  const urgent = d.pending.filter((q) => daysLeft(q.day) <= 2).length;
   const start = 5 * Math.min(page, Math.max(0, Math.ceil(list.length / 5) - 1));
   const change = (key: string, value: number) =>
     dispatch({ kind: "rule", key, value });
@@ -115,17 +121,18 @@ export function Acceptance() {
         <h3>Acceptance rules<Help label="acceptance rules">Rules affect future requests. Renewals pass unless a decline rule applies. Other requests are accepted instantly unless you turn on review.</Help></h3>
         <p>Decline takes priority · Review applies to new business only.</p>
         {filters.map(([key, title, info]) => (
-          <div className="option" key={key}>
+          <div className="option uwRule" key={key}>
             <span>{title}<Help label={title}>{info}</Help></span>
-            <select
-              aria-label={title}
-              value={r[key] || 0}
-              onChange={(e) => change(key, +e.target.value)}
-            >
-              <option value={0}>Accept</option>
-              <option value={1}>Review</option>
-              <option value={2}>Decline</option>
-            </select>
+            <div className="uwChoices" role="radiogroup" aria-label={title}>
+              {["Accept", "Review", "Decline"].map((choice, value) => (
+                <label key={choice}>
+                  <input type="radio" name={key} value={value}
+                    checked={(r[key] || 0) === value}
+                    onChange={() => change(key, value)} />
+                  {choice}
+                </label>
+              ))}
+            </div>
           </div>
         ))}
         <label className="option">
@@ -141,7 +148,9 @@ export function Acceptance() {
       <section className="box">
         <div className="briefHeader">
           <h3>Applications<Help label="application totals">Totals include renewals since tracking began. Each request groups similar customers.</Help></h3>
-          <ShieldCheck size={20} className="good" />
+          <b className={urgent ? "bad" : d.pending.length ? "amber" : ""}>
+            {d.pending.length} pending
+          </b>
         </div>
         <div className="briefNumbers">
           <div>
@@ -154,25 +163,29 @@ export function Acceptance() {
             Expired<strong>{num(d.expired)}</strong>
           </div>
         </div>
-        <div className="actions">
+        <div className="viewSwitch" role="group" aria-label="Underwriting view">
           {[false, true].map((h) => (
             <button
               key={String(h)}
-              className={history === h ? "primary" : "secondary"}
+              aria-pressed={history === h}
               onClick={() => {
                 show(h);
                 setPage(0);
               }}
             >
-              {h ? "Recent decisions" : "Review (" + d.pending.length + ")"}
+              {h ? "Recent decisions" : "Review queue"}
             </button>
           ))}
         </div>
+        {urgent > 0 && (
+          <p className="uwUrgent"><Clock3 size={16} />{urgent} {urgent === 1 ? "quote expires" : "quotes expire"} within two days</p>
+        )}
         {!list.length && (
-          <p>
+          <p className="uwEmpty">
+            <Inbox size={26} />
             {history
               ? "No decisions yet."
-              : "Queue empty · Choose Review to inspect applicants."}
+              : "Queue empty. Set a rule to Review to inspect matching applications here."}
           </p>
         )}
         {!history && !!list.length && (
@@ -187,7 +200,7 @@ export function Acceptance() {
             .filter((_, i) => flags(a)[i])
             .map((f) => f[1]);
           return (
-            <article className="application" key={q.id}>
+            <article className={!history && daysLeft(q.day) <= 2 ? "application expiring" : "application"} key={q.id}>
               <div className="briefHeader">
                 <strong>
                   {world.lines[a.line]} · #{a.id + 1}
@@ -223,9 +236,9 @@ export function Acceptance() {
                 </p>
               ) : (
                 <>
-                  <p className="amber">
-                    {signals.join(" · ") || "Standard"} · {7 - (g.day - q.day)}d
-                    left
+                  <p className="uwDeadline">
+                    {signals.join(" · ") || "Standard"}
+                    <b><Clock3 size={14} />{daysLeft(q.day)} {daysLeft(q.day) === 1 ? "day" : "days"} left</b>
                   </p>
                   <div className="actions">
                     {[true, false].map((accept) => (

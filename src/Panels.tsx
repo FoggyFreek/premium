@@ -1,3 +1,5 @@
+import { Screen } from "./screens";
+import { hrSupport, onboardingDays, yearlyDevelopment } from "./engine/hr";
 import { Help } from "./Help";
 import { costPressure, overhead, officeBenefits, specialist } from "./engine/growth";
 import { acquisitionPreview } from "./engine/review";
@@ -9,9 +11,15 @@ import { ProductPerformance } from "./ProductPerformance";
 import { lineResults } from "./engine/performance";
 import { MarketDesk } from "./MarketDesk";
 import { lineMeasures } from "./engine/risk";
-import { partnerPolicies } from "./engine/analytics";
+import { partnerPolicies, monthLabel } from "./engine/analytics";
+import { partnerAnalysisBlock, partnerAnalysisDays } from "./engine/actions";
 import {
   partnerResults,
+  agreementTerms,
+  partnerPlans,
+  reviewDue,
+  canAdjust,
+  type PartnerPlan,
   resolve,
   commissionOf,
   roleOf,
@@ -22,6 +30,7 @@ import {
 import { segments } from "./engine/risk";
 import {
   efficiency,
+  dataDown,
   fraudDown,
   fraudLevel,
   performanceOf,
@@ -43,6 +52,11 @@ import {
 } from "recharts";
 import {
   CarFront,
+  MessageSquareWarning,
+  ShieldCheck,
+  ShieldAlert,
+  Scale,
+  TriangleAlert,
   Bike,
   Plane,
   Caravan,
@@ -54,7 +68,18 @@ import {
   Minus,
   ArrowUpRight,
 } from "lucide-react";
-import { useGame, dispatch, city, money, date, pct, go } from "./store";
+import { suggest } from "./engine/recommendations";
+import { blank as preventionFocus } from "./engine/analytics";
+import {
+  useGame,
+  dispatch,
+  city,
+  money,
+  date,
+  pct,
+  go,
+  openPrevention,
+} from "./store";
 import {
   type Game,
   type Product,
@@ -72,7 +97,6 @@ import {
   dailyReputationLoss,
   longWaitDays,
   protection,
-  skill,
   baseDetection,
   required,
   invested,
@@ -94,10 +118,14 @@ const tip = {
   borderRadius: 6,
   color: "white",
 };
-function Box({ title, help, children }: { title: string; help?: ReactNode; children: ReactNode }) {
+function Box({ title, help, icon, children }: { title: string; help?: ReactNode; icon?: ReactNode; children: ReactNode }) {
   return (
     <section className="box">
-      <h3>{title}{help && <Help label={title}>{help}</Help>}</h3>
+      <h3 className={icon ? "withIcon" : undefined}>
+        {icon}
+        {title}
+        {help && <Help label={title}>{help}</Help>}
+      </h3>
       {children}
     </section>
   );
@@ -181,7 +209,7 @@ function Summary({ items }: { items: Record<string, string | number> }) {
 }
 function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <div className="table">
+    <div className="table pinnedTable">
       <table>
         <thead>
           <tr>
@@ -313,7 +341,7 @@ function Editor({ line }: { line: number }) {
           <p>
             Raise or lower the price in one province. Rivals keep their national
             rates, so demand there follows. The{" "}
-            <button type="button" className="link" onClick={() => go(0)}>
+            <button type="button" className="link" onClick={() => go(Screen.Country)}>
               map
             </button>{" "}
             shows local claim costs and how past incidents affect demand for new policies.
@@ -352,7 +380,7 @@ function Editor({ line }: { line: number }) {
                   ? "Your analysts found these measures. They lower claims but can reduce demand. "
                   : "No risk measures yet. When claims run high, point your analysts at the area in the "}
                 {available.length ? "Compare their effect in the " : ""}
-                <button type="button" className="link" onClick={() => go(7)}>
+                <button type="button" className="link" onClick={() => go(Screen.DataRoom)}>
                   data room
                 </button>
                 {available.length ? "." : " and ask them to find out why."}
@@ -506,16 +534,14 @@ export function Products() {
   const rows = lineResults(g);
   return (
     <>
-      <div className="actions productViews">
+      <div className="viewSwitch productViews" role="group" aria-label="Product view">
         <button
-          className={performance ? "secondary" : "primary"}
           aria-pressed={!performance}
           onClick={() => view(false)}
         >
           Pricing
         </button>
         <button
-          className={performance ? "primary" : "secondary"}
           aria-pressed={performance}
           onClick={() => view(true)}
         >
@@ -533,7 +559,7 @@ export function Products() {
               return (
                 <button
                   key={l}
-                  className={line === i ? "active" : ""}
+                  aria-pressed={line === i}
                   onClick={() => pick(i)}
                 >
                   <Icon size={18} />
@@ -565,6 +591,9 @@ function rule(key: string, value: number) {
 export function Underwriting() {
   const g = useGame(),
     r = g.rules;
+  const violations = world.illegal.filter(([k]) => r[k]).length + Number(biased(r));
+  const warned = !g.ending && g.audit.reports.some((report) => report.outcome === "Warning");
+  const ViolationIcon = violations ? ShieldAlert : ShieldCheck;
   const option = ([key, title, info]: string[]) => (
     <Toggle
       key={key}
@@ -575,31 +604,43 @@ export function Underwriting() {
     />
   );
   return (
-    <>
-      <Summary
-        items={{
-          Complaints: g.complaints,
-          "Regulator action": world.steps[g.step],
-          "Active violations":
-            world.illegal.filter(([k]) => r[k]).length + Number(biased(r)),
-        }}
-      />
-      <Box title="Regulator audits" help="Low ethics, complaints and close scrutiny make audits more likely. Compliance staff reduce the risk.">
-        <p>First violation → warning · New violations after warning → licence revoked</p>
-        {g.audit.reports.some((r) => r.outcome === "Warning") && !g.ending && (
-          <p className="bad">Formal warning on file · Correct any ongoing violations before resuming.</p>
-        )}
-        {[...g.audit.reports].reverse().map((report) => (
-          <details key={report.day}>
-            <summary>{date(report.day)} · {report.outcome} · {report.complaints} total complaints</summary>
-            <Findings report={report} />
+    <div className="underwriting">
+      <section className="box uwCompliance" aria-label="Compliance">
+        <div className="uwMetrics">
+          <div className={g.complaints ? "amber" : ""}>
+            <MessageSquareWarning size={19} /><span>Complaints</span><strong>{g.complaints.toLocaleString()}</strong>
+          </div>
+          <div className={g.step >= 2 ? "bad" : g.step || warned ? "amber" : "good"}>
+            <Scale size={19} /><span>Regulator action</span><strong>{world.steps[g.step]}</strong>
+          </div>
+          <div className={violations ? "bad" : "good"}>
+            <ViolationIcon size={19} /><span>Active violations</span><strong>{violations}</strong>
+          </div>
+        </div>
+        <div className={warned ? "uwAudit warned" : "uwAudit"}>
+          <b>Regulator audits<Help label="Regulator audits">Low ethics, complaints and close scrutiny make audits more likely. Compliance staff reduce the risk.</Help></b>
+          <p>First violation → warning · Further violations → licence revoked</p>
+          {warned && <p className="bad" role="alert">Formal warning on file. Correct any ongoing violations before resuming.</p>}
+        </div>
+        {g.audit.reports.length > 0 && (
+          <details className="uwReports">
+            <summary>Audit history ({g.audit.reports.length})</summary>
+            {[...g.audit.reports].reverse().map((report) => (
+              <details key={report.day}>
+                <summary>{date(report.day)} · {report.outcome} · {report.complaints} total complaints</summary>
+                <Findings report={report} />
+              </details>
+            ))}
           </details>
-        ))}
-      </Box>
+        )}
+      </section>
+      <h2>Underwriting desk</h2>
       <Acceptance />
+      <h2>Ethics &amp; misconduct</h2>
       <div className="split">
         <div className="stack">
-          <Box title="Discriminatory exclusions · Evil">
+          <section className="box uwRisk">
+            <h3><TriangleAlert size={18} />Discriminatory exclusions <small>Evil</small></h3>
             <p className="bad">
               Illegal bans · Each refusal costs reputation and triggers a complaint. Risk of suspension.
             </p>
@@ -620,23 +661,29 @@ export function Underwriting() {
               value={r.max}
               set={(n) => rule("max", n)}
             />
-            <p>Refuse all postcodes in selected provinces</p>
-            {world.cities.map((c, i) => option(["block" + i, c.label]))}
-          </Box>
+            <fieldset className="uwProvinces">
+              <legend>Refuse all postcodes in selected provinces</legend>
+              {world.cities.map((c, i) => (
+                <label key={c.label}>
+                  <input type="checkbox" checked={!!r["block" + i]}
+                    onChange={(e) => rule("block" + i, +e.target.checked)} />
+                  {c.label}
+                </label>
+              ))}
+            </fieldset>
+          </section>
           <Box title="Customer treatment">{world.traits.map(option)}</Box>
         </div>
-        <Box title="Illegal practices">
-          <p className="bad">
-            Warning · These practices can lead to fines, suspension or permanent
-            licence revocation.
-          </p>
-          {world.illegal.map(option)}
-          {g.suspended > g.day && (
-            <p>New sales suspended until {date(g.suspended)}.</p>
-          )}
-        </Box>
+          <section className="box uwRisk">
+            <h3><TriangleAlert size={18} />Illegal practices</h3>
+            <p className="bad">These practices can lead to fines, suspension or permanent licence revocation.</p>
+            {world.illegal.map(option)}
+            {g.suspended > g.day && (
+              <p className="bad">New sales suspended until {date(g.suspended)}.</p>
+            )}
+          </section>
       </div>
-    </>
+    </div>
   );
 }
 export function Claims() {
@@ -675,7 +722,7 @@ export function Claims() {
                   ? " The system is overloaded and skips part of its checks."
                   : "")}
           </p>
-          <button className="secondary" onClick={() => go(8)}>
+          <button className="secondary" onClick={() => go(Screen.Research)}>
             Upgrade in R&amp;D <ArrowUpRight size={14} />
           </button>
         </Box>
@@ -698,27 +745,29 @@ export function Claims() {
           </>
         )}
         <div className="actions">
-          <button
-            className={view === "queue" ? "primary" : "secondary"}
-            onClick={() => set("queue")}
-          >
-            Queue ({g.queue.length})
-          </button>
-          {(g.partnerQueue.length > 0 || view === "partners") && (
+          <div className="viewSwitch" role="group" aria-label="Claims view">
             <button
-              className={view === "partners" ? "primary" : "secondary"}
-              onClick={() => set("partners")}
+              aria-pressed={view === "queue"}
+              onClick={() => set("queue")}
             >
-              Settled by partners ({g.partnerQueue.length})
+              Queue ({g.queue.length})
             </button>
-          )}
-          <button
-            className={history ? "primary" : "secondary"}
-            onClick={() => set("history")}
-          >
-            Recent decisions
-          </button>
-          <button className="secondary" onClick={() => go(4)}>
+            {(g.partnerQueue.length > 0 || view === "partners") && (
+              <button
+                aria-pressed={view === "partners"}
+                onClick={() => set("partners")}
+              >
+                Settled by partners ({g.partnerQueue.length})
+              </button>
+            )}
+            <button
+              aria-pressed={history}
+              onClick={() => set("history")}
+            >
+              Recent decisions
+            </button>
+          </div>
+          <button className="secondary" onClick={() => go(Screen.Workforce)}>
             {g.teams[1].count} {g.teams[1].count === 1 ? "handler" : "handlers"}{" "}
             · Manage
           </button>
@@ -802,6 +851,7 @@ export function Claims() {
 }
 export function Workforce() {
   const g = useGame(),
+    support = hrSupport(g),
     t = g.teams;
   const pay = (i: number) => salary(g.p, i);
   return (
@@ -844,7 +894,7 @@ export function Workforce() {
                       "Case hints, offers and maps",
                       "Customer approval",
                       "Regulator risk",
-                      "Staff retention",
+                      "Each HR employee supports 20 staff. Skill and sick leave affect recruitment, retention, development and onboarding.",
                       "More precise market forecasts",
                       "Roadmap capacity and success",
                     ][i]
@@ -881,7 +931,7 @@ export function Workforce() {
               </td>
               <td
                 className={efficiency(g, i) < 0.9 ? "bad" : ""}
-                title="Output per employee compared with the basic systems"
+                title="Output per employee including systems and onboarding"
               >
                 {Math.round(100 * efficiency(g, i))}%
               </td>
@@ -892,6 +942,11 @@ export function Workforce() {
         </Table>
       </Box>
       <Box title="Professional development">
+        <p>
+          HR support {pct(100 * support)} · Up to +{support.toFixed(2)} starting skill
+          for non-HR hires · {pct(50 * support)} less sick leave growth and faster recovery.
+          New hires start at 75% output and reach full output after {Math.ceil(onboardingDays(support))} days at current support.
+        </p>
         <Slider
           title="Annual training per employee"
           min={0}
@@ -902,8 +957,8 @@ export function Workforce() {
           set={(n) => rule("training", n)}
         />
         <p>
-          Staff gain {(g.rules.training / g.p.training).toFixed(2)} skill points
-          per year, up to 5.
+          Staff gain {yearlyDevelopment(g).toFixed(2)} skill points
+          per year including HR coaching, up to 5.
         </p>
       </Box>
     </>
@@ -1015,24 +1070,54 @@ function Service({
     </div>
   );
 }
+function partnerProgress(g: Game, id: number) {
+  const o = g.offers[id];
+  if (!o.analysis)
+    return (
+      partnerAnalysisBlock(g, id) ||
+      partnerAnalysisDays(g, id) + " workdays · 1 analyst"
+    );
+  if (dataDown(g)) return "Paused · Data warehouse offline";
+  if (!g.teams[3].count) return "Paused · Hire an analyst";
+  if (
+    g.offers.slice(0, id).filter((x) => x.analysis > 0).length >=
+    g.teams[3].count
+  )
+    return "Waiting for an analyst";
+  return o.analysis + " workdays left";
+}
+function PartnerLogo({ name, size = 36 }: { name: string; size?: number }) {
+  const slug = name.toLowerCase().replaceAll(" ", "-");
+  return <img src={`/partners/${slug}.svg`} alt="" width={size} height={size} />;
+}
+
 export function Partners() {
   const g = useGame(),
     arrived = g.offers
       .map((o, i) => ({ o, i }))
-      .filter((x) => x.o.arrives <= g.day),
+      .filter((x) => x.o.arrives <= g.day)
+      .sort(
+        (a, b) =>
+          Number(b.o.state === "pending") - Number(a.o.state === "pending") ||
+          b.o.arrives - a.o.arrives,
+      ),
     [picked, pick] = useState(-1),
-    [wanted, want] = useState<Record<number, Services>>({});
+    [wanted, want] = useState<Record<string, Services>>({});
   if (!arrived.length)
     return (
       <Box title="No offers yet">
-        <p>New portfolios arrive throughout the year.</p>
+        <p>
+          Proposals arrive throughout the game. A stronger reputation earns
+          better terms.
+        </p>
       </Box>
     );
   const id = arrived.some((x) => x.i === picked) ? picked : arrived[0].i,
     o = g.offers[id],
     info = world.partners[id],
     open = o.state === "pending",
-    choice = wanted[id] ?? { accept: false, claims: false },
+    proposal = id + "-" + o.round,
+    choice = wanted[proposal] ?? { accept: false, claims: false },
     services = open ? resolve(info, choice) : o.services,
     rate = commissionOf(info, services),
     preview = acquisitionPreview(g, id, services),
@@ -1045,52 +1130,108 @@ export function Partners() {
   const total = o.history.reduce((s, r) => s + r.premium, 0),
     loss = o.history.reduce((s, r) => s + r.claims, 0);
   const set = (k: keyof Services) => (v: boolean) =>
-    want({ ...wanted, [id]: { ...choice, [k]: v } });
+    want({ ...wanted, [proposal]: { ...choice, [k]: v } });
   return (
     <div className="split narrow">
       <section className="box list">
         <h3>Portfolio offers</h3>
+        <p className="muted">
+          Partners can return with new books. Higher reputation improves the
+          tariff and lowers the purchase price at arrival.
+        </p>
         {arrived.map(({ o: x, i }) => (
-          <button
-            key={i}
-            className={id === i ? "active" : ""}
-            onClick={() => pick(i)}
-          >
-            <span>
-              {world.partners[i].name}
-              <p>{world.lines[world.partners[i].line]}</p>
+          <button className="partnerOffer" key={i} aria-pressed={id === i} onClick={() => pick(i)}>
+            <span className="partnerIdentity">
+              <PartnerLogo name={world.partners[i].name} />
+              <span>
+                {world.partners[i].name}
+                <p>{world.lines[world.partners[i].line]}</p>
+              </span>
             </span>
-            <b>{offerState[x.state]}</b>
+            <b>
+              {canAdjust(g, i)
+                ? "Set terms"
+                : x.analysis
+                  ? "Analysing"
+                  : x.state === "signed" && x.reviews.length
+                    ? "Grade " + x.reviews.at(-1)!.grade
+                    : offerState[x.state]}
+            </b>
           </button>
         ))}
       </section>
       <div className="stack">
-        <Box title={info.name + " · " + info.role} help={info.pitch}>
+        {o.state === "signed" && !info.migration && (
+          <PartnerManagement id={id} />
+        )}
+        {(o.previousReviews.length > 0 || o.reviews.length > 0) && (
+          <PartnerHistory id={id} />
+        )}
+        {o.state !== "pending" && o.signed > 0 && (
+          <Box title={"Your book with " + info.name + " this year"}>
+            <PartnerLive id={id} />
+          </Box>
+        )}
+        <Box
+          icon={<PartnerLogo name={info.name} size={52} />}
+          title={info.name + " · " + info.role}
+          help={info.pitch}
+        >
           <small className="tag">{roleOf(info, services)}</small>
+          <p>
+            Proposal {o.round} · {date(o.arrives)} · Reputation{" "}
+            {Math.round(o.reputation ?? g.rep)} at arrival
+          </p>
           <Summary
             items={{
               "Product line": line,
-              Policies: o.policies.toLocaleString(),
-              "Annual premium": money(o.premium),
+              "Offered policies": o.policies.toLocaleString(),
+              "Opening premium": money(o.premium),
               "Purchase price": money(open ? o.price : o.paid),
             }}
           />
           <p>
-            {info.product} · {pct(100 * info.cover)} cover · {money(info.excess)}{" "}
-            deductible · tariff {pct((100 * o.base) / market)}{" "}
-            of the market price ·{" "}
-            {info.area >= 0 ? "Customers in " + city(info.area) : "Customers across Valdoria"}
+            {info.product} · {pct(100 * info.cover)} cover ·{" "}
+            {money(info.excess)} deductible · tariff{" "}
+            {pct((100 * o.base) / market)} of the market price ·{" "}
+            {info.area >= 0
+              ? "Customers in " + city(info.area)
+              : "Customers across Valdoria"}
             {info.ageMax ? " aged " + info.ageMin + "–" + info.ageMax : ""}
-            {info.segment >= 0 ? " · " + segments[info.line][info.segment] + " only" : ""}
+            {info.segment >= 0
+              ? " · " + segments[info.line][info.segment] + " only"
+              : ""}
           </p>
           <p>
             {info.migration
-              ? g.products[info.line] ? "Switches to your " + line + " product at renewal." : "Launch " + line + " before renewal or lose these customers."
-              : "Partner handles renewals" + (info.growth ? " and new sales" : "") + ". You carry the risk without needing your own product."}
+              ? g.products[info.line]
+                ? "Switches to your " + line + " product at renewal."
+                : "Launch " + line + " before renewal or lose these customers."
+              : "Partner handles renewals" +
+                (info.growth ? " and new sales" : "") +
+                ". You carry the risk without needing your own product."}
           </p>
           {open && (
             <p className="muted">
-              Offer open until {date(o.arrives + Math.round(g.p.offerValid) - 1)}.
+              Offer open until{" "}
+              {date(o.arrives + Math.round(g.p.offerValid) - 1)}.
+              {!analysed &&
+                g.teams[3].count > 0 &&
+                g.day + (o.analysis || partnerAnalysisDays(g, id)) >=
+                  o.arrives + Math.round(g.p.offerValid) && (
+                  <strong className="bad">
+                    {" "}
+                    Analysis would finish too late for this offer.
+                  </strong>
+                )}
+            </p>
+          )}
+          {open && analysed && (
+            <p className="decisionPreview">
+              Analyst estimate · {pct(o.estimate * 100)} loss ratio ·{" "}
+              {money(o.premium * (1 - o.estimate - rate))} annual margin after
+              commission, before purchase and other costs. Claims can vary
+              sharply each year.
             </p>
           )}
         </Box>
@@ -1104,7 +1245,11 @@ export function Partners() {
               effect={
                 "Sells, renews and keeps the customer relationship. Expected retention " +
                 pct(100 * info.retention) +
-                (info.growth ? ", growth about " + pct(100 * info.growth) + " of the book a year." : ".")
+                (info.growth
+                  ? ", growth about " +
+                    pct(100 * info.growth) +
+                    " of the book a year."
+                  : ".")
               }
             />
             <Service
@@ -1115,7 +1260,10 @@ export function Partners() {
               set={open ? set("accept") : undefined}
               effect={
                 services.accept
-                  ? info.name + " binds policies on its own rules. Your underwriters skip about " + o.policies.toLocaleString() + " policies, and your filters do not apply."
+                  ? info.name +
+                    " binds policies on its own rules. Your underwriters skip about " +
+                    o.policies.toLocaleString() +
+                    " policies, and your filters do not apply."
                   : "Your acceptance rules screen new partner business and renewals; referrals go to your desk."
               }
               grade={grade?.accept}
@@ -1128,8 +1276,13 @@ export function Partners() {
               set={open ? set("claims") : undefined}
               effect={
                 services.claims
-                  ? info.name + " settles about " + Math.round(claimsPerYear).toLocaleString() + " claims a year at its own speed and standards; you pay them."
-                  : "Your claims handlers take about " + Math.round(claimsPerYear).toLocaleString() + " extra claims a year."
+                  ? info.name +
+                    " settles about " +
+                    Math.round(claimsPerYear).toLocaleString() +
+                    " claims a year at its own speed and standards; you pay them."
+                  : "Your claims handlers take about " +
+                    Math.round(claimsPerYear).toLocaleString() +
+                    " extra claims a year."
               }
               grade={grade?.claims}
             />
@@ -1137,69 +1290,96 @@ export function Partners() {
           <div className="commission">
             <span>Resulting commission</span>
             <strong>{pct(100 * rate)}</strong>
-            <span>≈ {money(preview.commission)} a year on the current book</span>
+            <span>
+              ≈ {money(preview.commission)} a year on the current book
+            </span>
           </div>
           {open && (
             <section className="decisionPreview">
               <strong>After purchase · estimate</strong>
               <p className={preview.margin < 0 ? "bad" : ""}>
-                {money(Math.abs(preview.margin))} {preview.margin < 0 ? "below" : "above"} the solvency minimum after purchase.
-                Collection fees {money(preview.arrears)} · added capital requirement {money(preview.reserve)}.
+                {money(Math.abs(preview.margin))}{" "}
+                {preview.margin < 0 ? "below" : "above"} the solvency minimum
+                after purchase. Collection fees {money(preview.arrears)} · added
+                capital requirement {money(preview.reserve)}.
               </p>
-              <p>{world.lines[o.line]} would represent {pct(100 * preview.concentration)} of annual premiums.
-                {services.claims ? " The partner handles claims." : " Allow for about " + Math.round(preview.claims) + " additional claims a month at base frequency."}</p>
-              <small>Uses the offered book before renewals, future claims and commission payments.</small>
+              <p>
+                {world.lines[o.line]} would represent{" "}
+                {pct(100 * preview.concentration)} of annual premiums.
+                {services.claims
+                  ? " The partner handles claims."
+                  : " Allow for about " +
+                    Math.round(preview.claims) +
+                    " additional claims a month at base frequency."}
+              </p>
+              <small>
+                Uses the offered book before renewals, future claims and
+                commission payments.
+              </small>
             </section>
           )}
-          {open && !analysed && (t.accept !== "none" || t.claims !== "none") && (
-            <p className="muted">Analyse the offer to have your analysts grade these services.</p>
-          )}
+          {open &&
+            !analysed &&
+            (t.accept !== "none" || t.claims !== "none") && (
+              <p className="muted">
+                Analyse the offer to have your analysts grade these services.
+              </p>
+            )}
           {open && (
             <div className="actions">
               <button
                 className="primary"
-                disabled={g.cash < o.price || (!info.migration && g.suspended > g.day)}
+                disabled={
+                  g.cash < o.price || (!info.migration && g.suspended > g.day)
+                }
                 onClick={() => dispatch({ kind: "accept", id, services })}
               >
                 Buy portfolio · {money(o.price)}
               </button>
               <button
                 className="secondary"
-                disabled={!g.teams[3].count || analysed || !!o.analysis || g.cash < g.p.analysisFee}
+                disabled={!!partnerAnalysisBlock(g, id)}
                 onClick={() => dispatch({ kind: "analyse", id })}
               >
                 Analyse · {money(g.p.analysisFee, true)}
               </button>
-              <button className="danger" onClick={() => dispatch({ kind: "decline", id })}>
+              <button
+                className="danger"
+                onClick={() => dispatch({ kind: "decline", id })}
+              >
                 Decline
               </button>
+              {!analysed && <small>{partnerProgress(g, id)}</small>}
             </div>
           )}
           {o.state === "signed" && !info.migration && (
             <div className="actions">
-              <button className="danger" onClick={() => dispatch({ kind: "terminate", id })}>
+              <button
+                className="danger"
+                onClick={() => dispatch({ kind: "terminate", id })}
+              >
                 End agreement
               </button>
-              <small>Policies leave with {info.name} at their next renewal.</small>
+              <small>
+                Policies leave with {info.name} at their next renewal.
+              </small>
             </div>
           )}
         </Box>
-        {o.state !== "pending" && o.signed > 0 && (
-          <Box title={"Your book with " + info.name + " this year"}>
-            <PartnerLive id={id} />
-          </Box>
-        )}
         <Box title="Track record">
           <p>
-            {info.years} years of history · {pct((loss / total) * 100)} reported loss ratio ·{" "}
+            {info.years} years of history · {pct((loss / total) * 100)} reported
+            loss ratio ·{" "}
             {info.years < 5
               ? "limited evidence, expect greater uncertainty."
               : "a longer record reduces uncertainty."}{" "}
             {analysed
-              ? "Analyst forecast on your pricing basis: " + pct(o.estimate * 100) + " loss ratio."
-              : o.analysis
+              ? "Analyst forecast on your pricing basis: " +
+                pct(o.estimate * 100) +
+                " loss ratio."
+              : open && o.analysis
                 ? "Analysis pending · " + o.analysis + " workdays left."
-                : !g.teams[3].count
+                : open && !g.teams[3].count
                   ? "Hire an analyst for diligence."
                   : ""}
           </p>
@@ -1218,6 +1398,111 @@ export function Partners() {
     </div>
   );
 }
+function PartnerManagement({ id }: { id: number }) {
+  const g = useGame(),
+    o = g.offers[id],
+    last = o.reviews.at(-1);
+  const block = partnerAnalysisBlock(g, id);
+  const due = reviewDue(o);
+  return (
+    <Box
+      title={world.partners[id].name + " · Performance review"}
+      help="Analysts score up to 12 months of reported claims and allocated costs against earned premium. A is below 80%, B below 95%, C up to 100%, and D above break-even. Grades include shared expenses and may differ from settled results."
+    >
+      <Summary
+        items={{
+          "Current plan": partnerPlans[o.plan].name,
+          "Renewal base": money(agreementTerms(g, id).base),
+          "Latest grade": last?.grade ?? "Unrated",
+          "Review result": last ? money(last.result) : "—",
+        }}
+      />
+      {last && (
+        <p>
+          {monthLabel(last.from)} – {monthLabel(last.through)} ·{" "}
+          {pct(last.loss)} losses + {pct(last.costs)} expenses ={" "}
+          {pct(last.combined)} combined.{" "}
+          {last.grade === "D"
+            ? last.costs > last.loss
+              ? "Expenses outweigh claims. Check commission and shared costs before raising rates."
+              : "Check claim causes. Try prevention or higher rates before ending the agreement."
+            : last.grade === "A"
+              ? "Strong margin. Consider expanding if you have enough capital."
+              : "Check recent losses and retention before changing terms."}
+        </p>
+      )}
+      {canAdjust(g, id) && last ? (
+        <>
+          <p>
+            Choose once by {date(last.day + 179)}. Changes apply at renewal and
+            to new business. Each plan replaces the previous one.
+          </p>
+          <div className="services">
+            {(Object.keys(partnerPlans) as PartnerPlan[]).map((plan) => {
+              const p = partnerPlans[plan];
+              return (
+                <button
+                  key={plan}
+                  className="secondary partnerPlan"
+                  onClick={() => dispatch({ kind: "adjustPartner", id, plan })}
+                >
+                  <strong>
+                    {p.name}
+                    {plan === o.plan ? " · Keep" : ""}
+                  </strong>
+                  <small>
+                    {pct(p.rate * 100)} of indexed tariff ·{" "}
+                    {p.keep > 0 ? "+" : ""}
+                    {Math.round(p.keep * 100)} retention points ·{" "}
+                    {pct(p.sales * 100)} of normal sales reach
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <div className="actions">
+          <button
+            className="secondary"
+            disabled={!!block}
+            onClick={() => dispatch({ kind: "reviewPartner", id })}
+          >
+            Review performance · {money(g.p.analysisFee, true)}
+          </button>
+          <small>
+            {g.day < due ? "Available " + date(due) : partnerProgress(g, id)} ·
+            A review unlocks one change of terms.
+          </small>
+        </div>
+      )}
+    </Box>
+  );
+}
+function PartnerHistory({ id }: { id: number }) {
+  const o = useGame().offers[id];
+  const reviews = [...o.previousReviews, ...o.reviews].reverse();
+  return (
+    <details className="box">
+      <summary>Review history · {reviews.length}</summary>
+      <Table
+        head={["Reviewed", "Plan", "Grade", "Combined", "Result", "Decision"]}
+      >
+        {reviews.map((r) => (
+          <tr key={r.day}>
+            <td>{date(r.day)}</td>
+            <td>{partnerPlans[r.plan].name}</td>
+            <td>{r.grade}</td>
+            <td>{pct(r.combined)}</td>
+            <td>{money(r.result)}</td>
+            <td>{r.decision ? partnerPlans[r.decision].name : "—"}</td>
+          </tr>
+        ))}
+      </Table>
+    </details>
+  );
+}
+
 function PartnerLive({ id }: { id: number }) {
   const g = useGame(),
     r = partnerResults(g)[id],
@@ -1236,11 +1521,16 @@ function PartnerLive({ id }: { id: number }) {
         items={{
           "New / lapsed": Math.round(r.added) + " / " + Math.round(r.lapsed),
           Commission: money(r.commission),
+          Campaigns: money(r.prevention),
           "Combined ratio": r.combined === null ? "—" : pct(r.combined),
+          "Book result": money(r.result),
           "Open with partner": open,
         }}
       />
-      <button className="secondary" onClick={() => go(7)}>Data room · Split by source book <ArrowUpRight size={14} /></button>
+      <div className="actions">
+        <button className="secondary" onClick={()=>openPrevention(suggest(g,{...preventionFocus(world.partners[id].line),partner:id+1,area:world.partners[id].area,segment:world.partners[id].segment},"loss")!)}>Create campaign</button>
+        <button className="secondary" onClick={() => go(Screen.DataRoom)}>Data room · Split by source book <ArrowUpRight size={14} /></button>
+      </div>
     </>
   );
 }

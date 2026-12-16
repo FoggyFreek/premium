@@ -1,3 +1,5 @@
+import { Screen, type ScreenId } from "./screens";
+import type { Plan } from "./engine/prevention";
 import { archive, historyRows } from "./archive";
 import { logDecision, recordDay } from "./engine/journal";
 import { rankedSeed, startCompany, type Setup } from "./engine/campaign";
@@ -7,105 +9,24 @@ import {
   type Action,
   type Game,
   create,
-  people,
   events,
   world,
   defaults,
 } from "./engine/model";
-import { restoreAccounting, restoreLines } from "./engine/performance";
-import { restoreCosts } from "./engine/statement";
-import { createReinsurance } from "./engine/reinsurance";
-import { restoreMarkets } from "./engine/markets";
+import { deserializeGame, serializeGame } from "./save";
 import { paperDue } from "./engine/marketNews";
-import { restoreAnalytics } from "./engine/analytics";
-import { desk } from "./engine/underwriting";
 import { act } from "./engine/actions";
 import { roadmapDue } from "./engine/systems";
 import { tick, report } from "./engine/tick";
-import { createAudit } from "./engine/audit";
-import { impactHistory } from "./engine/impact";
 
 // Research and development added ICT systems to the state; older saves are not read.
 const saveKey = "premium:save:5",
   logKey = "premium:log:5";
-const mutable = [
-  "owner",
-  "years",
-  "history",
-  "service",
-  "premium",
-  "count",
-  "joined",
-  "paid",
-  "claims",
-  "frauds",
-  "shop",
-  "slot",
-  "ytdPaid",
-  "lossYear",
-  "priorEarned",
-  "renewed",
-  "priorDays",
-  "ytdReserve",
-  "caught",
-  "agency",
-] as const;
 function load() {
   const raw = localStorage.getItem(saveKey);
   if (raw) {
     try {
-      const data = JSON.parse(
-        raw.startsWith("lz:") ? LZ.decompressFromUTF16(raw.slice(3)) : raw,
-      );
-      restoreMarkets(data);
-      data.reinsurance ??= createReinsurance();
-      // Keep old games and their decision replays on the same weather model.
-      data.p.catSeverity ??= 0;
-      data.initial ??= {};
-      data.initial.catSeverity ??= 0;
-      for (const key of ["pileupChance", "spreeChance", "epidemicChance"]) {
-        data.initial[key] ??= 0;
-        data.p[key] ??= 0;
-      }
-      data.audit ??= createAudit(data.seed, data.day);
-      data.growthStart ??= data.day + 1;
-      data.pricingStart ??= data.day + 1;
-      data.impactStart ??= data.day + 1;
-      data.impact ??= impactHistory(data.rd.quarter, data.rep, data.day + 1);
-      data.standing ??= {};
-      data.desk ??= desk();
-      const agents = people(data.seed, { ...defaults, ...data.initial });
-      data.agents.forEach((v: number[], i: number) =>
-        mutable.forEach(
-          (key, j) =>
-            (agents[i][key] =
-              v[j] ??
-              (key === "ytdPaid" ? v[8] : key === "renewed" ? v[7] : 0)),
-        ),
-      );
-      restoreLines(data, agents);
-      restoreAccounting(data, agents);
-      restoreCosts(data, agents);
-      Reflect.deleteProperty(data, "cases");
-      const restored = {
-        ...data,
-        balanceVersion: data.balanceVersion ?? "legacy",
-        initial: { ...defaults, ...data.initial },
-        p: { ...defaults, ...data.p },
-        agents,
-      } as Game;
-      restored.campaign ??=
-        restored.office < 0
-          ? null
-          : {
-              id: "legacy-" + data.seed + "-" + data.day,
-              name: "Legacy company",
-              mode: "legacy",
-              years: data.p.years,
-              started: 0,
-            };
-      restoreAnalytics(restored, agents);
-      return restored;
+      return deserializeGame(raw);
     } catch {
       console.warn("Unable to restore save");
     }
@@ -114,8 +35,12 @@ function load() {
 }
 export let game = load();
 export let speed = 0,
-  screen =
-    game.office < 0 ? 0 : Number(sessionStorage.getItem("premium:panel") || 0),
+  screen: ScreenId =
+    game.office < 0
+      ? Screen.Country
+      : (Number(
+          sessionStorage.getItem("premium:panel") || Screen.Country,
+        ) as ScreenId),
   storageWarning = "";
 let revision = 0,
   started = Date.now(),
@@ -124,7 +49,12 @@ let revision = 0,
   );
 if (!game.journal) {
   for (const entry of logs)
-    if (entry.kind === "decision" && entry.action && typeof entry.day === "number" && entry.day <= game.day)
+    if (
+      entry.kind === "decision" &&
+      entry.action &&
+      typeof entry.day === "number" &&
+      entry.day <= game.day
+    )
       logDecision(game, entry.action as Action, entry.day);
 }
 const cardTimes = new Map<number, number>(
@@ -162,6 +92,7 @@ export function telemetry() {
     initial: game.initial,
     auditStart: game.audit.start,
     growthStart: game.growthStart,
+    hrStart: game.hrStart,
     pricingStart: game.pricingStart,
     impactStart: game.impactStart,
     impact: game.impact,
@@ -173,6 +104,7 @@ export function telemetry() {
     ],
     trends: game.trends,
     measures: game.measureLog,
+    prevention: game.prevention,
     reports: game.reports,
     ending: game.ending,
   });
@@ -190,9 +122,7 @@ function writeSave(value: string) {
 function save(flush = false) {
   const revision = ++saveRevision;
   try {
-    const { agents, ...state } = game;
-    const records = agents.map((a) => mutable.map((k) => a[k]));
-    const raw = JSON.stringify({ ...state, agents: records });
+    const raw = serializeGame(game);
     try {
       writeSave(raw);
     } catch (error) {
@@ -234,11 +164,17 @@ function save(flush = false) {
       .catch(() => {});
   }
 }
-export function go(i: number) {
-  if (game.office === -1 && i !== 0) return;
+export let preventionDraft: Plan | undefined;
+export function openPrevention(plan: Plan) {
+  preventionDraft = plan;
+  go(Screen.Campaigns);
+}
+export function go(id: ScreenId) {
+  if (id !== Screen.Campaigns) preventionDraft = undefined;
+  if (game.office === -1 && id !== Screen.Country) return;
   trackScreen();
-  screen = i;
-  sessionStorage.setItem("premium:panel", String(i));
+  screen = id;
+  sessionStorage.setItem("premium:panel", String(id));
   update();
 }
 export let reviewing: number | null = null;
@@ -361,9 +297,11 @@ function replace(next: Game) {
   pending = undefined;
   archiveStatus = "idle";
   game = next;
+  preventionDraft = undefined;
   started = Date.now();
-  sessionStorage.setItem("premium:panel", "0");
-  speed = screen = 0;
+  screen = Screen.Country;
+  sessionStorage.setItem("premium:panel", String(screen));
+  speed = 0;
   reviewing = null;
   elapsed = 0;
   logs = [];
@@ -412,8 +350,13 @@ window.setInterval(() => {
       log("ending", { ending: game.ending });
       void finish()?.catch(() => {});
     }
-    const breaking = game.audit.pending || editionDue(game) || roadmapDue(game);
-    if (!game.ending && (game.day % 5 === 0 || breaking)) scheduleSave();
+    const departure = game.resignations.at(-1)?.day === game.day;
+    const empty = departure && game.resignations.some(
+      (n) => n.day === game.day && !game.teams[n.team].count,
+    );
+    if (empty) speed = 0;
+    const breaking = empty || game.audit.pending || editionDue(game) || roadmapDue(game);
+    if (!game.ending && (game.day % 5 === 0 || breaking || departure)) scheduleSave();
     update();
     if (breaking) {
       elapsed = 0;
@@ -434,6 +377,7 @@ export const money = (n: number, compact = false) =>
     notation: compact ? "compact" : "standard",
   }).format(n);
 export const pct = (n: number) => n.toFixed(1) + "%";
+export const calendarYear = (day: number) => 2025 + Math.floor(day / 365);
 export function date(day: number) {
   const d = new Date(Date.UTC(2025, 0, (day % 365) + 1));
   return (
@@ -443,7 +387,7 @@ export function date(day: number) {
       timeZone: "UTC",
     }) +
     " " +
-    (2025 + Math.floor(day / 365))
+    calendarYear(day)
   );
 }
 export const city = (id: number) => world.cities[id].name;

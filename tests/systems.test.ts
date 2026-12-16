@@ -23,6 +23,7 @@ import {
   efficiency,
   focusReady,
   forecast,
+  gains,
   hasFeature,
   ictTeam,
   loadOf,
@@ -36,6 +37,15 @@ import {
   projectById,
   upkeep,
 } from "../src/engine/systems";
+
+test("research details describe every configured project effect", () => {
+  const g = create(42);
+  for (const project of projects) {
+    const lines = gains(g, project);
+    assert.equal(lines.length, Object.keys(project.effects).length + (project.unlocks ? 3 : 2), project.id);
+    for (const line of lines) assert.ok(line?.trim(), project.id);
+  }
+});
 
 function company(seed = 42, developers = 2) {
   const g = create(seed);

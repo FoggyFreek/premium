@@ -60,6 +60,14 @@ export function ImpactReview() {
           ))}
         </select>
       </div>
+      {!!(r.campaignSpend || r.campaignSaved) && (
+        <p className="impactEvent">
+          <strong>Prevention campaigns</strong> · {money(r.campaignSpend || 0)}{" "}
+          spent · {money(r.campaignSaved || 0)} estimated losses avoided after
+          policy measures ·{" "}
+          {money((r.campaignSaved || 0) - (r.campaignSpend || 0))} net estimate
+        </p>
+      )}
       {Object.entries(r.hazards).map(([id, e]) => (
         <p className="impactEvent" key={id}>
           <strong>{e.name}</strong> · {e.claims} matching claims for{" "}

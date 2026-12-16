@@ -2,31 +2,23 @@ import { readFileSync } from "node:fs";
 import { replay, type Playtest } from "../src/engine/replay";
 import { report } from "../src/engine/tick";
 import { openAlerts } from "../src/engine/analytics";
+import { Screen, screenNames } from "../src/screens";
+
 const path = process.argv[2];
 if (!path)
   throw Error("Pass the exported telemetry file to npm run playtest -- <file>");
 const run: Playtest = JSON.parse(readFileSync(path, "utf8"));
 const game = replay(run);
 const answers = run.logs.filter((l) => l.kind === "response");
-const screens = [
-  "Country",
-  "Products & pricing",
-  "Underwriting",
-  "Claims & fraud",
-  "Workforce",
-  "Investments",
-  "Partners & offers",
-  "Data room",
-  "Research & development",
-];
 const history = game.reports,
   y = history[4];
 console.table(
-  screens.map((name, i) => ({
-    name,
+  Object.values(Screen).map((id) => ({
+    name: screenNames[id],
     seconds: Math.round(
       run.logs.reduce(
-        (s, l) => s + (l.kind === "screen" && l.screen === i ? (l.ms ?? 0) : 0),
+        (s, l) =>
+          s + (l.kind === "screen" && l.screen === id ? (l.ms ?? 0) : 0),
         0,
       ) / 1000,
     ),
@@ -37,13 +29,16 @@ console.table({
   day: run.day,
   choices: answers.length,
   routineRequestsOpened: run.logs.filter((l) => l.kind === "review").length,
-  emergencyStaffing: run.logs.filter((l) => l.action?.kind === "reinforce").length,
+  emergencyStaffing: run.logs.filter((l) => l.action?.kind === "reinforce")
+    .length,
   audits: game.audit.reports.length,
-  auditWarnings: game.audit.reports.filter((r) => r.outcome === "Warning").length,
+  auditWarnings: game.audit.reports.filter((r) => r.outcome === "Warning")
+    .length,
   averageResponseSeconds: answers.length
     ? answers.reduce((s, l) => s + (l.ms ?? 0), 0) / answers.length / 1000
     : "—",
   ignored: run.logs.filter((l) => l.kind === "ignored").length,
+  campaigns: game.prevention.filter((r) => r.launched).length,
   measures: game.products.reduce((n, x) => n + (x?.measures?.length ?? 0), 0),
   openAlerts: openAlerts(game).length,
   studies: game.studies.length,

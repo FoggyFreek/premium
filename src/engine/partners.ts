@@ -21,11 +21,13 @@ import {
   timeline,
   partnerVec,
   partnerCosts,
+  campaignCosts,
   period,
+  monthOf,
   M,
 } from "./analytics";
 import { underwritingRatio } from "./performance";
-import { flags, type Request } from "./underwriting";
+import { flags, record, type Request } from "./underwriting";
 import {
   adjustBook,
   issue,
@@ -36,10 +38,29 @@ import {
   complain,
 } from "./actions";
 
+import { customerEffect } from "./prevention";
 export type Partner = (typeof world.partners)[number];
 export type Terms = "none" | "offered" | "required";
 export type Services = { accept: boolean; claims: boolean };
 export type Offer = ReturnType<typeof createOffers>[number];
+export const partnerPlans = {
+  standard: { name: "Standard", rate: 1, keep: 0, sales: 1 },
+  repair: { name: "Restore margin", rate: 1.18, keep: -0.07, sales: 0.7 },
+  expand: { name: "Grow the book", rate: 0.94, keep: 0.04, sales: 1.35 },
+};
+export type PartnerPlan = keyof typeof partnerPlans;
+export type PartnerReview = {
+  day: number;
+  from: number;
+  through: number;
+  combined: number;
+  loss: number;
+  costs: number;
+  result: number;
+  grade: string;
+  plan: PartnerPlan;
+  decision?: PartnerPlan;
+};
 
 export const partnerInfo = (i: number) => world.partners[i];
 export const serviceTerms = (info: Partner) => ({
@@ -107,98 +128,244 @@ export function partnerTerms(
 
 export function createOffers(seed: number, p: Params, agents: Person[]) {
   const rng = { rng: (seed ^ 0x2f6b1c3d) >>> 0 || 1 };
-  return world.partners.map((info, i) => {
-    // Weighted sampling without replacement (Efraimidis–Spirakis).
-    const pool = agents.filter(
-      (a) => !a.agency && a.owner !== 0 && fits(info, a),
+  return world.partners.map((_, i) =>
+    createOffer(rng, p, agents, i, 1 + Math.round(i * p.offerDays), 1),
+  );
+}
+
+function createOffer(
+  rng: { rng: number },
+  p: Params,
+  agents: Person[],
+  i: number,
+  arrives: number,
+  round: number,
+) {
+  const info = world.partners[i];
+  // Weighted sampling without replacement (Efraimidis–Spirakis).
+  const pool = agents.filter(
+    (a) => !a.agency && a.owner !== 0 && fits(info, a),
+  );
+  const n = Math.max(1, Math.round(info.share * pool.length));
+  const members = pool
+    .map((a) => ({
+      a,
+      k: Math.log(random(rng)) / Math.exp(1.5 * info.selection * quality(a)),
+    }))
+    .sort((x, y) => y.k - x.k)
+    .slice(0, n)
+    .map((x) => x.a);
+  // Quote at a unit base first: the partner prices its book to its target loss ratio.
+  const unit = partnerTerms(1, i);
+  let quoted = 0,
+    expCost = 0,
+    expClaims = 0;
+  for (const a of members) {
+    a.agency = i + 1;
+    a.owner = info.rival || 1 + Math.floor(random(rng) * 2);
+    const e = expectation(p, a, unit);
+    quoted += quote(p, unit, a);
+    expCost += e.cost.reduce((s, v) => s + v, 0);
+    expClaims += e.claims.reduce((s, v) => s + v, 0);
+  }
+  // Ongoing distributors leave room for commission and the insurer's expenses.
+  // A wide spread makes both unusually strong and overpriced books possible.
+  const loss = clamp(info.target + 0.14 * normal(rng), 0.26, 1.2),
+    base = quoted && loss ? expCost / (loss * quoted) : p["rate" + info.line];
+  quoted *= base;
+  // Each sampled household stands for a group of the partner's customers.
+  const size =
+      p.partnerBook *
+      info.size *
+      (info.migration ? 1 : 1.75) *
+      (0.85 + 0.3 * random(rng)),
+    count = clamp(
+      Math.round(size / Math.max(1, quoted)),
+      1,
+      Math.floor(p.population / p.samples),
     );
-    const n = Math.max(1, Math.round(info.share * pool.length));
-    const members = pool
-      .map((a) => ({
-        a,
-        k: Math.log(random(rng)) / Math.exp(1.5 * info.selection * quality(a)),
-      }))
-      .sort((x, y) => y.k - x.k)
-      .slice(0, n)
-      .map((x) => x.a);
-    // Quote at a unit base first: the partner prices its book to its target loss ratio.
-    const unit = partnerTerms(1, i);
-    let quoted = 0,
-      expCost = 0,
-      expClaims = 0;
-    for (const a of members) {
-      a.agency = i + 1;
-      a.owner = info.rival || 1 + Math.floor(random(rng) * 2);
-      const e = expectation(p, a, unit);
-      quoted += quote(p, unit, a);
-      expCost += e.cost.reduce((s, v) => s + v, 0);
-      expClaims += e.claims.reduce((s, v) => s + v, 0);
-    }
-    const loss = clamp(info.target * (1 + 0.08 * normal(rng)), 0.35, 1.2),
-      base = quoted && loss ? expCost / (loss * quoted) : p["rate" + info.line];
-    quoted *= base;
-    // Each sampled household stands for a group of the partner's customers.
-    const size = p.partnerBook * info.size * (0.85 + 0.3 * random(rng)),
-      count = clamp(
-        Math.round(size / Math.max(1, quoted)),
-        1,
-        Math.floor(p.population / p.samples),
+  const premium = count * quoted,
+    claimsPerYear = count * expClaims;
+  // A seller presents its record in a favourable light (flatter).
+  const history = Array.from({ length: info.years }, (_, y) => {
+    const revenue = Math.round(premium * Math.pow(0.96, info.years - 1 - y));
+    const noise =
+      2.2 /
+      Math.sqrt(
+        Math.max(4, claimsPerYear * Math.pow(0.96, info.years - 1 - y)),
       );
-    const premium = count * quoted,
-      claimsPerYear = count * expClaims;
-    // A seller presents its record in a favourable light (flatter).
-    const history = Array.from({ length: info.years }, (_, y) => {
-      const revenue = Math.round(premium * Math.pow(0.96, info.years - 1 - y));
-      const noise =
-        2.2 /
-        Math.sqrt(
-          Math.max(4, claimsPerYear * Math.pow(0.96, info.years - 1 - y)),
-        );
-      return {
-        year: 2025 - info.years + y,
-        premium: revenue,
-        claims: Math.round(
-          revenue *
-            clamp(
-              loss * (1 - info.flatter) * (1 + noise * normal(rng)),
-              0.1,
-              2,
-            ),
-        ),
-      };
-    });
     return {
-      line: info.line,
-      // The partner's tariff: base premium of its product.
-      base,
-      count,
-      members: members.length,
-      policies: count * members.length,
-      premium,
-      loss,
-      history,
-      price: Math.round(premium * p.acquisition * info.purchase),
-      arrives: 1 + Math.round(i * p.offerDays),
-      analysis: 0,
-      estimate: 0,
-      state: "pending" as
-        "pending" | "signed" | "declined" | "ended" | "lapsed",
-      services: resolve(info),
-      commission: commissionOf(info, resolve(info)),
-      // Annual chance that a matching household buys through the partner.
-      reach: 0,
-      signed: 0,
-      ended: 0,
-      paid: 0,
+      year: 2025 + Math.floor((arrives - 1) / 365) - info.years + y,
+      premium: revenue,
+      claims: Math.round(
+        revenue *
+          clamp(loss * (1 - info.flatter) * (1 + noise * normal(rng)), 0.1, 2),
+      ),
     };
+  });
+  return {
+    line: info.line,
+    // The partner's tariff: base premium of its product.
+    base,
+    count,
+    members: members.length,
+    policies: count * members.length,
+    premium,
+    loss,
+    history,
+    price: Math.round(premium * p.acquisition * info.purchase),
+    arrives,
+    round,
+    reputation: null as number | null,
+    plan: "standard" as PartnerPlan,
+    reviews: [] as PartnerReview[],
+    previousReviews: [] as PartnerReview[],
+    analysis: 0,
+    estimate: 0,
+    state: "pending" as "pending" | "signed" | "declined" | "ended" | "lapsed",
+    services: resolve(info),
+    commission: commissionOf(info, resolve(info)),
+    // Annual chance that a matching household buys through the partner.
+    reach: 0,
+    signed: 0,
+    ended: 0,
+    paid: 0,
+  };
+}
+
+// Price at arrival, then hold the quote fixed for the full decision window.
+// The seller's historic results remain on the old basis.
+export function publishOffer(g: Game, i: number) {
+  const o = g.offers[i];
+  if (o.reputation != null || o.state !== "pending") return;
+  o.reputation = g.rep;
+  const trust = (g.rep - 50) / 50;
+  const factor = partnerIndex(g.day) * (1 + 0.12 * trust);
+  o.price = Math.round(o.price * (1 - 0.35 * trust));
+  o.base *= factor;
+  o.premium *= factor;
+  o.loss /= 1 + 0.12 * trust;
+}
+
+// Recurring tenders use the same source ID for reporting. Wait for old
+// policies to run off and exclude households with an outstanding application.
+export function refreshOffers(g: Game) {
+  g.offers.forEach((o, i) => {
+    if (o.state === "pending" || active(g, i)) return;
+    const cadence = Math.max(
+      365,
+      Math.round(g.p.offerDays * world.partners.length),
+    );
+    if (
+      g.day <= o.arrives ||
+      (g.day - o.arrives) % cadence !== 0 ||
+      (o.signed && g.day <= (o.ended || o.signed) + 365)
+    )
+      return;
+    if (g.book.some((id) => g.contracts[id]?.partner === i)) return;
+    const pending = new Set(g.desk.pending.map((q) => q.agent));
+    const rng = {
+      rng:
+        (g.seed ^
+          Math.imul(g.day, 0x9e3779b1) ^
+          Math.imul(i + 1, 0x85ebca6b)) >>>
+          0 || 1,
+    };
+    const next = createOffer(
+      rng,
+      g.p,
+      g.agents.filter((a) => !pending.has(a.id)),
+      i,
+      g.day,
+      o.round + 1,
+    );
+    if (next.members) {
+      next.previousReviews = [...o.previousReviews, ...o.reviews];
+      g.offers[i] = next;
+    }
   });
 }
 
+// Shared long-run inflation is indexed at renewal. Local shocks still matter.
+function partnerIndex(day: number) {
+  return 1 + Math.min(0.6, 0.04 * Math.max(0, Math.floor((day - 1) / 365) - 4));
+}
+
+// Independent of the order in which offers are inspected or signed.
+export function partnerSeverity(seed: number, i: number, day: number) {
+  const year = Math.floor((day - 1) / 365);
+  const rng = {
+    rng:
+      (Math.imul(seed, 0x27d4eb2d) ^
+        Math.imul(year + 1, 0x85ebca6b) ^
+        Math.imul(i + 1, 0x9e3779b1)) >>>
+        0 || 1,
+  };
+  random(rng);
+  const draw = random(rng);
+  return draw < 0.2 ? 0.68 : draw > 0.8 ? 1.45 : 0.88 + 0.24 * random(rng);
+}
+
 // Live terms of a signed agreement.
-export const agreementTerms = (g: Game, i: number) =>
-  partnerTerms(g.offers[i].base, i, g.offers[i].services);
+export function agreementTerms(g: Game, i: number) {
+  const o = g.offers[i];
+  return partnerTerms(
+    (o.base * partnerPlans[o.plan].rate * partnerIndex(g.day)) /
+      partnerIndex(o.arrives),
+    i,
+    o.services,
+  );
+}
 export const active = (g: Game, i: number) =>
   g.offers[i].state === "signed" && !world.partners[i].migration;
+
+export function reviewDue(o: Offer) {
+  const last = o.reviews.at(-1);
+  return last ? last.day + 180 : o.signed + 90;
+}
+
+export function canAdjust(g: Game, i: number) {
+  const o = g.offers[i],
+    last = o?.reviews.at(-1);
+  return !!last && active(g, i) && !last.decision && g.day < last.day + 180;
+}
+
+export function completeReview(g: Game, i: number) {
+  const o = g.offers[i];
+  const through = monthOf(g.day);
+  const from = Math.max(monthOf(o.signed + 1), through - 11);
+  const months = timeline(g).filter((m) => m.m >= from && m.m <= through);
+  const v = period(months, (m) => partnerVec(m, i));
+  const costs = months.reduce((sum, m) => sum + partnerCosts(m, i), 0);
+  const combined = underwritingRatio(v[M.earned], v[M.claimed], costs);
+  const name = world.partners[i].name;
+  if (combined === null) {
+    news(g, name + " · No earned premium to review");
+    return;
+  }
+  const grade =
+    combined < 80 ? "A" : combined < 95 ? "B" : combined <= 100 ? "C" : "D";
+  o.reviews.push({
+    day: g.day,
+    from,
+    through,
+    combined,
+    grade,
+    plan: o.plan,
+    loss: (100 * v[M.claimed]) / v[M.earned],
+    costs: (100 * costs) / v[M.earned],
+    result: v[M.earned] - v[M.claimed] - costs,
+  });
+  news(
+    g,
+    name +
+      " · Analyst grade " +
+      grade +
+      " · " +
+      combined.toFixed(1) +
+      "% combined · Terms ready to review",
+  );
+}
 
 function request(
   g: Game,
@@ -269,7 +436,8 @@ export function sign(g: Game, i: number, wanted?: Partial<Services>) {
 export function transfer(g: Game, i: number) {
   const o = g.offers[i],
     info = world.partners[i],
-    terms = agreementTerms(g, i);
+    // Honour the quote even if the purchase window crosses an index date.
+    terms = partnerTerms(o.base, i, o.services);
   let members = 0,
     prospects = 0;
   for (const a of g.agents) {
@@ -314,13 +482,29 @@ export function lapseOffers(g: Game) {
 }
 export function terminate(g: Game, i: number) {
   const o = g.offers[i];
-  if (o.state !== "signed") return;
+  if (!o || !active(g, i)) return;
+  o.analysis = 0;
+  g.desk.pending = g.desk.pending.filter((q) => {
+    if (q.terms.partner !== i) return true;
+    q.reason = "Partnership ended";
+    record(g, q, "Expired");
+    return false;
+  });
   o.state = "ended";
   o.ended = g.day;
   release(g, i);
   news(
     g,
     world.partners[i].name + " · Agreement ended · Policies leave at renewal",
+  );
+}
+
+function salesChance(g: Game, a: Person, i: number) {
+  const o = g.offers[i];
+  return clamp(
+    o.reach *
+      partnerPlans[o.plan].sales *
+      (1 + customerEffect(g, a, i, "acquisition")),
   );
 }
 
@@ -344,7 +528,7 @@ export function partnerTurn(g: Game, a: Person): boolean {
     return false;
   }
   if (!ours) {
-    if (random(g) < o.reach && fits(info, a)) {
+    if (random(g) < salesChance(g, a, i) && fits(info, a)) {
       place(g, a, agreementTerms(g, i), o.count, false);
     }
     return true;
@@ -353,9 +537,15 @@ export function partnerTurn(g: Game, a: Person): boolean {
   const keep =
     g.suspended > g.day
       ? 0
-      : info.retention + 0.5 * a.service + (g.rep - 50) / 400;
+      : info.retention +
+        partnerPlans[o.plan].keep +
+        0.5 * a.service +
+        (g.rep - 50) / 400;
   const count = a.count;
-  if (!(random(g) < keep && place(g, a, agreementTerms(g, i), count, true)))
+  if (!(
+    random(g) < keep * (1 + customerEffect(g, a, i, "retention")) &&
+    place(g, a, agreementTerms(g, i), count, true)
+  ))
     drop(g, a, i, count);
   a.service *= 0.5;
   return true;
@@ -376,15 +566,21 @@ function drop(g: Game, a: Person, i: number, count: number) {
 // Partner acquisition is tried in order before any direct quote.
 export function directReach(g: Game, a: Person) {
   if (a.agency) {
-    const i = a.agency - 1, state = g.offers[i].state;
-    if (state === "pending" || active(g, i) || (state === "ended" && a.owner === 0)) return 0;
+    const i = a.agency - 1,
+      state = g.offers[i].state;
+    if (
+      state === "pending" ||
+      active(g, i) ||
+      (state === "ended" && a.owner === 0)
+    )
+      return 0;
     return 1;
   }
   if (a.owner === 0) return 1;
   let reach = 1;
   for (const [i, o] of g.offers.entries()) {
     if (o.reach && active(g, i) && fits(world.partners[i], a))
-      reach *= 1 - clamp(o.reach);
+      reach *= 1 - salesChance(g, a, i);
   }
   return reach;
 }
@@ -396,7 +592,7 @@ function prospect(g: Game, a: Person) {
     const o = g.offers[i],
       info = world.partners[i];
     if (!o.reach || !active(g, i) || !fits(info, a)) continue;
-    if (random(g) >= o.reach) continue;
+    if (random(g) >= salesChance(g, a, i)) continue;
     a.agency = i + 1;
     place(g, a, agreementTerms(g, i), o.count, false);
     return true;
@@ -437,7 +633,7 @@ export function partnerBook(g: Game, i: number) {
 }
 
 // Results of a partner's book for a report year (1-based), or the open year.
-// Claims count at their reported value; costs are its commission plus its share of the rest.
+// Reported claims and direct costs stay with their source book.
 export function partnerResults(g: Game, year = g.period + 1) {
   const months = timeline(g).filter((m) => Math.floor(m.m / 12) === year - 1);
   return world.partners.map((_, i) => {
@@ -455,6 +651,10 @@ export function partnerResults(g: Game, year = g.period + 1) {
       claimed: v[M.claimed],
       expected: v[M.expCost],
       commission,
+      prevention: months.reduce(
+        (s, m) => s + campaignCosts(m, { partner: [i + 1] }),
+        0,
+      ),
       costs,
       result: v[M.earned] - v[M.claimed] - costs,
       loss: underwritingRatio(v[M.earned], v[M.claimed]),

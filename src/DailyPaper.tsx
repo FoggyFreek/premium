@@ -50,7 +50,7 @@ export function DailyPaper() {
               <p>{item.article}</p>
             </details>
             <div className="quotes">
-              {item.moves.split(" · ").map((move) => (
+              {item.moves && item.moves.split(" · ").map((move) => (
                 <span
                   key={move}
                   className={move.includes("+") ? "rise" : "fall"}

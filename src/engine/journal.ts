@@ -1,3 +1,5 @@
+import { initiative } from "./initiatives";
+import { monthStarts } from "./seasonality";
 import { capital, events, world, type Action, type Game } from "./model";
 import { totals } from "./campaign";
 import { systems, projectById } from "./systems";
@@ -35,6 +37,20 @@ const words = (s: string) =>
   s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ");
 function describe(a: Action, g?: Game): string {
   switch (a.kind) {
+    case "prevent":
+      return (
+        (a.plan.start > (g?.day ?? 0) + 1 ? "Schedule " : "Prepare ") +
+        initiative[a.plan.key]?.name +
+        " · " +
+        a.plan.weeks +
+        " weeks"
+      );
+    case "stopPrevention":
+      return (
+        "Stop campaign · " +
+        (initiative[g?.prevention.find((r) => r.id === a.id)?.key ?? ""]
+          ?.name ?? "#" + a.id)
+      );
     case "office":
       return "Headquarters · " + world.cities[a.city].name;
     case "product":
@@ -52,6 +68,8 @@ function describe(a: Action, g?: Game): string {
         " × " +
         a.value
       );
+    case "dismissResignation":
+      return world.teams[a.team] + " · Dismiss resignation notice";
     case "staff":
       return (
         world.teams[a.team] +
@@ -110,6 +128,10 @@ function describe(a: Action, g?: Game): string {
       return (a.accept ? "Accept" : "Decline") + " application #" + a.id;
     case "claim":
       return "Claim #" + a.id + " · " + words(a.choice);
+    case "reviewPartner":
+      return world.partners[a.id].name + " · Performance review";
+    case "adjustPartner":
+      return world.partners[a.id].name + " · Change terms · " + a.plan;
     case "analyse":
     case "decline":
     case "accept":
@@ -135,9 +157,8 @@ export function logDecision(g: Game, action: Action, restoredDay?: number) {
   });
 }
 
-const starts = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 export const calendarMonth = (day: number) =>
-  Math.floor(day / 365) * 12 + starts.findLastIndex((d) => d <= day % 365);
+  Math.floor(day / 365) * 12 + monthStarts.findLastIndex((d) => d <= day % 365);
 export function lastDay(g: Game) {
   return Math.max(0, g.day - Number(!!g.ending && g.ending !== "Retired"));
 }

@@ -1,6 +1,10 @@
 {
-  "version": "0.17.0",
+  "version": "0.23.0",
+  "rankedEquityWeight": 0.39,
   "values": {
+    "campaignCost": { "start": 1, "min": 0.5, "max": 2, "comment": "Prevention campaign costs", "experimental": true },
+    "campaignReach": { "start": 1, "min": 0.5, "max": 1.5, "comment": "Prevention campaign reach", "experimental": true },
+    "campaignLife": { "start": 1, "min": 0.5, "max": 2, "comment": "Campaign half-life factor", "experimental": true },
     "minutes": {
       "start": 20,
       "min": 10,

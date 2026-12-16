@@ -1,0 +1,341 @@
+import { cost, news, reput, settle } from "./actions";
+import { trackClaim } from "./analytics";
+import { costPressure } from "./growth";
+import { preventionEstimate } from "./impact";
+import { hazardPeril, localFrequency } from "./localRisk";
+import {
+  type Game,
+  type Person,
+  type Claim,
+  random,
+  normal,
+  clamp,
+  baseFrequency,
+  overdueClaims,
+  dailyReputationLoss,
+  longWaitDays,
+  world,
+} from "./model";
+import { partnerClaim, partnerSeverity } from "./partners";
+import { changeReserve } from "./performance";
+import { protection, recordLoss } from "./prevention";
+import { notifyClaim } from "./reinsurance";
+import {
+  republic,
+  yearOf,
+  fraudFactor,
+  hazardDay,
+  type Republic,
+} from "./republic";
+import { perilProfile, riskCeiling, PERILS } from "./risk";
+import { claimSeason } from "./seasonality";
+import {
+  bonus,
+  efficiency,
+  fraudDown,
+  fraudFactors,
+  fraudLevel,
+} from "./systems";
+import { batchSize } from "./underwriting";
+
+// Claim multiplier of a hazard at one settlement.
+function lift(
+  g: Game,
+  rep: Republic,
+  kind: string,
+  site: number,
+  power: number,
+) {
+  const p = g.p;
+  if (kind === "flood")
+    return (
+      1 + (p.floodFactor - 1) * Math.min(1, 2 * rep.sites[site].plain * power)
+    );
+  return kind === "storm"
+    ? p.stormFactor
+    : kind === "theft"
+      ? p.theftFactor
+      : p.fireFactor;
+}
+
+// Damage rises only in the upper tail of the seeded weather intensity.
+export function damageFactor(power: number, extra: number) {
+  return 1 + extra * clamp((power - 1.6) / 0.9) ** 2;
+}
+
+export function localPerils(g: Game, rep: Republic, a: Person, season = claimSeason(rep, g.p, g.day)) {
+  const { p } = g;
+  const { line } = a;
+  const risk = perilProfile(
+    g.contracts[a.id],
+    line,
+    a.segment,
+    g.trends,
+    g.day,
+  );
+  const current = rep.current[yearOf(g.day)][a.site][line];
+  const scales = season.scales[a.site]?.[line];
+  const local: number[] = [],
+    hazards: (number | undefined)[] = [];
+  const damage: number[] = [];
+  let totalWeight = 0;
+  for (let k = 0; k < risk.weights.length; k++) {
+    // Overlapping events use the strongest applicable lift, keeping the
+    // thinning ceiling valid. The selected peril uses these same weights.
+    let shock = 1, event = false;
+    for (const e of g.active) {
+      if (e.incident) continue; // One-off losses were already filed on arrival.
+      if (e.kind === "conflict" && line === 3)
+        shock = Math.max(shock, p.conflictFactor);
+      else if (e.sites?.includes(a.site) && hazardPeril(e.kind, line) === k) {
+        event = true;
+        const damageLift = damageFactor(e.power ?? 1, p.catSeverity ?? 0);
+        const factor = lift(g, rep, e.kind, a.site, e.power ?? 1) * damageLift;
+        if (factor > shock) {
+          shock = factor;
+          hazards[k] = e.hazard;
+          damage[k] = damageLift;
+        }
+      }
+    }
+    // Keep the entire mapped hazard unchanged. Conflict adds its original
+    // excess travel claims independently of the ordinary holiday season.
+    const i = a.segment * PERILS + k;
+    const ordinary = event ? 1 : season.rates[line][i] * (scales?.[i] ?? 1);
+    local[k] = localFrequency(a.local.history[k], current[k]) * (ordinary + (shock - 1));
+    risk.weights[k] *= local[k];
+    totalWeight += risk.weights[k];
+  }
+
+  return { risk, local, hazards, damage, totalWeight };
+}
+
+export function generateClaims(g: Game) {
+  if (!g.book.length) return;
+  const { p } = g,
+    rep = republic(g.seed),
+    checks = fraudFactors(g),
+    season = claimSeason(rep, p, g.day);
+  // Poisson thinning with a conservative upper rate per policy, including active shocks,
+  // the settlements' current location risk, object types and emerging trends.
+  const ceiling =
+    0.23 *
+    Math.max(
+      season.peak,
+      ...g.active.map(
+        (e) =>
+          e.kind === "conflict" ? season.peak + p.conflictFactor - 1 :
+          (p[e.kind + "Factor"] || 1) *
+          damageFactor(e.power ?? 1, p.catSeverity ?? 0),
+      ),
+    ) *
+    rep.peak[yearOf(g.day)] *
+    riskCeiling(g.trends, g.day);
+  // Households stand for groups of different size: sample by policy count.
+  const top = Math.max(
+    batchSize(p),
+    ...g.offers.map((o) =>
+      o.state === "signed" || o.state === "ended" ? o.count : 0,
+    ),
+  );
+  const lambda = (ceiling * top * g.book.length) / 365;
+  for (let t = -Math.log(random(g)); t < lambda; t -= Math.log(random(g))) {
+    const a = g.agents[g.book[Math.floor(random(g) * g.book.length)]],
+      l = a.line,
+      x = g.contracts[a.id];
+    if (x.wait && g.day - a.joined < p.waiting) continue;
+    const { risk, local, hazards, damage, totalWeight } = localPerils(
+      g,
+      rep,
+      a,
+      season,
+    );
+    let weight = totalWeight;
+    const exposure = a.count / (ceiling * top);
+    const fraudShare =
+      p.fraud *
+      checks.deter *
+      fraudFactor(rep, a.site, g.day) *
+      (a.verified || a.caught ? 2 : 1) *
+      (g.easy >= p.easyMonths ? p.easy : 1) *
+      (g.ring ? 1 + (p.ringBoost - 1) * checks.ring : 1);
+    if (x.measures?.length)
+      preventionEstimate(
+        g,
+        a,
+        x,
+        risk,
+        exposure,
+        fraudShare,
+        local,
+        hazards,
+        damage,
+      );
+    if (g.prevention.length) {
+      weight = 0;
+      for (let k = 0; k < risk.weights.length; k++) {
+        const effect = protection(g, a, k, hazards[k] !== undefined, {
+          weight: risk.weights[k],
+          severity: risk.sev[k],
+          damage: damage[k] ?? 1,
+          fraud: fraudShare,
+          exposure,
+        });
+        risk.weights[k] *= effect.freq;
+        risk.sev[k] *= effect.sev;
+        weight += risk.weights[k];
+      }
+    }
+    const rate = baseFrequency(p, a, x) * weight;
+    if (random(g) * ceiling * top > rate * a.count) continue;
+    let pick = random(g) * weight,
+      peril = 0;
+    while (peril < risk.weights.length - 1 && pick >= risk.weights[peril])
+      pick -= risk.weights[peril++];
+    const fraud =
+      random(g) <
+      fraudShare *
+        (x.proof ? p.proofFraud : 1) *
+        (x.frame && l === 2 ? p.frameFraud : 1);
+    fileLoss(
+      g,
+      a,
+      peril,
+      risk.sev[peril],
+      damage[peril] ?? 1,
+      fraud,
+      hazards[peril],
+    );
+  }
+}
+
+export function fileLoss(
+  g: Game,
+  a: Person,
+  peril: number,
+  severity: number,
+  damage: number,
+  fraud: boolean,
+  id?: number,
+) {
+  const { p } = g,
+    l = a.line,
+    x = g.contracts[a.id],
+    level = fraudLevel(g),
+    instant = bonus(g, "instant") > 0 && !fraudDown(g);
+  const amount = Math.round(
+    Math.max(
+      0,
+      p["sev" + l] *
+        (x.partner === undefined ? 1 : partnerSeverity(g.seed, x.partner, g.day)) *
+        (1 + costPressure(g, l) / 100) *
+        severity *
+        a.local.severity[peril] *
+        damage *
+        Math.exp(normal(g) * p.sigma - p.sigma ** 2 / 2) *
+        x.cover *
+        a.value *
+        (fraud ? p.severityFraud : 1) -
+        x.excess,
+    ),
+  );
+  if (!amount) return;
+  const impact = g.impact.current;
+  impact.reported++;
+  impact.gross += amount;
+  if (id !== undefined) {
+    impact.hazards[id].claims++;
+    impact.hazards[id].gross += amount;
+  }
+  if (fraud && g.ring && a.area === 1 && random(g) < p.fraudShop) a.shop = 4;
+  a.history++;
+  a.claims++;
+  g.y.claimCount++;
+  if (fraud) {
+    g.y.frauds++;
+    a.frauds++;
+  }
+  changeReserve(g, a, amount);
+  recordLoss(g, a, peril, amount);
+  trackClaim(g, a, peril, amount, x.partner ?? -1);
+  const claim: Claim = {
+    id: ++g.serial,
+    hazard: id,
+    agent: a.id,
+    line: l,
+    area: a.area,
+    site: a.site,
+    day: g.day,
+    amount,
+    shop: a.shop,
+    peril,
+    status: "Pending",
+    score: Math.round(
+      clamp(
+        0.5 +
+          (random(g) - 0.5) * 0.8 +
+          (fraud ? 1 : -1) * (0.08 + 0.027 * level),
+      ) * 100,
+    ),
+    fraud: fraud ? world.frauds[g.ring ? 2 : Math.floor(random(g) * 4)] : "",
+    partner: x.partner,
+  };
+  const origin =
+    id === undefined || id < 0
+      ? g.period
+      : Math.floor((hazardDay(republic(g.seed).hazards[id]) - 1) / 365);
+  notifyClaim(g, claim, origin);
+  if (x.settles) partnerClaim(g, claim);
+  else if (instant && amount <= p.instant && claim.score < 50) settle(g, claim);
+  else g.queue.push(claim);
+}
+
+export function processClaimQueue(g: Game) {
+  const { p } = g;
+  const handlers = g.teams[1];
+  const speed =
+    (handlers.count *
+      p.capacity *
+      (1 + p.productivity * (handlers.skill - 3)) *
+      (1 - handlers.sick) *
+      efficiency(g, 1)) /
+    (handlers.over > 14 ? 1.2 : 1);
+  const relief =
+    g.active.filter((event) => event.reinforced).length * p.capacity;
+  const capacity = speed + relief + random(g);
+  let remaining = Math.floor(capacity);
+  const initial = g.queue.length;
+  while (
+    remaining-- > 0 &&
+    g.queue.length &&
+    g.day - g.queue[0].day >= (g.rules.delay ? p.delayDays : p.normalDays)
+  )
+    settle(g, g.queue.shift()!);
+  const impact = g.impact.current;
+  impact.extra += Math.max(
+    0,
+    initial - g.queue.length - Math.floor(capacity - relief),
+  );
+  if (g.day >= g.pricingStart) {
+    const followUp = overdueClaims(g) * p.lateCaseCost;
+    if (followUp) cost(g, followUp, "followUp");
+    impact.followUp += followUp;
+    const longWaits = overdueClaims(g, longWaitDays);
+    if (longWaits) {
+      const before = g.rep;
+      reput(g, -dailyReputationLoss(longWaits));
+      impact.waitRep += g.rep - before;
+      impact.claimRep += g.rep - before;
+      if (
+        g.day - g.queue[0].day === longWaitDays + 1 &&
+        g.day - (g.lastBacklogNotice ?? 0) >= longWaitDays
+      ) {
+        g.lastBacklogNotice = g.day;
+        news(
+          g,
+          "Claims waiting over " + longWaitDays + " days · Reputation falling",
+        );
+      }
+    }
+  }
+}

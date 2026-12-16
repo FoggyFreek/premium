@@ -1,4 +1,5 @@
 import config from "../config/systems.json";
+import { onboardingOutput } from "./hr";
 import world from "../config/world.json";
 import { type Game, clamp, random, skill } from "./model";
 import { studyLength, type Dim, type Focus } from "./analytics";
@@ -119,9 +120,18 @@ export const focusReady = (g: Game, f: Focus) =>
   ((!f.multi?.channel && !f.multi?.age && !f.multi?.partner && f.channel < 0 && f.age < 0 && (f.partner ?? -1) < 0) || hasFeature(g, "segments"));
 export const studyDays = (g: Game) =>
   Math.ceil(studyLength(g.p, skill(g, 3)) * (1 - bonus(g, "study")) * (g.office === 3 && g.day >= g.growthStart ? 0.65 : 1));
-export const studySlots = (g: Game) => g.teams[3].count * (1 + bonus(g, "slots"));
+export const partnerWork = (g: Game) => g.offers.filter(o => o.analysis > 0).length;
+export const studySlots = (g: Game) =>
+  Math.max(0, g.teams[3].count * (1 + bonus(g, "slots")) - partnerWork(g));
 const points = (n: number) => Math.round(100 * n) + "%";
 const effectText: Record<string, (n: number, g: Game) => string> = {
+  outreach: (n) => "−" + points(n) + " campaign distribution costs",
+  grant: (n) => "−" + points(n) + " cost per prevention grant",
+  campaignSlot: (n) => "+" + n + " concurrent campaign slot",
+  targeting: (n) => "+" + points(n) + " reach for targeted campaigns",
+  forecast: (n) => "Campaign participation uncertainty falls to ±" + points((0.4 - n) / 2),
+  memory: (n) => "+" + points(n) + " campaign half-life",
+  predict: (n) => "Prevention recommendations up to " + n + " days before a trend starts",
   leads: (n) => "+" + points(n) + " chance to win or keep a customer",
   instant: (_, g) => "Claims under €" + g.p.instant + " paid the same day",
   detect: (n, g) => "+" + (100 * n * g.p.system).toFixed(0) + " pts fraud detection",
@@ -197,7 +207,7 @@ export function efficiency(g: Game, team: number) {
   if (team === 1 && down(g, POLICY, "claims", "policy")) n *= 0.3;
   if (down(g, ARCHITECTURE, "workplace")) n *= 0.55;
   if (down(g, ARCHITECTURE, "breach")) n *= 0.85;
-  return n;
+  return n * onboardingOutput(g, team);
 }
 // Fraud detection in scoring levels; an overloaded system skips part of its checks.
 export const fraudLevel = (g: Game) =>

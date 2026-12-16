@@ -8,6 +8,7 @@ import {
 } from "./model";
 import { hazardPeril } from "./localRisk";
 import { perilProfile, perilShares } from "./risk";
+import { protection } from "./prevention";
 import { preventionEstimate } from "./impact";
 import type { Republic } from "./republic";
 
@@ -118,9 +119,16 @@ export function incidentLosses(
       damage[k] = e.damage;
       preventionEstimate(g, a, x, risk, a.count, 0, local, hazards, damage);
     }
-    const severity = risk.sev[k] * e.damage;
+    const effect = protection(g, a, k, true, {
+      weight: risk.weights[k] * unit,
+      severity: risk.sev[k],
+      damage: e.damage,
+      fraud: 0,
+      exposure: a.count,
+    });
+    const severity = risk.sev[k] * e.damage * effect.sev;
     for (let n = 0; n < a.count; n++) {
-      if (random(g) >= probability) continue;
+      if (random(g) >= probability*effect.freq) continue;
       if (e.kind !== "pileup") report(a, k, severity);
       else {
         // Uniform reservoir, independent of the order policies were acquired.

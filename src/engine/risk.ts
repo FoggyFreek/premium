@@ -72,6 +72,10 @@ const profile = risks.lines.map((l) => {
   };
 });
 export const perilShares = profile.map(p => p.share);
+export const segmentShares = risks.lines.map(l => l.segments.map(s => s.share));
+export const incidentShares = profile.map((p, l) =>
+  p.segF.map((f, i) => f * segmentShares[l][i]));
+export const lossShares = profile.map(p => p.share.map((w, k) => w * p.sev[k]));
 export const maxSegment = Math.max(...profile.flatMap((p) => p.segF));
 
 function draw(g: { rng: number }) {

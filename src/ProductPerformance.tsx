@@ -106,7 +106,7 @@ export function ProductPerformance({
             </select>
           </div>
         </div>
-        <div className="table">
+        <div className="table pinnedTable">
           <table>
             <thead>
               <tr>
@@ -232,7 +232,7 @@ export function ProductPerformance({
           <summary>Performance metrics</summary>
           <p>Frequency counts claims per 100 policy-years. Average claim uses reported values. Active policies are counted at period end. Renewal rate counts policies retained when due.</p>
           <p>Incurred claims include payments and changes in outstanding claims. Combined ratio divides incurred claims plus costs by earned premium. Below 100% means an underwriting profit.</p>
-          <p>Partner books count toward their product line and carry their own commission. Other costs follow insured policy-days. Investment income is excluded.</p>
+          <p>Partner books count toward their product line and carry their own commission and targeted campaign costs. Shared costs follow insured policy-days. Investment income is excluded.</p>
         </details>
         {estimated && (
           <p className="amber">

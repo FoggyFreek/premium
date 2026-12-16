@@ -1,3 +1,5 @@
+import { customerEffect } from "./prevention";
+import { awarenessForecast } from "./awareness";
 import { costPressure, specialist } from "./growth";
 import {
   type Game,
@@ -225,7 +227,18 @@ export function buyer(
       willing * clamp(clamp(base * a.local.demand) * selection * switching)
     );
   }
-  return { adjust, probability };
+  const lift = customerEffect(
+    g,
+    a,
+    g.contracts[a.id]?.partner ?? -1,
+    ours ? "retention" : "acquisition",
+  );
+  return {
+    adjust,
+    probability: lift
+      ? (price: number) => clamp(probability(price) * (1 + lift))
+      : probability,
+  };
 }
 
 // Quote the next 90 days of anniversaries at today's rates. Change one
@@ -263,6 +276,7 @@ export function salesOutlook(g: Game) {
   return forecast;
 }
 export function opportunity(g: Game, line: number, x: Product) {
+  const ads = awarenessForecast(g, line);
   const p = g.p,
     regions = world.cities.map(() => 0),
     book = regions.slice();
@@ -329,9 +343,10 @@ export function opportunity(g: Game, line: number, x: Product) {
     );
     // Apply the deductible separately to each peril's loss distribution.
     risk.weights.forEach((weight, k) => {
-      const rate = base * weight * a.local.history[k];
+      const effect = ads?.(a, k, waiting);
+      const rate = base * weight * a.local.history[k] * (effect?.frequency ?? 1);
       const severity =
-        p["sev" + line] * (1 + costPressure(g, line) / 100) * x.cover * a.value * risk.sev[k] * a.local.severity[k];
+        p["sev" + line] * (1 + costPressure(g, line) / 100) * x.cover * a.value * risk.sev[k] * a.local.severity[k] * (effect?.severity ?? 1);
       events += rate;
       loss +=
         rate *
@@ -353,6 +368,7 @@ export function opportunity(g: Game, line: number, x: Product) {
     share: peak / (active || eligible || 1),
     shares: shares.map((n) => n / (active || eligible || 1)),
     lossRatio: premium > 0 ? (100 * loss) / premium : null,
+    awareness: !!ads,
     expectedQuotes: quotes * batchSize(p),
     expectedPolicies: expected * batchSize(p),
     expectedPremium: premium * batchSize(p),

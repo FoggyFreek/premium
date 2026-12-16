@@ -10,6 +10,7 @@ import {
 } from "./model";
 import world from "../config/world.json";
 import { hazardLines } from "./localRisk";
+import { seasonOn } from "./seasonality";
 import { republic, provinceDrift, yearOf, yearLabel, HISTORY } from "./republic";
 import {
   segments,
@@ -54,6 +55,7 @@ export type Month = {
   k: (number[][] | null)[];
   // Commission accrued per partner agreement.
   f: number[];
+  direct?: Record<number, number>;
   c: number;
   live?: boolean;
   groups?: Groups | string;
@@ -86,6 +88,8 @@ export function newMonth(m: number): Month {
 export const newCube = () => ({
   localPerils: true,
   groups: {} as Groups,
+  // Annual expected count and cost by segment × peril within each filter group.
+  groupRisks: {} as Record<number, number[]>,
   annual: grid(LINES, CELLS),
   active: grid(LINES, CELLS),
   expClaims: grid(LINES, CELLS),
@@ -162,7 +166,10 @@ export function trackBook(g: Game, a: Person, n: number, terms?: Product) {
   group[M.earned] += n * a.premium;
   group[M.expClaims] += n * claims;
   group[M.expCost] += n * cost;
-  if (!group[M.active]) delete cube.groups[key];
+  if (!group[M.active]) {
+    delete cube.groups[key];
+    delete cube.groupRisks[key];
+  }
   for (const c of cells) {
     cube.active[l][c] += n;
     const open = cube.active[l][c] !== 0;
@@ -171,8 +178,15 @@ export function trackBook(g: Game, a: Person, n: number, terms?: Product) {
     cube.expCost[l][c] = open ? cube.expCost[l][c] + n * cost : 0;
   }
   if (!e) return;
+  const risks = group[M.active]
+    ? (cube.groupRisks[key] ??= Array(2 * SEGMENTS * PERILS).fill(0))
+    : undefined;
   e.claims.forEach((v, k) => {
     const i = a.segment * PERILS + k;
+    if (risks) {
+      risks[2 * i] += n * v;
+      risks[2 * i + 1] += n * e.cost[k];
+    }
     cube.kClaims[l][i] += n * v;
     cube.kCost[l][i] += n * e.cost[k];
     if (!cube.active[l][11 + a.segment]) cube.kClaims[l][i] = cube.kCost[l][i] = 0;
@@ -205,6 +219,9 @@ export function trackClaim(
 }
 export function accrue(g: Game) {
   const cube = g.cube;
+  // Benchmark predictable exposure only. The analyst should still detect
+  // actual catastrophes and emerging risks above this seasonal baseline.
+  const rates = seasonOn(g.day);
   for (let l = 0; l < LINES; l++) {
     const rows = g.month.l[l]!,
       k = g.month.k[l]!;
@@ -212,22 +229,37 @@ export function accrue(g: Game) {
       if (!cube.active[l][c]) continue;
       rows[M.earned][c] += cube.annual[l][c] / 365;
       rows[M.exposure][c] += cube.active[l][c] / 365;
-      rows[M.expClaims][c] += cube.expClaims[l][c] / 365;
-      rows[M.expCost][c] += cube.expCost[l][c] / 365;
     }
     for (let i = 0; i < SEGMENTS * PERILS; i++) {
-      k[2][i] += cube.kClaims[l][i] / 365;
-      k[3][i] += cube.kCost[l][i] / 365;
+      const factor = rates[l][i] / 365;
+      const object = 11 + Math.floor(i / PERILS);
+      const claims = cube.kClaims[l][i] * factor, cost = cube.kCost[l][i] * factor;
+      k[2][i] += claims;
+      k[3][i] += cost;
+      rows[M.expClaims][object] += claims;
+      rows[M.expCost][object] += cost;
     }
   }
   const groups = g.month.groups;
-  if (groups && typeof groups !== "string") {
-    for (const key in cube.groups) {
+  for (const key in cube.groups) {
+    const { product, province, channel, age, partner } = unpackKey(+key);
+    const rows = g.month.l[product]!, risks = cube.groupRisks[key];
+    let claims = 0, cost = 0;
+    for (let i = 0; i < SEGMENTS * PERILS; i++) {
+      const factor = rates[product][i] / 365;
+      claims += risks[2 * i] * factor;
+      cost += risks[2 * i + 1] * factor;
+    }
+    for (const cell of [province, 4 + channel, 7 + age, OWN + partner]) {
+      rows[M.expClaims][cell] += claims;
+      rows[M.expCost][cell] += cost;
+    }
+    if (groups && typeof groups !== "string") {
       const row = groups[key] ??= zero(), book = cube.groups[key];
       row[M.earned] += book[M.earned] / 365;
       row[M.exposure] += book[M.active] / 365;
-      row[M.expClaims] += book[M.expClaims] / 365;
-      row[M.expCost] += book[M.expCost] / 365;
+      row[M.expClaims] += claims;
+      row[M.expCost] += cost;
     }
   }
   g.partnerFees.forEach((fee, i) => (g.month.f[i] += fee / 365));
@@ -263,7 +295,16 @@ function snapshot(g: Game, month: Month, live: boolean): Month {
       (rows[key] ??= zero())[M.active] = g.cube.groups[key][M.active];
     groups = live ? rows : packGroups(rows);
   }
-  return { m: month.m, l, k, f, groups, c: live ? month.c : round(month.c), live };
+  return {
+    m: month.m,
+    l,
+    k,
+    f,
+    groups,
+    ...(month.direct ? { direct: { ...month.direct } } : {}),
+    c: live ? month.c : round(month.c),
+    live,
+  };
 }
 export function closeMonth(g: Game, next: number) {
   g.months.push(snapshot(g, g.month, false));
@@ -301,7 +342,7 @@ export function restoreAnalytics(g: Game, agents: Person[]) {
     if (m) while (m.length < METRICS) m.push(Array(CELLS).fill(0));
   // Older saves priced every peril with a single frequency. Rebuild only
   // the in-force forecast so renewals subtract the same amounts we added.
-  if (g.cube?.localPerils && g.cube.groups) return;
+  if (g.cube?.localPerils && g.cube.groups && g.cube.groupRisks) return;
   // A pre-upgrade month has no intersections. Leave it unavailable until rollover.
   g.cube = newCube();
   for (const a of agents)
@@ -409,14 +450,23 @@ export function vectors(month: Month, scope: number, dim: Dim): Vec[] {
 export function total(month: Month, scope: number) {
   return vectors(month, scope, "product").reduce(plus, zero());
 }
-// Costs follow the README allocation: each partner's commission goes to its own book,
-// the rest splits over the lines by policy-days.
+// Direct campaign costs follow the same cohort keys as claims, even in filtered views.
+export function campaignCosts(month:Month,filters:Filters={}){
+ let amount=0;
+ for(const [key,value] of Object.entries(month.direct??{}))if(matches(filters,unpackKey(+key)))amount+=value;
+ return amount;
+}
 function shares(month: Month) {
   const lines = world.lines.map((_, l) => lineTotal(month, l)),
     commission = month.f.reduce((s, v) => s + v, 0),
     exposure = lines.reduce((s, v) => s + v[M.exposure], 0);
   // Cost of one policy-year.
-  return { lines, perDay: exposure ? (month.c - commission) / exposure : 0 };
+  return {
+    lines,
+    perDay: exposure
+      ? (month.c - commission - campaignCosts(month)) / exposure
+      : 0,
+  };
 }
 // Reuse existing chart and scorecard logic by projecting the chosen population
 // back into monthly totals. No object/peril breakdown exists for intersections.
@@ -445,7 +495,12 @@ export function filteredMonth(month: Month, filters: Filters): Month | null {
         for (const c of cells) rows[i][c] += v[i];
     });
     // Use the same precision in both terms when apportioning rounded months.
-    perDay = exposure ? (month.c - month.f.reduce((sum, fee) => sum + fee, 0)) / exposure : 0;
+    perDay = exposure
+      ? (month.c -
+          campaignCosts(month) -
+          month.f.reduce((sum, fee) => sum + fee, 0)) /
+        exposure
+      : 0;
   } else {
     out.l = month.l.map((rows, l) => filters.product!.includes(l) ? rows : null);
     out.k = month.k.map((rows, l) => filters.product!.includes(l) ? rows : null);
@@ -458,7 +513,16 @@ export function filteredMonth(month: Month, filters: Filters): Month | null {
     const selected = out.l[line]![M.exposure][OWN + 1 + i];
     return exposure ? fee * Math.min(1, selected / exposure) : 0;
   });
-  out.c = out.f.reduce((sum, fee) => sum + fee, 0) + perDay * total(out, ALL)[M.exposure];
+  if (month.direct)
+    out.direct = Object.fromEntries(
+      Object.entries(month.direct).filter(([key]) =>
+        matches(filters, unpackKey(+key)),
+      ),
+    );
+  out.c =
+    campaignCosts(out) +
+    out.f.reduce((sum, fee) => sum + fee, 0) +
+    perDay * total(out, ALL)[M.exposure];
   return out;
 }
 
@@ -471,10 +535,16 @@ export function costs(month: Month, scope: number) {
     (s, p, i) => s + (p.line === scope ? month.f[i] : 0),
     0,
   );
-  return own + perDay * lines[scope][M.exposure];
+  return (
+    own +
+    campaignCosts(month, { product: [scope] }) +
+    perDay * lines[scope][M.exposure]
+  );
 }
 export const partnerCosts = (month: Month, i: number) =>
-  month.f[i] + shares(month).perDay * partnerVec(month, i)[M.exposure];
+  month.f[i] +
+  campaignCosts(month, { partner: [i + 1] }) +
+  shares(month).perDay * partnerVec(month, i)[M.exposure];
 // Sum over months; stock figures (policies in force) take the latest month.
 export function period(months: Month[], get: (m: Month) => Vec) {
   const v = zero();

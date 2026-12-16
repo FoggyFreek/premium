@@ -1,0 +1,204 @@
+.underwriting > h2 {
+  margin: 22px 0 12px;
+  font-size: 19px;
+}
+.underwriting .split:not(.intake) {
+  align-items: start;
+}
+.intake > .box:has(.uwEmpty) {
+  display: flex;
+  flex-direction: column;
+}
+.intake .uwEmpty {
+  flex: 1;
+  align-content: center;
+}
+.uwMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.uwMetrics > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 12px;
+}
+.uwMetrics svg {
+  grid-row: span 2;
+}
+.uwMetrics span,
+.uwProvinces legend {
+  color: var(--muted);
+  font-size: 12px;
+}
+.uwMetrics strong {
+  font-size: var(--metric-size);
+  font-variant-numeric: tabular-nums;
+}
+.uwAudit,
+.uwDeadline,
+.uwDeadline b,
+.uwUrgent,
+.uwRisk h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.uwAudit,
+.uwDeadline,
+.uwRisk h3 {
+  flex-wrap: wrap;
+}
+.uwAudit {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font-size: 13px;
+  column-gap: 16px;
+}
+.uwAudit.warned p.bad {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+.uwReports summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+.uwReports details {
+  margin: 10px 0 0 14px;
+}
+.intake .uwRule {
+  cursor: default;
+  padding-top: 10px;
+  font-size: 13px;
+}
+.uwChoices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1 0 min(221px, 100%);
+  max-width: 290px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.uwChoices label {
+  position: relative;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 5px;
+  min-height: 31px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.uwChoices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.uwChoices label:hover {
+  background: var(--line);
+}
+.uwChoices label:has(:checked) {
+  background: var(--teal);
+  color: #101725;
+}
+.uwChoices label:nth-child(2):has(:checked) {
+  background: var(--gold);
+}
+.uwChoices label:nth-child(3):has(:checked) {
+  background: #ff8871;
+}
+.uwChoices label:has(:focus-visible) {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+.uwEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 30px 10%;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.uwDeadline {
+  color: var(--gold);
+  justify-content: space-between;
+}
+.uwUrgent,
+.expiring .uwDeadline b,
+.uwRisk h3 svg {
+  color: #ff9986;
+}
+.application.expiring {
+  border-color: var(--red);
+}
+.uwRisk {
+  --line: #55343f;
+  background: linear-gradient(150deg, #30212d, #211e2c);
+  border-color: #70404a;
+}
+.uwRisk small,
+.uwProvinces label:has(:checked) {
+  color: #ffae9f;
+  background: #512932;
+  border: 1px solid #aa5353;
+}
+.uwRisk small {
+  margin-left: auto;
+  border-radius: 4px;
+  padding: 4px 7px;
+}
+.uwRisk input[type="checkbox"],
+.uwRisk input[type="range"] {
+  accent-color: #ff8871;
+}
+.uwProvinces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  min-width: 0;
+  margin-inline: 0;
+  padding: 10px 0 0;
+  border: none;
+  gap: 8px;
+}
+.uwProvinces label {
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.uwProvinces label:hover {
+  border-color: #bf7373;
+}
+@media (max-width: 650px) {
+  .uwMetrics {
+    grid-template-columns: 1fr;
+  }
+  .uwMetrics > div {
+    grid-template-columns: auto 1fr auto;
+  }
+  .uwMetrics svg {
+    grid-row: auto;
+  }
+  .uwMetrics strong {
+    font-size: 15px;
+  }
+  .uwChoices {
+    max-width: none;
+  }
+}
+.intake .uwRule > span {
+  flex: 1 0 148px;
+  display: flex;
+  align-items: center;
+}

@@ -51,7 +51,7 @@ const order = [
   "realtime",
   "selfservice",
 ];
-function roadmap(g: Game, s: string) {
+export function roadmap(g: Game, s: string) {
   const wanted = [
     ...systems
       .map((_, i) => i)

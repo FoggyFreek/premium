@@ -1,10 +1,10 @@
 import type { Game, Person } from "./model";
 import world from "../config/world.json";
 
-export function lineLedger() {
-  return world.lines.map(() => ({
-    active: 0,
-    annual: 0,
+function newLine(active = 0, annual = 0) {
+  return {
+    active,
+    annual,
     earned: 0,
     paid: 0,
     reserveChange: 0,
@@ -15,8 +15,18 @@ export function lineLedger() {
     claimed: 0,
     // Commission paid to partners for their books in this line.
     commission: 0,
-  }));
+    prevention: 0,
+  };
 }
+
+export function lineLedger() {
+  return world.lines.map(() => newLine());
+}
+
+export function rolloverLines(lines: LineLedger) {
+  return lines.map(({ active, annual }) => newLine(active, annual));
+}
+
 export type LineLedger = ReturnType<typeof lineLedger>;
 export type LineYear = {
   year: number;
@@ -103,18 +113,22 @@ export function costPerDay(g: Game, year?: LineYear) {
   const total = lines.reduce((s, l) => s + l.policyDays, 0);
   const premium = year?.premium ?? g.y.premium;
   const direct = lines.reduce((s, l) => s + l.earned, 0);
-  const commission = lines.reduce((s, l) => s + (l.commission ?? 0), 0);
+  const allocated = lines.reduce(
+    (s, l) => s + (l.commission ?? 0) + (l.prevention ?? 0),
+    0,
+  );
   const overhead =
     (year?.costs ?? g.y.costs) *
       (premium > 0 ? Math.min(1, direct / premium) : 0) -
-    commission;
+    allocated;
   return total ? overhead / total : 0;
 }
-// Each line carries its partners' commission and a policy-day share of the other costs.
+// Each line carries partner commission and prevention costs. Policy-days split shared costs.
 export function lineResults(g: Game, year?: LineYear) {
   const unit = costPerDay(g, year);
   return (year?.lines ?? g.lines).map((l) => {
-    const costs = (l.commission ?? 0) + unit * l.policyDays;
+    const costs =
+      (l.commission ?? 0) + (l.prevention ?? 0) + unit * l.policyDays;
     const incurred = l.paid + (l.reserveChange ?? 0);
     return {
       ...l,
@@ -131,7 +145,6 @@ export function lineResults(g: Game, year?: LineYear) {
     };
   });
 }
-
 
 export function tenure(g: Game, line: number) {
   const buckets = [0, 0, 0, 0],

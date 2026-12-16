@@ -1,3 +1,4 @@
+import { Screen } from "./screens";
 import { useEffect, useRef } from "react";
 import { evidenceLabels, type AuditReport } from "./engine/audit";
 import { acknowledgeAudit, money, date, go, useGame } from "./store";
@@ -57,7 +58,7 @@ export function AuditNotice({ close }: { close: () => void }) {
         onClick={() => {
           acknowledgeAudit();
           close();
-          go(2);
+          go(Screen.Underwriting);
         }}
       >
         Review underwriting rules

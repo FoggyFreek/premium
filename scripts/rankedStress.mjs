@@ -2,7 +2,7 @@ import { startCompany, rankedSeed, result } from "../src/engine/campaign.ts";
 import { act } from "../src/engine/actions.ts";
 import { tick } from "../src/engine/tick.ts";
 import { marketAdvice } from "../src/engine/markets.ts";
-import { standard, capital, required, market } from "../src/engine/model.ts";
+import { standard, balance, capital, equities, equityCap, invested, ratio, required, market } from "../src/engine/model.ts";
 import { research } from "./research.ts";
 import {
   efficiency,
@@ -27,6 +27,16 @@ const order =
 // fixed, or years before entering the market for fixedmix.
 const yearsList = process.argv[2] ? [Number(process.argv[2])] : [5, 10, 20];
 const selected = process.argv.slice(3);
+// Pass "equityRisk" as the strategy to compare the same books across weights.
+// Each run uses the normal ranked engine in this offline process only.
+const trial = selected.includes("equityRisk");
+const riskCases = [
+  ["fixed", 0, 110],
+  ...[0.15, 0.25, 0.39, 0.49].flatMap((weight) =>
+    ["fixedmoderate", "fixedmix", "fixedmixbond"].map((style) =>
+      [style, 0, 110, 0, 0, 0, undefined, weight]),
+  ),
+];
 // Each treaty renews annually from year two. Optional shard splits the matrix across processes.
 const treaties = [0, ...Object.keys(prices.xl).map(Number)].flatMap((xl) =>
   [0, ...Object.keys(prices.stop).map(Number)].map((stop) => [xl, stop]),
@@ -40,7 +50,7 @@ const [part, parts] = (process.env.STRESS_SHARD ?? "0/1")
   .map(Number);
 let index = 0;
 for (const years of yearsList)
-  for (const mode of luck
+  for (const mode of trial ? riskCases : luck
     ? Array.from({ length: luck }, (_, i) => [
         "fixedmix",
         years === 20 ? 1 : 0,
@@ -111,8 +121,10 @@ for (const years of yearsList)
       ]) {
     const [style, city = 0, price = 113, offset = 0, xl = 0, stop = 0] = mode;
     const record = mode.length === 3 && style === "fixed" && price === 110;
-    if (!record && selected.length && !selected.includes(style)) continue;
+    if (!trial && !record && selected.length && !selected.includes(style)) continue;
     if (!record && index++ % parts !== part) continue;
+    if (trial && !record) balance.rankedEquityWeight = mode[7];
+    let minRatio = Infinity, equityDays = 0, investedDays = 0, lowDays = 0;
     const closes = [];
     if (record) history.set(years, closes);
     const shell = style.startsWith("shell"),
@@ -300,9 +312,16 @@ for (const years of yearsList)
           const s = g.stocks[sector];
           const amount =
             style === "fixedspread"
-              ? 0.05 * g.allocation.earned - s.units * s.price
+              ? (equityCap * capital(g)) / 3 - s.units * s.price
               : 1e12;
           doIt({ kind: "trade", sector, amount });
+        }
+      }
+      if (style === "fixedmoderate" && g.day % 90 === 0) {
+        const target = 0.05 * capital(g);
+        for (const sector of [4, 2, 1]) {
+          const s = g.stocks[sector];
+          doIt({ kind: "trade", sector, amount: target - s.units * s.price });
         }
       }
       if (
@@ -355,7 +374,7 @@ for (const years of yearsList)
             const s = g.stocks[sector];
             const amount =
               style === "fixedadvisorSplit"
-                ? 0.05 * g.allocation.earned - s.units * s.price
+                ? (equityCap * capital(g)) / 3 - s.units * s.price
                 : 1e12;
             doIt({ kind: "trade", sector, amount });
           }
@@ -363,6 +382,13 @@ for (const years of yearsList)
       if (luck)
         for (const stock of g.stocks) stock.nextDraw = normal(variation);
       tick(g);
+      if (trial) {
+        const level = ratio(g);
+        minRatio = Math.min(minRatio, level);
+        if (level < g.p.warning) lowDays++;
+        equityDays += equities(g) / capital(g);
+        investedDays += invested(g) / capital(g);
+      }
       if (record) closes.push(g.stocks.map((s) => s.price));
       else if (
         history.has(years) &&
@@ -402,6 +428,12 @@ for (const years of yearsList)
         seed: g.seed,
         marketTrial: mode[6],
         style,
+        ...(trial && {
+          weight: mode[7] ?? null,
+          minRatio: +minRatio.toFixed(1), lowDays,
+          avgEquities: +(100 * equityDays / g.day).toFixed(2),
+          avgInvested: +(100 * investedDays / g.day).toFixed(2),
+        }),
         city,
         price: shell ? 80 : price,
         offset,
@@ -414,7 +446,6 @@ for (const years of yearsList)
         investments: Math.round(r.investments),
         netCover: Math.round(netCover),
         trimmed: Math.round(g.allocation.trimmed),
-        participation: Math.round(g.allocation.participationCost),
         policies: g.policies,
         insiderDays: insiderDays(g),
         step: g.step,

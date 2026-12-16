@@ -363,12 +363,15 @@ export type Card = {
   due: number;
 };
 export type Action =
+  | { kind: "prevent"; plan: import("./prevention").Plan }
+  | { kind: "stopPrevention"; id: number }
   | { kind: "reinsurance"; year: number; choice: Election }
   | { kind: "office"; city: number }
   | { kind: "product"; line: number; value: Product | null }
   | { kind: "region"; line: number; area: number; value: number }
   | { kind: "rule"; key: string; value: number }
   | { kind: "staff"; team: number; delta: number }
+  | { kind: "dismissResignation"; team: number; day: number }
   | { kind: "trade"; sector: number; amount: number }
   // Commit the quarter's R&D roadmap; bring in specialists for a disrupted system.
   | { kind: "roadmap"; projects: string[] }
@@ -379,6 +382,8 @@ export type Action =
   | { kind: "decide"; id: number; accept: boolean }
   | { kind: "claim"; id: number; choice: string }
   | { kind: "analyse" | "decline" | "terminate"; id: number }
+  | { kind: "reviewPartner"; id: number }
+  | { kind: "adjustPartner"; id: number; plan: import("./partners").PartnerPlan }
   | {
       kind: "accept";
       id: number;
@@ -418,12 +423,21 @@ export function create(seed: number, params = defaults) {
     rng = { rng: seed ^ 0x7d162e39 || 1 };
   const agents = people(seed, p),
     offers = createOffers(seed, p, agents);
+  const news = [
+    "Valdoria opens its insurance market to new carriers",
+    "Central bank holds rates steady",
+    "Population census reaches 4.2 million",
+  ];
   return {
     seed,
     journal: undefined as import("./journal").Journal | undefined,
     balanceVersion: String(balance.version),
     campaign: null as Campaign | null,
+    prevention: [] as import("./prevention").Run[],
+    awareness: undefined as import("./awareness").Awareness | undefined,
+    recentLosses: [] as import("./prevention").Loss[],
     growthStart: 0,
+    hrStart: 0,
     pricingStart: 0,
     impactStart: 0,
     reinsurance: createReinsurance(),
@@ -465,11 +479,23 @@ export function create(seed: number, params = defaults) {
     exposure: 0,
     teams: world.teams.map(() => ({
       count: 0,
+      hired: [] as (number | null)[],
+      onboarding: [] as number[],
       skill: 3,
       load: 0,
       sick: 0,
       over: 0,
     })),
+    resignations: [] as {
+      team: number;
+      day: number;
+      tenure: number | null;
+      workload: number;
+      satisfaction: number;
+      // Older saves recorded neither the reason nor effective HR skill.
+      reason?: string;
+      hrSkill?: number;
+    }[],
     allocation: newAllocation(),
     insideUsed: false,
     lastInsideDay: -1,
@@ -506,11 +532,11 @@ export function create(seed: number, params = defaults) {
     cards: [] as Card[],
     standing: {} as Record<number, { choice: number; uses: number }>,
     nextCard: p.review,
-    news: [
-      "Valdoria opens its insurance market to new carriers",
-      "Central bank holds rates steady",
-      "Population census reaches 4.2 million",
-    ],
+    news,
+    newsArchive: news.slice().reverse().map((headline) => ({
+      day: 0 as number | null,
+      headline,
+    })),
     period: 0,
     desk: desk(),
     contracts: {} as Record<number, Product>,
@@ -545,42 +571,51 @@ export const invested = (g: Game) =>
   g.stocks.reduce((v, s) => v + s.units * s.price, 0);
 export const capital = (g: Game) => g.cash + invested(g);
 export const equityCap = 0.35;
+export const sectorCap = 0.15;
+export const bondCap = 0.4;
+export const bonds = (g: Game) => g.stocks[0].price * g.stocks[0].units;
 export const equities = (g: Game) =>
   g.stocks.reduce((sum, s, i) => i ? sum + s.price * s.units : sum, 0);
 export const tradeFee = 0.004;
-const riskWeight = (sector: number) => sector === 0 ? 0.03 : 0.15;
+export const bondWeight = 0.03;
+export const equityWeight = (g: Game) =>
+  g.campaign?.mode === "ranked" ? balance.rankedEquityWeight : 0.15;
+const bondRisk = (g: Game) => bonds(g) * bondWeight;
+const equityRisk = (g: Game) => equities(g) * equityWeight(g);
 export const investmentReserve = (g: Game) =>
-  g.stocks.reduce((sum, s, i) => sum + riskWeight(i) * s.price * s.units, 0);
+  bondRisk(g) + equityRisk(g);
 export const allocationDays = 90;
 export const newAllocation = () => ({
-  traded: -allocationDays, basisDay: -1, basis: [] as number[], fullRate: 0, accrued: 0,
-  premiums: Array<number>(365).fill(0), earned: 0, trimmed: 0, participationCost: 0,
+  traded: -allocationDays, trimmed: 0,
 });
 export const lockedDays = (g: Game) =>
   g.campaign?.mode === "ranked" && g.allocation.traded !== g.day
     ? Math.max(0, g.allocation.traded + allocationDays - g.day) : 0;
-export const premiumLimit = (g: Game, bonds: boolean) =>
-  g.campaign?.mode === "ranked" ? Math.max(0, g.allocation.earned) * (bonds ? 0.25 : 0.15) : Infinity;
 export const equityLimit = (g: Game) =>
-  Math.max(0, Math.min(capital(g) * equityCap, premiumLimit(g,false)));
+  Math.max(0, capital(g) * equityCap);
 export const buyLimit = (g: Game, i: number) => {
   if (lockedDays(g)) return 0;
-  const s = g.stocks[i], cap = i === 0 ? 0.4 : 0.15;
+  const s = g.stocks[i], cap = i === 0 ? bondCap : sectorCap;
   // Both the fee and the new risk charge reduce available cash.
   return Math.max(0, Math.min(
-    premiumLimit(g, i === 0) - (i === 0 ? s.units * s.price : equities(g)),
-    i === 0 ? Infinity : (capital(g) * equityCap - equities(g)) / (1 + equityCap * tradeFee),
+    i === 0 ? Infinity : (equityLimit(g) - equities(g)) / (1 + equityCap * tradeFee),
     (capital(g) * cap - s.units * s.price) / (1 + cap * tradeFee),
-    (g.cash - required(g)) / (1 + tradeFee + riskWeight(i)),
+    (g.cash - required(g)) / (1 + tradeFee + (i === 0 ? bondWeight : equityWeight(g))),
   ));
 };
-export const required = (g: Game) =>
-  investmentReserve(g) +
-  g.p.reserveBase +
-  g.annual * g.p.reserveRate * (g.rules.reserve ? g.p.reserveShare : 1) +
-  g.queue.reduce((c, q) => c + q.amount, 0) +
-  (g.partnerQueue ?? []).reduce((c, q) => c + q.amount, 0) -
-  g.reinsurance.credit;
+export function capitalRequirements(g: Game) {
+  const base = g.p.reserveBase;
+  const reserveShare = g.rules.reserve ? g.p.reserveShare : 1;
+  const premiums = g.annual * g.p.reserveRate * reserveShare;
+  const claims = g.queue.reduce((sum, q) => sum + q.amount, 0);
+  const partnerClaims = (g.partnerQueue ?? []).reduce((sum, q) => sum + q.amount, 0);
+  const credit = g.reinsurance.credit;
+  const bondCharge = bondRisk(g);
+  const equityCharge = equityRisk(g);
+  const total = bondCharge + equityCharge + base + premiums + claims + partnerClaims - credit;
+  return { base, reserveShare, premiums, claims, partnerClaims, credit, bondCharge, equityCharge, total };
+}
+export const required = (g: Game) => capitalRequirements(g).total;
 export const ratio = (g: Game) => solvency(capital(g), required(g));
 export const incurred = (y: ReturnType<typeof ledger>) =>
   y.claims + (y.reserveChange ?? 0);

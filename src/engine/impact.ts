@@ -31,6 +31,7 @@ function period(quarter: number, opening: number, since: number) {
     reported: 0,
     gross: 0,
     prevented: 0,
+    campaignSaved: 0, campaignSpend: 0,
     byMeasure: {} as Record<string, number>,
     hazards: {} as Record<number, ReturnType<typeof hazardImpact>>,
     extra: 0,

@@ -10,6 +10,8 @@ export const salary = (p: Params, team: number) =>
 export function restoreMarkets(g: Game) {
   g.teams[consultantTeam] ??= {
     count: 0,
+    hired: [],
+    onboarding: [],
     skill: world.cities[g.office]?.talent ?? 3,
     load: 0,
     sick: 0,

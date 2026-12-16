@@ -205,3 +205,10 @@ The 100-seed three-year holdout produced 90 uninsured survivors versus 99 under 
 - Acquisition and roadmap previews show the remaining margin above the solvency minimum. Contract histories show treaty effects including unsettled reserve relief. Existing saved games switch to the new rules on their next tick. Existing staff keep their skills.
 - Run the 176 matched campaigns with `node --import tsx scripts/campaign.ts 17 42 91 238 501 777 991 1203`. Output is one JSON object per campaign. Set the SCENARIO environment variable to a comma-separated subset to run fewer cases. Fresh seeds 8013, 36489, 257756, 598106, 748203 and 988675 used `Brennick,Aurel,Highfold,Saltmere,motorHold,mixedHold,priceHold,long`.
 - On the eight matched seeds the motor specialist holding prices had five profitable fifth years, up from zero. The full-book strategy holding prices saw six of eight complete twenty years in both versions. The revised endings included four quiet survivors and two trusted giants. Five of six additional long runs finished.
+
+## 0.23.0 · Partner portfolios
+
+- Continuing distributors offer larger books, wider pricing variation and more new sales. Eligible firms can return with new households on annual rounds under default settings. A reputation ten points above 50 reduces the purchase price by 7% and increases the opening premium tariff by 2.4%. Below 50 the adjustments reverse.
+- Partner claim severity varies by seed, partner and year. A fifth of draws use 68% of ordinary severity and another fifth use 145%. Other draws range from 88% to 112%. New and renewing contracts follow baseline inflation from year six, up to 60% above the original basis.
+- Offer diligence and post-signing reviews compete for analyst capacity. A paid review scores recent results and allows one change to future terms. Existing policies keep their tariff until renewal.
+- [42 partner-only trials](PARTNER_MANAGEMENT.md) cover three ranked worlds and 12 additional sandbox seeds. The delegated claims strategy with campaigns earned positive underwriting profit in all three ranked worlds. Only the five-year run exceeded its challenge target.

@@ -347,6 +347,133 @@
       "difficulty": 0.15,
       "quality": 22,
       "effects": { "slots": 1, "team3": 0.4 }
+    },
+    {
+      "id": "outreach",
+      "system": 0,
+      "name": "Digital communication platform",
+      "info": "Reduce campaign distribution costs by 20%.",
+      "col": 2,
+      "row": 2,
+      "requires": [
+        "portal"
+      ],
+      "weeks": 10,
+      "cost": 40000,
+      "difficulty": 0.08,
+      "quality": 4,
+      "effects": {
+        "outreach": 0.2
+      }
+    },
+    {
+      "id": "grant",
+      "system": 0,
+      "name": "Prevention partner network",
+      "info": "Negotiate a 20% discount on individual grants.",
+      "col": 2,
+      "row": 3,
+      "requires": [
+        "claimsapp"
+      ],
+      "weeks": 14,
+      "cost": 65000,
+      "difficulty": 0.08,
+      "quality": 4,
+      "effects": {
+        "grant": 0.2
+      }
+    },
+    {
+      "id": "automation",
+      "system": 0,
+      "name": "Marketing automation",
+      "info": "Run one additional campaign at a time.",
+      "col": 3,
+      "row": 2,
+      "requires": [
+        "outreach"
+      ],
+      "weeks": 18,
+      "cost": 95000,
+      "difficulty": 0.08,
+      "quality": 4,
+      "effects": {
+        "campaignSlot": 1
+      }
+    },
+    {
+      "id": "audience",
+      "system": 3,
+      "name": "Customer segmentation",
+      "info": "Improve reach by 10% when selecting a province, source or object type.",
+      "col": 1,
+      "row": 1,
+      "requires": [
+        "segments"
+      ],
+      "weeks": 10,
+      "cost": 45000,
+      "difficulty": 0.08,
+      "quality": 4,
+      "effects": {
+        "targeting": 0.1
+      }
+    },
+    {
+      "id": "forecast",
+      "system": 3,
+      "name": "Campaign analytics",
+      "info": "Narrow participation uncertainty from ±20% to ±10% with customer research.",
+      "col": 1,
+      "row": 2,
+      "requires": [
+        "mart"
+      ],
+      "weeks": 12,
+      "cost": 55000,
+      "difficulty": 0.08,
+      "quality": 4,
+      "effects": {
+        "forecast": 0.2
+      }
+    },
+    {
+      "id": "memory",
+      "system": 3,
+      "name": "Behavioural modelling",
+      "info": "Reinforce prevention messages to extend campaign half-lives by 20%.",
+      "col": 2,
+      "row": 2,
+      "requires": [
+        "forecast"
+      ],
+      "weeks": 17,
+      "cost": 100000,
+      "difficulty": 0.08,
+      "quality": 4,
+      "effects": {
+        "memory": 0.2
+      }
+    },
+    {
+      "id": "predict",
+      "system": 3,
+      "name": "Predictive prevention",
+      "info": "Recommend prevention up to 60 days before a trend emerges.",
+      "col": 3,
+      "row": 1,
+      "requires": [
+        "radar",
+        "audience"
+      ],
+      "weeks": 23,
+      "cost": 165000,
+      "difficulty": 0.08,
+      "quality": 4,
+      "effects": {
+        "predict": 60
+      }
     }
   ],
   "refactor": {

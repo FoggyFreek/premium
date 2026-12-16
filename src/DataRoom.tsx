@@ -1,3 +1,7 @@
+import { Screen } from "./screens";
+import { initiative } from "./engine/initiatives";
+import { suggest } from "./engine/recommendations";
+import { openPrevention } from "./store";
 import { Help } from "./Help";
 import { introLine } from "./engine/growth";
 import { preventionReview } from "./engine/review";
@@ -77,6 +81,7 @@ import {
   outageOf,
   studyDays,
   studySlots,
+  partnerWork,
   WAREHOUSE,
   type Feature,
 } from "./engine/systems";
@@ -90,7 +95,7 @@ import {
 } from "./engine/risk";
 
 // Categorical slots validated against the panel surface (#1c2436), dark mode.
-export const slots = [
+const slots = [
   "#338ced",
   "#e76624",
   "#00a888",
@@ -192,7 +197,7 @@ function Legend({
   );
 }
 
-function markers(g: Game, line: number, months: Month[]) {
+function markers(g: Game, line: number, months: Month[], filters: Filters = {}) {
   const shown = new Set(months.map((m) => m.m));
   const byMonth = new Map<number, string[]>();
   for (const e of g.measureLog) {
@@ -202,7 +207,43 @@ function markers(g: Game, line: number, months: Month[]) {
     const name = measureById.get(e.id)?.name ?? e.id;
     byMonth.set(m, [...(byMonth.get(m) ?? []), (e.on ? "+ " : "− ") + name]);
   }
-  return [...byMonth].map(([m, names]) => ({ x: monthLabel(m), names }));
+  for (const r of g.prevention) {
+    const x = initiative[r.key];
+    if (
+      !r.launched ||
+      (line >= 0 && (!x.targets[line] || (r.line >= 0 && r.line !== line)))
+    )
+      continue;
+    if (
+      filters.product?.length &&
+      !filters.product.some((l) => x.targets[l] && (r.line < 0 || r.line === l))
+    )
+      continue;
+    if (
+      r.area >= 0 &&
+      filters.province?.length &&
+      !filters.province.includes(r.area)
+    )
+      continue;
+    if (
+      r.source >= 0 &&
+      filters.partner?.length &&
+      !filters.partner.includes(r.source)
+    )
+      continue;
+    for (const day of r.finished ? [r.start, r.end] : [r.start]) {
+      const m = monthOf(day);
+      if (shown.has(m))
+        byMonth.set(m, [
+          ...(byMonth.get(m) ?? []),
+          (day === r.start ? "Start " : "End ") + x.name,
+        ]);
+    }
+  }
+  return [...byMonth].map(([m, names]) => ({
+    x: monthLabel(m) + (months.find((row) => row.m === m)?.live ? " ·" : ""),
+    names,
+  }));
 }
 function Markers({ list }: { list: { x: string; names: string[] }[] }) {
   return (
@@ -216,7 +257,7 @@ function Markers({ list }: { list: { x: string; names: string[] }[] }) {
           label={{
             value:
               r.names.length > 1
-                ? r.names.length + " measure changes"
+                ? r.names.length + " changes"
                 : r.names[0].length > 34
                   ? r.names[0].slice(0, 33) + "…"
                   : r.names[0],
@@ -352,7 +393,7 @@ export function DataRoom() {
         <p>
           Reports, alerts and studies paused until around {date(outage.end - 1)}. Recording continues.
         </p>
-        <button type="button" className="secondary small" onClick={() => go(8)}>
+        <button type="button" className="secondary small" onClick={() => go(Screen.Research)}>
           Open research & development
         </button>
       </div>
@@ -484,7 +525,12 @@ function Room() {
     loss = metricById("loss").value;
   const combinedNow = now[M.earned] ? (100 * (now[M.claimed] + spend)) / now[M.earned] : null,
     combinedBefore = before?.[M.earned] ? (100 * (before[M.claimed] + spendBefore)) / before[M.earned] : null;
-  const marks = markers(g, scope >= 0 && scope < PORTFOLIOS ? scope : -1, months);
+  const marks = markers(
+    g,
+    scope >= 0 && scope < PORTFOLIOS ? scope : -1,
+    months,
+    filters,
+  );
   const sold = g.products.some(Boolean) || g.offers.some((o) => o.state === "signed");
 
   return (
@@ -739,7 +785,7 @@ function Scorecard({ all, from, pick, scope }: { all: Month[]; from: number; pic
   };
   return (
     <Box title="Portfolio scorecard" className="scorecard">
-      <div className="table">
+      <div className="table pinnedTable">
         <table>
           <thead>
             <tr>
@@ -799,7 +845,7 @@ function Analysts({
           <p>
             Hire an actuarial / data analyst. Analysts compare claims with your pricing basis, study the areas you point out and find the risk measures that fix them.
           </p>
-          <button type="button" className="secondary small" onClick={() => go(4)}>
+          <button type="button" className="secondary small" onClick={() => go(Screen.Workforce)}>
             Open workforce
           </button>
         </div>
@@ -807,12 +853,23 @@ function Analysts({
     );
   const v = focus && months.length ? period(months, (m) => focusVec(m, focus)) : null;
   const alerts = openAlerts(g);
+  const draft =
+    focus &&
+    v &&
+    suggest(
+      g,
+      focus,
+      (test(v, "severity")?.ratio ?? 0) > (test(v, "frequency")?.ratio ?? 0)
+        ? "severity"
+        : "frequency",
+    );
   const reports = g.studies.filter((x) => x.done).slice(-5).reverse();
   const starter = introLine(g);
   const busy = running.length >= slots,
     broke = g.cash < g.p.studyFee;
   return (
     <Box title="Analyst desk" className="signals analysts" aside={<small>{Math.min(running.length, slots)}/{slots} studies running{running.length > slots && ` · ${running.length - slots} paused until staffed`}</small>}>
+      {partnerWork(g)>0 && <p className="muted">Study slots reserved for partner analysis · {partnerWork(g)}</p>}
       {starter >= 0 && (
         <section className="decisionPreview">
           <strong>First review · {world.lines[starter]}</strong>
@@ -835,7 +892,13 @@ function Analysts({
         </span>
         <p className="vizNote">
           {months.length ? monthLabel(months[0].m) + " – " + monthLabel(months.at(-1)!.m) : ""} · Select a bar, a line or a matrix cell to point the analysts at it.
+          {" "}Expected claims account for regular seasonal changes. Catastrophes and emerging risks can still push losses above expectations.
         </p>
+        {draft && (
+          <button className="secondary small" onClick={() => openPrevention(draft)}>
+            Create campaign · {initiative[draft.key].name}
+          </button>
+        )}
         {focus && v && (
           <ul className="tests">
             {studyMetrics.map((sm) => {
@@ -901,6 +964,9 @@ function Analysts({
                     <b>{world.lines[x.line]}</b>
                     <em>{studyMetrics.find((m) => m.id === x.metric)!.label} {x.ratio.toFixed(2)}×</em>
                   </span>
+                </button>
+                <button className="secondary small" onClick={() => openPrevention(suggest(g, blank(x.line), x.metric)!)}>
+                  Create campaign
                 </button>
               </li>
             ))}
@@ -1009,7 +1075,7 @@ function ProductLab({
             <p>
               Unlock {featureProject("mart").name} for object and peril analysis.
             </p>
-            <button type="button" className="secondary small" onClick={() => go(8)}>
+            <button type="button" className="secondary small" onClick={() => go(Screen.Research)}>
               Open research & development
             </button>
           </div>

@@ -1,3 +1,5 @@
+import { schedule, stop, customerEffect } from "./prevention";
+import { lastDay } from "./journal";
 import { salary, consultantTeam } from "./markets";
 import { hireSkill, introLine } from "./growth";
 import {
@@ -17,13 +19,23 @@ import {
   skill,
   claimDetection,
   balance,
-  buyLimit, tradeFee, lockedDays,
+  buyLimit,
+  tradeFee,
+  lockedDays,
   create,
 } from "./model";
 import { changeReserve, policyYear } from "./performance";
 import { elect, settleRecovery } from "./reinsurance";
 import { expire, record, screen, type Request } from "./underwriting";
-import { sign, decline, terminate } from "./partners";
+import {
+  sign,
+  decline,
+  terminate,
+  active,
+  reviewDue,
+  canAdjust,
+  partnerPlans,
+} from "./partners";
 import {
   trackBook,
   trackLapse,
@@ -32,23 +44,41 @@ import {
   monthOf,
   LINES,
   sameFocus,
-  jointFocus, focusFilters, needsGroups,
+  jointFocus,
+  focusFilters,
+  needsGroups,
 } from "./analytics";
 import { deviceCost, flagMeasure, measureById } from "./risk";
-import { commit, dataDown, focusReady, fraudFactors, hotfix, quarterOf, studyDays, studySlots } from "./systems";
+import {
+  commit,
+  dataDown,
+  focusReady,
+  fraudFactors,
+  hotfix,
+  quarterOf,
+  studyDays,
+  studySlots,
+  partnerWork,
+} from "./systems";
 export function recordInside(g: Game) {
   if (g.lastInsideDay === g.day) return;
   g.lastInsideDay = g.day;
   g.audit.evidence.insider++;
 }
 export const news = (g: Game, message: string) => {
+  g.newsArchive.push({
+    day: lastDay(g),
+    headline: message,
+  });
   g.news.unshift(message);
   g.news.length = Math.min(12, g.news.length);
 };
 export const reput = (g: Game, delta: number) => {
   // Only gains taper. Good service at 90 earns a fifth of the credit at 50.
   if (g.day >= g.impactStart && delta > 0 && g.rep > 50)
-    delta *= clamp((g.p.reputationMax - g.rep) / Math.max(1, g.p.reputationMax - 50));
+    delta *= clamp(
+      (g.p.reputationMax - g.rep) / Math.max(1, g.p.reputationMax - 50),
+    );
   g.rep = clamp(g.rep + delta, g.p.reputationMin, g.p.reputationMax);
 };
 // Item is a cost category from engine/statement.ts, or a split across several.
@@ -131,7 +161,11 @@ export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
 export function issue(g: Game, q: Request, start: number, log = true) {
   const a = g.agents[q.agent];
   const review = g.impact.history[0];
-  if (review && q.terms.partner === undefined && g.day < review.forecastStart + 90)
+  if (
+    review &&
+    q.terms.partner === undefined &&
+    g.day < review.forecastStart + 90
+  )
     review.issued += q.count;
   if (!q.renewal) {
     a.slot = g.book.length;
@@ -149,104 +183,151 @@ export function issue(g: Game, q: Request, start: number, log = true) {
   if (!q.renewal) trackNew(g, a);
   if (log) record(g, q, "Accepted");
 }
+type ClaimsPartner = (typeof world.partners)[number] | null;
+
+function flagClaim(
+  g: Game,
+  choice: string,
+  agent: ClaimsPartner,
+  fraud: boolean,
+) {
+  if (choice === "Investigate") return true;
+  if (choice !== "Auto" && !agent) return false;
+  const chance = agent ? agent.claims.detect : claimDetection(g);
+  if (fraud) return random(g) < chance;
+  const strict = (g.rules.strict - 50) / 100;
+  const multiplier = agent ? 0.5 : (1 + strict * 1.9) * fraudFactors(g).flags;
+  return random(g) < g.p.falseFlag * multiplier;
+}
+
+function recordService(g: Game, q: Claim, flag: boolean) {
+  const { p } = g,
+    age = g.day - q.day,
+    a = g.agents[q.agent];
+  if (age <= p.rush && (!flag || g.day < g.impactStart)) {
+    reput(g, p.fast);
+    a.service = p.serviceFast;
+  }
+  if (age > p.late) {
+    reput(g, p.slow);
+    a.service = p.serviceLate;
+    if (
+      random(g) <
+      0.12 * (1 - customerEffect(g, a, q.partner ?? -1, "complaints"))
+    )
+      complain(g);
+  }
+}
+
+function payClaim(g: Game, q: Claim, flag: boolean, agent: ClaimsPartner) {
+  const a = g.agents[q.agent];
+  if (flag) {
+    reput(g, g.p.falseLoss);
+    a.service = -0.1;
+  }
+  const share = agent?.claims.leakage ?? (g.rules.hide ? 1 - g.p.exclusion : 1);
+  const paid = Math.round(q.amount * share * 100) / 100;
+  q.paid = paid;
+  a.ytdPaid += paid;
+  g.lines[q.line].paid += paid;
+  g.y.claims += paid;
+  g.cash -= paid;
+  a.paid += paid;
+  q.status = flag ? "Cleared & paid" : "Paid";
+
+  if (!q.fraud) recordService(g, q, flag);
+}
+
+function recoverClaim(g: Game, q: Claim) {
+  const recovery = settleRecovery(g, q);
+  if (recovery?.xl) {
+    if (!g.y.items.xlRecovery)
+      news(g, "Event XL · First reimbursement this year");
+    cost(g, -recovery.xl, "xlRecovery");
+  }
+  if (recovery?.stop) {
+    if (!g.y.items.stopRecovery)
+      news(g, "Stop-loss · First reimbursement this year");
+    cost(g, -recovery.stop, "stopRecovery");
+  }
+}
+
+function recordEventSettlement(
+  g: Game,
+  q: Claim,
+  paid: number,
+  repChange: number,
+) {
+  // Follow each event's claims past the reporting boundary. The quarterly
+  // totals above always belong to the quarter in which settlement happened.
+  if (q.hazard === undefined) return;
+  const impact = g.impact.current;
+  const origin = quarterOf(q.day);
+  const report =
+    origin === impact.quarter
+      ? impact
+      : g.impact.history.find((r) => r.quarter === origin);
+  const event = report?.hazards[q.hazard];
+  if (event) {
+    event.settled++;
+    event.paid += paid;
+    event.days += g.day - q.day;
+    event.rep += repChange;
+  }
+}
+
+function recordSettlement(g: Game, q: Claim, flag: boolean, repChange: number) {
+  const impact = g.impact.current,
+    age = g.day - q.day,
+    paid = q.paid ?? 0;
+  impact.settled++;
+  impact.paid += paid;
+  impact.claimRep += repChange;
+  recordEventSettlement(g, q, paid, repChange);
+  if (q.status === "Fraud caught") impact.fraud += q.amount;
+  if (!q.fraud && q.status !== "Refused") {
+    if (flag) impact.falseFlags++;
+    if (age <= g.p.rush && !flag) impact.fast++;
+    if (age > g.p.late) impact.late++;
+  }
+  g.recent.unshift(q);
+  if (g.recent.length > 80) g.recent.pop();
+}
+
 export function settle(g: Game, q: Claim, choice = "Auto") {
-  const impact = g.impact.current, before = g.rep;
-  const { p, rules: r } = g,
+  const before = g.rep,
+    { p, rules: r } = g,
     a = g.agents[q.agent],
-    fraud = !!q.fraud,
-    age = g.day - q.day;
+    fraud = !!q.fraud;
   // A partner with claims authority settles on its own standards.
   const agent = choice === "Partner" ? world.partners[q.partner!] : null;
   changeReserve(g, a, -q.amount);
   q.paid = 0;
-  const strict = agent ? 0 : (r.strict - 50) / 100;
-  const chance = agent ? agent.claims.detect : claimDetection(g);
-  const flag =
-    choice === "Investigate" ||
-    ((choice === "Auto" || !!agent) &&
-      random(g) <
-        (fraud
-          ? chance
-          : p.falseFlag *
-            (agent ? 0.5 : (1 + strict * 1.9) * fraudFactors(g).flags)));
+
+  const flag = flagClaim(g, choice, agent, fraud);
   if (choice === "Investigate") cost(g, p.audit, "investigations");
   const abuse =
     choice === "Auto" &&
     ((r.deny && random(g) < p.denial) || (r.accuse && random(g) < p.mislabel));
   if ((flag && fraud) || abuse) {
-    if (flag && fraud && !abuse) a.caught++;
+    if (!abuse) a.caught++;
     q.status = abuse ? "Refused" : "Fraud caught";
     if (!fraud) {
       g.audit.evidence.refused++;
       complain(g);
       a.service = -0.5;
     }
-  } else {
-    if (flag) {
-      reput(g, p.falseLoss);
-      a.service = -0.1;
-    }
-    const paid =
-      Math.round(
-        q.amount *
-          (agent ? agent.claims.leakage : r.hide ? 1 - p.exclusion : 1) *
-          100,
-      ) / 100;
-    q.paid = paid;
-    a.ytdPaid += paid;
-    g.lines[q.line].paid += paid;
-    g.y.claims += paid;
-    g.cash -= paid;
-    a.paid += paid;
-    q.status = flag ? "Cleared & paid" : "Paid";
-    if (!fraud) {
-      if (age <= p.rush && (!flag || g.day < g.impactStart)) {
-        reput(g, p.fast);
-        a.service = p.serviceFast;
-      }
-      if (age > p.late) {
-        reput(g, p.slow);
-        a.service = p.serviceLate;
-        if (random(g) < 0.12) complain(g);
-      }
-    }
-  }
-  const recovery = settleRecovery(g, q);
-  if (recovery?.xl) {
-    if (!g.y.items.xlRecovery) news(g, "Event XL · First reimbursement this year");
-    cost(g, -recovery.xl, "xlRecovery");
-  }
-  if (recovery?.stop) {
-    if (!g.y.items.stopRecovery) news(g, "Stop-loss · First reimbursement this year");
-    cost(g, -recovery.stop, "stopRecovery");
-  }
-  impact.settled++;
-  impact.paid += q.paid;
-  impact.claimRep += g.rep - before;
-  // Follow each event's claims past the reporting boundary. The quarterly
-  // totals above always belong to the quarter in which settlement happened.
-  if (q.hazard !== undefined) {
-    const origin = quarterOf(q.day);
-    const report = origin === impact.quarter ? impact :
-      g.impact.history.find(r => r.quarter === origin);
-    const event = report?.hazards[q.hazard];
-    if (event) {
-      event.settled++;
-      event.paid += q.paid;
-      event.days += age;
-      event.rep += g.rep - before;
-    }
-  }
-  if (q.status === "Fraud caught") impact.fraud += q.amount;
-  if (!fraud && !abuse) {
-    if (flag) impact.falseFlags++;
-    if (age <= p.rush && !flag) impact.fast++;
-    if (age > p.late) impact.late++;
-  }
-  g.recent.unshift(q);
-  if (g.recent.length > 80) g.recent.pop();
+  } else payClaim(g, q, flag, agent);
+  recoverClaim(g, q);
+  recordSettlement(g, q, flag, g.rep - before);
 }
-export function respond(g: Game, id: number, choice: number, automatic = false) {
+
+export function respond(
+  g: Game,
+  id: number,
+  choice: number,
+  automatic = false,
+) {
   const index = g.cards.findIndex((c) => c.id === id);
   if (index < 0 || !events.choices[choice]) return;
   const c = g.cards.splice(index, 1)[0],
@@ -263,135 +344,287 @@ function regionsOf(regions?: number[]) {
   const r = world.cities.map((_, i) => snapRegion(regions?.[i] ?? 1));
   return r.some((v) => v !== 1) ? r : undefined;
 }
-export function act(g: Game, a: Action) {
+type ActionOf<K extends Action["kind"]> = Extract<Action, { kind: K }>;
+
+function tuneBalance(g: Game, a: ActionOf<"tune">) {
   const { p } = g;
+  if (g.campaign?.mode === "ranked" || (g.campaign && a.key === "years"))
+    return;
+  const spec = balance.values[a.key as keyof typeof balance.values];
+  if (spec && Number.isFinite(a.value))
+    p[a.key] = clamp(a.value, spec.min, spec.max);
+  if (g.office < 0)
+    Object.assign(g, create(g.seed, p), { campaign: g.campaign });
+}
+
+function openOffice(g: Game, a: ActionOf<"office">) {
+  const { p } = g;
+  const price = p["office" + a.city];
+  if (price > g.cash) return;
+  g.office = a.city;
+  g.cash -= price;
+  g.teams.forEach((t, i) => (t.skill = hireSkill(g, i)));
+  for (let i = 0; i < p.products; i++) g.products[i] = standard(p, i);
+  news(
+    g,
+    "Headquarters established in " +
+      world.cities[a.city].name +
+      " · Launch a product to start selling",
+  );
+}
+
+function retireProduct(g: Game, line: number) {
+  const { p } = g;
+  expire(g, line);
+  reput(g, -p.retire);
+  g.book = g.book.filter((i) => {
+    const x = g.agents[i];
+    // Partner books keep their own terms until renewal.
+    if (x.line !== line || g.contracts[i]?.partner !== undefined) return true;
+    trackLapse(g, x, x.count);
+    adjustBook(g, x, -1, g.day);
+    x.owner = 1;
+    x.count = 0;
+    x.years = 0;
+    return false;
+  });
+}
+
+function updateProduct(g: Game, a: ActionOf<"product">) {
+  const { line } = a;
+  let { value } = a;
+  if (!value && g.products[line]) retireProduct(g, line);
+  if (!value) g.book.forEach((id, slot) => (g.agents[id].slot = slot));
+  let status = "Retired";
+  if (value) status = g.products[line] ? "Terms updated" : "Now on sale";
+  news(g, world.lines[line] + " · " + status);
+  // Only measures an analyst has unlocked (or already in the terms) can be used.
+  const before = g.products[line]?.measures ?? [];
+  const after = (value?.measures ?? []).filter(
+    (id, i, all) =>
+      all.indexOf(id) === i &&
+      measureById.get(id)?.line === line &&
+      (g.unlocked.includes(id) || before.includes(id)),
+  );
+  if (value) {
+    const { regions, ...terms } = value;
+    const priced = regionsOf(regions);
+    value = { ...terms, measures: after, ...(priced && { regions: priced }) };
+    for (const flag of ["proof", "wait", "frame"] as const) {
+      const m = flagMeasure(line, flag);
+      value[flag] = !!m && after.includes(m.id);
+    }
+  }
+  for (const id of new Set([...before, ...after]))
+    if (before.includes(id) !== after.includes(id))
+      g.measureLog.push({ day: g.day, line, id, on: after.includes(id) });
+  g.products[line] = value ? { ...value } : null;
+}
+
+function updateRegion(g: Game, a: ActionOf<"region">) {
+  const x = g.products[a.line];
+  if (!x || x.partner !== undefined || !world.cities[a.area]) return;
+  const regions = world.cities.map((_, i) => x.regions?.[i] ?? 1);
+  regions[a.area] = snapRegion(a.value);
+  const terms = { ...x };
+  delete terms.regions;
+  const priced = regionsOf(regions);
+  g.products[a.line] = { ...terms, ...(priced && { regions: priced }) };
+}
+
+function startStudy(g: Game, a: ActionOf<"study">) {
+  const { p } = g;
+  const { focus, metric } = a;
+  const analysts = g.teams[3].count,
+    running = runningStudies(g);
+  if (
+    (a.intro && (focus.line < 0 || focus.line !== introLine(g))) ||
+    !analysts ||
+    dataDown(g) ||
+    !focusReady(g, focus) ||
+    (jointFocus(focus) &&
+      needsGroups(focusFilters(focus)) &&
+      [...g.months, g.month].some(
+        (m) => m.m >= a.from && m.m <= a.to && m.groups === undefined,
+      )) ||
+    running.length >= studySlots(g) ||
+    g.cash < p.studyFee ||
+    focus.line < -1 ||
+    focus.line >= LINES ||
+    a.from > a.to ||
+    a.to > monthOf(g.day) ||
+    running.some((s) => s.metric === metric && sameFocus(s.focus, focus))
+  )
+    return;
+  if (p.studyFee) cost(g, p.studyFee, "studies");
+  g.studies.push({
+    id: ++g.serial,
+    intro: a.intro,
+    focus: structuredClone(focus),
+    metric,
+    from: a.from,
+    to: a.to,
+    day: g.day,
+    due: g.day + studyDays(g),
+    done: false,
+  });
+  news(g, "Data room · Analysts start a study");
+}
+
+function changeStaff(g: Game, a: ActionOf<"staff">) {
+  const { p } = g;
+  const t = g.teams[a.team];
+  if (a.delta > 0)
+    t.skill =
+      (t.skill * t.count + hireSkill(g, a.team, a.delta) * a.delta) /
+      (t.count + a.delta);
+  const change = Math.max(-t.count, a.delta);
+  if (change)
+    cost(
+      g,
+      (Math.abs(change) * salary(p, a.team) * (change > 0 ? 7 : 30)) / 365,
+      change > 0 ? "recruitment" : "severance",
+    );
+  t.count += change;
+  if (change > 0) {
+    t.hired.push(...Array(change).fill(g.day));
+    t.onboarding.push(...Array(change).fill(g.day >= g.hrStart ? 1 : 0));
+    // Hiring through Workforce also fills outstanding vacancies, oldest first.
+    let remaining = change;
+    g.resignations = g.resignations.filter((notice) => {
+      if (notice.team !== a.team || !remaining) return true;
+      remaining--;
+      return false;
+    });
+  } else {
+    t.hired.length = t.count;
+    t.onboarding.length = t.count;
+  }
+  if (a.team === consultantTeam) {
+    if (change > 0) g.consultantDays.push(...Array(change).fill(0));
+    else g.consultantDays.length = t.count;
+  }
+}
+
+function tradeStock(g: Game, a: ActionOf<"trade">) {
+  if (lockedDays(g) || !g.stocks[a.sector] || !Number.isFinite(a.amount))
+    return;
+  const s = g.stocks[a.sector],
+    amount = clamp(a.amount, -s.units * s.price, buyLimit(g, a.sector));
+  s.units = Math.max(0, s.units + amount / s.price);
+  g.cash -= amount;
+  if (amount) {
+    cost(g, Math.abs(amount) * tradeFee, "trading");
+    if (g.campaign?.mode === "ranked") g.allocation.traded = g.day;
+  }
+}
+
+function respondToCard(g: Game, a: ActionOf<"respond">) {
+  const card = g.cards.find((c) => c.id === a.id);
+  if (
+    card &&
+    a.remember &&
+    !events.cards[card.type].emergency &&
+    events.choices[a.choice]
+  )
+    g.standing[card.type] = { choice: a.choice, uses: 0 };
+  respond(g, a.id, a.choice);
+}
+
+function reinforceEvent(g: Game, a: ActionOf<"reinforce">) {
+  const { p } = g;
+  const card = g.cards.find((c) => c.id === a.id);
+  if (card?.hazard === undefined) return;
+  const event = g.active.find((e) => e.hazard === card.hazard);
+  if (!event || event.reinforced || event.end <= g.day + 1) return;
+  cost(g, p.responseCost * events.cards[card.type].impact, "responses");
+  event.reinforced = true;
+  g.cards.splice(g.cards.indexOf(card), 1);
+  news(g, card.title + " — Temporary claim handler assigned");
+}
+
+function decideRequest(g: Game, a: ActionOf<"decide">) {
+  const index = g.desk.pending.findIndex((q) => q.id === a.id);
+  if (index < 0) return;
+  const q = g.desk.pending[index];
+  if (
+    a.accept &&
+    (g.suspended > g.day ||
+      (q.terms.partner === undefined && !g.products[g.agents[q.agent].line]))
+  )
+    return;
+  g.desk.pending.splice(index, 1);
+  if (a.accept) issue(g, q, g.day + 1);
+  else record(g, q, "Declined");
+}
+
+export function partnerAnalysisDays(g: Game, id: number) {
+  const effort = g.offers[id].state === "signed" ? 4.5 : 3;
+  return Math.ceil((g.p.analysisDays * effort) / Math.max(1, skill(g, 3)));
+}
+
+export function partnerAnalysisBlock(g: Game, id: number) {
+  const o = g.offers[id];
+  if (!o || o.arrives > g.day || (o.state !== "pending" && !active(g, id)))
+    return "No eligible book";
+  if (o.analysis) return "Analysis underway";
+  if (o.state === "pending" && o.estimate) return "Already analysed";
+  if (o.state === "signed" && g.day < reviewDue(o)) return "More time needed";
+  if (!g.teams[3].count) return "Hire an analyst";
+  if (dataDown(g)) return "Data warehouse offline";
+  if (
+    partnerWork(g) >= g.teams[3].count ||
+    runningStudies(g).length >= studySlots(g)
+  )
+    return "All analysts busy";
+  if (g.cash < g.p.analysisFee) return "Insufficient cash";
+  return "";
+}
+
+function handleOffer(
+  g: Game,
+  a: ActionOf<"analyse" | "decline" | "terminate" | "accept">,
+) {
+  const { p } = g;
+  const o = g.offers[a.id],
+    info = world.partners[a.id];
+  if (!o || o.arrives > g.day || o.state !== "pending") return;
+  if (a.kind === "analyse") {
+    if (partnerAnalysisBlock(g, a.id)) return;
+    cost(g, p.analysisFee, "analysis");
+    o.analysis = partnerAnalysisDays(g, a.id);
+  } else if (a.kind === "accept") sign(g, a.id, a.services);
+  else {
+    decline(g, a.id);
+    news(g, info.name + " · Offer declined");
+  }
+}
+
+export function act(g: Game, a: Action) {
   if (g.ending) return;
   if (a.kind === "tune") {
-    if (g.campaign?.mode === "ranked" || (g.campaign && a.key === "years")) return;
-    const spec = balance.values[a.key as keyof typeof balance.values];
-    if (spec && Number.isFinite(a.value))
-      p[a.key] = clamp(a.value, spec.min, spec.max);
-    if (g.office < 0) Object.assign(g, create(g.seed, p), {campaign:g.campaign});
-    return;
+    return tuneBalance(g, a);
   }
   if (a.kind === "office" && g.office === -1) {
-    const price = p["office" + a.city];
-    if (price > g.cash) return;
-    g.office = a.city;
-    g.cash -= price;
-    g.teams.forEach((t, i) => (t.skill = hireSkill(g, i)));
-    for (let i = 0; i < p.products; i++) g.products[i] = standard(p, i);
-    news(
-      g,
-      "Headquarters established in " +
-        world.cities[a.city].name +
-        " · Launch a product to start selling",
-    );
-    return;
+    return openOffice(g, a);
   }
   if (g.office < 0) return;
   switch (a.kind) {
+    case "prevent":
+      schedule(g, a.plan);
+      return;
+    case "stopPrevention":
+      stop(g, a.id);
+      return;
     case "reinsurance":
       elect(g, a.year, a.choice);
       break;
-    case "product": {
-      const { line } = a;
-      let { value } = a;
-      if (!value && g.products[line]) {
-        expire(g, line);
-        reput(g, -p.retire);
-        g.book = g.book.filter((i) => {
-          const x = g.agents[i];
-          // Partner books keep their own terms until renewal.
-          if (x.line !== line || g.contracts[i]?.partner !== undefined)
-            return true;
-          trackLapse(g, x, x.count);
-          adjustBook(g, x, -1, g.day);
-          x.owner = 1;
-          x.count = 0;
-          x.years = 0;
-          return false;
-        });
-      }
-      if (!value) g.book.forEach((id, slot) => (g.agents[id].slot = slot));
-      news(
-        g,
-        world.lines[line] +
-          " · " +
-          (value
-            ? g.products[line]
-              ? "Terms updated"
-              : "Now on sale"
-            : "Retired"),
-      );
-      // Only measures an analyst has unlocked (or already in the terms) can be used.
-      const before = g.products[line]?.measures ?? [];
-      const after = (value?.measures ?? []).filter(
-        (id, i, all) =>
-          all.indexOf(id) === i &&
-          measureById.get(id)?.line === line &&
-          (g.unlocked.includes(id) || before.includes(id)),
-      );
-      if (value) {
-        const { regions, ...terms } = value;
-        const priced = regionsOf(regions);
-        value = { ...terms, measures: after, ...(priced && { regions: priced }) };
-        for (const flag of ["proof", "wait", "frame"] as const) {
-          const m = flagMeasure(line, flag);
-          value[flag] = !!m && after.includes(m.id);
-        }
-      }
-      for (const id of new Set([...before, ...after]))
-        if (before.includes(id) !== after.includes(id))
-          g.measureLog.push({ day: g.day, line, id, on: after.includes(id) });
-      g.products[line] = value ? { ...value } : null;
-      break;
-    }
-    case "region": {
-      const x = g.products[a.line];
-      if (!x || x.partner !== undefined || !world.cities[a.area]) break;
-      const regions = world.cities.map((_, i) => x.regions?.[i] ?? 1);
-      regions[a.area] = snapRegion(a.value);
-      const { regions: _, ...terms } = x,
-        priced = regionsOf(regions);
-      g.products[a.line] = { ...terms, ...(priced && { regions: priced }) };
-      break;
-    }
-    case "study": {
-      const { focus, metric } = a;
-      const analysts = g.teams[3].count,
-        running = runningStudies(g);
-      if (
-        (a.intro && (focus.line < 0 || focus.line !== introLine(g))) ||
-        !analysts ||
-        dataDown(g) ||
-        !focusReady(g, focus) ||
-        (jointFocus(focus) && needsGroups(focusFilters(focus)) &&
-          [...g.months, g.month].some(m => m.m >= a.from && m.m <= a.to && m.groups === undefined)) ||
-        running.length >= studySlots(g) ||
-        g.cash < p.studyFee ||
-        focus.line < -1 ||
-        focus.line >= LINES ||
-        a.from > a.to ||
-        a.to > monthOf(g.day) ||
-        running.some((s) => s.metric === metric && sameFocus(s.focus, focus))
-      )
-        break;
-      if (p.studyFee) cost(g, p.studyFee, "studies");
-      g.studies.push({
-        id: ++g.serial,
-        intro: a.intro,
-        focus: structuredClone(focus),
-        metric,
-        from: a.from,
-        to: a.to,
-        day: g.day,
-        due: g.day + studyDays(g),
-        done: false,
-      });
-      news(g, "Data room · Analysts start a study");
-      break;
-    }
+    case "product":
+      return updateProduct(g, a);
+    case "region":
+      return updateRegion(g, a);
+    case "study":
+      return startStudy(g, a);
     case "rule":
       if (a.key === "inside" && a.value) {
         g.insideUsed = true;
@@ -399,112 +632,62 @@ export function act(g: Game, a: Action) {
       }
       g.rules[a.key] = a.value;
       break;
-    case "staff": {
-      const t = g.teams[a.team];
-      if (a.delta > 0)
-        t.skill =
-          (t.skill * t.count + hireSkill(g, a.team) * a.delta) /
-          (t.count + a.delta);
-      const change = Math.max(-t.count, a.delta);
-      if (change) cost(g, Math.abs(change) * salary(p, a.team) * (change > 0 ? 7 : 30) / 365,
-        change > 0 ? "recruitment" : "severance");
-      t.count += change;
-      if (a.team === consultantTeam) {
-        if (change > 0) g.consultantDays.push(...Array(change).fill(0));
-        else g.consultantDays.length = t.count;
-      }
-      break;
-    }
+    case "staff":
+      return changeStaff(g, a);
+    case "dismissResignation":
+      g.resignations = g.resignations.filter(
+        (n) => n.team !== a.team || n.day !== a.day,
+      );
+      return;
     case "roadmap":
       commit(g, a.projects);
       break;
     case "hotfix":
       hotfix(g, a.system);
       break;
-    case "trade": {
-      if (lockedDays(g) || !g.stocks[a.sector] || !Number.isFinite(a.amount)) break;
-      const s = g.stocks[a.sector],
-        amount = clamp(
-          a.amount,
-          -s.units * s.price,
-          buyLimit(g, a.sector),
-        );
-      s.units = Math.max(0, s.units + amount / s.price);
-      g.cash -= amount;
-      if (amount) {
-        cost(g, Math.abs(amount) * tradeFee, "trading");
-        if (g.campaign?.mode === "ranked") g.allocation.traded = g.day;
-      }
-      break;
-    }
+    case "trade":
+      return tradeStock(g, a);
     case "forgetResponse":
       delete g.standing[a.type];
       break;
-    case "respond": {
-      const card = g.cards.find((c) => c.id === a.id);
-      if (card && a.remember && !events.cards[card.type].emergency && events.choices[a.choice])
-        g.standing[card.type] = { choice: a.choice, uses: 0 };
-      respond(g, a.id, a.choice);
-      break;
-    }
-    case "reinforce": {
-      const card = g.cards.find((c) => c.id === a.id);
-      if (card?.hazard === undefined) break;
-      const event = g.active.find((e) => e.hazard === card.hazard);
-      if (!event || event.reinforced || event.end <= g.day + 1) break;
-      cost(g, p.responseCost * events.cards[card.type].impact, "responses");
-      event.reinforced = true;
-      g.cards.splice(g.cards.indexOf(card), 1);
-      news(g, card.title + " — Temporary claim handler assigned");
-      break;
-    }
-    case "decide": {
-      const index = g.desk.pending.findIndex((q) => q.id === a.id);
-      if (index < 0) break;
-      const q = g.desk.pending[index];
-      if (
-        a.accept &&
-        (g.suspended > g.day ||
-          (q.terms.partner === undefined &&
-            !g.products[g.agents[q.agent].line]))
-      )
-        break;
-      g.desk.pending.splice(index, 1);
-      if (a.accept) issue(g, q, g.day + 1);
-      else record(g, q, "Declined");
-      break;
-    }
+    case "respond":
+      return respondToCard(g, a);
+    case "reinforce":
+      return reinforceEvent(g, a);
+    case "decide":
+      return decideRequest(g, a);
     case "claim": {
       const i = g.queue.findIndex((q) => q.id === a.id);
       if (i >= 0) settle(g, g.queue.splice(i, 1)[0], a.choice);
       break;
     }
     case "terminate":
-      if (!world.partners[a.id]?.migration) terminate(g, a.id);
+      terminate(g, a.id);
       break;
+    case "reviewPartner": {
+      const o = g.offers[a.id];
+      if (o?.state !== "signed" || partnerAnalysisBlock(g, a.id)) return;
+      cost(g, g.p.analysisFee, "analysis");
+      o.analysis = partnerAnalysisDays(g, a.id);
+      return;
+    }
+    case "adjustPartner": {
+      if (!Object.hasOwn(partnerPlans, a.plan) || !canAdjust(g, a.id)) return;
+      const o = g.offers[a.id];
+      o.reviews.at(-1)!.decision = o.plan = a.plan;
+      news(
+        g,
+        world.partners[a.id].name +
+          " · " +
+          partnerPlans[a.plan].name +
+          " for new sales and renewals",
+      );
+      return;
+    }
     case "analyse":
     case "decline":
-    case "accept": {
-      const o = g.offers[a.id],
-        info = world.partners[a.id];
-      if (!o || o.arrives > g.day || o.state !== "pending") break;
-      if (a.kind === "analyse") {
-        if (
-          !g.teams[3].count ||
-          o.analysis ||
-          o.estimate ||
-          g.cash < p.analysisFee
-        )
-          break;
-        cost(g, p.analysisFee, "analysis");
-        o.analysis = Math.ceil((p.analysisDays * 3) / Math.max(1, skill(g, 3)));
-      } else if (a.kind === "accept") sign(g, a.id, a.services);
-      else {
-        decline(g, a.id);
-        news(g, info.name + " · Offer declined");
-      }
-      break;
-    }
+    case "accept":
+      return handleOffer(g, a);
   }
 }
 export function finishAnalysis(g: Game, i: number) {

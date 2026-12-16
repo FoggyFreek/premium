@@ -1,4 +1,5 @@
 import type { Game } from "./model";
+import { hrSupport, hrTeam } from "./hr";
 import world from "../config/world.json";
 
 export const officeBenefits = [
@@ -8,14 +9,15 @@ export const officeBenefits = [
   "Analysts start at skill 5. Studies take 35% less time. Shared offices cut general overhead by 50%.",
 ];
 
-export function hireSkill(g: Game, team: number) {
+export function hireSkill(g: Game, team: number, hires = 1) {
   if (g.day >= g.growthStart) {
     if (g.office === 3 && team === 3) return 5;
     if (g.office === 1 && (team === 1 || team === 2)) return 5;
     if (g.office === 2 && team === world.teams.indexOf("Product & ICT"))
       return 5;
   }
-  return world.cities[g.office].talent;
+  const bonus = team === hrTeam ? 0 : hrSupport(g, hires);
+  return Math.min(5, world.cities[g.office].talent + bonus);
 }
 
 export function overhead(g: Game) {

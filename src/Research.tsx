@@ -1,6 +1,7 @@
+import { Screen } from "./screens";
 import { Help } from "./Help";
 import { roadmapPreview } from "./engine/review";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImpactHeadline, ImpactReview } from "./ImpactReview";
 import {
   Check,
@@ -77,6 +78,18 @@ export function Research() {
   const current =
     draft.key === key ? ids.filter((id) => available(g, projectById(id)!)) : [];
   const chosen = rd.plan?.projects ?? current;
+  const research = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = research.current;
+    const plan = root?.querySelector(".rdPlan");
+    if (!root || !plan || typeof ResizeObserver === "undefined") return;
+    // The pinned roadmap grows as projects are added or its controls wrap.
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--plan-height", plan.getBoundingClientRect().height + "px");
+    });
+    observer.observe(plan, { box: "border-box" });
+    return () => observer.disconnect();
+  }, []);
   function pick(id: string) {
     setPicked(id);
     // Narrow screens show the details above the graph instead of beside it.
@@ -91,7 +104,7 @@ export function Research() {
     setIds(next);
   }
   return (
-    <div className="research">
+    <div className="research" ref={research}>
       <Plan g={g} ids={current} toggle={toggle} pick={pick} />
       {rd.last && <Results g={g} pick={pick} />}
       <ImpactReview />
@@ -325,7 +338,7 @@ function Results({ g, pick }: { g: Game; pick: (id: string) => void }) {
   );
 }
 
-const ROW = 66,
+const ROW = 80,
   GAP = 10;
 function Lane({
   g,
@@ -359,7 +372,12 @@ function Lane({
     <section className={"box rdLane s" + i}>
       <div className="rdSystem">
         <div className="rdName">
-          <h3>{s.name}</h3>
+          <div className="rdHeading">
+            <h3>{s.name}</h3>
+            <span className={state.outage ? "bad" : "good"}>
+              {state.outage ? "Offline" : "Online"}
+            </span>
+          </div>
           <p>{s.role}</p>
         </div>
         <div title="Delivered projects raise quality. Higher quality handles more data.">
@@ -648,7 +666,7 @@ export function RoadmapNotice({ low }: { low: boolean }) {
             : "You have no developers, so technical debt is growing."}
         {g.impact.history[0] && <ImpactHeadline review={g.impact.history[0]} />}
       </span>
-      <button className="primary small" onClick={() => go(8)}>
+      <button className="primary small" onClick={() => go(Screen.Research)}>
         Open roadmap
       </button>
       <button

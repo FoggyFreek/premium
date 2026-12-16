@@ -8,6 +8,13 @@ export const prices = {
 export type Election = { xl: number; stop: number };
 export const uninsured = (): Election => ({ xl: 0, stop: 0 });
 export const renewalYear = (day: number) => Math.ceil(day / 365);
+// Day 335 opens the reminder window for next January's cover.
+export const renewalReminderDay = 335;
+export function needsRenewal(g: Game) {
+  const { xl, stop } = g.reinsurance.next;
+  return g.annual > 0 && g.period + 1 < g.p.years && !xl && !stop;
+}
+
 export function elect(g: Game, year: number, choice: Election) {
   if (year !== renewalYear(g.day) || year >= g.p.years || g.annual <= 0) return;
   for (const key of ["xl", "stop"] as const) {

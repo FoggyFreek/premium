@@ -190,7 +190,7 @@ export function Reinsurance() {
       {Object.keys(r.years).length > 0 && (
         <section>
           <h3>Contract history<Help label="contract history">Receipts include later settlements by contract year. See Financial statement → Costs for accounting years. Headroom change includes recoveries and reserve relief less premiums. Covered losses are before recoveries.</Help></h3>
-          <div className="treatyHistory">
+          <div className="treatyHistory pinnedTable">
             <table>
               <thead>
                 <tr>

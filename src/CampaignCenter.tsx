@@ -40,6 +40,7 @@ import {
 import { report } from "./engine/tick";
 import { snapshot } from "./archive";
 import { CompanyTimeline } from "./CompanyTimeline";
+import { scoreMoney, sections } from "./campaignUi";
 
 const fields = [
   "Starting cash (€)",
@@ -56,9 +57,6 @@ const fields = [
   "Theft spree chance",
   "Epidemic chance",
 ];
-export const scoreMoney = (n: number) =>
-  n.toLocaleString("en-IE", { style: "currency", currency: "EUR" });
-export const sections = ["New company", "Leaderboards", "Company history"];
 const icons = [Building2, Trophy, Archive];
 function Skyline({ level }: { level: number }) {
   const heights = [

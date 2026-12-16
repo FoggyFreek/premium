@@ -8,7 +8,9 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("/node_modules/")) {
-            if (id.includes("/pixi.js/") || id.includes("/@pixi/"))
+            // Group Pixi's shared map code, leaving its renderer selection
+            // free to import WebGL, WebGPU or Canvas on demand.
+            if (/\/pixi\.js\/lib\/(app|scene|environment-browser)\//.test(id))
               return "atlas";
             if (
               id.includes("/recharts/") ||
@@ -18,7 +20,8 @@ export default defineConfig({
               return "charts";
             if (
               id.includes("/react-dom/") ||
-              id.includes("/react/") ||
+              id.includes("/node_modules/react/") ||
+              id.includes("/react-reconciler/") ||
               id.includes("/scheduler/")
             )
               return "react";

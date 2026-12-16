@@ -10,7 +10,16 @@ import {
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
 import { partnerPolicies } from "../src/engine/analytics";
-import { commissionOf, fits, partnerResults } from "../src/engine/partners";
+import {
+  agreementTerms,
+  canAdjust,
+  commissionOf,
+  fits,
+  partnerResults,
+  partnerSeverity,
+} from "../src/engine/partners";
+import { studySlots } from "../src/engine/systems";
+import { deserializeGame, serializeGame } from "../src/save";
 
 // Standard rates run near a 100% loss ratio: extra capital keeps multi-year tests alive.
 function company(products = true) {
@@ -150,4 +159,93 @@ test("unanswered offers lapse and their households return to the market", () => 
   assert.ok(!g.agents.some((a) => a.agency === 1));
   act(g, { kind: "accept", id: 0 });
   assert.equal(o.state, "lapsed");
+});
+
+test("reputation sets a better fixed quote on the same book, including later rounds", () => {
+  const high = company(false),
+    low = company(false);
+  for (const g of [high, low]) {
+    g.rep = g === high ? 90 : 10;
+    advance(g, 1);
+    const first = g.offers[0];
+    const price = first.price;
+    g.rep = 50;
+    advance(g, 2);
+    assert.equal(first.price, price);
+    act(g, { kind: "decline", id: 0 });
+    advance(g, 365);
+    g.rep = g === high ? 90 : 10;
+    advance(g, 366);
+    const next = g.offers[0];
+    assert.equal(next.round, 2);
+    assert.equal(next.state, "pending");
+    assert.notEqual(first.base, next.base);
+    assert.equal(next.members, g.agents.filter((a) => a.agency === 1).length);
+    assert.equal(next.history.at(-1)?.year, 2025);
+  }
+  const a = high.offers[0],
+    b = low.offers[0];
+  assert.equal(a.policies, b.policies);
+  assert.ok(a.price < b.price && a.premium > b.premium && a.loss < b.loss);
+});
+
+test("annual loss experience is stable within a year and varies by partner, year and seed", () => {
+  const series = (seed: number, id: number) =>
+    Array.from({ length: 20 }, (_, y) =>
+      partnerSeverity(seed, id, 1 + y * 365),
+    );
+  const values = series(18, 0);
+  assert.deepEqual(values, series(18, 0));
+  assert.notDeepEqual(values, series(19, 0));
+  assert.notDeepEqual(values, series(18, 1));
+  assert.equal(values[0], partnerSeverity(18, 0, 365));
+  assert.ok(Math.max(...values) > 1.3 && Math.min(...values) < 0.8);
+});
+
+test("paid reviews share analyst capacity, survive saves and only reprice future policies", () => {
+  const g = company(false);
+  advance(g, 1);
+  act(g, { kind: "accept", id: 0, services: { accept: true, claims: true } });
+  act(g, { kind: "staff", team: 3, delta: 1 });
+  act(g, { kind: "reviewPartner", id: 0 });
+  assert.equal(g.offers[0].analysis, 0);
+  advance(g, 91);
+  const cash = g.cash;
+  act(g, { kind: "reviewPartner", id: 0 });
+  act(g, { kind: "analyse", id: 1 });
+  assert.equal(g.offers[1].analysis, 0);
+  assert.equal(studySlots(g), 0);
+  assert.equal(g.cash, cash - g.p.analysisFee);
+  const days = g.offers[0].analysis;
+  assert.ok(days > 0);
+  act(g, { kind: "staff", team: 3, delta: -1 });
+  advance(g, 93);
+  assert.equal(g.offers[0].analysis, days);
+  const saved = deserializeGame(serializeGame(g));
+  act(saved, { kind: "staff", team: 3, delta: 1 });
+  advance(saved, 93 + days);
+  const o = saved.offers[0];
+  assert.ok(canAdjust(saved, 0));
+  const review = o.reviews[0];
+  assert.ok(Math.abs(review.combined - review.costs - review.loss) < 1e-6);
+  const before = structuredClone(saved.contracts);
+  act(saved, { kind: "adjustPartner", id: 0, plan: "repair" });
+  act(saved, { kind: "adjustPartner", id: 0, plan: "expand" });
+  assert.equal(o.plan, "repair");
+  assert.deepEqual(saved.contracts, before);
+  assert.equal(agreementTerms(saved, 0).base, o.base * 1.18);
+  advance(saved, 366);
+  assert.equal(saved.offers[0], o);
+  assert.ok(
+    book(saved, 0).some((id) => saved.contracts[id].base === o.base * 1.18),
+  );
+  act(saved, { kind: "terminate", id: 0 });
+  advance(saved, 732);
+  assert.equal(book(saved, 0).length, 0);
+  assert.equal(saved.offers[0].state, "ended");
+  advance(saved, 1096);
+  assert.equal(saved.offers[0].round, 2);
+  assert.equal(saved.offers[0].plan, "standard");
+  assert.equal(saved.offers[0].previousReviews.length, 1);
+  assert.equal(canAdjust(saved, 0), false);
 });

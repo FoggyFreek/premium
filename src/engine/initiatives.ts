@@ -1,0 +1,743 @@
+// Stable keys are used in saves and decision replays. Effects are relative percentage reductions
+// at standard reach, except rep (company reputation points).
+export const types = [
+  "Awareness",
+  "Education",
+  "Subsidy",
+  "Damage limitation",
+  "Community & reputation",
+] as const;
+export type Initiative = {
+  id: string;
+  name: string;
+  type: number;
+  info: string;
+  targets: Record<number, number[]>;
+  freq: number;
+  sev: number;
+  half: number;
+  unit: number;
+  rep: number;
+  equipment?: string;
+  segment?: number;
+  retention?: number;
+  acquisition?: number;
+  complaints?: number;
+};
+const catalogue: Initiative[] = [];
+function add(
+  line: number,
+  id: string,
+  name: string,
+  type: number,
+  peril: number,
+  freq: number,
+  sev: number,
+  half: number,
+  info: string,
+  unit = 0,
+  extra: Partial<Initiative> = {},
+) {
+  catalogue.push({
+    id,
+    name,
+    type,
+    info,
+    targets: { [line]: peril < 0 ? [0, 1, 2] : [peril] },
+    freq,
+    sev,
+    half,
+    unit,
+    rep: 0,
+    ...extra,
+  });
+}
+add(
+  0,
+  "road",
+  "Eyes on the Road",
+  0,
+  0,
+  8,
+  0,
+  6,
+  "Send commuters reminders to put phones away and allow more stopping distance.",
+);
+add(
+  0,
+  "driver",
+  "Defensive Driving Academy",
+  1,
+  0,
+  14,
+  5,
+  20,
+  "Run hazard perception classes with local driving schools.",
+);
+add(
+  0,
+  "winter",
+  "Winter Road Readiness",
+  2,
+  0,
+  12,
+  8,
+  16,
+  "Contribute to winter tyre and brake inspections.",
+  30,
+);
+add(
+  0,
+  "chip",
+  "Repair That Chip",
+  3,
+  1,
+  0,
+  25,
+  10,
+  "Arrange mobile chip repair before cracks require a replacement windscreen.",
+);
+add(
+  0,
+  "keys",
+  "Protect Your Keys",
+  0,
+  2,
+  16,
+  0,
+  8,
+  "Show drivers how to store keyless fobs securely, especially for SUVs and electric cars.",
+);
+add(
+  0,
+  "vehicle",
+  "Vehicle Security Cashback",
+  2,
+  2,
+  22,
+  8,
+  52,
+  "Offer cashback on approved vehicle tracking devices.",
+  45,
+  { equipment: "car-tracker" },
+);
+
+add(
+  1,
+  "visible",
+  "Ride to Be Seen",
+  0,
+  0,
+  9,
+  0,
+  6,
+  "Promote conspicuous clothing and working lights during the evening commute.",
+);
+add(
+  1,
+  "refresher",
+  "Back on Two Wheels",
+  1,
+  0,
+  16,
+  5,
+  20,
+  "Offer spring refresher classes for returning riders.",
+);
+add(
+  1,
+  "gear",
+  "Protective Gear Grant",
+  2,
+  0,
+  0,
+  18,
+  40,
+  "Help riders replace worn protective clothing.",
+  50,
+);
+add(
+  1,
+  "twice",
+  "Lock It Twice",
+  0,
+  1,
+  13,
+  0,
+  8,
+  "Demonstrate the benefit of securing a bike to a fixed point.",
+);
+add(
+  1,
+  "parking",
+  "Secure Parking Partnership",
+  2,
+  1,
+  24,
+  0,
+  32,
+  "Subsidise passes at staffed parking facilities.",
+  25,
+);
+add(
+  1,
+  "park",
+  "Park Smart",
+  0,
+  2,
+  15,
+  0,
+  8,
+  "Publish a guide to well-lit motorcycle parking near popular destinations.",
+);
+
+add(
+  2,
+  "lose",
+  "Lock It or Lose It",
+  0,
+  0,
+  12,
+  0,
+  6,
+  "Show riders how to secure the frame and wheels even on short stops.",
+);
+add(
+  2,
+  "double",
+  "Double Lock Cashback",
+  2,
+  0,
+  24,
+  0,
+  52,
+  "Refund part of the price of a second approved bicycle lock.",
+  20,
+  { equipment: "bike-lock" },
+);
+add(
+  2,
+  "find",
+  "Find My Bike",
+  2,
+  0,
+  5,
+  26,
+  52,
+  "Fund trackers and registration to recover stolen bikes.",
+  30,
+  { equipment: "bike-tracker" },
+);
+add(
+  2,
+  "cycling",
+  "Safer Electric Cycling",
+  1,
+  1,
+  17,
+  0,
+  24,
+  "Teach riders how to handle heavier bikes and judge braking distances.",
+);
+add(
+  2,
+  "check",
+  "Free Safety Check",
+  2,
+  1,
+  13,
+  7,
+  16,
+  "Fund brake, lighting and tyre checks at local repair shops.",
+  12,
+);
+add(
+  2,
+  "stands",
+  "Safe Stands",
+  4,
+  2,
+  18,
+  0,
+  20,
+  "Work with councils to improve lighting and supervision at cycle stands.",
+  0,
+  { rep: 0.3 },
+);
+
+add(
+  3,
+  "prepared",
+  "Travel Prepared",
+  0,
+  -1,
+  5,
+  0,
+  6,
+  "Distribute a pre-departure checklist covering health, bookings and luggage.",
+);
+add(
+  3,
+  "call",
+  "Call Before You Pay",
+  3,
+  0,
+  0,
+  22,
+  12,
+  "Give travellers access to a medical assistance line and vetted clinics abroad.",
+);
+add(
+  3,
+  "healthy",
+  "Healthy Holidays",
+  1,
+  0,
+  13,
+  0,
+  12,
+  "Organise pre-travel health briefings with travel clinics.",
+);
+add(
+  3,
+  "book",
+  "Book with Confidence",
+  1,
+  1,
+  10,
+  6,
+  12,
+  "Help travellers check entry requirements and refund deadlines.",
+);
+add(
+  3,
+  "flex",
+  "Flexible Booking Cashback",
+  2,
+  1,
+  0,
+  23,
+  20,
+  "Contribute to the cost of refundable fares and reservations.",
+  15,
+);
+add(
+  3,
+  "bags",
+  "Keep Your Bags Close",
+  0,
+  2,
+  16,
+  0,
+  8,
+  "Send luggage security reminders around busy departure dates.",
+);
+
+add(
+  4,
+  "camp",
+  "Storm Ready Campsites",
+  0,
+  0,
+  12,
+  6,
+  8,
+  "Send severe weather alerts and awning storage reminders.",
+);
+add(
+  4,
+  "anchor",
+  "Anchor Down",
+  2,
+  0,
+  18,
+  15,
+  40,
+  "Help pay for approved storm straps and anchors.",
+  25,
+  { equipment: "caravan-storm" },
+);
+add(
+  4,
+  "dimensions",
+  "Know Your Dimensions",
+  0,
+  1,
+  10,
+  0,
+  8,
+  "Distribute dashboard cards showing vehicle height and width.",
+);
+add(
+  4,
+  "manoeuvre",
+  "Caravan Manoeuvring Course",
+  1,
+  1,
+  18,
+  5,
+  24,
+  "Run practical towing, reversing and parking sessions.",
+);
+add(
+  4,
+  "storage",
+  "Secure Winter Storage",
+  2,
+  2,
+  23,
+  0,
+  24,
+  "Negotiate discounted winter storage at secure facilities.",
+  40,
+);
+add(
+  4,
+  "recover",
+  "Motorhome Recovery Programme",
+  2,
+  2,
+  0,
+  28,
+  52,
+  "Help owners install recovery beacons on their vehicles.",
+  55,
+  { equipment: "caravan-tracker" },
+);
+
+add(
+  5,
+  "tap",
+  "Know Your Stopcock",
+  0,
+  0,
+  0,
+  16,
+  10,
+  "Help residents locate their water shut-off valve before a leak.",
+);
+add(
+  5,
+  "leak",
+  "Leak Detector Grant",
+  2,
+  0,
+  8,
+  28,
+  52,
+  "Contribute to the cost of automatic leak sensors.",
+  35,
+  { equipment: "home-leak" },
+);
+add(
+  5,
+  "pipes",
+  "Prevent Frozen Pipes",
+  1,
+  0,
+  17,
+  0,
+  12,
+  "Teach owners to insulate pipes and winterise empty properties.",
+);
+add(
+  5,
+  "storm",
+  "Stormproof Your Home",
+  1,
+  1,
+  13,
+  10,
+  16,
+  "Run workshops on checking gutters, shutters and loose outdoor fittings.",
+);
+add(
+  5,
+  "roof",
+  "Roof Inspection Subsidy",
+  2,
+  1,
+  21,
+  12,
+  52,
+  "Part-fund professional inspections ahead of storm season.",
+  60,
+);
+add(
+  5,
+  "warning",
+  "Early Warning Saves Homes",
+  2,
+  2,
+  5,
+  30,
+  52,
+  "Help households install linked smoke alarms.",
+  25,
+  { equipment: "home-smoke" },
+);
+
+add(
+  6,
+  "occupied",
+  "Make It Look Occupied",
+  0,
+  0,
+  12,
+  0,
+  8,
+  "Encourage timer lights and neighbour check-ins during holidays.",
+);
+add(
+  6,
+  "secure",
+  "Secure Home Cashback",
+  2,
+  0,
+  24,
+  0,
+  52,
+  "Offer rebates for monitored home alarms.",
+  40,
+  { equipment: "contents-alarm" },
+);
+add(
+  6,
+  "register",
+  "Register Your Valuables",
+  1,
+  0,
+  0,
+  14,
+  32,
+  "Run property marking sessions to improve recovery of stolen goods.",
+);
+add(
+  6,
+  "protect",
+  "Protect What Matters",
+  0,
+  1,
+  0,
+  17,
+  10,
+  "Encourage residents to move valuables above likely flood levels.",
+);
+add(
+  6,
+  "alarm",
+  "Water Alarm Giveaway",
+  2,
+  1,
+  0,
+  24,
+  40,
+  "Distribute low-cost water alarms for kitchens and utility rooms.",
+  12,
+);
+add(
+  6,
+  "charge",
+  "Charge Safely",
+  0,
+  2,
+  19,
+  0,
+  10,
+  "Share fire service advice on supervised charging and damaged batteries.",
+);
+
+add(
+  7,
+  "diy",
+  "Think Before You DIY",
+  0,
+  0,
+  12,
+  0,
+  8,
+  "Remind residents to protect neighbouring property during renovations.",
+);
+add(
+  7,
+  "borrow",
+  "Borrow with Care",
+  1,
+  0,
+  14,
+  5,
+  16,
+  "Teach families to check borrowed tools and equipment before use.",
+);
+add(
+  7,
+  "visits",
+  "A Safer Home for Visitors",
+  1,
+  1,
+  16,
+  0,
+  20,
+  "Run home safety sessions on removing common trip hazards.",
+);
+add(
+  7,
+  "early",
+  "Early Resolution Helpline",
+  3,
+  1,
+  0,
+  21,
+  12,
+  "Provide early mediation advice before disputes escalate.",
+);
+add(
+  7,
+  "pets",
+  "Responsible Pet Ownership",
+  0,
+  2,
+  14,
+  0,
+  10,
+  "Promote safe interactions with animals in shared spaces.",
+);
+add(
+  7,
+  "dog",
+  "Dog Training Cashback",
+  2,
+  2,
+  27,
+  8,
+  40,
+  "Contribute to accredited dog training for pet owners.",
+  25,
+  { segment: 3 },
+);
+
+const all = Object.fromEntries(
+  Array.from({ length: 8 }, (_, l) => [l, [0, 1, 2]]),
+);
+add(
+  -1,
+  "household",
+  "Prevention Starts at Home",
+  0,
+  -1,
+  4,
+  0,
+  8,
+  "Send households a seasonal home safety checklist.",
+  0,
+  { targets: { 5: all[5], 6: all[6], 7: all[7] } },
+);
+add(
+  -1,
+  "roads",
+  "Safe Roads Valdoria",
+  4,
+  -1,
+  6,
+  0,
+  12,
+  "Sponsor road safety events for drivers and cyclists.",
+  0,
+  { targets: { 0: [0], 1: [0], 2: [1], 4: [1] }, rep: 0.5 },
+);
+add(
+  -1,
+  "weather",
+  "Weather Ready",
+  0,
+  -1,
+  0,
+  10,
+  8,
+  "Send storm alerts and property protection checklists.",
+  0,
+  { targets: { 4: [0], 5: [0, 1], 6: [1] } },
+);
+add(
+  -1,
+  "watch",
+  "Neighbourhood Watch",
+  4,
+  -1,
+  8,
+  0,
+  16,
+  "Support neighbourhood theft and burglary prevention groups.",
+  0,
+  { targets: { 0: [2], 1: [1], 2: [0], 4: [2], 6: [0] }, rep: 0.4 },
+);
+add(
+  -1,
+  "explain",
+  "Your Insurance Explained",
+  4,
+  -1,
+  0,
+  0,
+  12,
+  "Explain policy wording to reduce service complaints.",
+  0,
+  { targets: all, rep: 0.6, complaints: 15 },
+);
+add(
+  -1,
+  "here",
+  "We're Here When It Matters",
+  4,
+  -1,
+  0,
+  0,
+  12,
+  "Make customer assistance easier to find ahead of renewal.",
+  0,
+  { targets: all, rep: 1.5, retention: 2 },
+);
+add(
+  -1,
+  "local",
+  "Supporting Local Communities",
+  4,
+  -1,
+  0,
+  0,
+  20,
+  "Sponsor local clubs and charities to attract new customers.",
+  0,
+  { targets: all, rep: 2, acquisition: 5 },
+);
+add(
+  -1,
+  "week",
+  "Valdoria Safety Week",
+  4,
+  -1,
+  3,
+  0,
+  16,
+  "Host public prevention events across the selected communities.",
+  0,
+  { targets: all, rep: 1.5 },
+);
+export const initiatives = catalogue;
+export const initiative = Object.fromEntries(catalogue.map((x) => [x.id, x]));
+export const durations = [2, 4, 8, 12, 16];
+export const budgets = ["Modest", "Standard", "Extensive", "Maximum"];
+export const prices = [
+  [500, 0.03], // Public advertising per 1,000 residents per week.
+  [1000, 125],
+  [1000, 75],
+  [1500, 150],
+  [2500, 200],
+];
+export const items = [
+  "awareness",
+  "education",
+  "subsidies",
+  "limitation",
+  "community",
+];

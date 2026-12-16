@@ -1,0 +1,541 @@
+.pv {
+  display: grid;
+  gap: var(--card-gap);
+  grid-template-columns: minmax(0, 1fr);
+  line-height: 1.45;
+}
+.pvRow,
+.pvIntro,
+.pvStats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pvRow {
+  justify-content: space-between;
+}
+.pv small,
+.pv p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.pv small {
+  display: block;
+  font-size: 12px;
+}
+.pv p svg {
+  vertical-align: middle;
+}
+.pv .amber {
+  color: var(--gold);
+}
+.pvFatigue {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--gold);
+  border-radius: 4px;
+  background: #f2b33d0a;
+}
+.pvFatigue strong {
+  color: var(--gold);
+}
+.pv .pvImpact {
+  color: var(--teal);
+}
+.pvCurve {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #121b2c;
+}
+.pvCurve svg {
+  display: block;
+  width: 100%;
+  max-height: 100px;
+  margin-bottom: 6px;
+}
+.pv h2 {
+  font-size: 20px;
+  line-height: 1.25;
+}
+.pv h3 {
+  margin-bottom: 10px;
+}
+.pv .pvStats {
+  gap: 16px 30px;
+}
+.pvStats > div {
+  flex: 1;
+  min-width: 110px;
+  margin: 0;
+}
+.pvStats strong {
+  font-size: var(--metric-size);
+  font-variant-numeric: tabular-nums;
+}
+.pvIntro {
+  padding: 28px;
+  gap: 20px;
+  align-items: flex-start;
+  background: linear-gradient(105deg, #193a43, var(--panel));
+}
+.pvIntro > div {
+  margin: 0;
+  max-width: 620px;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  flex: 1;
+}
+.pvIntro svg,
+.pvImpact,
+.preventionDot {
+  color: var(--teal);
+}
+.pvImpact {
+  display: block;
+  font-size: 13px;
+}
+.pvGrid,
+.pvPlan,
+.pvFields {
+  display: grid;
+  gap: var(--card-gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+}
+.pvGrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+}
+.pv .pvPlan {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+}
+.pvPlan label {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--muted);
+  font-size: 12px;
+}
+.pvPlan select,
+.pvPlan input[type="number"] {
+  width: 100%;
+  color: var(--text);
+  font-size: 14px;
+}
+.pvPlan .pvFields {
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+}
+.pvPlan .pvQuote {
+  border-top: 3px solid var(--teal);
+}
+.pvQuote dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 9px 12px;
+  font-size: 13px;
+  border-block: 1px solid var(--line);
+  padding-block: 15px;
+}
+.pvQuote dt {
+  color: var(--muted);
+}
+.pvQuote dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pvRun progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--teal);
+}
+.pvRun summary {
+  cursor: pointer;
+  color: var(--gold);
+  font-size: 13px;
+}
+.pvRun details > * + * {
+  margin-top: 9px;
+}
+.pvRun details strong {
+  font-size: 14px;
+}
+.pvOption {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.pvOption > p {
+  flex: 1;
+}
+.pvOption > b {
+  font-size: 13px;
+}
+.pvTag {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: #173c41;
+  color: #72dbbc;
+  border-radius: 5px;
+  padding: 5px 8px;
+}
+@media (max-width: 1100px) {
+  .pv .pvPlan {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 660px) {
+  .pv .pvTabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .pv .pvTabs button {
+    padding: 8px 4px;
+  }
+  .pvIntro > svg {
+    display: none;
+  }
+  .pv .pvStats {
+    gap: 12px;
+  }
+  .pvPlan .actions > * {
+    width: 100%;
+  }
+}
+.atlas .publicImpact {
+  margin: 8px 0;
+  padding: 7px 9px;
+  font-size: 12px;
+  line-height: 1.45;
+  background: #1469510d;
+  border-left: 3px solid #287562;
+}
+.publicImpact summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.publicImpact p {
+  margin: 6px 0 0;
+}
+
+/* Campaign overview */
+.pv .pvOverview {
+  align-items: flex-start;
+  gap: 16px;
+}
+.pvOverview small,
+.pvHalf,
+.pvCategory,
+.pvProduct,
+.pvAudience span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+}
+.pvOverview small,
+.pvFinancial small {
+  letter-spacing: normal;
+  text-transform: none;
+  margin-bottom: 5px;
+}
+.pvOverview svg,
+.pvEmpty > svg,
+.pvStarters svg:first-child {
+  color: var(--teal);
+}
+.pvSlots {
+  display: flex;
+  gap: 4px;
+  max-width: 100px;
+  margin-top: 5px;
+}
+.pvSlots i {
+  flex: 1;
+  background: #45516a;
+  height: 5px;
+  border-radius: 2px;
+}
+.pvSlots .used {
+  background: var(--teal);
+}
+.pv .pvStart {
+  background: linear-gradient(115deg, #18333f, var(--panel) 70%);
+  padding: 22px;
+}
+.pvStart .pvIntro {
+  padding: 0;
+  background: none;
+  align-items: center;
+  gap: 16px;
+}
+.pvIntro > div {
+  min-width: min(250px, 100%);
+  gap: 6px;
+}
+.pvIntro button {
+  margin-left: auto;
+}
+.pvStart .pvStarters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.pvStarters button {
+  justify-content: flex-start;
+  text-align: left;
+  background: #121b2c;
+  border: 1px solid #37465b;
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pvStarters button:hover {
+  border-color: var(--teal);
+}
+.pvStarters strong {
+  display: block;
+  font-size: 15px;
+  color: var(--text);
+  margin-top: 4px;
+}
+.pvStarters svg:last-child {
+  margin-left: auto;
+}
+.pv .pvEmpty {
+  grid-column: 1/-1;
+  padding: 42px 18px;
+  text-align: center;
+}
+.pvEmpty p {
+  max-width: 480px;
+  margin-inline: auto;
+}
+.pvEmpty button {
+  margin-top: 20px;
+}
+
+/* Catalogue */
+.page:has(.pvFilters) {
+  padding-top: 0;
+  scroll-padding-top: 110px;
+}
+.page:has(.pvFilters) .pageHeading {
+  padding-top: 29px;
+}
+.pv .pvFilters {
+  position: sticky;
+  top: 0;
+  background: #111827;
+  z-index: 2;
+  padding: 10px 0;
+  margin-block: -10px;
+}
+.pvFilters label {
+  flex: 1 1 210px;
+  min-width: 0;
+  gap: 8px;
+}
+.pvFilters input {
+  width: 100%;
+}
+.pvFilters select {
+  max-width: 100%;
+}
+.pvFilters small {
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.pvOption .pvRow {
+  width: 100%;
+  gap: 8px;
+}
+.pvCategory {
+  color: #8fc4ff;
+  background: #233b59;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.pvCategory[data-type="1"] {
+  color: #ceafff;
+  background: #392f54;
+}
+.pvCategory[data-type="2"] {
+  color: #ffd078;
+  background: #483825;
+}
+.pvCategory[data-type="3"] {
+  color: #76e3cd;
+  background: #173c41;
+}
+.pvCategory[data-type="4"] {
+  color: #ffafbf;
+  background: #492e42;
+}
+.pvHalf,
+.pvOptionFoot span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.pvProduct svg {
+  color: var(--muted);
+}
+.pvOption > .pvImpact {
+  font-size: 15px;
+}
+.pvOptionFoot {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.pvOptionFoot strong {
+  color: var(--text);
+  margin-left: 4px;
+  font-size: 16px;
+}
+.pvOptionFoot button {
+  padding: 9px 12px;
+}
+
+/* Planner */
+.page:has(.pvPlan) {
+  padding-bottom: 0;
+  scroll-padding-bottom: 110px;
+}
+.pvChoices {
+  grid-column: 1/-1;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 6px 0 0;
+}
+.pvChoices legend {
+  font-size: 12px;
+  color: var(--muted);
+}
+.pvChoices > div {
+  display: flex;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 3px;
+  border-radius: 7px;
+}
+.pvChoices label {
+  flex: 1;
+  position: relative;
+  text-align: center;
+  font-weight: 600;
+  min-height: 32px;
+  align-content: center;
+  cursor: pointer;
+  border-radius: 5px;
+}
+.pvChoices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+.pvChoices label:hover {
+  background: var(--line);
+}
+.pvChoices label:has(:checked) {
+  color: var(--bg);
+  background: var(--gold);
+}
+.pvChoices label:has(:focus-visible) {
+  outline: 2px solid white;
+}
+.pvFinancial {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 14px;
+}
+.pvFinancial strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.pvFinancial > div:last-child {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.pvFinancial > div:last-child strong {
+  font-size: 26px;
+}
+.pvFinancial > div:last-child small {
+  margin: 0;
+}
+.pvAudience svg {
+  color: var(--teal);
+}
+.pv .pvNote {
+  font-size: 12px;
+}
+.pv .pvLaunch {
+  grid-column: 1/-1;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid #3b4860;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 -6px 20px #080f1c55;
+}
+.pvLaunch p {
+  flex: 1 1 230px;
+}
+.pvLaunch strong:not(.good, .bad) {
+  color: var(--text);
+}
+.pvLaunch .actions {
+  margin-left: auto;
+}
+@media (max-width: 660px) {
+  .pvLaunch .actions {
+    width: 100%;
+  }
+  .pvLaunch .actions button {
+    width: auto;
+    flex: 1 0 auto;
+    padding: 10px;
+  }
+  .pvChoices label {
+    font-size: 11px;
+  }
+  .pvFilters select {
+    flex: 1;
+    width: 0;
+  }
+  .pvFilters label {
+    flex-basis: 100%;
+  }
+  .pv .pvLaunch {
+    padding: 10px;
+  }
+}

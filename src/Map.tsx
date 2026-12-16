@@ -1,3 +1,4 @@
+import { Screen } from "./screens";
 import { Help } from "./Help";
 import { officeBenefits } from "./engine/growth";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -37,6 +38,10 @@ import {
   type Hazard,
   type Site,
 } from "./engine/republic";
+import { currentRuns } from "./engine/prevention";
+import { countryStatistics } from "./engine/awareness";
+import { AwarenessReport } from "./AwarenessReport";
+import { initiative } from "./engine/initiatives";
 import { floodPlain, province, provinceRings, rivers } from "./engine/geo";
 extend({ Container, Graphics, Sprite });
 
@@ -101,8 +106,10 @@ function trendOf(rep: Republic, stat: Stat, s: number, t: number) {
 }
 // Dot density: each dot stands for a fixed number of incidents (or residents).
 const units = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
-const dotCache = new Map<string, { xy: Float32Array; unit: number }>();
+const dotCaches = new WeakMap<Republic, Map<string, { xy: Float32Array; unit: number }>>();
 function dots(rep: Republic, stat: Stat, t: number) {
+  let dotCache = dotCaches.get(rep);
+  if (!dotCache) dotCaches.set(rep, dotCache = new Map());
   const key = rep.seed + ":" + stat + ":" + t;
   let hit = dotCache.get(key);
   if (hit) return hit;
@@ -368,7 +375,7 @@ function Terrain({
     container = useRef<Container>(null),
     time = useRef(0);
   const icons = useMemo(() => [0, 1, 2, 3].map((i) => inkCity(i)), []);
-  const atlas = useMemo(() => Texture.from(printAtlas(rep)), [rep]);
+  const atlas = useMemo(() => Texture.from(printAtlas(republic(rep.seed))), [rep.seed]);
   useEffect(() => () => atlas.destroy(true), [atlas]);
   useEffect(() => () => icons.forEach((t) => t.destroy(true)), [icons]);
   const scale = useRef(0),
@@ -488,12 +495,12 @@ function Terrain({
 
 export function Country() {
   const g = useGame(),
-    rep = republic(g.seed),
+    rep = useMemo(() => countryStatistics(g), [g, g.period, g.seed]),
     el = useRef<HTMLDivElement>(null),
     terrain = useRef<HTMLDivElement>(null);
   const view = useRef({ zoom: 1, pan: [0, 0], w: 1200, h: 800 }),
     camera = useRef<Camera>({ pending: null, markers: null });
-  const [stat, setStat] = useState<Stat>("theft"),
+  const [stat, setStat] = useState<Stat>(g.office === -1 ? "population" : "theft"),
     [mode, setMode] = useState<"year" | "trend">("year"),
     [pick, setPick] = useState<number | null>(null),
     [extra, setExtra] = useState<Record<Extra, boolean>>({
@@ -682,7 +689,11 @@ export function Country() {
               aria-label={site.name}
             >
               <i>{capital ? g.office === site.id ? <Building2 size={15} /> : site.id === 0 ? "★" : "" : ""}</i>
-              <span>{site.name}</span>
+              <span>
+                {site.name}
+                {capital && currentRuns(g).some(r => !r.finished && (r.area < 0 || r.area === site.area)) &&
+                  <b className="preventionDot" title="Active prevention campaign"> ●</b>}
+              </span>
             </button>
           );
         })}
@@ -763,7 +774,7 @@ export function Country() {
           <Scan />
         </button>
       </div>
-      <Legend stat={statNow} mode={mode} t={t} rep={rep} look={look} />
+      <Legend stat={statNow} mode={mode} t={t} rep={rep} look={look} g={g} />
       <Timeline rep={rep} g={g} stat={statNow} t={t} pub={pub} mode={mode} setMode={setMode} setPick={setPick} />
       {selected < 0 && g.office === -1 && (
         <div className="prompt">
@@ -776,7 +787,7 @@ export function Country() {
         </div>
       )}
       {selected < 0 && g.office >= 0 && !g.products.some(Boolean) && (
-        <button className="prompt" onClick={() => go(1)}>
+        <button className="prompt" onClick={() => go(Screen.Products)}>
           <div className="emblem">
             <Building2 />
           </div>
@@ -850,12 +861,14 @@ function Reading({ rep, site, stat, t, mode }: Pick<Look, "stat" | "t" | "mode">
 }
 
 function Legend({
+  g,
   stat,
   mode,
   t,
   rep,
   look,
 }: {
+  g: Game;
   stat: Stat;
   mode: "year" | "trend";
   t: number;
@@ -877,6 +890,7 @@ function Legend({
       </button>
       {!collapsed && (
         <>
+          <AwarenessReport g={g} rep={rep} t={t} />
           {mode === "year" ? (
             <>
               <div>
@@ -1148,6 +1162,14 @@ function SitePanel({
           {info.name} province
         </button>
       </div>
+      <AwarenessReport g={g} rep={rep} t={t} area={site.area} />
+      {(whole || capital) && currentRuns(g)
+        .filter(r => r.area < 0 || r.area === site.area)
+        .map(r => (
+          <p key={r.id} className="preventionDot">
+            {r.finished ? "Fading" : "Active"} · {initiative[r.key].name} · {Math.round(100 * r.strength / r.peak)}% of peak
+          </p>
+        ))}
       {capital && (
         <section className="office">
           <p>{officeBenefits[site.area]}<Help label={info.label}>{info.info}</Help></p>

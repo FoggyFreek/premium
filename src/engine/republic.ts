@@ -48,10 +48,13 @@ const LATENT = 6; // theft … fraud follow a latent rate; flood and storm come 
 // Base rates per 1,000 units a year, and the units each statistic counts.
 const base = [14, 7, 22, 1.1, 48, 2.2];
 const HOUSEHOLD = 2.3;
-const unitsOf = (f: number, pop: number) =>
-  f === F.crime
-    ? pop
-    : (pop / HOUSEHOLD) * (f === F.collision ? 1.15 : f === F.fraud ? 0.6 : 1);
+function unitsOf(f: number, pop: number) {
+  if (f === F.crime) return pop;
+  const homes = pop / HOUSEHOLD;
+  if (f === F.collision) return homes * 1.15;
+  if (f === F.fraud) return homes * 0.6;
+  return homes;
+}
 
 // How much the historical tariff leans on each statistic. "one" is
 // the part no regional statistic explains.
@@ -212,9 +215,13 @@ export function republic(seed: number): Republic {
   return r;
 }
 
-function build(seed: number) {
-  const g: Rng = { rng: (seed ^ 0x2545f491) >>> 0 || 1 };
-  draw(g);
+const settlementTraits = {
+  city: { plain: 0.4, growth: 0.007, noise: 0.06 },
+  town: { plain: 0.7, growth: 0.003, noise: 0.09 },
+  village: { plain: 1, growth: -0.003, noise: 0.13 },
+};
+
+function buildSites(g: Rng) {
   const r = () => draw(g);
   const used = new Set<string>(towns.map((t) => t[0]));
 
@@ -239,7 +246,7 @@ function build(seed: number) {
       elevation: elevation(p),
       forest: forestCover(p),
       // A city spreads beyond its river banks; a village sits on them.
-      plain: clamp(floodPlain(p) * (kind === "city" ? 0.4 : kind === "town" ? 0.7 : 1) * (0.7 + 0.6 * r()), 0, 0.95),
+      plain: clamp(floodPlain(p) * settlementTraits[kind].plain * (0.7 + 0.6 * r()), 0, 0.95),
       road: 0,
     });
   };
@@ -248,7 +255,18 @@ function build(seed: number) {
     const area = province([x, y]);
     if (area >= 0) add(name, "town", x, y, area);
   }
-  for (let area = 0; area < 4; area++) {
+  function villageName(p: Point) {
+    let name = "";
+    for (let k = 0; k < 20 && (!name || used.has(name)); k++)
+      name =
+        prefixes[Math.floor(r() * prefixes.length)] +
+        suffixes[Math.floor(r() * suffixes.length)];
+    if (coastDistance(p) < 18 && r() < 0.4)
+      name = "Port " + prefixes[Math.floor(r() * prefixes.length)];
+    return name;
+  }
+
+  function placeVillages(area: number) {
     const want = villageCount[area] + Math.floor(r() * 3);
     let placed = 0;
     for (let tries = 0; placed < want && tries < 600; tries++) {
@@ -260,19 +278,19 @@ function build(seed: number) {
       // Villages grow along rivers and the coast.
       const near = Math.min(nearestRiver(p).distance, coastDistance(p));
       if (near > 40 && r() < 0.45) continue;
-      let name = "";
-      for (let k = 0; k < 20 && (!name || used.has(name)); k++)
-        name =
-          prefixes[Math.floor(r() * prefixes.length)] +
-          suffixes[Math.floor(r() * suffixes.length)];
-      if (coastDistance(p) < 18 && r() < 0.4)
-        name = "Port " + prefixes[Math.floor(r() * prefixes.length)];
+      const name = villageName(p);
       if (used.has(name)) continue;
       used.add(name);
       add(name, "village", p[0], p[1], area);
       placed++;
     }
   }
+  for (let area = 0; area < 4; area++) placeVillages(area);
+  return sites;
+}
+
+function populate(sites: Site[], g: Rng) {
+  const r = () => draw(g);
   // Population at the start of play, split within each province.
   const population = 4.2e6;
   for (let area = 0; area < 4; area++) {
@@ -292,10 +310,12 @@ function build(seed: number) {
   }
   for (const s of sites) {
     s.pop = Math.round(s.pop);
-    s.growth = (s.kind === "city" ? 0.007 : s.kind === "town" ? 0.003 : -0.003) + 0.008 * gauss(g);
+    s.growth = settlementTraits[s.kind].growth + 0.008 * gauss(g);
   }
-  const popAt = (s: Site, t: number) => s.pop * Math.exp(s.growth * (t - HISTORY));
+}
 
+function buildRoads(sites: Site[], g: Rng) {
+  const r = () => draw(g);
   // Roads: a trunk network between towns, lanes out to the villages.
   const roads: Road[] = [];
   const nodes: Point[] = [...sites.map((s) => [s.x, s.y] as Point), ...foreign.map((f) => [f[1], f[2]] as Point)];
@@ -310,11 +330,15 @@ function build(seed: number) {
     if (trunk) for (const n of [a, b]) if (n < sites.length) sites[n].road++;
   };
   const tree = [hubs[0]];
-  while (tree.length < hubs.length) {
+  function closestLink() {
     let best = [Infinity, 0, 0];
     for (const a of tree)
       for (const b of hubs)
         if (!tree.includes(b) && len(a, b) < best[0]) best = [len(a, b), a, b];
+    return best;
+  }
+  while (tree.length < hubs.length) {
+    const best = closestLink();
     link(best[1], best[2], true);
     tree.push(best[2]);
   }
@@ -329,11 +353,83 @@ function build(seed: number) {
         .sort((x, y) => len(s.id, x.id) - len(s.id, y.id))[0];
       if (near) link(s.id, near.id, false);
     }
+  return roads;
+}
 
+function buildStories(sites: Site[], r: () => number) {
+  const T = HORIZON;
+  // Local storylines: gangs, closures, bypasses, flood barriers and the like.
+  const stories: Story[] = [];
+  const story = (
+    s: Site,
+    kind: string,
+    text: string,
+    endText: string,
+    effects: Story["effects"],
+    permanent: boolean,
+    years = 0,
+  ) => {
+    const t = 1 + Math.floor(r() * (T - 2));
+    stories.push({ site: s.id, kind, t, end: permanent ? T : Math.min(T, t + years), text, endText, effects, permanent });
+  };
+  function addStory(s: Site) {
+    const pick = r();
+    if (pick < 0.18 && s.urban)
+      story(s, "gang", "A theft ring is operating out of " + s.name, "Police break up the " + s.name + " theft ring",
+        { theft: 0.4 + 0.45 * r(), burglary: 0.15 + 0.25 * r() }, false, 3 + Math.floor(r() * 6));
+    else if (pick < 0.3 && s.road)
+      story(s, "bypass", "The " + s.name + " bypass opens to traffic", "", { collision: -0.25 - 0.2 * r() }, true);
+    else if (pick < 0.42 && s.urban)
+      story(s, "closure", employers[Math.floor(r() * employers.length)] + " closes its " + s.name + " works",
+        "Employment recovers in " + s.name, { crime: 0.3, theft: 0.2, fraud: 0.35 }, false, 8 + Math.floor(r() * 8));
+    else if (pick < 0.58 && s.plain > 0.15)
+      story(s, "defence", "Flood barrier completed at " + s.name, "", { flood: -(0.5 + 0.3 * r()) }, true);
+    else if (pick < 0.7)
+      story(s, "patrol", "Neighbourhood watch scheme starts in " + s.name, "The " + s.name + " watch scheme winds down",
+        { theft: -0.3, burglary: -0.35 }, false, 4 + Math.floor(r() * 5));
+    else if (pick < 0.8 && s.urban)
+      story(s, "cameras", "Traffic cameras installed across " + s.name, "", { collision: -0.2, theft: -0.12 }, true);
+    else if (pick < 0.9 && s.forest > 0.15)
+      story(s, "firebreak", "Firebreaks cut in the woods around " + s.name, "", { fire: -0.4 }, true);
+    else
+      story(s, "estate", "A new housing estate opens in " + s.name, "", { burglary: 0.15 }, true);
+  }
+  for (const s of sites) {
+    const n = (s.kind === "village" ? 0.8 : 1.6) * (0.5 + r());
+    for (let k = 0; k < Math.round(n); k++) addStory(s);
+  }
+  stories.sort((a, b) => a.t - b.t);
+  // Effect of a storyline in year t: a one-year ramp, then full, then a two-year fade.
+  function shape(st: Story, t: number) {
+    if (t < st.t) return 0;
+    if (t < st.end) return Math.min(1, (t - st.t + 1) / 1.5);
+    return Math.max(0, 1 - (t - st.end + 1) / 2.5);
+  }
+  const storyLog = sites.map(() => Array.from({ length: LATENT + 2 }, () => new Float64Array(T)));
+  for (const st of stories)
+    for (const [f, v] of Object.entries(st.effects))
+      for (let t = st.t; t < T; t++) storyLog[st.site][F[f as Family]][t] += v! * shape(st, t);
+  return { stories, storyLog };
+}
+
+function stormOrigin(r: () => number): Point {
+  const side = r();
+  if (side < 0.45) return [1090, 180 + r() * 380];
+  if (side < 0.8) return [220 + r() * 500, 730];
+  return [640 + r() * 320, 10];
+}
+
+function build(seed: number) {
+  const g: Rng = { rng: (seed ^ 0x2545f491) >>> 0 || 1 };
+  draw(g);
+  const r = () => draw(g);
+  const sites = buildSites(g);
+  populate(sites, g);
+  const roads = buildRoads(sites, g);
+  const popAt = (s: Site, t: number) => s.pop * Math.exp(s.growth * (t - HISTORY));
   // Provincial character, reshuffled by the seed.
   const provOff = priors.map((row) => row.map((v) => v + 0.32 * gauss(g)));
-  const T = HORIZON,
-    S = sites.length;
+  const T = HORIZON;
   // Long-run national drift, regional regimes and local noise, in log space.
   const national = Array.from({ length: LATENT }, () => {
     const slope = 0.01 * gauss(g),
@@ -383,7 +479,7 @@ function build(seed: number) {
   });
   const noise = sites.map((s) =>
     Array.from({ length: LATENT }, () => {
-      const sd = s.kind === "city" ? 0.06 : s.kind === "town" ? 0.09 : 0.13,
+      const sd = settlementTraits[s.kind].noise,
         out: number[] = [];
       let ar = 0;
       for (let t = 0; t < T; t++) out.push((ar = 0.65 * ar + sd * gauss(g)));
@@ -391,89 +487,44 @@ function build(seed: number) {
     }),
   );
 
-  // Local storylines: gangs, closures, bypasses, flood barriers and the like.
-  const stories: Story[] = [];
-  const story = (
-    s: Site,
-    kind: string,
-    text: string,
-    endText: string,
-    effects: Story["effects"],
-    permanent: boolean,
-    years = 0,
-  ) => {
-    const t = 1 + Math.floor(r() * (T - 2));
-    stories.push({ site: s.id, kind, t, end: permanent ? T : Math.min(T, t + years), text, endText, effects, permanent });
-  };
-  for (const s of sites) {
-    const n = (s.kind === "village" ? 0.8 : 1.6) * (0.5 + r());
-    for (let k = 0; k < Math.round(n); k++) {
-      const pick = r();
-      if (pick < 0.18 && s.urban)
-        story(s, "gang", "A theft ring is operating out of " + s.name, "Police break up the " + s.name + " theft ring",
-          { theft: 0.4 + 0.45 * r(), burglary: 0.15 + 0.25 * r() }, false, 3 + Math.floor(r() * 6));
-      else if (pick < 0.3 && s.road)
-        story(s, "bypass", "The " + s.name + " bypass opens to traffic", "", { collision: -0.25 - 0.2 * r() }, true);
-      else if (pick < 0.42 && s.urban)
-        story(s, "closure", employers[Math.floor(r() * employers.length)] + " closes its " + s.name + " works",
-          "Employment recovers in " + s.name, { crime: 0.3, theft: 0.2, fraud: 0.35 }, false, 8 + Math.floor(r() * 8));
-      else if (pick < 0.58 && s.plain > 0.15)
-        story(s, "defence", "Flood barrier completed at " + s.name, "", { flood: -(0.5 + 0.3 * r()) }, true);
-      else if (pick < 0.7)
-        story(s, "patrol", "Neighbourhood watch scheme starts in " + s.name, "The " + s.name + " watch scheme winds down",
-          { theft: -0.3, burglary: -0.35 }, false, 4 + Math.floor(r() * 5));
-      else if (pick < 0.8 && s.urban)
-        story(s, "cameras", "Traffic cameras installed across " + s.name, "", { collision: -0.2, theft: -0.12 }, true);
-      else if (pick < 0.9 && s.forest > 0.15)
-        story(s, "firebreak", "Firebreaks cut in the woods around " + s.name, "", { fire: -0.4 }, true);
-      else
-        story(s, "estate", "A new housing estate opens in " + s.name, "", { burglary: 0.15 }, true);
-    }
+  const { stories, storyLog } = buildStories(sites, r);
+  function expectedRates() {
+    // Expected rates per 1,000 units (the latent truth) for every site, statistic and year.
+    const climateTrend = 0.05 + 0.4 * r(),
+      climate = Array.from({ length: T }, (_, t) => Math.exp((climateTrend * (t - HISTORY)) / HISTORY));
+    const storminess = 0.75 + 0.6 * r(),
+      basin = rivers.map((rv) => (rv.foreign ? 0 : 0.05 + 0.11 * r()));
+    const plainAt = (s: Site, t: number) => s.plain * Math.exp(storyLog[s.id][F.flood][t]);
+    const stormExposure = (s: Site) => 0.35 + 0.65 * Math.exp(-s.coast / 45) + 0.25 * s.elevation;
+    const expected = families.map(() => sites.map(() => new Float64Array(T)));
+    for (const s of sites)
+      for (let t = 0; t < T; t++) {
+        for (let f = 0; f < LATENT; f++)
+          expected[f][s.id][t] =
+            base[f] *
+            Math.exp(structural[s.id][f] + regional[s.area][f][t] + national[f][t] + noise[s.id][f][t] + storyLog[s.id][f][t]) *
+            (f === F.fire ? 0.7 + 0.3 * climate[t] : 1);
+        // Same scale as the hazards below: chance of a flood × share of homes it reaches.
+        const river = s.river >= 0 && s.riverDistance < 40 ? basin[s.river] : 0,
+          surge = 0.002 * storminess * Math.exp(-s.coast / 22);
+        expected[F.flood][s.id][t] =
+          1000 * climate[t] * (plainAt(s, t) * (river * 0.035 + surge) + 0.0008);
+        expected[F.storm][s.id][t] = 1000 * climate[t] * storminess * 0.0018 * stormExposure(s);
+      }
+    return { climate, storminess, basin, plainAt, stormExposure, expected };
   }
-  stories.sort((a, b) => a.t - b.t);
-  // Effect of a storyline in year t: a one-year ramp, then full, then a two-year fade.
-  const shape = (st: Story, t: number) =>
-    t < st.t ? 0 : t < st.end ? Math.min(1, (t - st.t + 1) / 1.5) : Math.max(0, 1 - (t - st.end + 1) / 2.5);
-  const storyLog = sites.map(() => Array.from({ length: LATENT + 2 }, () => new Float64Array(T)));
-  for (const st of stories)
-    for (const [f, v] of Object.entries(st.effects))
-      for (let t = st.t; t < T; t++) storyLog[st.site][F[f as Family]][t] += v! * shape(st, t);
-
-  // Expected rates per 1,000 units (the latent truth) for every site, statistic and year.
-  const climateTrend = 0.05 + 0.4 * r(),
-    climate = Array.from({ length: T }, (_, t) => Math.exp((climateTrend * (t - HISTORY)) / HISTORY));
-  const storminess = 0.75 + 0.6 * r(),
-    basin = rivers.map((rv) => (rv.foreign ? 0 : 0.05 + 0.11 * r()));
-  const plainAt = (s: Site, t: number) => s.plain * Math.exp(storyLog[s.id][F.flood][t]);
-  const stormExposure = (s: Site) => 0.35 + 0.65 * Math.exp(-s.coast / 45) + 0.25 * s.elevation;
-  const expected = families.map(() => sites.map(() => new Float64Array(T)));
-  for (const s of sites)
-    for (let t = 0; t < T; t++) {
-      for (let f = 0; f < LATENT; f++)
-        expected[f][s.id][t] =
-          base[f] *
-          Math.exp(structural[s.id][f] + regional[s.area][f][t] + national[f][t] + noise[s.id][f][t] + storyLog[s.id][f][t]) *
-          (f === F.fire ? 0.7 + 0.3 * climate[t] : 1);
-      // Same scale as the hazards below: chance of a flood × share of homes it reaches.
-      const river = s.river >= 0 && s.riverDistance < 40 ? basin[s.river] : 0,
-        surge = 0.002 * storminess * Math.exp(-s.coast / 22);
-      expected[F.flood][s.id][t] =
-        1000 * climate[t] * (plainAt(s, t) * (river * 0.035 + surge) + 0.0008);
-      expected[F.storm][s.id][t] = 1000 * climate[t] * storminess * 0.0018 * stormExposure(s);
-    }
+  const { climate, storminess, basin, plainAt, stormExposure, expected } = expectedRates();
 
   // Hazards: storms, river floods, theft waves and wildfires, year by year.
   const hazards: Hazard[] = [];
   const homes = (s: Site, t: number) => popAt(s, t) / HOUSEHOLD;
   const extra = families.map(() => sites.map(() => new Float64Array(T)));
   let named = 0;
-  for (let t = 0; t < T; t++) {
+  function stormsForYear(t: number) {
     // Storms come in from the sea and cut a track across the country.
     const storms = poisson(g, 0.55 * storminess * climate[t]);
     for (let k = 0; k < storms; k++) {
-      const side = r();
-      const start: Point =
-        side < 0.45 ? [1090, 180 + r() * 380] : side < 0.8 ? [220 + r() * 500, 730] : [640 + r() * 320, 10];
+      const start = stormOrigin(r);
       const aim = sites[Math.floor(r() * sites.length)];
       const dx = aim.x + (r() - 0.5) * 120 - start[0],
         dy = aim.y + (r() - 0.5) * 120 - start[1],
@@ -516,6 +567,9 @@ function build(seed: number) {
         width,
       });
     }
+  }
+
+  function floodsForYear(t: number) {
     // River floods, mostly in winter and spring.
     rivers.forEach((rv, b) => {
       if (rv.foreign || r() > basin[b] * climate[t]) return;
@@ -548,6 +602,9 @@ function build(seed: number) {
         river: b,
       });
     });
+  }
+
+  function theftWavesForYear(t: number) {
     // Theft waves sweep the towns of one province.
     const waves = poisson(g, 0.3);
     for (let k = 0; k < waves; k++) {
@@ -574,6 +631,9 @@ function build(seed: number) {
         severity: 1,
       });
     }
+  }
+
+  function wildfiresForYear(t: number) {
     // Summer wildfires around wooded and upland villages.
     for (const s of sites) {
       const risk = 0.014 * (s.forest + 0.4 * s.elevation) * (expected[F.fire][s.id][t] / base[F.fire]) * climate[t];
@@ -595,21 +655,34 @@ function build(seed: number) {
       });
     }
   }
+
+  for (let t = 0; t < T; t++) {
+    stormsForYear(t);
+    floodsForYear(t);
+    theftWavesForYear(t);
+    wildfiresForYear(t);
+  }
   hazards.sort((a, b) => a.t - b.t || a.doy - b.doy);
   hazards.forEach((h, i) => (h.id = i));
 
-  // Published statistics: counts drawn around the expected rates, plus the hazards.
-  const counts = families.map(() => sites.map(() => new Float64Array(T))),
-    rates = families.map(() => sites.map(() => new Float64Array(T)));
-  for (const s of sites)
-    for (let t = 0; t < T; t++)
-      families.forEach((_, f) => {
-        const units = f < LATENT ? unitsOf(f, popAt(s, t)) : homes(s, t);
-        const background = f < LATENT ? poisson(g, (units * expected[f][s.id][t]) / 1000) : f === F.flood ? poisson(g, units * 0.0008 * climate[t]) : 0;
-        const n = background + extra[f][s.id][t];
-        counts[f][s.id][t] = n;
-        rates[f][s.id][t] = (1000 * n) / units;
-      });
+  function publishedStatistics() {
+    // Published statistics: counts drawn around the expected rates, plus the hazards.
+    const counts = families.map(() => sites.map(() => new Float64Array(T))),
+      rates = families.map(() => sites.map(() => new Float64Array(T)));
+    for (const s of sites)
+      for (let t = 0; t < T; t++)
+        families.forEach((_, f) => {
+          const units = f < LATENT ? unitsOf(f, popAt(s, t)) : homes(s, t);
+          let background = 0;
+          if (f < LATENT) background = poisson(g, (units * expected[f][s.id][t]) / 1000);
+          else if (f === F.flood) background = poisson(g, units * 0.0008 * climate[t]);
+          const n = background + extra[f][s.id][t];
+          counts[f][s.id][t] = n;
+          rates[f][s.id][t] = (1000 * n) / units;
+        });
+    return { counts, rates };
+  }
+  const { counts, rates } = publishedStatistics();
 
   // Relative risk: the latent truth against the national history average, and the
   // tariff basis from the published history (credibility-weighted towards the truth).
