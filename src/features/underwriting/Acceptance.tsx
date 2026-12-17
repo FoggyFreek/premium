@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Clock3, Inbox } from "lucide-react";
 import { Help } from "../../components/Help";
 import { world } from "../../engine/model";
-import { filters, flags } from "../../engine/underwriting";
+import { filters, flags, reviewDays } from "../../engine/underwriting";
+import { acceptanceHelp } from "./ruleHelp";
 import { useGame, dispatch } from "../../stores/game";
 import { city, money, pct, grouped } from "../../lib/format";
 
@@ -14,7 +15,8 @@ export function Acceptance() {
   const [history, show] = useState(false);
   const [page, setPage] = useState(0);
   const list = history ? d.recent : d.pending;
-  const daysLeft = (day: number) => 7 - (g.day - day);
+  const help = acceptanceHelp(g.p);
+  const daysLeft = (day: number) => reviewDays - (g.day - day);
   const urgent = d.pending.filter((q) => daysLeft(q.day) <= 2).length;
   const start = 5 * Math.min(page, Math.max(0, Math.ceil(list.length / 5) - 1));
   const change = (key: string, value: number) =>
@@ -22,11 +24,10 @@ export function Acceptance() {
   return (
     <div className="split intake">
       <section className="box">
-        <h3>Acceptance rules<Help label="acceptance rules">Rules affect future requests. Renewals pass unless a decline rule applies. Other requests are accepted instantly unless you turn on review.</Help></h3>
-        <p>Decline takes priority · Review applies to new business only.</p>
-        {filters.map(([key, title, info]) => (
+        <h3>Acceptance rules<Help label="acceptance rules">For future requests, Decline takes priority. Review holds new applications for your decision. They expire after {reviewDays} days. All other requests, including renewals, pass automatically.</Help></h3>
+        {filters.map(([key, title]) => (
           <div className="option uwRule" key={key}>
-            <span>{title}<Help label={title}>{info}</Help></span>
+            <span>{title}<Help label={title}>{help[key]}</Help></span>
             <div className="uwChoices" role="radiogroup" aria-label={title}>
               {["Accept", "Review", "Decline"].map((choice, value) => (
                 <label key={choice}>
@@ -47,11 +48,10 @@ export function Acceptance() {
             onChange={(e) => change("reviewAll", +e.target.checked)}
           />
         </label>
-        <p>Missed payments · +€25 per new policy<br />Confirmed fraud · 2× fraud risk</p>
       </section>
       <section className="box">
         <div className="briefHeader">
-          <h3>Applications<Help label="application totals">Totals include renewals since tracking began. Each request groups similar customers.</Help></h3>
+          <h3>Applications<Help label="application totals">Totals count policies, including renewals, since tracking began. Your decision applies to every customer in the request.</Help></h3>
           <b className={urgent ? "bad" : d.pending.length ? "amber" : ""}>
             {d.pending.length} pending
           </b>

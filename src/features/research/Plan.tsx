@@ -1,3 +1,4 @@
+import { SolvencyInsight } from "../../components/SolvencyInsight";
 import { Minus, Plus } from "lucide-react";
 import { roadmapPreview } from "../../engine/review";
 import { dispatch, speed } from "../../stores/game";
@@ -120,10 +121,30 @@ export function Plan({
       </div>
       {!plan && (
         <section className="decisionPreview">
-          <strong>Quarter budget · {money(budget.price + budget.payroll)}</strong>
-          <p>Projects {money(budget.price)} · Payroll &amp; training {money(budget.payroll)} · Upkeep on delivery +{money(budget.upkeep)}/yr</p>
+          <div className="rdBudget">
+            <div>
+              <strong>Quarter budget · {money(budget.price + budget.payroll)}</strong>
+              <dl>
+                <div>
+                  <dt>Projects</dt>
+                  <dd>{money(budget.price)}</dd>
+                </div>
+                <div>
+                  <dt>Payroll &amp; training</dt>
+                  <dd>{money(budget.payroll)}</dd>
+                </div>
+              </dl>
+            </div>
+            <dl className="rdUpkeep">
+              <div>
+                <dt>Upkeep on delivery</dt>
+                <dd>+{money(budget.upkeep)}/yr</dd>
+              </div>
+            </dl>
+          </div>
           {budget.capacityValue > 0 && <p>Potential capacity +{money(budget.capacityValue)}/yr · Payroll unchanged</p>}
           <p className={budget.margin < 0 ? "bad" : ""}>
+            <SolvencyInsight />
             {money(Math.abs(budget.margin))} {budget.margin < 0 ? "below" : "above"} the solvency minimum after this budget, holding other income and costs fixed.
           </p>
         </section>

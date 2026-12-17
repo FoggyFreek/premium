@@ -1,4 +1,49 @@
-/* Partner offers: services and resulting commission */
+/* Keep the guide highlight clear of the offer introduction. */
+.partnerOffers > h3 {
+  margin: 10px 10px 8px;
+}
+.partnerOffers > p {
+  margin: 0 10px 12px;
+}
+.offerMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.offerDetails {
+  padding-top: 6px;
+}
+.offerTabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+.offerTabs button {
+  flex: 1;
+  padding: 12px 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+}
+.offerTabs button:hover {
+  background: #ffffff08;
+  color: var(--text);
+}
+.offerTabs button[aria-selected="true"] {
+  color: var(--gold);
+  border-color: currentColor;
+}
+.offerDetails [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.offerDetails [role="tabpanel"] > * + * {
+  margin-top: 12px;
+}
+.offerDetails :is(th, td):not(:first-child) {
+  text-align: right;
+}
 .partnerIdentity,
 .box > h3.withIcon {
   display: flex;
@@ -65,8 +110,9 @@
 }
 .commission {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
+  gap: 4px 12px;
   margin: 14px 0 4px;
 }
 .commission strong {

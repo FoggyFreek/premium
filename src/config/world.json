@@ -75,58 +75,18 @@
     "Licence revoked"
   ],
   "traits": [
-    [
-      "cancel",
-      "Cancel after a claim",
-      "Lose repeat business to reduce risk."
-    ],
-    [
-      "loyal",
-      "Loyalty surcharge",
-      "Raise renewal prices for long-standing clients."
-    ],
-    [
-      "hide",
-      "Bury exclusions",
-      "Pay less on disputed cover."
-    ],
-    [
-      "delay",
-      "Delay payouts",
-      "Stretch settlement times to retain cash."
-    ]
+    ["cancel", "Cancel after a claim"],
+    ["loyal", "Loyalty surcharge"],
+    ["hide", "Bury exclusions"],
+    ["delay", "Delay payouts"]
   ],
   "illegal": [
-    [
-      "bias",
-      "Protected-trait pricing",
-      "Surcharge selected customers."
-    ],
-    [
-      "deny",
-      "Refuse valid claims",
-      "Reject some legitimate payouts."
-    ],
-    [
-      "mislead",
-      "Misleading sales",
-      "Overstate the cover provided."
-    ],
-    [
-      "reserve",
-      "Under-reserving",
-      "Release part of the capital buffer."
-    ],
-    [
-      "inside",
-      "Insider trading",
-      "Final audit fines 1% of capital per access day, up to 30%. At 30 days you lose your licence."
-    ],
-    [
-      "accuse",
-      "False fraud allegations",
-      "Dismiss honest claims as fraud."
-    ]
+    ["bias", "Protected-trait pricing"],
+    ["deny", "Refuse valid claims"],
+    ["mislead", "Misleading sales"],
+    ["reserve", "Under-reserving"],
+    ["inside", "Insider trading"],
+    ["accuse", "False fraud allegations"]
   ],
   "channels": [
     "Direct",

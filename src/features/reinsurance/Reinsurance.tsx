@@ -3,6 +3,7 @@ import { Help } from "../../components/Help";
 import { treatyReview } from "../../engine/review";
 import { dispatch, useGame } from "../../stores/game";
 import { money } from "../../lib/format";
+import { SolvencyInsight } from "../../components/SolvencyInsight";
 import {
   prices,
   priceRate,
@@ -204,10 +205,13 @@ export function Reinsurance() {
                     "Stop-loss received",
                     "Covered losses",
                     "Premium charged",
-                    "Headroom change",
                   ].map((h) => (
                     <th key={h}>{h}</th>
                   ))}
+                  <th>
+                    <SolvencyInsight />
+                    Headroom change
+                  </th>
                 </tr>
               </thead>
               <tbody>

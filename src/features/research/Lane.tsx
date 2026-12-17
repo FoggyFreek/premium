@@ -1,7 +1,11 @@
 import {
   Check,
+  Database,
+  FileCheck,
   Hammer,
   LockKeyhole,
+  Network,
+  ShieldCheck,
   TriangleAlert,
   Wrench,
 } from "lucide-react";
@@ -34,6 +38,7 @@ function Bar({ value, tone }: { value: number; tone: string }) {
   );
 }
 
+const systemIcons = [FileCheck, ShieldCheck, Network, Database];
 const ROW = 80,
   GAP = 10;
 export function Lane({
@@ -52,6 +57,7 @@ export function Lane({
   toggle?: (id: string) => void;
 }) {
   const s = systems[i],
+    SystemIcon = systemIcons[i],
     state = g.rd.systems[i],
     load = loadOf(g, i),
     risk = disruptionRisk(g, i),
@@ -69,7 +75,10 @@ export function Lane({
       <div className="rdSystem">
         <div className="rdName">
           <div className="rdHeading">
-            <h3>{s.name}</h3>
+            <h3>
+              <SystemIcon size={18} aria-hidden="true" />
+              {s.name}
+            </h3>
             <span className={state.outage ? "bad" : "good"}>
               {state.outage ? "Offline" : "Online"}
             </span>

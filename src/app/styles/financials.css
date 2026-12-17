@@ -26,3 +26,17 @@
   opacity: 1;
   transform: translateX(2px);
 }
+.solvencyInsight {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.solvencyInsight svg {
+  flex: none;
+}

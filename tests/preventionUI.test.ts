@@ -96,14 +96,58 @@ test("campaign desk filters, previews, schedules, cancels and shows active and h
   const restored = JSON.parse(window.localStorage.getItem("premium:save:7")!);
   assert.deepEqual(restored.prevention, game.prevention);
 
-  Object.assign(game, create(59));
-  act(game, { kind: "office", city: 0 });
-  tick(game);
-  assert.ok(game.newsArchive.some(item => item.headline.includes("Regional airline collapse")));
-  ui.rerender(createElement(Prevention));
   click("Overview");
-  click("Check Before Departure");
-  assert.equal((ui.getByLabelText("Geography") as HTMLSelectElement).value, "3");
+  const checkShortlist = (event: string, area: number, names: string[]) => {
+    ui.rerender(createElement(Prevention));
+    assert.deepEqual(
+      ui.getAllByRole("heading").map((h) => h.textContent),
+      ["Plan a prevention campaign"],
+    );
+    assert.ok(ui.getByText(new RegExp(event)));
+    const cards = ui.container.querySelectorAll(".pvStarters strong");
+    assert.equal(cards.length, names.length + 3);
+    assert.ok(
+      Array.from(cards).some((card) => card.textContent === "Eyes on the Road"),
+    );
+    for (const name of names) {
+      const option = ui.getByRole("button", { name: new RegExp(name) });
+      assert.ok(option.closest(".pvStarters"));
+      fireEvent.click(option);
+      assert.equal(
+        (ui.getByLabelText("Geography") as HTMLSelectElement).value,
+        String(area),
+      );
+      click("Overview");
+    }
+  };
+  const startPeriod = (seed: number) => {
+    Object.assign(game, create(seed));
+    act(game, { kind: "office", city: 0 });
+    tick(game);
+  };
+  startPeriod(1);
+  checkShortlist("Vandalism wave", 2, ["Park Smart", "Park in the Light"]);
+  for (let d = 0; d < 365; d++) tick(game);
+  checkShortlist("Severe hail season", 2, ["Under Cover Before Hail"]);
+  for (let d = 0; d < 365; d++) tick(game);
+  checkShortlist("Safer streets programme", 2, []);
+  startPeriod(16);
+  checkShortlist("Deep freeze", 3, [
+    "Protect What Matters",
+    "Before the Thaw",
+    "Share the Path",
+  ]);
+  startPeriod(59);
+  assert.ok(
+    game.newsArchive.some((item) =>
+      item.headline.includes("Regional airline collapse"),
+    ),
+  );
+  checkShortlist("Saltmere Coast · Regional airline collapse", 3, [
+    "Keep Your Bags Close",
+    "Departure Briefing",
+    "Check Before Departure",
+  ]);
   click("Catalogue");
   fireEvent.change(ui.getByLabelText("Search campaigns"), {
     target: { value: "travel disruptions" },

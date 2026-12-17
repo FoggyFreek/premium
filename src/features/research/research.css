@@ -77,6 +77,48 @@
 .research .s3 {
   --tone: var(--s3);
 }
+.rdBudget {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  align-items: end;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.rdBudget strong {
+  font-size: 18px;
+}
+.rdBudget dl {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 4px 0 0;
+}
+.rdBudget .rdUpkeep {
+  grid-template-columns: 1fr;
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+.rdBudget dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.rdBudget dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 700px) {
+  .rdBudget {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .rdBudget .rdUpkeep {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 6px 0 0;
+  }
+}
 .rdPlanFoot {
   display: flex;
   align-items: center;
@@ -135,6 +177,8 @@
 .rdLane {
   padding: 15px 18px 17px;
   border-left: 3px solid var(--tone);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 .rdLane > * + * {
   margin-top: 13px;
@@ -165,7 +209,13 @@
   font-weight: 600;
 }
 .rdName h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 16px;
+}
+.rdName h3 svg {
+  flex-shrink: 0;
 }
 .rdName p {
   font-size: 12px;

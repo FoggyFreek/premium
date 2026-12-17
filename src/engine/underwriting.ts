@@ -54,19 +54,12 @@ export const batchSize = (p: Params) =>
     1,
     Math.min(Math.floor(p.population / p.samples), Math.round(p.reach)),
   );
+export const reviewDays = 7;
 export const filters = [
-  [
-    "fraudRecord",
-    "Confirmed fraud",
-    "A verified finding here or with a previous insurer.",
-  ],
-  ["arrears", "Missed payments", "Two or more missed premiums on file."],
-  [
-    "repeated",
-    "Repeat claims",
-    "Two or more previous claims, including other insurers.",
-  ],
-  ["valuable", "High object value", "Over 120% of the typical insured value."],
+  ["fraudRecord", "Confirmed fraud"],
+  ["arrears", "Missed payments"],
+  ["repeated", "Repeat claims"],
+  ["valuable", "High object value"],
 ] as const;
 
 // Independent generation preserves the original market and event sequences.
@@ -130,7 +123,7 @@ export function expire(g: Game, retired?: number) {
   g.desk.pending = g.desk.pending.filter((q) => {
     const closed =
       g.agents[q.agent].line === retired && q.terms.partner === undefined;
-    if (!closed && g.day - q.day < 7) return true;
+    if (!closed && g.day - q.day < reviewDays) return true;
     q.reason = closed ? "Product retired" : "Offer timed out";
     record(g, q, "Expired");
     return false;

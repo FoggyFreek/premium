@@ -1,3 +1,4 @@
+import { SolvencyInsight } from "../../components/SolvencyInsight";
 import { useState } from "react";
 import { acquisitionPreview } from "../../engine/review";
 import {
@@ -14,10 +15,16 @@ import {
   type Services,
 } from "../../engine/partners";
 import { segments } from "../../engine/risk";
-import { useGame, dispatch, partnerFocus, selectPartner } from "../../stores/game";
+import {
+  useGame,
+  dispatch,
+  partnerFocus,
+  selectPartner,
+} from "../../stores/game";
 import { city, money, date, pct } from "../../lib/format";
 import { type Game, world, baseDetection } from "../../engine/model";
 import { Box } from "../../components/Box";
+import { OfferTabs } from "./OfferTabs";
 import { PartnerManagement } from "./PartnerManagement";
 import { PartnerHistory } from "./PartnerHistory";
 import { PartnerLive } from "./PartnerLive";
@@ -69,7 +76,9 @@ function grades(g: Game, info: Partner) {
 
 function PartnerLogo({ name, size = 36 }: { name: string; size?: number }) {
   const slug = name.toLowerCase().replaceAll(" ", "-");
-  return <img src={`/partners/${slug}.svg`} alt="" width={size} height={size} />;
+  return (
+    <img src={`/partners/${slug}.svg`} alt="" width={size} height={size} />
+  );
 }
 
 export function Partners() {
@@ -92,7 +101,9 @@ export function Partners() {
         </p>
       </Box>
     );
-  const id = arrived.some((x) => x.i === partnerFocus) ? partnerFocus : arrived[0].i,
+  const id = arrived.some((x) => x.i === partnerFocus)
+      ? partnerFocus
+      : arrived[0].i,
     o = g.offers[id],
     info = world.partners[id],
     open = o.state === "pending",
@@ -107,20 +118,23 @@ export function Partners() {
     line = world.lines[info.line],
     market = (g.rivals[0][info.line] + g.rivals[1][info.line]) / 2,
     claimsPerYear = o.policies * g.p["freq" + info.line];
-  const total = o.history.reduce((s, r) => s + r.premium, 0),
-    loss = o.history.reduce((s, r) => s + r.claims, 0);
   const set = (k: keyof Services) => (v: boolean) =>
     want({ ...wanted, [proposal]: { ...choice, [k]: v } });
   return (
     <div className="split narrow">
-      <section className="box list">
+      <section className="box list partnerOffers">
         <h3>Portfolio offers</h3>
         <p className="muted">
           Partners can return with new books. Higher reputation improves the
           tariff and lowers the purchase price at arrival.
         </p>
         {arrived.map(({ o: x, i }) => (
-          <button className="partnerOffer" key={i} aria-pressed={id === i} onClick={() => selectPartner(i)}>
+          <button
+            className="partnerOffer"
+            key={i}
+            aria-pressed={id === i}
+            onClick={() => selectPartner(i)}
+          >
             <span className="partnerIdentity">
               <PartnerLogo name={world.partners[i].name} />
               <span>
@@ -144,21 +158,13 @@ export function Partners() {
         {o.state === "signed" && !info.migration && (
           <PartnerManagement id={id} />
         )}
-        {(o.previousReviews.length > 0 || o.reviews.length > 0) && (
-          <PartnerHistory id={id} />
-        )}
-        {o.state !== "pending" && o.signed > 0 && (
-          <Box title={"Your book with " + info.name + " this year"}>
-            <PartnerLive id={id} />
-          </Box>
-        )}
         <Box
           icon={<PartnerLogo name={info.name} size={52} />}
           title={info.name + " · " + info.role}
           help={info.pitch}
         >
-          <small className="tag">{roleOf(info, services)}</small>
-          <p>
+          <p className="offerMeta">
+            <small className="tag">{roleOf(info, services)}</small>
             Proposal {o.round} · {date(o.arrives)} · Reputation{" "}
             {Math.round(o.reputation ?? g.rep)} at arrival
           </p>
@@ -215,96 +221,120 @@ export function Partners() {
             </p>
           )}
         </Box>
-        <Box title="Services and commission">
-          <div className="services">
-            <Service
-              name="Distribution"
-              terms={info.commission ? "required" : "none"}
-              fee={info.commission}
-              on={!!info.commission}
-              effect={
-                "Sells, renews and keeps the customer relationship. Expected retention " +
-                pct(100 * info.retention) +
-                (info.growth
-                  ? ", growth about " +
-                    pct(100 * info.growth) +
-                    " of the book a year."
-                  : ".")
-              }
-            />
-            <Service
-              name="Acceptance"
-              terms={t.accept}
-              fee={info.accept.fee}
-              on={services.accept}
-              set={open ? set("accept") : undefined}
-              effect={
-                services.accept
-                  ? info.name +
-                    " binds policies on its own rules. Your underwriters skip about " +
-                    o.policies.toLocaleString() +
-                    " policies, and your filters do not apply."
-                  : "Your acceptance rules screen new partner business and renewals; referrals go to your desk."
-              }
-              grade={grade?.accept}
-            />
-            <Service
-              name="Claims handling"
-              terms={t.claims}
-              fee={info.claims.fee}
-              on={services.claims}
-              set={open ? set("claims") : undefined}
-              effect={
-                services.claims
-                  ? info.name +
-                    " settles about " +
-                    Math.round(claimsPerYear).toLocaleString() +
-                    " claims a year at its own speed and standards; you pay them."
-                  : "Your claims handlers take about " +
-                    Math.round(claimsPerYear).toLocaleString() +
-                    " extra claims a year."
-              }
-              grade={grade?.claims}
-            />
-          </div>
-          <div className="commission">
-            <span>Resulting commission</span>
+        <OfferTabs
+          panels={{
+            Services: (
+              <>
+                <div className="services">
+                  <Service
+                    name="Distribution"
+                    terms={info.commission ? "required" : "none"}
+                    fee={info.commission}
+                    on={!!info.commission}
+                    effect={
+                      "Sells, renews and keeps the customer relationship. Expected retention " +
+                      pct(100 * info.retention) +
+                      (info.growth
+                        ? ", growth about " +
+                          pct(100 * info.growth) +
+                          " of the book a year."
+                        : ".")
+                    }
+                  />
+                  <Service
+                    name="Acceptance"
+                    terms={t.accept}
+                    fee={info.accept.fee}
+                    on={services.accept}
+                    set={open ? set("accept") : undefined}
+                    effect={
+                      services.accept
+                        ? info.name +
+                          " binds policies on its own rules. Your underwriters skip about " +
+                          o.policies.toLocaleString() +
+                          " policies, and your filters do not apply."
+                        : "Your acceptance rules screen new partner business and renewals; referrals go to your desk."
+                    }
+                    grade={grade?.accept}
+                  />
+                  <Service
+                    name="Claims handling"
+                    terms={t.claims}
+                    fee={info.claims.fee}
+                    on={services.claims}
+                    set={open ? set("claims") : undefined}
+                    effect={
+                      services.claims
+                        ? info.name +
+                          " settles about " +
+                          Math.round(claimsPerYear).toLocaleString() +
+                          " claims a year at its own speed and standards; you pay them."
+                        : "Your claims handlers take about " +
+                          Math.round(claimsPerYear).toLocaleString() +
+                          " extra claims a year."
+                    }
+                    grade={grade?.claims}
+                  />
+                </div>
+                {open &&
+                  !analysed &&
+                  (t.accept !== "none" || t.claims !== "none") && (
+                    <p className="muted">
+                      Analyse the offer to have your analysts grade these
+                      services.
+                    </p>
+                  )}
+              </>
+            ),
+            Commission: (
+              <>
+                <CommissionBreakdown
+                  info={info}
+                  services={services}
+                  premium={o.premium}
+                />
+                {open && (
+                  <section className="decisionPreview">
+                    <strong>After purchase · estimate</strong>
+                    <p>
+                      Collection fees {money(preview.arrears)} · added capital
+                      requirement {money(preview.reserve)}.
+                    </p>
+                    <p>
+                      {world.lines[o.line]} would represent{" "}
+                      {pct(100 * preview.concentration)} of annual premiums.
+                      {services.claims
+                        ? " The partner handles claims."
+                        : " Allow for about " +
+                          Math.round(preview.claims) +
+                          " additional claims a month at base frequency."}
+                    </p>
+                    <small>
+                      Uses the offered book before renewals, future claims and
+                      commission payments.
+                    </small>
+                  </section>
+                )}
+              </>
+            ),
+            "Track records": <TrackRecords id={id} />,
+          }}
+        >
+          <div className="commission" aria-live="polite">
+            <span>Commission</span>
             <strong>{pct(100 * rate)}</strong>
             <span>
-              ≈ {money(preview.commission)} a year on the current book
+              ≈ {money(preview.commission)}/year on opening premium
             </span>
           </div>
           {open && (
-            <section className="decisionPreview">
-              <strong>After purchase · estimate</strong>
-              <p className={preview.margin < 0 ? "bad" : ""}>
-                {money(Math.abs(preview.margin))}{" "}
-                {preview.margin < 0 ? "below" : "above"} the solvency minimum
-                after purchase. Collection fees {money(preview.arrears)} · added
-                capital requirement {money(preview.reserve)}.
-              </p>
-              <p>
-                {world.lines[o.line]} would represent{" "}
-                {pct(100 * preview.concentration)} of annual premiums.
-                {services.claims
-                  ? " The partner handles claims."
-                  : " Allow for about " +
-                    Math.round(preview.claims) +
-                    " additional claims a month at base frequency."}
-              </p>
-              <small>
-                Uses the offered book before renewals, future claims and
-                commission payments.
-              </small>
-            </section>
+            <p className={preview.margin < 0 ? "bad" : ""}>
+              <SolvencyInsight />
+              Estimated {money(Math.abs(preview.margin))}{" "}
+              {preview.margin < 0 ? "below" : "above"} the solvency minimum
+              after purchase.
+            </p>
           )}
-          {open &&
-            !analysed &&
-            (t.accept !== "none" || t.claims !== "none") && (
-              <p className="muted">
-                Analyse the offer to have your analysts grade these services.
-              </p>
-            )}
           {open && (
             <div className="actions">
               <button
@@ -345,36 +375,85 @@ export function Partners() {
               </small>
             </div>
           )}
-        </Box>
-        <Box title="Track record">
-          <p>
-            {info.years} years of history · {pct((loss / total) * 100)} reported
-            loss ratio ·{" "}
-            {info.years < 5
-              ? "limited evidence, expect greater uncertainty."
-              : "a longer record reduces uncertainty."}{" "}
-            {analysed
-              ? "Analyst forecast on your pricing basis: " +
-                pct(o.estimate * 100) +
-                " loss ratio."
-              : open && o.analysis
-                ? "Analysis pending · " + o.analysis + " workdays left."
-                : open && !g.teams[3].count
-                  ? "Hire an analyst for diligence."
-                  : ""}
-          </p>
-          <Table head={["Year", "Premium", "Claims", "Loss ratio"]}>
-            {o.history.map((r) => (
-              <tr key={r.year}>
-                <td>{r.year}</td>
-                <td>{money(r.premium)}</td>
-                <td>{money(r.claims)}</td>
-                <td>{pct((100 * r.claims) / r.premium)}</td>
-              </tr>
-            ))}
-          </Table>
-        </Box>
+        </OfferTabs>
       </div>
     </div>
+  );
+}
+
+function CommissionBreakdown({
+  info,
+  services,
+  premium,
+}: {
+  info: Partner;
+  services: Services;
+  premium: number;
+}) {
+  const fees = [
+    { name: "Distribution", rate: info.commission },
+    { name: "Acceptance", rate: services.accept ? info.accept.fee : 0 },
+    { name: "Claims handling", rate: services.claims ? info.claims.fee : 0 },
+  ].filter((fee) => fee.rate > 0);
+  if (!fees.length) return <p>No commission applies to this portfolio.</p>;
+  return (
+    <Table head={["Service", "Rate", "Est. annual fee"]}>
+      {fees.map(({ name, rate }) => (
+        <tr key={name}>
+          <td>{name}</td>
+          <td>{pct(100 * rate)}</td>
+          <td>{money(premium * rate)}</td>
+        </tr>
+      ))}
+    </Table>
+  );
+}
+
+function TrackRecords({ id }: { id: number }) {
+  const g = useGame(),
+    o = g.offers[id],
+    info = world.partners[id],
+    open = o.state === "pending",
+    analysed = o.estimate > 0;
+  const total = o.history.reduce((s, r) => s + r.premium, 0),
+    loss = o.history.reduce((s, r) => s + r.claims, 0);
+  return (
+    <>
+      {(o.previousReviews.length > 0 || o.reviews.length > 0) && (
+        <PartnerHistory id={id} />
+      )}
+      {o.state !== "pending" && o.signed > 0 && (
+        <Box title={"Your book with " + info.name + " this year"}>
+          <PartnerLive id={id} />
+        </Box>
+      )}
+      <h3>Reported history · {info.name}</h3>
+      <p>
+        {info.years} years of history · {pct((loss / total) * 100)} reported
+        loss ratio ·{" "}
+        {info.years < 5
+          ? "limited evidence, expect greater uncertainty."
+          : "a longer record reduces uncertainty."}{" "}
+        {analysed
+          ? "Analyst forecast on your pricing basis: " +
+            pct(o.estimate * 100) +
+            " loss ratio."
+          : open && o.analysis
+            ? "Analysis pending · " + o.analysis + " workdays left."
+            : open && !g.teams[3].count
+              ? "Hire an analyst for diligence."
+              : ""}
+      </p>
+      <Table head={["Year", "Premium", "Claims", "Loss ratio"]}>
+        {o.history.map((r) => (
+          <tr key={r.year}>
+            <td>{r.year}</td>
+            <td>{money(r.premium)}</td>
+            <td>{money(r.claims)}</td>
+            <td>{pct((100 * r.claims) / r.premium)}</td>
+          </tr>
+        ))}
+      </Table>
+    </>
   );
 }

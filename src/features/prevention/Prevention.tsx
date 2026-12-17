@@ -81,9 +81,17 @@ export function Prevention() {
     );
   const suggestions = tab === "Recommendations" ? recommendations(g) : [];
   const event = g.day > g.period * 365 && republic(g.seed).regionalEvents.find(e => e.t === HISTORY + g.period);
-  const responses = event ? initiatives.filter(x =>
-    x.type === 0 && x.statistic && (event.factors[x.statistic] ?? 1) > 1,
-  ) : [];
+  const regional = new Set(
+    event
+      ? initiatives
+          .filter(
+            (x) =>
+              x.type === 0 && x.statistic && (event.factors[x.statistic] ?? 1) > 1,
+          )
+          .map((x) => x.id)
+      : [],
+  );
+  const starters = new Set([...regional, "road", "lose", "prepared"]);
   const filtered = initiatives.filter(
     (x) =>
       (line === -1 ||
@@ -157,31 +165,26 @@ export function Prevention() {
               color={tone(saved - spent)}
             />
           </div>
-          {event && (
-            <section className="box">
-              <h3>{world.cities[event.area].label} · {event.title}</h3>
-              <p>{event.detail}</p>
-              <div className="actions">
-                {responses.map(x => (
-                  <button className="secondary" key={x.id}
-                    onClick={() => edit({ ...defaultPlan(g, x.id), area: event.area })}>
-                    {x.name} <ArrowRight size={15} />
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-          {!active.length && !scheduled.length && (
+          {(event || (!active.length && !scheduled.length)) && (
             <section className="box pvStart">
               <div className="pvIntro">
                 <Megaphone size={30} />
                 <div>
                   <h2>Plan a prevention campaign</h2>
-                  <p>
-                    Start with public awareness ads, even before selling your
-                    first policy. Explore the catalogue for targeted campaigns
-                    for your customers and partner portfolios.
-                  </p>
+                  {event ? (
+                    <p>
+                      <strong>
+                        {world.cities[event.area].label} · {event.title}.
+                      </strong>{" "}
+                      {event.detail}
+                    </p>
+                  ) : (
+                    <p>
+                      Start with public awareness ads, even before selling your
+                      first policy. Explore the catalogue for targeted campaigns
+                      for your customers and partner portfolios.
+                    </p>
+                  )}
                 </div>
                 <button
                   className="secondary"
@@ -192,16 +195,18 @@ export function Prevention() {
                 </button>
               </div>
               <div className="pvStarters">
-                {["road", "lose", "prepared"].map((key) => {
+                {[...starters].map((key) => {
                   const x = initiative[key],
                     plan = defaultPlan(g, key);
-                  const Product = lineIcons[plan.line];
+                  if (event && regional.has(key)) plan.area = event.area;
+                  const Product = lineIcons[plan.line] ?? Megaphone;
                   return (
                     <button key={key} onClick={() => edit(plan)}>
                       <Product size={20} />
                       <span>
                         {target(x, plan.line)}
                         <strong>{x.name}</strong>
+                        {plan.area >= 0 && world.cities[plan.area].label}
                       </span>
                       <ArrowRight size={16} />
                     </button>

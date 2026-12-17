@@ -40,6 +40,7 @@ test("renewal screen schedules, clears, rolls forward and copies annual selectio
   tick(game);
   ui.rerender(createElement(Reinsurance));
   assert.ok(ui.getByText("2026 · Event XL + Stop-loss"));
+  assert.ok(ui.getByRole("columnheader", { name: /Effects on solvency/ }));
   fireEvent.click(ui.getByText("Use current terms"));
   assert.deepEqual(game.reinsurance.next, both);
   fireEvent.click(ui.getByText("Clear selection"));

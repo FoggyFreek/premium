@@ -134,16 +134,29 @@
 }
 .uwUrgent,
 .expiring .uwDeadline b,
-.uwRisk h3 svg {
+.uwRisk h3 > svg {
   color: #ff9986;
 }
 .application.expiring {
   border-color: var(--red);
 }
-.uwRisk {
+.uwRisk.uwActive {
   --line: #55343f;
   background: linear-gradient(150deg, #30212d, #211e2c);
   border-color: #70404a;
+}
+.uwRisk[data-severity="Unethical"].uwActive {
+  --line: #584731;
+  background: linear-gradient(150deg, #33291e, #25222a);
+  border-color: #826334;
+}
+.uwRisk[data-severity="Unethical"] h3 > svg,
+.uwRisk[data-severity="Unethical"] small {
+  color: var(--gold);
+}
+.uwRisk[data-severity="Unethical"] small {
+  background: #43331c;
+  border-color: #946f35;
 }
 .uwRisk small,
 .uwProvinces label:has(:checked) {
@@ -152,11 +165,16 @@
   border: 1px solid #aa5353;
 }
 .uwRisk small {
+  display: inline-flex;
+  align-items: center;
   margin-left: auto;
   border-radius: 4px;
-  padding: 4px 7px;
+  padding: 0 0 0 7px;
 }
-.uwRisk input[type="checkbox"],
+.uwRisk small .gameHelp {
+  color: inherit;
+}
+.uwProvinces input[type="checkbox"],
 .uwRisk input[type="range"] {
   accent-color: #ff8871;
 }

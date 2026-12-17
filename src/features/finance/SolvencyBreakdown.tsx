@@ -1,3 +1,4 @@
+import { SolvencyInsight } from "../../components/SolvencyInsight";
 import {
   type Game,
   bonds,
@@ -77,6 +78,7 @@ export function SolvencyBreakdown({ game: g }: { game: Game }) {
         regulator watches solvency below {g.p.warning}%.
       </p>
       <p>
+        <SolvencyInsight />
         Investments count toward capital at today’s prices. Buying adds a risk
         charge to required capital. Trading fees reduce cash.
       </p>
