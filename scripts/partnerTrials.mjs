@@ -44,7 +44,10 @@ function run({ years, seed, target }, strategy, mode, sandbox) {
   );
   act(g, { kind: "office", city: 2 });
   const focus = strategy === "coast" || strategy === "lean";
-  const managed = ["managed", "hold", "carrier"].includes(strategy);
+  // Keep Velora and vary when Coast Guild stops writing new business.
+  const exitDay = { early: 1460, mid: 1643, rotate: 1713, late: 1825 }[strategy];
+  const duo = strategy === "duo" || !!exitDay;
+  const managed = duo || ["managed", "hold", "carrier"].includes(strategy);
   const all = strategy === "all",
     screened = strategy === "screen" || managed;
   const decisions = [];
@@ -89,12 +92,18 @@ function run({ years, seed, target }, strategy, mode, sandbox) {
         if (delta) act(g, { kind: "staff", team, delta });
       });
     }
+    if (g.day === exitDay && g.offers[2].state === "signed") {
+      act(g, { kind: "terminate", id: 2 });
+      decisions.push({ day: g.day, id: 2, exit: true });
+    }
     g.offers.forEach((o, id) => {
       if (o.state !== "pending" || o.arrives > g.day) return;
       const info = world.partners[id],
         services = resolve(info, { accept: true, claims: true });
       if (
         (focus && id !== 2) ||
+        (duo && ![2, 5].includes(id)) ||
+        (exitDay && id === 2 && g.day >= exitDay && g.day < 6 * 365) ||
         (!all && info.migration) ||
         (strategy === "carrier" &&
           (!services.claims || (info.line === 2 && g.day < 730)))
@@ -139,6 +148,7 @@ function run({ years, seed, target }, strategy, mode, sandbox) {
         const last = o.reviews.at(-1);
         if (last && !last.decision) {
           const exit =
+            !duo &&
             last.combined > 115 &&
             last.plan === "repair" &&
             o.reviews.at(-2)?.combined > 100;
@@ -219,10 +229,12 @@ function run({ years, seed, target }, strategy, mode, sandbox) {
     campaigns,
   };
 }
-const folder = "reports/partnerManagement/";
-mkdirSync(folder, { recursive: true });
-const [strategies = "managed", modes = "off,strong", seeds] =
+const [strategies = "managed", modes = "off,strong", scenario] =
   process.argv.slice(2);
+const ceo = scenario === "ceo";
+const folder = ceo ? "reports/partnerCEO/" : "reports/partnerManagement/";
+mkdirSync(folder, { recursive: true });
+const seeds = ceo ? undefined : scenario;
 for (const s of strategies.split(","))
   if (
     ![
@@ -234,6 +246,11 @@ for (const s of strategies.split(","))
       "managed",
       "hold",
       "carrier",
+      "duo",
+      "rotate",
+      "early",
+      "mid",
+      "late",
     ].includes(s)
   )
     throw Error("Unknown strategy " + s);
@@ -245,7 +262,7 @@ for (const c of seeds
       .split(",")
       .map(Number)
       .map((seed) => ({ ...challenges[0], seed }))
-  : challenges)
+  : challenges.filter((c) => !ceo || c.years === 10))
   for (const strategy of strategies.split(","))
     for (const mode of modes.split(",")) {
       const data = run(c, strategy, mode, !!seeds);

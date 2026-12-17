@@ -1,0 +1,185 @@
+# Playing PREMIUM
+
+[Setup and ranked scoring](README.md) · [Data room](#data-room) · [Partners](#partners-and-reviews) · [Prevention](#prevention-campaigns) · [Finances](#financial-statements)
+
+The figures below use standard settings. In Sandbox, check **Game settings** for your world seed and balance version.
+
+## Field guide and achievements
+
+Kit introduces each management screen on your first visit. Choose a step to highlight its controls. Close the guide with **×** to give the game the full workspace. To stop automatic introductions, uncheck **Show Kit on first visits** in **Game settings** or **Field guide**. Open **Field guide** to replay any introduction, even with automatic tips off. On compact screens, look under **More**.
+
+Open **Achievements** to see your milestones and choose a badge to learn how it works. Hard lessons, including first-year bankruptcy, are tracked separately and never count toward the 24 milestones. Achievements, first visits and your guide preference carry over to new companies in this browser. Clearing site data removes them. They have no effect on ranked scores.
+
+## Country and history
+
+Before opening an office, use **Country → History** to compare the four provinces. Records begin in 1995. At launch the last complete year is 2024. The same seed carries local conditions into play. News can announce an era at the start of a year, while the rates for that year arrive after it closes.
+
+Select a province for its leading industries. On the map, compare a settlement with the national rate in **Year** view or with its own past in **Trend** view. Switch on flood plains or storm tracks to see whether proposed policies would concentrate your risk. Towns and villages have local records, but only the four gold capitals can host your headquarters.
+
+| Capital | Hiring and operating advantages |
+| --- | --- |
+| Aurel | Base skill 4 across all teams |
+| Brennick | Claims handlers and fraud investigators start at skill 5 |
+| Highfold | Product & ICT starts at skill 5 and delivers 20% more developer-weeks |
+| Saltmere | Analysts start at skill 5, studies take 35% less time and general overhead is halved |
+
+One analyst unlocks fraud statistics, competitor share and comparisons of recent three-year averages. Effective skill 3 adds correlations in annual changes. Skill 4 adds possible explanations and persistent risk alerts. With skill 4, **Early-warning models** and enough observations, analysts can forecast a year ahead using published figures. The **Fraud signals** overlay requires three analysts.
+
+Try Sandbox seed **3698163126**. Inspect the cycling boom and theft figures, then compare provinces before offering bike cover. Once you have policies, choose **Inspect portfolio exposure** on a risk series. This shows today's policies even when viewing a past year. Follow **Claims** to the filtered Data room or a product name to its pricing. [Three contrasting seeds and the history study](ERAS.md) include opening-year spoilers.
+
+## Products and claims
+
+### Set terms and prices
+
+**Products & pricing** offers car, motorbike/moped, bike/e-bike, travel, caravan/camper, home buildings, home contents and liability. Compare projected direct premium and renewals as you adjust the base price, cover, excess and bundle discount. A small catalogue gets a marketing advantage. Open **Performance & loyalty** to compare actual results.
+
+- Set provincial prices from −30% to +50% in 5% steps in the editor or on the map. The local tariff table compares the location factor used for pricing with the last three years.
+- Direct customers compare your price with the average for Veritas and Harbour Mutual. Regional adjustments, individual surcharges and eligible discounts count. Reputation matters most near the market price and loses its influence at a 10% gap. At 50% above market or more, direct applications and renewals stop.
+- Changes take effect on new contracts and at renewal. **Retiring a product immediately removes its direct policies** and closes pending direct applications. Partner policies keep their own terms.
+- From year six, review rising claims costs. Two lines at a time face extra pressure on top of general inflation.
+
+By default, 20,000 sampled households represent groups in a population of 4.2 million. Each has one focal line and object type. A customer register row can represent several identical policies. The register shows active contracts, while historical reports retain expired business.
+
+### Decide which applications to accept
+
+In **Underwriting**, set rules to accept, review or decline applications. A decline takes precedence over a review. Review applies to new applications only. Requests expire after seven days and a manual approval starts cover the next day. Partners with delegated acceptance use their own rules. Blanket age or province bans can generate complaints and audit evidence.
+
+### Manage the claims queue
+
+In **Claims & fraud**, let handlers process the queue or choose **Pay** or **Investigate** on a claim. Stricter screening catches more fraud and flags more honest customers. A fraud-system outage interrupts automatic checks. A partner with claims authority settles on its own schedule.
+
+Each in-house claim still open after seven days costs €2 per day. After 30 days, daily reputation loss is 0.025 times the square root of the number of such claims, capped at 0.5 points. Clearing the backlog stops the daily loss. A late payment can still carry a service penalty.
+
+### Interview a claimant
+
+In new games, a large claim can pause time for an interview. These cases are at least 183 days apart across the company. Open **Review claim** or go to **Claims & fraud**. Read the issued cover, the customer’s account and the file note. You have three turns. Ask about the incident and follow up with an independent check. Compare the records carefully. A payment may have been reversed, or the two clocks may be set differently. Save a turn for proof of value if the policy requires it. A valuation can replace a missing receipt.
+
+Switch between **Claim form** and **Evidence** to compare what the customer filed with what you’ve learned. Select an illustration to inspect it. Reading or reopening a document uses no turns. Use the record’s labels for exact times, amounts and identifiers. A receipt proves the value of the loss. You still need to connect the incident to this particular customer.
+
+**Grant** pays the claim immediately. **Reject** requires a reason from the file. The money stays reserved for 14–21 days without overdue charges. A wrongly refused customer may appeal to the Valdoria Disputes Board. An overturned decision costs the full payment, a 50% fine and reputation. Even an unchallenged wrongful refusal brings a complaint. Resume time after answering. Reopen earlier interviews from **Interview files** or **Live news**.
+
+**Active claim decisions** shows how closed files affect this product for 365 days. Changes are in percentage points, subject to normal limits and pricing adjustments.
+
+| Decision | Effect on this product |
+| --- | --- |
+| Grant a genuine claim after an independent check and any required proof | +2 to renewals |
+| Refuse fraud and cite the independent check | +6 to in-house fraud detection |
+| Pay a fraudulent claim | −6 to in-house fraud detection |
+| Refuse a genuine claim | −4 to renewals, or −8 if the Board overturns it |
+
+When the file closes, **Decision review** tells you whether you were right and why. A grant gets its verdict immediately. A refusal gets one after review, even if nobody appeals. **Well investigated** means you earned the bonus. **Lucky guess** means you were right without independently checking the incident. **Missing proof** and **Evidence not cited** show which step you missed after checking a record. Reopen **Interview files** to review past decisions.
+
+Two wrongful refusals across the company within 730 days raise monthly audit risk by 10 percentage points for a year. Further refusals can extend that period. An audit still needs evidence to find misconduct.
+
+### Anticipate seasonal losses
+
+Winter brings more car collisions and burst pipes. Riding, cycling and caravan losses rise in warmer months. Leisure travel has a February medical peak and a larger summer rush. Cancellations rise before departures. Watch for burglary over the holidays and fire and liability claims around Christmas and New Year.
+
+The [seasonal weights](src/engine/seasonality.ts) shift the timing of ordinary claims while preserving expected annual counts and costs for a stable book with fixed risks. The Data room and prevention planner account for timing. Storms, floods, wildfires and theft waves retain their own effects. Separate incidents can hit multiple policies at once.
+
+## Running the company
+
+**Workforce** covers nine teams. Recruitment costs seven days of salary and severance costs thirty. New hires start at 75% output and ramp up over 15–60 days depending on HR support. Watch workload, sickness, training and satisfaction. HR improves hiring, development and retention. A resignation that empties a team pauses play.
+
+**Research & development** covers policy administration, fraud detection, enterprise architecture and the data warehouse. The first roadmap is optional. From the second quarter, commit projects or select maintenance. With no developers you can skip the quarter.
+
+- Product & ICT supplies developer-weeks. Projects have prerequisites and resolve at quarter end. Skill, expert staffing, technical debt and workload affect delivery. You can book up to 130% of capacity, with lower chances of success. Failure consumes the budget and adds debt, but a retry takes less work.
+- Growing policy and archive volumes can overload systems. Spare weeks, successful projects and refactoring reduce debt. Disruptions can block intake, slow claims, interrupt studies or expose customer data. Outside specialists halve remaining outage time.
+- Check the quarterly impact review in **Claims & fraud** or **R&D** for estimated avoided losses, service, reputation and the 90-day sales forecast. Reputation gains taper above 50 and goodwill fades monthly.
+
+**Live news** opens the news archive. Routine requests beside it run down to a default answer. Opening one pauses time while you decide. Repeating a choice also repeats its cost. Reset it under **Game settings → Routine decisions → Ask next time**. **The Daily Paper** pauses for market editions and emergencies. Emergencies require a response.
+
+**Company timeline** charts capital, profit, cash, policies, reputation and ethics alongside your decisions. Use **Annual reports** for year-end comparisons.
+
+## Data room
+
+1. Select **Car**, then **Split by → Province** to compare where losses arise. Selecting several provinces includes any of them, but each policy must still match the product filter. **Clear filters** restores the whole portfolio.
+2. Start with product or province and up to twelve months. Research **Customer and channel view** for channel, age and source book, **Claims data mart** for object types and perils, **Historical archive** for longer periods and **Early-warning models** for the trend radar.
+3. Compare monthly totals and rolling three-month ratios. The Data room uses reported claim dates and amounts. The [financial statement](#financial-statements) uses incurred losses. The two can differ when a claim settles for less than its estimate.
+4. Select a bar, line or matrix cell to focus the **Analyst desk**. A study costs time and fees. Analysts compare frequency, average claim size or loss ratio with the pricing basis. They may identify a concentration, suggest a deeper study or attribute a spike to a regional event or normal variation.
+5. For object or peril analysis, select one product and clear the other filters. A root cause can unlock a lock, tracker, exclusion, proof of purchase or waiting period. Apply the measure to the product. Gold markers show when terms changed.
+
+At standard settings the engine schedules three to five emerging trends, including an early e-bike theft wave. Compare experience with the seasonal baseline before acting on a short spike.
+
+## Partners and reviews
+
+You can earn premiums without launching a direct product. **Partners & offers** includes LexAid (liability), StudyGo (student travel), Coast Guild (Saltmere homes), Veritas (Brennick cars), Harbour Mutual (contents) and Velora (e-bikes).
+
+A stronger reputation when the offer arrives improves the tariff and lowers the purchase price. Both stay fixed while you decide. Analysts can estimate losses and assess service quality. Signing transfers actual policies with their renewal dates. Acceptance and claims delegation reduce your workload and add commission.
+
+- Distributors can keep selling. A run-off book needs your own product at renewal or the customers leave. Ending an agreement lets policies leave at renewal. Declined and expired offers can return with new households.
+- After 90 days on a continuing agreement, choose **Review performance**. Reviews cost €30,000 and take 50% more analyst time than diligence before rounding. Both reserve Data room study capacity and pause during a warehouse outage.
+- The grade compares reported claims and allocated expenses with earned premiums over up to twelve months, including the current partial month. A is below 80%, B is 80% to under 95%, C is 95% through 100% and D is above 100%.
+
+Choose one replacement plan within 180 days of a completed review. Another review becomes available after that window. Changes apply to new sales and renewals. Tariffs follow broad inflation from year six.
+
+| Plan | Indexed premium | Retention change | Sales reach |
+| --- | ---: | ---: | ---: |
+| Standard | 100% | None | 100% |
+| Restore margin | 118% | −7 percentage points | 70% |
+| Grow the book | 94% | +4 percentage points | 135% |
+
+See the [partner turnaround](PARTNER_MANAGEMENT.md) and the [ten-year CEO playbook](PARTNER_CEO.md) with its [campaign calendar](PARTNER_CEO.csv).
+
+## Prevention campaigns
+
+**Management → Campaigns** runs interventions during your company’s term. Start in the catalogue, from an analyst alert or from a signed partner's portfolio. You can target a partner even if you don't sell that line. Choose the audience, duration, budget, subsidy cap and start date.
+
+**Estimate the benefit.** The planner values avoided claims on today's policies for up to a year from launch or the remaining term. It considers contract terms, seasonality, emerging trends and overlap. Future sales, retention and reputation gains have no separate monetary value in that estimate. Compare projected savings with total costs, then check observed losses in campaign history.
+
+**Check capacity.** Start with two slots. Two analysts and 25,000 policies add a slot. Research can increase capacity and improve targeting, costs and persistence. The game rechecks the book and slots at launch, charges setup once, accrues communication costs daily and pays grants as redeemed. Cancellation stops new spending. Fading campaigns use no slots.
+
+**Choose the audience.** Private interventions build participation among existing policies. Protection ends when a customer leaves the target book. Overlapping measures reduce remaining frequency by up to 40% and severity by up to 35%. For severe events the intervention has 35% of its usual strength. Benefits halve at the displayed interval and expire below 1/128 of peak.
+
+**Public awareness** can run before a product launches. Provincial or national ads reach people across insurers, including uninsured households. Benefits follow them if they switch. The portfolio choice controls cost allocation and tracked savings. Advertising cost depends on the target population. Rivals can pass half the expected saving into normal rate quotes.
+
+Open **Country → Map key → National awareness** for estimates by product and peril. Select a settlement for the province report. At year-end compare published incident counts with estimates without ads. Ads that reduce damage alone can save money without changing incident counts.
+
+**Time follow-ups.** Repeating the same initiative immediately after a complete run retains 25% of normal reach in the overlapping audience. After 26 weeks of rest it retains 62.5%, returning to 100% after 52 weeks. Effects of past runs multiply. Changing budget, duration or the sponsor of a public ad cannot reset fatigue. Check the planner's full-reach date.
+
+## Financial statements
+
+Open **Combined** in the top bar and select **Premium**, **Incurred** or **Costs**. Expand premium by product and source book, incurred losses by payments and reserve movements, or expenses by category. Switch years to compare the same items.
+
+| Measure | How the game calculates it |
+| --- | --- |
+| Earned premium | Each day earns 1/365 of the annual premium on active policies. |
+| Incurred claims | Cash paid plus closing outstanding claims less opening outstanding claims. Both in-house and delegated open claims hold reserves. |
+| Combined ratio | 100 × (incurred claims + costs) / earned premium. Below 100% means an underwriting profit. Without earned premium the ratio is undefined. |
+| Net profit | Earned premium less incurred claims and costs, plus investment results. The office purchase reduces opening cash outside the profit ledger. |
+| Solvency | 100 × capital / required capital. Capital includes cash and long holdings at market value. Required capital includes the operating minimum, premium reserve, both claims queues and investment charges, less reinsurance credit. |
+
+A €1,000 claim reported in December increases that year's incurred losses by €1,000. Paying it in full in January releases the same reserve. Cash falls by €1,000 in January and the net impact on the new year's incurred losses is zero.
+
+Partner commissions and targeted campaign costs go to the relevant books. Products split shared costs by insured policy-days, including expired and retired contracts. See the [line calculations](src/engine/performance.ts) and [statement categories](src/engine/statement.ts).
+
+For background on the accounting concepts, see [EIOPA's combined ratio note](https://register.eiopa.europa.eu/Publications/Insurance%20Statistics/SQ_Accompanying%20note.pdf#page=7), [Article 38 of Directive 91/674/EEC](https://eur-lex.europa.eu/eli/dir/1991/674/oj/eng) and [EIOPA's allocation guidance](https://www.eiopa.europa.eu/qa-regulation/questions-and-answers-database/631_en). The allocation weights and immediate reporting of claims are game assumptions.
+
+### Failure and audits
+
+Under standard rules, solvency below 100% causes bankruptcy. A company with less than 5% market share and solvency between 100% and 110% for twelve consecutive monthly checks faces takeover.
+
+Misleading sales, discrimination, wrongful refusals, understated reserves and insider access can leave audit evidence. A warning followed by fresh findings can cost the licence. The final audit checks outstanding evidence even during a cooldown. Each insider access day costs 1% of closing capital before the fine, capped at 30%. Thirty days across the term revoke the licence at the final audit.
+
+## Reinsurance
+
+After issuing policies, choose next January's cover in **Reinsurance**. Revise it until the first tick of the new year. Quotes track your book until inception. Cover lasts one calendar year and requires a fresh election for the next year.
+
+- **Event XL** pools losses from one event, such as a motorway pile-up, coordinated thefts or a storm. The treaty covers losses above the retention up to its limit.
+- **Annual stop-loss** covers 90% above the annual retention after Event XL, subject to its own limit. You can take either contract, both or neither.
+
+Rapid growth after inception can lower the covered share of new claims. The statement records daily premiums and recoveries in **Operating costs → Reinsurance**. Expected outstanding recoveries reduce required capital. See [contract terms and balance tests](REINSURANCE.md).
+
+## Investments
+
+You can invest once you have an office. Each trade costs 0.4%. Purchases must leave enough cash for required capital after fees. Consultants qualify after 30 days and provide sector outlooks on a 90-day calendar.
+
+| Position | Limit as a share of capital | Required capital charge |
+| --- | --- | --- |
+| Bonds | 40% | 3% of value |
+| Long equities | 15% per sector, 35% across long and short equities | 39% in Ranked, 15% in Sandbox |
+| Short equities | 10% per sector, 15% total, within the 35% equity limit | 60% margin |
+
+In Ranked, place orders on the same day and wait 90 days to trade again. The game trims excess positions every 90 days from the last order and at the finish. Sandbox allows trading on any day.
+
+Choose **Short** on an unowned equity sector to profit from a fall. **Cover** buys back a lot and **Exit** closes the position. Borrowing costs 3% a year and the regulator watches at 10% total short exposure. A 25% price rise from entry, a cash shortfall against required capital or the end of the term forces a buyback even during a trading lock.

@@ -33,6 +33,7 @@ import {
   clamp,
   quote,
   effectiveBase,
+  marketBase,
   skill,
   world,
   events,
@@ -45,6 +46,7 @@ import {
   invested,
   nextStep,
   detection,
+  openInterview,
 } from "./model";
 import { excluded, trendTemplates } from "./risk";
 import { hazardDuration } from "./seasonality";
@@ -97,6 +99,8 @@ import {
 } from "./systems";
 import {
   recordInside,
+  act,
+  resolveReview,
   adjustBook,
   underwrite,
   respond,
@@ -685,7 +689,14 @@ function beginDay(g: Game, dayOfYear: number) {
   const month = monthOf(day);
   if (month !== g.month.m) closeMonth(g, month);
   if (dayOfYear === 0) {
-    const event = republic(g.seed).regionalEvents.find(e => e.t === HISTORY + g.period);
+    const rep = republic(g.seed);
+    const t = HISTORY + g.period;
+    for (const era of rep.eras) {
+      if (era.publicAt === t) news(g, era.name + " · " + era.description);
+      if (era.publicAt < t && era.end === t)
+        news(g, era.name + " ends · Its effects may linger");
+    }
+    const event = rep.regionalEvents.find(e => e.t === t);
     if (event)
       news(g, world.cities[event.area].label + " · " + event.title + " · " + event.detail);
     if (day >= g.growthStart && g.period >= 5) {
@@ -783,7 +794,7 @@ function repriceRivals(g: Game) {
     const aggression = j ? p.harbour : p.veritas;
     let loss = 0;
     for (let l = 0; l < prices.length; l++) {
-      const base = p["rate" + l],
+      const base = marketBase(p, g.seed, l, g.period),
         product = g.products[l],
         tariff = product ? effectiveBase(product) : base,
         // A small carrier cannot pull the whole market up by raising its
@@ -905,11 +916,16 @@ function announceTrends(g: Game) {
 // The order of these steps and the stream IDs are part of seeded replays.
 export function tick(g: Game) {
   if (g.office < 0 || g.ending) return;
+  // The browser stops for interviews. Unattended play grants by default.
+  const c = openInterview(g);
+  if (c && !c.refusal)
+    act(g, {kind:"decideClaim",id:c.claim.id,verdict:"grant"});
   if (g.rules.inside) recordInside(g);
   const { p } = g;
   const dayOfYear = (++g.day - 1) % 365;
 
   beginDay(g, dayOfYear);
+  resolveReview(g);
   advanceEvents(g, dayOfYear);
   advanceHazards(g);
   repriceRivals(g);

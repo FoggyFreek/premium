@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { create, standard, world, type Game } from "../src/engine/model";
+import { create, market, standard, world, type Game } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
 import { opportunity, screen, batchSize } from "../src/engine/underwriting";
@@ -126,7 +126,15 @@ test("each line trades a lower expected loss ratio for a higher deductible", () 
       higher.lossRatio! > 0 && higher.lossRatio! < zero.lossRatio!,
       name,
     );
-    assert.ok(higher.frequency < zero.frequency, name);
+    // A higher deductible can change which customers buy. Isolate its
+    // deterrent effect by comparing the same household at both deductibles.
+    const prospect = g.agents.find(
+      (a) => a.line === line && a.owns[line] && !a.agency,
+    )!;
+    const fixed = { ...g, agents: [prospect] };
+    const frequency = (excess: number) =>
+      opportunity(fixed, line, { ...x, excess }).frequency;
+    assert.ok(frequency(x.excess + 50) < frequency(0), name);
   });
 });
 
@@ -238,7 +246,7 @@ test("strong loyalty and sales incentives cannot retain a book priced 50% above 
 
 test("customer-specific discounts and regional prices apply before the cutoff", () => {
   const g = start(),
-    x = standard(g.p, 0);
+    x = { ...standard(g.p, 0), base: market(g, 0) };
   const a = g.agents.find((a) => a.line === 0 && a.owns[0] && !a.agency)!;
   g.agents = [a];
   a.owns.fill(true);

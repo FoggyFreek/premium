@@ -14,7 +14,7 @@ import {
   Megaphone,
 } from "lucide-react";
 import { canAdjust } from "../engine/partners";
-import type { Game } from "../engine/model";
+import { interviewDue, type Game } from "../engine/model";
 import { Screen, type ScreenId } from "../lib/screens";
 import { Country } from "../features/map/Country";
 import { openAlerts } from "../engine/analytics";
@@ -49,7 +49,7 @@ export const panels: Record<ScreenId, ManagementPanel> = {
   [Screen.Claims]: {
     icon: FileSearch,
     component: Claims,
-    alerts: (g) => g.queue.length,
+    alerts: (g) => g.queue.length + Number(interviewDue(g)),
   },
   [Screen.Workforce]: { icon: UsersRound, component: Workforce },
   [Screen.Investments]: { icon: ChartNoAxesCombined, component: Investments },

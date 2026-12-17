@@ -1,6 +1,7 @@
 import { filterDims, groupKey, matches, packGroups, unpackKey, visitGroups, type Filters, type Groups } from "./cohorts";
 import {
   baseFrequency,
+  marketFrequency,
   expectedPayout,
   exceed,
   type Game,
@@ -115,8 +116,9 @@ export const partnerPolicies = (g: Game, i: number) =>
 
 // Pricing basis: expected claims and cost per policy-year for each peril, before
 // emerging trends, catastrophe events, fraud rings and claim reviews.
-export function expectation(p: Params, a: Person, x: Product) {
-  const base = baseFrequency(p, a, x) * (x.wait ? (365 - p.waiting) / 365 : 1),
+export function expectation(p: Params, a: Person, x: Product, national = 1) {
+  const base =
+      baseFrequency(p, a, x) * national * (x.wait ? (365 - p.waiting) / 365 : 1),
     risk = perilProfile(x, a.line, a.segment);
   const fraud = Math.min(
     1,
@@ -156,8 +158,17 @@ function add(g: Game, a: Profile, metric: number, value: number, partner: number
 export function trackBook(g: Game, a: Person, n: number, terms?: Product) {
   const cube = g.cube,
     l = a.line;
-  const e = terms ? expectation(g.p, a, terms) : null,
-    claims = e ? e.claims.reduce((s, v) => s + v, 0) : 0,
+  // Reverse a departing policy at its original underwriting estimate, even
+  // when another year of national statistics has since been published.
+  const e = terms
+    ? expectation(
+        g.p,
+        a,
+        terms,
+        marketFrequency(g.seed, l, yearOf(a.renewed) - HISTORY),
+      )
+    : null;
+  const claims = e ? e.claims.reduce((s, v) => s + v, 0) : 0,
     cost = e ? e.cost.reduce((s, v) => s + v, 0) : 0;
   const cells = cellsOf(a, terms?.partner ?? -1);
   const key = groupKey(l, cells);

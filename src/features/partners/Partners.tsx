@@ -14,7 +14,7 @@ import {
   type Services,
 } from "../../engine/partners";
 import { segments } from "../../engine/risk";
-import { useGame, dispatch } from "../../stores/game";
+import { useGame, dispatch, partnerFocus, selectPartner } from "../../stores/game";
 import { city, money, date, pct } from "../../lib/format";
 import { type Game, world, baseDetection } from "../../engine/model";
 import { Box } from "../../components/Box";
@@ -82,7 +82,6 @@ export function Partners() {
           Number(b.o.state === "pending") - Number(a.o.state === "pending") ||
           b.o.arrives - a.o.arrives,
       ),
-    [picked, pick] = useState(-1),
     [wanted, want] = useState<Record<string, Services>>({});
   if (!arrived.length)
     return (
@@ -93,7 +92,7 @@ export function Partners() {
         </p>
       </Box>
     );
-  const id = arrived.some((x) => x.i === picked) ? picked : arrived[0].i,
+  const id = arrived.some((x) => x.i === partnerFocus) ? partnerFocus : arrived[0].i,
     o = g.offers[id],
     info = world.partners[id],
     open = o.state === "pending",
@@ -121,7 +120,7 @@ export function Partners() {
           tariff and lowers the purchase price at arrival.
         </p>
         {arrived.map(({ o: x, i }) => (
-          <button className="partnerOffer" key={i} aria-pressed={id === i} onClick={() => pick(i)}>
+          <button className="partnerOffer" key={i} aria-pressed={id === i} onClick={() => selectPartner(i)}>
             <span className="partnerIdentity">
               <PartnerLogo name={world.partners[i].name} />
               <span>

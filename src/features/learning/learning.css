@@ -1,0 +1,868 @@
+/* The guide is a sibling of the live panel. Removing it releases all space
+   without remounting forms, losing drafts or changing the map camera. */
+.kitWorkspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.kitWorkspace main {
+  min-width: 0;
+}
+.kitWorkspace:has(.kitRail) .page {
+  padding-inline: clamp(16px, 1.8vw, 32px);
+}
+@media (min-width: 1201px) and (min-height: 621px) {
+  .kitWorkspace {
+    --guide-gap: clamp(22px, 1.8vw, 32px);
+  }
+  .kitWorkspace main:has(> .atlas) + .kitRail {
+    margin-left: var(--guide-gap);
+  }
+  .kitWorkspace:has(.kitRail) .page {
+    scrollbar-width: thin;
+    padding-right: calc(var(--guide-gap) - 10px);
+  }
+}
+.screenMenu .boardLink {
+  grid-column: 1 / -1;
+}
+.kitWorkspace:has(.kitRail) .split.narrow {
+  grid-template-columns: minmax(185px, 26%) minmax(0, 1fr);
+}
+.kitToggle,
+.kitLink,
+.kitStay,
+.kitMore {
+  font-size: 12px;
+  font-weight: 600;
+  gap: 6px;
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+.kitToggle {
+  border: 1px solid #355c5e;
+  background: #172b35;
+  color: #68d9c0;
+}
+.pageHeading:has(.kitToggle) span {
+  margin-left: auto;
+}
+.kitAwards svg,
+.kitAwards span,
+.kitLink {
+  color: var(--gold);
+}
+.kitAwards span {
+  margin-left: auto;
+  font-size: 11px;
+}
+.kitRail {
+  flex: 0 0 clamp(314px, 24vw, 380px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 24px 18px 22px 0;
+}
+.kitCard {
+  position: relative;
+  background: linear-gradient(145deg, #223149, #1c2a3e);
+  border: 1px solid #405371;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 10px 24px #060e202b;
+}
+.kitClose {
+  background: #0d192db0;
+  color: #e0eafa;
+  width: 31px;
+  height: 31px;
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  z-index: 1;
+  border-radius: 50%;
+}
+.kitSky {
+  position: relative;
+  height: clamp(134px, 10.5vw, 176px);
+  overflow: hidden;
+  background: #182943;
+}
+.kitSky svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.kitSky svg + svg {
+  top: 5%;
+  filter: drop-shadow(0 5px 10px #0e152d55);
+}
+.kitBody {
+  padding: 19px;
+}
+.kitCard small,
+.kitLoss small,
+.kitBanner p,
+.kitToast small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+}
+.kitBody > small,
+.kitNext small {
+  color: #64d6be;
+}
+.kitBody h2 {
+  margin: 8px 0 9px;
+  font-size: clamp(22px, 1.65vw, 27px);
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.kitBody p {
+  color: #c4cfe0;
+  line-height: 1.55;
+}
+.kitSteps {
+  margin: 12px 0 16px;
+}
+.kitSteps button {
+  position: relative;
+  width: 100%;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 24px;
+  text-align: left;
+  font-size: 13px;
+  padding: 8px 0;
+}
+.kitSteps button:not(:last-child):before {
+  content: "";
+  position: absolute;
+  top: 30px;
+  bottom: -10px;
+  left: 11px;
+  border-left: 1px dashed #516179;
+}
+.kitSteps button > span:first-child {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid #4a5871;
+  background: #1b263b;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 11px;
+  z-index: 1;
+}
+.kitSteps button > span + span {
+  flex: 1;
+}
+.kitSteps button > svg {
+  margin-top: 4px;
+}
+.kitSteps button[aria-current] {
+  color: var(--gold);
+}
+.kitSteps button[aria-current] > span:first-child {
+  background: var(--gold);
+  color: #172034;
+  border-color: var(--gold);
+}
+.kitSteps p {
+  font-size: 12px;
+  font-weight: 400;
+  margin: 2px 0;
+  line-height: 1.5;
+}
+.kitSteps .kitPast > span:first-child {
+  color: #6bdec4;
+  background: #173e40;
+  border-color: #35726d;
+}
+.kitReward {
+  background: #142034;
+  border: 1px solid #37465b;
+  width: 100%;
+  justify-content: flex-start;
+  padding: 10px;
+  gap: 11px;
+  text-align: left;
+  border-radius: 10px;
+}
+.kitReward span {
+  flex: 1;
+}
+.kitReward small {
+  font-size: 9px;
+  margin-bottom: 4px;
+  color: #dbb673;
+}
+.kitReward strong,
+.kitToast strong {
+  font-size: 16px;
+}
+.kitReward > svg:last-child {
+  color: var(--muted);
+}
+.kitContinue {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+}
+.kitMore {
+  display: none;
+}
+.kitPreview button {
+  margin-top: 12px;
+}
+.kitMedal {
+  filter: drop-shadow(0 3px 4px #0c152980);
+}
+.kitWin {
+  text-align: center;
+}
+.kitRays {
+  display: grid;
+  justify-items: center;
+  gap: 19px;
+  padding: 34px 0 12px;
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 62%, #8d692c60, transparent 65%),
+    repeating-conic-gradient(
+      from 13deg at 50% 62%,
+      #fddc8d08 0 10deg,
+      transparent 10deg 22deg
+    );
+}
+.kitRays:before,
+.kitRays:after {
+  content: "✦";
+  position: absolute;
+  left: 17%;
+  top: 48%;
+  color: var(--gold);
+  font-size: 21px;
+  text-shadow:
+    28px -40px #ffe4ae,
+    -17px 40px #56cbb4;
+  font-family: serif;
+}
+.kitRays:after {
+  left: auto;
+  right: 17%;
+  transform: rotate(180deg);
+}
+.kitRays small {
+  color: var(--gold);
+}
+.kitWin .kitMedal {
+  filter: drop-shadow(0 7px 23px #ffb32a40);
+}
+.kitWin .kitBody {
+  padding-top: 6px;
+}
+.kitNext {
+  border-top: 1px solid #3d4c63;
+  margin-top: 12px;
+  padding-top: 18px;
+  text-align: left;
+}
+.kitNext h3 {
+  margin: 8px 0 6px;
+}
+.kitNext .primary {
+  margin-top: 16px;
+}
+.kitCard .primary {
+  width: 100%;
+  min-height: 42px;
+}
+.kitStay {
+  color: var(--muted);
+  margin-top: 8px;
+}
+.kitToast {
+  position: fixed;
+  right: 20px;
+  bottom: 55px;
+  max-width: min(360px, 92vw);
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  background: #203047;
+  border: 1px solid #796139;
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 12px 35px #0a101e94;
+  z-index: 6;
+}
+.kitToast button {
+  text-align: left;
+}
+.kitToast button + button {
+  padding: 5px;
+}
+.kitToast strong {
+  display: block;
+  margin: 4px 0;
+}
+.kitToast p {
+  font-size: 12px;
+}
+.kitLoss,
+.kitHint {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 16px;
+  background: #151e30;
+  border-radius: 10px;
+}
+.kitLoss h3,
+.kitLoss p,
+.kitReading p,
+.kitPreferences p,
+.kitPreferences button,
+.kitPreview p {
+  margin-top: 8px;
+}
+.kitLoss p svg,
+.kitHint svg {
+  color: var(--gold);
+}
+.kitPreferences,
+.kitReading,
+.kitPreview {
+  padding: 16px;
+  border: 1px solid #35475e;
+  background: #162134;
+  border-radius: 10px;
+}
+.kitPreferences label {
+  justify-content: flex-start;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dialog > .kitFinanceHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 32px 0 0;
+  min-height: 34px;
+}
+.kitFinanceHeader .kitToggle {
+  flex: none;
+}
+.dialog:has(> .kitFinanceHeader) .close {
+  top: 22px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+}
+.kitReading .kitLink,
+.kitLoss .kitLink {
+  padding: 0;
+  margin-top: 12px;
+}
+.dialog:has(> :is(.kitLoss, .kitPreferences, .kitFinanceHeader)):not(
+    .annualDialog
+  ),
+.dialog.kitDialog {
+  padding: 22px;
+}
+.dialog:has(> :is(.kitLoss, .kitPreferences)) > h2,
+.kitDialog > h2 {
+  margin: 0 32px 0 0;
+}
+.dialog.kitDialog {
+  display: flex;
+  flex-direction: column;
+  width: min(1030px, 94vw);
+  max-height: 90dvh;
+}
+.kitDialog .close,
+.dialog:has(> :is(.kitLoss, .kitPreferences)) .close {
+  top: 18px;
+  right: 16px;
+  height: 34px;
+  width: 34px;
+}
+.kitDialog:has(.kitGuideContent) {
+  width: min(820px, 94vw);
+}
+.kitDialog:has(.kitPreview),
+.kitDialog:has(.kitDetail) {
+  width: min(470px, 94vw);
+}
+.kitDialog:has(.kitDetail) > h2,
+.kitPreview ~ .gameNotes {
+  display: none;
+}
+.kitGuideContent,
+.kitTiles {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin-right: -12px;
+  padding-right: 12px;
+}
+.kitGuideContent > * + * {
+  margin-top: 16px;
+}
+.kitGuideContent .gameNotes + .gameNotes {
+  margin-top: 4px;
+}
+.kitCollection {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.kitBanner,
+.kitFilters {
+  flex: none;
+}
+.kitTiles > p {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 8px;
+}
+.kitTiles button:focus-visible,
+.kitGuideContent button:focus-visible {
+  outline-offset: -2px;
+}
+.kitChapters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.kitChapters section {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+}
+.kitChapters button {
+  padding: 12px 14px;
+  justify-content: space-between;
+  background: #131e30;
+  text-align: left;
+  font-size: 13px;
+  border-radius: 7px;
+}
+.kitChapters p {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.kitBanner {
+  position: relative;
+  padding: 22px 26px;
+  background: #142034;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.kitBanner .kitSky {
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: 52%;
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+.kitBanner .kitSky svg + svg {
+  left: auto;
+  right: 4%;
+  width: 46%;
+}
+.kitBanner > div + div {
+  position: relative;
+}
+.kitBanner h3 {
+  margin: 6px 0 4px;
+  font-size: 24px;
+}
+.kitBanner progress {
+  accent-color: var(--gold);
+  width: 45%;
+}
+.kitBanner p {
+  font-size: 12px;
+  color: #ffab9c;
+  margin-top: 6px;
+}
+.kitFilters {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.kitFilters button,
+.kitFilters select {
+  padding: 9px 11px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+  border-radius: 7px;
+}
+.kitFilters select {
+  margin-left: auto;
+}
+.kitFilters button[aria-pressed="true"] {
+  color: var(--gold);
+  background: #383127;
+}
+.kitTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(201px, 1fr));
+  gap: 12px;
+}
+.kitTiles button {
+  position: relative;
+  padding: 18px 13px;
+  background: #151e30;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 7px;
+}
+.kitTiles button > svg:first-child {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  color: var(--muted);
+}
+.kitTiles button.kitEarned {
+  background: radial-gradient(ellipse at 50% 17%, #254448, #172334 72%);
+}
+.kitTiles button:not(.kitEarned) .kitMedal {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.kitTiles button.kitEarned > svg:first-child {
+  color: var(--teal);
+}
+.kitTiles small {
+  margin-top: 6px;
+  font-size: 9px;
+}
+.kitTiles p {
+  font-size: 12px;
+}
+.kitDialog > .kitDetail {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 14px;
+  margin: 0 auto;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.kitDetail .kitLink {
+  justify-self: start;
+  padding-left: 0;
+  margin-top: -4px;
+}
+.kitDetail .kitHint {
+  width: 100%;
+  text-align: left;
+}
+@media (max-height: 540px) {
+  .kitCollection {
+    display: block;
+    overflow: auto;
+  }
+  .kitTiles {
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+}
+@media (max-width: 630px) {
+  .dialog:has(.kitFinanceHeader) .annualPicker {
+    position: static;
+    margin-bottom: 12px;
+  }
+  .dialog:has(.kitFinanceHeader) .annualPicker select {
+    flex: 1;
+  }
+}
+@media (max-width: 550px) {
+  .annualDialog:has(> .kitFinanceHeader) .close {
+    top: 15px;
+    right: 9px;
+  }
+}
+@media (min-width: 631px) and (max-width: 720px), (max-width: 440px) {
+  .kitFinanceHeader .kitToggle span {
+    display: none;
+  }
+}
+.kitReward:hover,
+.kitChapters button:hover,
+.kitTiles button:hover,
+.kitToggle:hover,
+.kitSteps button:hover,
+.kitLink:hover {
+  background-color: #2b3b52;
+}
+@media (min-width: 1201px) and (max-height: 780px) {
+  .kitRail {
+    padding-top: 15px;
+  }
+  .kitSky {
+    height: 110px;
+  }
+  .kitBody {
+    padding: 14px 16px;
+  }
+  .kitSteps {
+    margin: 7px 0 11px;
+  }
+  .kitSteps button {
+    padding-block: 6px;
+  }
+  .kitContinue {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 1200px), (max-height: 620px) {
+  .kitWorkspace {
+    flex-direction: column;
+  }
+  .kitWorkspace main:has(> .atlas) + .kitRail {
+    padding-bottom: 12px;
+  }
+  .kitRail {
+    flex: 0 1 auto;
+    max-height: 36%;
+    order: -1;
+    padding: 8px 13px;
+    overflow: auto;
+  }
+  .kitCard {
+    display: flex;
+    align-items: center;
+    min-height: 89px;
+  }
+  .kitSky {
+    width: 110px;
+    align-self: stretch;
+    height: auto;
+    flex: none;
+  }
+  .kitBody {
+    padding: 11px 42px 11px 15px;
+    flex: 1;
+  }
+  .kitBody h2 {
+    font-size: 18px;
+    margin: 0 0 5px;
+  }
+  .kitRail:not(.kitExpanded)
+    :is(
+      .kitIntro,
+      .kitReward,
+      .kitSteps button:not([aria-current]),
+      .kitBody > small
+    ),
+  .kitSteps button:before {
+    display: none;
+  }
+  .kitSteps {
+    margin: 0;
+  }
+  .kitSteps button {
+    padding: 0;
+    font-size: 12px;
+    line-height: 19px;
+    gap: 6px;
+  }
+  .kitSteps p {
+    display: inline;
+    margin-left: 6px;
+  }
+  .kitContinue,
+  .kitMore {
+    display: inline-flex;
+    margin: 5px 9px 0 0;
+  }
+  .kitContinue button,
+  .kitMore {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .kitContinue .primary {
+    min-height: 26px;
+  }
+  .kitMore {
+    color: var(--muted);
+  }
+  .kitExpanded {
+    max-height: 65%;
+  }
+  .kitExpanded .kitSky {
+    align-self: flex-start;
+    height: 104px;
+  }
+  .kitExpanded .kitSteps button {
+    padding-block: 6px;
+  }
+  .kitWin {
+    display: flex;
+    align-items: center;
+    text-align: left;
+  }
+  .kitRays {
+    padding: 10px;
+  }
+  .kitRays small,
+  .kitRays:before,
+  .kitRays:after,
+  .kitNext small,
+  .kitNext h3,
+  .kitNext p {
+    display: none;
+  }
+  .kitRays .kitMedal {
+    height: 70px;
+    width: 70px;
+  }
+  .kitWin .kitBody {
+    padding: 10px 38px 10px 4px;
+  }
+  .kitNext,
+  .kitStay,
+  .kitWin .kitLink {
+    display: inline-flex;
+    margin: 4px 5px 0 0;
+    padding: 0;
+    border: 0;
+    font-size: 11px;
+  }
+  .kitNext .primary {
+    padding: 6px 9px;
+    font-size: 11px;
+    min-height: 28px;
+    margin: 0;
+  }
+  .kitWin .kitStay {
+    padding: 6px;
+  }
+  .kitWin p {
+    font-size: 12px;
+  }
+  .kitToast {
+    bottom: 110px;
+  }
+}
+@media (max-width: 760px) {
+  .kitWorkspace:has(.kitRail) .split.narrow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kitRail {
+    padding: 5px 7px;
+  }
+  .kitSky {
+    width: 59px;
+    background: none;
+  }
+  .kitSky svg:first-child {
+    display: none;
+  }
+  .kitSky svg + svg {
+    top: 5px;
+    left: 4px;
+    height: 54px;
+  }
+  .kitBody {
+    padding: 9px 32px 9px 8px;
+  }
+  .kitClose {
+    right: 3px;
+    top: 4px;
+    width: 28px;
+    height: 28px;
+  }
+  .kitBody h2 {
+    font-size: 16px;
+  }
+  .kitSteps button > svg {
+    display: none;
+  }
+  .kitSteps p {
+    font-size: 11px;
+  }
+  .kitChapters {
+    grid-template-columns: 1fr;
+  }
+  .dialog.kitDialog {
+    padding: 16px;
+  }
+  .kitDialog .close {
+    top: 12px;
+    right: 10px;
+  }
+  .kitBanner {
+    padding: 15px;
+  }
+  .kitBanner .kitSky {
+    width: 33%;
+    mask-image: none;
+  }
+  .kitBanner .kitSky svg + svg {
+    width: 94%;
+    height: 85px;
+  }
+  .kitBanner small {
+    font-size: 8px;
+  }
+  .kitBanner h3 {
+    font-size: 17px;
+  }
+  .kitBanner p {
+    font-size: 10px;
+  }
+  .kitFilters button,
+  .kitFilters select {
+    font-size: 11px;
+    padding: 7px;
+  }
+  .kitTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kitTiles button {
+    padding: 14px 8px;
+  }
+  .kitTiles .kitMedal {
+    width: 58px;
+    height: 58px;
+  }
+  .kitTiles h3 {
+    font-size: 15px;
+  }
+  .kitTiles p {
+    font-size: 11px;
+  }
+  .kitTiles button > svg:first-child {
+    right: 7px;
+    top: 7px;
+  }
+  .kitAwards span {
+    display: none;
+  }
+  .kitLoss {
+    padding: 10px;
+    gap: 7px;
+  }
+  .kitLoss .kitMedal {
+    width: 55px;
+    height: 55px;
+  }
+}

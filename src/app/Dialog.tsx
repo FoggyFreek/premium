@@ -2,6 +2,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import {
   useGame,
+  reviewInterview,
   dispatch,
   archiveStatus,
   retryArchive,
@@ -19,21 +20,38 @@ import { sections } from "../features/company/sections";
 import { totals, result } from "../engine/campaign";
 import { AnnualReports } from "../features/finance/AnnualReports";
 import { CompanyTimeline } from "../features/company/CompanyTimeline";
+import { Collection } from "../features/learning/Collection";
+import {
+  GuideIndex,
+  Preferences,
+  FinanceGuide,
+  BankruptcyLesson,
+  type OpenTopic,
+} from "../features/learning/Guide";
+import { finance, type FinanceDialog } from "../features/learning/lessons";
+import type { Badge, Topic } from "../lib/achievements";
 
 export function Dialog({
   show,
   close,
   name,
   focus,
+  openTopic,
+  badge,
+  financeReplay,
 }: {
   show: (name: string) => void;
   close: () => void;
   name: string;
   focus?: Section;
+  openTopic: OpenTopic;
+  badge?: Badge;
+  financeReplay: Topic | null;
 }) {
   const g = useGame(),
     audit = g.audit.reports.at(-1),
     [search, filter] = useState("");
+  const financeTopic = finance[name as FinanceDialog];
   function download() {
     const link = document.createElement("a");
     link.download = "premium-" + g.seed + ".json";
@@ -59,9 +77,11 @@ export function Dialog({
           name === "Financial statement" ||
           name === "Company timeline"
             ? " annualDialog"
-            : name === "News archive"
-              ? " newsArchive"
-              : "")
+            : name === "Achievements" || name === "Field guide"
+              ? " kitDialog"
+              : name === "News archive"
+                ? " newsArchive"
+                : "")
         }
       >
         <button
@@ -72,10 +92,30 @@ export function Dialog({
         >
           <X />
         </button>
-        {name === "News archive" ? <NewsArchive game={g} /> : <h2>{name}</h2>}
+        {name === "News archive" ? (
+          <NewsArchive
+            game={g}
+            onInterview={(id) => {
+              close();
+              reviewInterview(id);
+            }}
+          />
+        ) : financeTopic ? (
+          <FinanceGuide
+            topic={financeTopic}
+            replay={financeReplay === financeTopic}
+            open={openTopic}
+          />
+        ) : (
+          <h2>{name}</h2>
+        )}
+        {name === "Achievements" && (
+          <Collection open={openTopic} initial={badge} />
+        )}
         {name === "Game settings" && (
           <>
             <p>{storageWarning || "Autosaved in this browser."}</p>
+            <Preferences show={show} />
             <p>
               Seed {g.seed} · Balance {g.balanceVersion}
             </p>
@@ -97,22 +137,25 @@ export function Dialog({
                   : "Earn premiums each year and finish with active policies and positive underwriting profit to rank."}
               </p>
             )}
-            {sections.map((key, i) => (
-              <button
-                key={key}
-                className={i ? "secondary" : "primary"}
-                onClick={() => show(key)}
-              >
-                {key}
-              </button>
-            ))}
+            <div className="endingActions">
+              {sections.map((key, i) => (
+                <button
+                  key={key}
+                  className={i ? "secondary" : "primary"}
+                  onClick={() => show(key)}
+                >
+                  {key}
+                </button>
+              ))}
+            </div>
             {import.meta.env.DEV && g.campaign?.mode === "sandbox" && (
               <p>Ctrl + Shift + B opens balance controls.</p>
             )}
           </>
         )}
         {name === "Field guide" && (
-          <>
+          <div className="kitGuideContent">
+            <GuideIndex open={openTopic} />
             <details className="gameNotes">
               <summary>Found your company</summary>
               <p>
@@ -178,7 +221,7 @@ export function Dialog({
                 unless your company fails or is taken over.
               </p>
             </details>
-          </>
+          </div>
         )}
         {name === "Financial statement" && <Statement focus={focus} />}
         {name === "Solvency breakdown" && <SolvencyBreakdown game={g} />}
@@ -231,6 +274,7 @@ export function Dialog({
         )}
         {name === g.ending && (
           <>
+            <BankruptcyLesson show={show} />
             {audit?.outcome === "Licence revoked" && (
               <>
                 <p>A second audit found new violations after your warning.</p>

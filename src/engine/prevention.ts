@@ -2,6 +2,7 @@ import {
   type Game,
   type Person,
   baseFrequency,
+  marketFrequency,
   clamp,
   expectedPayout,
   world,
@@ -322,7 +323,7 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
     reached += reach * a.count;
     if (reach < 1) repeated += a.count;
     if (costOnly || (!x.freq && !x.sev)) continue;
-    const e = expectation(g.p, a, terms),
+    const e = expectation(g.p, a, terms, marketFrequency(g.seed, a.line, g.period)),
       base = perilProfile(terms, a.line, a.segment),
       current = perilProfile(terms, a.line, a.segment, g.trends, g.day);
     for (const k of x.targets[a.line]) {

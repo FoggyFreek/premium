@@ -66,17 +66,26 @@ export type RegionalEvent = Scenario & { area: number; t: number };
 
 // Shuffle without replacement so a long campaign sees all seven risks.
 export function regionalCalendar(
-  years: number,
-  areas: number,
+  economy: { rates: Record<Family, number> }[][],
   draw: () => number,
 ) {
   const events: RegionalEvent[] = [];
   const pool: Scenario[] = [];
-  for (let t = 0; t < years; t++) {
-    if (draw() > 0.8) continue;
+  economy.forEach((rows, t) => {
+    if (draw() > 0.8) return;
     if (!pool.length) pool.push(...scenarios);
-    const [scenario] = pool.splice(Math.floor(draw() * pool.length), 1);
-    events.push({ ...scenario, t, area: Math.floor(draw() * areas) });
-  }
+    // Favour exposed provinces and risks. Both a severe loss and a public
+    // prevention programme are more plausible where pressure has built up.
+    const options = pool.flatMap((scenario, i) => {
+      const keys = Object.keys(scenario.factors) as Family[];
+      return rows.map(({ rates }, area) => ({
+        i, area, weight: Math.exp(2 * keys.reduce((n,k) => n + rates[k], 0) / keys.length),
+      }));
+    });
+    let u = draw() * options.reduce((n, o) => n + o.weight, 0);
+    const { i, area } = options.find(o => (u -= o.weight) < 0)!;
+    const [scenario] = pool.splice(i, 1);
+    events.push({ ...scenario, t, area });
+  });
   return events;
 }

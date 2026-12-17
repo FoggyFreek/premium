@@ -7,7 +7,10 @@ import {
   X,
   FileChartColumn,
   BookOpen,
+  Award,
 } from "lucide-react";
+import { useCareer } from "../stores/career";
+import { milestones } from "../lib/achievements";
 import { useGame, screen, go } from "../stores/game";
 import { money } from "../lib/format";
 import { Screen, screenNames, type ScreenId } from "../lib/screens";
@@ -40,6 +43,7 @@ const compactNav = window.matchMedia?.(
 
 export function Sidebar({ show }: { show: (name: string) => void }) {
   const g = useGame();
+  const { earned } = useCareer();
   const [compact, setCompact] = useState(compactNav?.matches ?? false);
   const menu = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -124,6 +128,16 @@ export function Sidebar({ show }: { show: (name: string) => void }) {
         >
           <FileChartColumn size={17} />
           Annual reports {g.reports.length || ""}
+        </button>
+        <button
+          aria-label="Achievements"
+          className="kitAwards"
+          onClick={() => reference("Achievements")}
+        >
+          <Award size={17} /> Achievements
+          <span>
+            {milestones.filter((id) => earned[id]).length}/{milestones.length}
+          </span>
         </button>
         <button title="Field guide" onClick={() => reference("Field guide")}>
           <BookOpen size={17} />

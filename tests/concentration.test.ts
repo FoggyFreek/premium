@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { create, world, standard, defaults } from "../src/engine/model";
+import { create, world, standard, defaults, openInterview } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
 import { hazardPeril } from "../src/engine/localRisk";
@@ -30,6 +30,8 @@ test("one-off incidents strike existing policies once and group claims under the
     for (const e of g.active) {
       if (!e.incident || e.hazard === undefined) continue;
       const qs = g.queue.filter((q) => q.hazard === e.hazard);
+      const interview = openInterview(g);
+      if (interview?.claim.hazard === e.hazard) qs.push(interview.claim);
       assert.ok(qs.length > 1);
       assert.equal(new Set(qs.map((q) => q.day)).size, 1);
       if (e.end !== g.day + 7) continue;
@@ -38,6 +40,7 @@ test("one-off incidents strike existing policies once and group claims under the
       assert.ok(e.hazard < 0);
       assert.ok(g.cards.some((c) => c.hazard === e.hazard));
       assert.equal(qs.length, g.impact.current.hazards[e.hazard].claims);
+      assert.equal(new Set(qs.map((q) => q.id)).size, qs.length);
       assert.ok(g.reinsurance.years[1].incurred.events[e.hazard] > 0);
       if (e.kind === "pileup") assert.ok(qs.length <= 40);
       if (e.kind === "epidemic") assert.ok(qs.length > 100);

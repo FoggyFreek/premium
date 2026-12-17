@@ -20,7 +20,7 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   });
   const company = create(70);
   act(company, { kind: "office", city: 0 });
-  window.localStorage.setItem("premium:save:6", serializeGame(company));
+  window.localStorage.setItem("premium:save:7", serializeGame(company));
   window.sessionStorage.setItem("premium:panel", "10");
   const {
     render,
@@ -30,7 +30,7 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   } = await import("@testing-library/react");
   t.after(cleanup);
   const { App } = await import("../src/app/App");
-  const { telemetry } = await import("../src/stores/game");
+  const { telemetry, reviewProduct, reviewClaims } = await import("../src/stores/game");
   const ui = render(createElement(App));
   const heading = () => ui.getByRole("heading", { level: 1 }).textContent;
   assert.equal(heading(), "Prevention campaigns");
@@ -62,6 +62,23 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
     assert.equal(JSON.parse(telemetry()).screen, id);
   }
 
+  updateUI(() => reviewProduct(2));
+  assert.equal(heading(), "Products & pricing");
+  assert.equal(ui.container.querySelectorAll(".box.list button")[2].getAttribute("aria-pressed"), "true");
+  const metric = () => (ui.getByLabelText("Metric") as HTMLSelectElement).value;
+  for (const area of [0, -1]) {
+    updateUI(() => reviewClaims(2, area));
+    assert.equal(heading(), "Data room");
+    assert.equal(metric(), "frequency");
+    assert.ok(ui.getByRole("button", { name: /^Product, Bike/ }));
+    assert.ok(ui.getByRole("button", { name: area === 0 ? /^Province, Aurel/ : "Province, All" }));
+    fireEvent.click(buttons[order.indexOf(10)]);
+  }
+  fireEvent.click(buttons[order.indexOf(7)]);
+  assert.ok(ui.getByRole("button", { name: "Product, All" }));
+  assert.equal(metric(), "earned");
+  fireEvent.click(buttons[order.indexOf(10)]);
+
   // jsdom has no viewport or native modal implementation.
   const resize = (compact: boolean) =>
     updateUI(() => {
@@ -85,7 +102,8 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
     Array.from(screens, (b) => b.getAttribute("aria-label")),
     order.map((id) => labels[id]),
   );
-  assert.equal(menu.querySelectorAll(".sideEnd button").length, 4);
+  assert.equal(menu.querySelectorAll(".sideEnd button").length, 5);
+  assert.ok(menu.querySelector('[aria-label="Achievements"]'));
   fireEvent.click(screens[order.indexOf(8)]);
   assert.equal(menu.open, false);
   assert.equal(heading(), labels[8]);

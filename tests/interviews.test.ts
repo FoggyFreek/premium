@@ -1,0 +1,689 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import LZ from "lz-string";
+import { act, resolveReview } from "../src/engine/actions";
+import { availableQuestions, refusalReasons } from "../src/engine/interviews";
+import { claimStories } from "../src/config/claimStories";
+import { incidents, paperwork } from "../src/config/interviewScenes";
+import { caseJudgement, caseModifier } from "../src/engine/interviewImpact";
+import { makeStory } from "../src/engine/interviewStory";
+import { buyer, competition } from "../src/engine/underwriting";
+import { auditChance } from "../src/engine/audit";
+import { bind } from "../src/engine/reinsurance";
+import { disrupt, FRAUD } from "../src/engine/systems";
+import { replay, type Playtest } from "../src/engine/replay";
+import {
+  create,
+  defaults,
+  standard,
+  capitalRequirements,
+  claimDetection,
+  incurred,
+  type Action,
+} from "../src/engine/model";
+import { fileLoss } from "../src/engine/claims";
+import { tick } from "../src/engine/tick";
+import { deserializeGame, serializeGame } from "../src/stores/save";
+
+function setup(seed = 42, line = 2) {
+  const g = create(seed, { ...defaults, samples: 500, sigma: 0 });
+  act(g, { kind: "office", city: 0 });
+  g.day = 300;
+  const a = g.agents.find((p) => p.line === line)!;
+  a.count = 1;
+  a.owner = 0;
+  a.joined = a.renewed = 5;
+  g.products[line] = standard(g.p, line);
+  g.contracts[a.id] = {
+    ...g.products[line]!,
+    cover: 0.8,
+    excess: 100,
+    proof: true,
+    frame: line === 2,
+  };
+  return { g, a };
+}
+
+function reportLoss(
+  { g, a }: ReturnType<typeof setup>,
+  fraud = false,
+  peril = 0,
+) {
+  const severity =
+    5 / (a.local.severity[peril] * a.value * (fraud ? g.p.severityFraud : 1));
+  fileLoss(g, a, peril, severity, 1, fraud);
+}
+
+function openCase(seed = 42, fraud = false) {
+  const s = setup(seed);
+  for (let n = 0; n < 100 && !s.g.interviews?.length; n++) reportLoss(s, fraud);
+  assert.equal(s.g.interviews?.length, 1);
+  return s;
+}
+
+test("judgement waits for closure and credits the evidence used for the decision", () => {
+  for (const [fraud, reject, questions, citation, expected] of [
+    [false, false, [], "", "guess"],
+    [false, false, ["proof", "detail", "timeline"], "", "guess"],
+    [false, false, ["timeline", "timelineCheck"], "", "missingProof"],
+    [false, false, ["proof", "witness", "witnessCheck"], "", "supported"],
+    [true, true, [], "discrepancy", "guess"],
+    [true, true, ["timeline", "timelineCheck"], "discrepancy", "uncited"],
+    [true, true, ["timeline", "timelineCheck"], "timelineCheck", "supported"],
+    [true, false, ["proof", "witness", "witnessCheck"], "", "wrong"],
+    [false, true, ["timeline", "timelineCheck"], "timelineCheck", "wrong"],
+    [false, true, [], "proof", "wrong"],
+  ] as const) {
+    const { g } = openCase(41, fraud),
+      c = g.interviews![0],
+      id = c.claim.id;
+    for (const question of questions)
+      act(g, { kind: "askClaim", id, question });
+    assert.equal(caseJudgement(c), undefined);
+    if (reject && !fraud) c.appeal = !!questions.length;
+    act(g, {
+      kind: "decideClaim",
+      id,
+      verdict: reject ? "reject" : "grant",
+      citation,
+    });
+    if (reject) {
+      assert.equal(caseJudgement(c), undefined);
+      g.day = c.reviewDay;
+      resolveReview(g);
+    }
+    const judgement = caseJudgement(c)!;
+    assert.equal(judgement.grade, expected);
+    const effect = c.result!.effect!;
+    assert.equal(
+      effect.renewal > 0 || effect.detection > 0,
+      expected === "supported",
+    );
+    const restored = deserializeGame(serializeGame(g));
+    restored.day += 400;
+    assert.deepEqual(caseJudgement(restored.interviews![0]), judgement);
+  }
+  const { g } = openCase(41),
+    c = g.interviews![0],
+    id = c.claim.id;
+  c.terms.proof = false;
+  for (const question of ["timeline", "timelineCheck"])
+    act(g, { kind: "askClaim", id, question });
+  act(g, { kind: "decideClaim", id, verdict: "grant" });
+  assert.equal(caseJudgement(c)?.grade, "supported");
+});
+
+test("the filing stream stays aligned and instant payments keep priority", () => {
+  const s = setup(41);
+  const old = structuredClone(s.g);
+  old.interviews = null;
+  reportLoss(s);
+  reportLoss({ g: old, a: old.agents[s.a.id] });
+  assert.equal(s.g.rng, old.rng);
+  assert.deepEqual(s.g.interviews![0].claim, old.queue[0]);
+  const instant = setup(41);
+  instant.g.rd.done.instant = 1;
+  instant.g.p.instant = 1e6;
+  reportLoss(instant);
+  assert.equal(instant.g.recent.length, 1);
+  assert.equal(instant.g.interviews!.length, 0);
+});
+
+test("trained investigators give a lead during a screening outage and unattended play grants once", () => {
+  const s = setup(41),
+    { g } = s;
+  g.teams[2].count = 1;
+  g.teams[2].skill = 5;
+  disrupt(g, FRAUD);
+  reportLoss(s, true);
+  const c = g.interviews![0];
+  assert.ok(c.lead);
+  assert.equal(c.screened, false);
+  tick(g);
+  assert.equal(c.claim.status, "Paid");
+  assert.equal(c.claim.paid, c.claim.amount);
+  assert.equal(g.impact.current.fraud, 0);
+  assert.equal(s.a.frauds, 1);
+});
+
+test("one company-wide interview per rolling half year, including after reload", () => {
+  const s = openCase(),
+    g = s.g;
+  const c = g.interviews![0],
+    id = c.claim.id;
+  assert.ok(!g.queue.some((q) => q.id === id));
+  const held = capitalRequirements(g).claims;
+  assert.equal(
+    held,
+    g.queue.reduce((sum, q) => sum + q.amount, 0) + c.claim.amount,
+  );
+  act(g, { kind: "claim", id, choice: "Investigate" });
+  assert.equal(capitalRequirements(g).claims, held);
+  act(g, { kind: "decideClaim", id, verdict: "grant" });
+  assert.equal(capitalRequirements(g).claims, held - c.claim.amount);
+  assert.equal(g.y.claims, c.claim.amount);
+  const loaded = deserializeGame(serializeGame(g));
+  const car = loaded.agents.find((a) => a.line === 0)!;
+  car.count = 1;
+  car.owner = 0;
+  car.joined = 100;
+  loaded.products[0] = loaded.contracts[car.id] = standard(loaded.p, 0);
+  const next = { g: loaded, a: car };
+  loaded.day = 482;
+  for (let i = 0; i < 80; i++) reportLoss(next);
+  assert.equal(loaded.interviews!.length, 1);
+  loaded.day++;
+  for (let i = 0; i < 80; i++) reportLoss(next);
+  assert.deepEqual(
+    loaded.interviews!.map((c) => c.claim.day),
+    [483, 300],
+  );
+});
+
+test("all 24 perils offer different stories without giving away the finding at intake", () => {
+  const titles = new Set<string>();
+  for (let line = 0; line < 8; line++)
+    for (let peril = 0; peril < 3; peril++) {
+      const s = setup(41, line);
+      const fake = structuredClone(s.g);
+      reportLoss(s, false, peril);
+      reportLoss({ g: fake, a: fake.agents[s.a.id] }, true, peril);
+      const c = s.g.interviews![0],
+        f = fake.interviews![0];
+      assert.ok(c && f, "line " + line + ", peril " + peril);
+      assert.equal(c.statement, f.statement);
+      assert.equal(c.discrepancy, f.discrepancy);
+      assert.deepEqual(
+        c.questions.map((q) => q.prompt),
+        f.questions.map((q) => q.prompt),
+      );
+      assert.equal(c.lead, f.lead);
+      assert.ok(!JSON.stringify(c.questions).includes("{mine}"));
+      for (const id of ["timeline", "witness"]) {
+        const path = (file: typeof c) =>
+          file.questions
+            .filter((q) => q.id === id || q.after === id)
+            .map((q) => q.answer);
+        assert.equal(path(c).length, 2);
+        assert.notDeepEqual(path(c), path(f));
+      }
+      titles.add(c.title);
+      act(s.g, { kind: "decideClaim", id: c.claim.id, verdict: "grant" });
+      s.g.day += 183;
+      for (let i = 0; i < 80 && s.g.interviews!.length === 1; i++)
+        reportLoss(s, false, peril);
+      const next = s.g.interviews![0];
+      assert.notEqual(c.title, next.title);
+      assert.notEqual(c.statement, next.statement);
+      assert.notEqual(c.discrepancy, next.discrepancy);
+      titles.add(next.title);
+    }
+  assert.equal(titles.size, 48);
+});
+
+test("each product has two independent routes, frozen terms and validated decisions", () => {
+  for (const [line, story] of claimStories.entries()) {
+    const s = setup(41, line),
+      { g, a } = s;
+    reportLoss(s, false, story.peril);
+    const c = g.interviews![0],
+      id = c.claim.id;
+    assert.equal(c.title, incidents[line][story.peril].primary[0]);
+    const rng = g.rng;
+    g.contracts[a.id].proof = false;
+    assert.ok(c.terms.proof);
+    assert.ok([4, 5].includes(availableQuestions(c).length));
+    assert.equal(c.questions.filter((q) => q.after).length, 2);
+    const ask = (question: string) =>
+      act(g, { kind: "askClaim", id, question });
+    ask("timelineCheck");
+    act(g, { kind: "askClaim", id: id + 1, question: "proof" });
+    act(g, {
+      kind: "decideClaim",
+      id,
+      verdict: "reject",
+      citation: "witnessCheck",
+    });
+    assert.equal(c.refusal, undefined);
+    assert.deepEqual(c.asked, []);
+    for (const k of [
+      "timeline",
+      "timeline",
+      "proof",
+      "timelineCheck",
+      "detail",
+    ])
+      ask(k);
+    assert.deepEqual(c.asked, ["timeline", "proof", "timelineCheck"]);
+    assert.deepEqual(
+      refusalReasons(c).map((r) => r.id),
+      ["discrepancy", "timelineCheck"],
+    );
+    assert.equal(g.rng, rng);
+    assert.equal(availableQuestions(c).length, 0);
+    act(g, { kind: "rule", key: "hide", value: 1 });
+    for (let i = 0; i < 2; i++)
+      act(g, { kind: "decideClaim", id, verdict: "grant" });
+    assert.equal(g.y.claims, c.claim.amount);
+    assert.equal(g.impact.current.settled, 1);
+  }
+});
+
+test("refusals keep one reserve until a fixed review date and apply consequences once", () => {
+  for (const [seed, fraud, appeal] of [
+    [41, false, true],
+    [42, false, false],
+    [41, true, false],
+  ] as const) {
+    const { g, a } = openCase(seed, fraud);
+    const c = g.interviews![0],
+      id = c.claim.id,
+      amount = c.claim.amount;
+    const { cash, rep } = g;
+    assert.equal(a.frauds, 0);
+    act(g, { kind: "askClaim", id, question: "timeline" });
+    act(g, { kind: "decideClaim", id, verdict: "reject", citation: "proof" });
+    act(g, { kind: "decideClaim", id, verdict: "grant" });
+    assert.ok(c.reviewDay >= 314 && c.reviewDay <= 321);
+    g.day = c.reviewDay - 1;
+    resolveReview(g);
+    assert.equal(g.recent.length, 0);
+    assert.equal(g.cash, cash);
+    assert.equal(g.rep, rep);
+    assert.equal(capitalRequirements(g).claims, amount);
+    const raw = serializeGame(g);
+    for (const copy of [
+      g,
+      deserializeGame(raw),
+      deserializeGame("lz:" + LZ.compressToUTF16(raw)),
+    ]) {
+      copy.day++;
+      resolveReview(copy);
+      resolveReview(copy);
+      assert.equal(copy.recent.length, 1);
+      const fine = appeal ? Math.round(amount / 2) : 0;
+      assert.equal(copy.y.items.fines ?? 0, fine);
+      assert.equal(copy.y.claims, appeal ? amount : 0);
+      assert.equal(copy.cash, cash - copy.y.claims - fine);
+      assert.equal(incurred(copy.y), copy.y.claims);
+      assert.equal(capitalRequirements(copy).claims, 0);
+      assert.equal(copy.complaints, fraud ? 0 : 1);
+      assert.equal(
+        copy.rep,
+        rep + (fraud ? 0 : appeal ? -2 : copy.p.complaint),
+      );
+      assert.equal(copy.agents[a.id].caught, Number(fraud));
+      assert.equal(copy.impact.current.fraud, fraud ? amount : 0);
+      assert.equal(copy.impact.current.settled, 1);
+      assert.equal(copy.impact.current.late, 0);
+    }
+  }
+});
+
+test("a year-end reversal uses original treaty credit and one prior-year reserve", () => {
+  const s = setup(41),
+    { g } = s;
+  g.day = 358;
+  g.annual = 5000;
+  g.reinsurance.next = { xl: 0, stop: 85 };
+  bind(g);
+  for (let n = 0; n < 100 && !g.interviews!.length; n++) reportLoss(s);
+  const c = g.interviews![0],
+    id = c.claim.id;
+  c.appeal = true;
+  act(g, {
+    kind: "decideClaim",
+    id,
+    verdict: "reject",
+    citation: "discrepancy",
+  });
+  const opening = capitalRequirements(g).claims;
+  const credit = g.reinsurance.credit;
+  assert.ok(credit > 0);
+  while (g.day < 365 && !g.ending) tick(g);
+  assert.equal(g.reports[0].claims, opening);
+  while (g.day < c.reviewDay && !g.ending) tick(g);
+  assert.equal(g.impact.history[0].outstanding, opening);
+  assert.equal(g.y.claims, c.claim.amount);
+  assert.equal(incurred(g.y), 0);
+  assert.equal(g.y.items.stopRecovery, -credit);
+  assert.equal(g.reinsurance.credit, 0);
+  assert.equal(g.reports[0].claims, opening);
+});
+
+test("legacy saves, unsupported perils, delegation, retired products and closing days bypass interviews", () => {
+  const s = setup(41),
+    { g, a } = s;
+  const raw = JSON.parse(serializeGame(g));
+  delete raw.interviews;
+  const old = deserializeGame(JSON.stringify(raw));
+  assert.equal(old.interviews, null);
+  for (const mode of [
+    "retired",
+    "peril",
+    "delegated",
+    "closing",
+    "last weeks",
+    "waiting",
+    "small",
+  ]) {
+    const copy = structuredClone(g),
+      agent = copy.agents[a.id];
+    const x = copy.contracts[a.id];
+    if (mode === "retired") copy.products[2] = null;
+    if (mode === "peril") copy.storyStart = Number.MAX_SAFE_INTEGER;
+    if (mode === "waiting") {
+      agent.joined = 299;
+      x.wait = true;
+    }
+    if (mode === "delegated") {
+      x.partner = 0;
+      x.settles = true;
+    }
+    if (mode === "closing") copy.day = 365;
+    if (mode === "last weeks") copy.day = 365 * copy.p.years - 20;
+    if (mode === "small") x.cover = 0.1;
+    for (let i = 0; i < 30; i++)
+      reportLoss({ g: copy, a: agent }, false, mode === "peril" ? 1 : 0);
+    assert.equal(copy.interviews!.length, 0, mode);
+    assert.equal(copy.queue.length + copy.partnerQueue.length, 30);
+  }
+});
+
+test("actual filings replay questions, review date and result across saves", () => {
+  const g = create(1),
+    logs: Playtest["logs"] = [];
+  function play(action: Action) {
+    logs.push({ day: g.day, kind: "decision", action });
+    act(g, action);
+  }
+  play({ kind: "office", city: 1 });
+  for (let line = 0; line < 8; line++)
+    play({ kind: "product", line, value: standard(g.p, line) });
+  while (!g.interviews!.length && g.day < 360 && !g.ending) tick(g);
+  const c = g.interviews![0],
+    id = c.claim.id;
+  play({ kind: "askClaim", id, question: "witness" });
+  const restored = deserializeGame(serializeGame(g));
+  play({ kind: "askClaim", id, question: "witnessCheck" });
+  play({
+    kind: "decideClaim",
+    id,
+    verdict: "reject",
+    citation: "witnessCheck",
+  });
+  for (const l of logs.slice(-2)) act(restored, l.action!);
+  while (g.day < c.reviewDay && !g.ending) {
+    tick(g);
+    tick(restored);
+  }
+  const run = {
+    seed: g.seed,
+    initial: g.initial,
+    logs,
+    day: g.day,
+    auditStart: 0,
+    impactStart: 0,
+    growthStart: 0,
+    pricingStart: 0,
+    hrStart: 0,
+  };
+  for (const company of [restored, replay({ ...run, interviewVersion: 2 })]) {
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(company.interviews)),
+      JSON.parse(JSON.stringify(g.interviews)),
+    );
+    assert.equal(company.cash, g.cash);
+    assert.equal(company.rng, g.rng);
+    assert.equal(company.rep, g.rep);
+  }
+  assert.equal(replay(run).interviews, null);
+});
+
+test("evidence affects renewals and automatic detection on the original line for one year", () => {
+  for (const fraud of [true, false])
+    for (const checked of [true, false]) {
+      const { g, a } = openCase(41, fraud),
+        c = g.interviews![0],
+        id = c.claim.id;
+      if (checked)
+        for (const question of ["proof", "timeline", "timelineCheck"])
+          act(g, { kind: "askClaim", id, question });
+      act(g, {
+        kind: "decideClaim",
+        id,
+        verdict: checked && fraud ? "reject" : "grant",
+        citation: "timelineCheck",
+      });
+      if (c.refusal) {
+        assert.equal(caseModifier(g, "detection", 2), 0);
+        g.day = c.reviewDay;
+        resolveReview(g);
+      }
+      const next = deserializeGame(serializeGame(g));
+      const base = structuredClone(next);
+      base.interviews = [];
+      // Price the issued 80% cover so the baseline stays below the 100% cap.
+      const renewal = (company: typeof g) =>
+        buyer(
+          company,
+          company.agents[a.id],
+          company.contracts[a.id],
+          competition(company, 2),
+          50,
+          0,
+        ).probability(competition(company, 2).average);
+      assert.ok(
+        Math.abs(
+          renewal(next) - renewal(base) - (checked && !fraud ? 0.02 : 0),
+        ) < 1e-8,
+      );
+      assert.ok(
+        Math.abs(
+          claimDetection(next, 2) -
+            claimDetection(base, 2) -
+            (fraud ? (checked ? 0.06 : -0.06) : 0),
+        ) < 1e-8,
+      );
+      assert.equal(claimDetection(next, 1), claimDetection(base, 1));
+      assert.equal(caseModifier(next, "renewal", 0), 0);
+      next.day += 364;
+      assert.equal(
+        caseModifier(next, "detection", 2),
+        caseModifier(g, "detection", 2),
+      );
+      next.day++;
+      assert.equal(caseModifier(next, "renewal", 2), 0);
+      assert.equal(claimDetection(next, 2), claimDetection(base, 2));
+      disrupt(g, FRAUD);
+      assert.equal(claimDetection(g, 2), 0);
+    }
+});
+test("a second wrongful refusal increases audit risk without automatic guilt", () => {
+  const s = openCase(41),
+    { g } = s;
+  for (let i = 0; i < 2; i++) {
+    const c = g.interviews![0];
+    act(g, {
+      kind: "decideClaim",
+      id: c.claim.id,
+      verdict: "reject",
+      citation: "proof",
+    });
+    g.day = c.reviewDay;
+    resolveReview(g);
+    assert.equal(c.result!.effect!.scrutiny, i === 1);
+    assert.equal(g.audit.evidence.refused, 0);
+    if (!i) {
+      assert.equal(caseModifier(g, "renewal", 2), -0.08);
+      g.day = 483;
+      for (let n = 0; n < 80 && g.interviews!.length === 1; n++) reportLoss(s);
+    }
+  }
+  const copy = deserializeGame(serializeGame(g));
+  const baseline = structuredClone(copy);
+  baseline.interviews = [];
+  assert.ok(Math.abs(auditChance(copy) - auditChance(baseline) - 0.1) < 1e-8);
+  copy.day += 365;
+  assert.equal(auditChance(copy), auditChance(baseline));
+});
+test("each paperwork template supports either finding with stable sources and no leftover tokens", () => {
+  const claim = openCase(41).g.interviews![0].claim;
+  for (let index = 0; index < paperwork.length; index++) {
+    const pick = (key: number) =>
+      key === 6 ? (index + 0.5) / paperwork.length : 0.2;
+    const honest = makeStory([], claim, pick, true);
+    const fake = makeStory([], { ...claim, fraud: "Staged claim" }, pick, true);
+    assert.equal(honest.trail, index);
+    assert.equal(fake.trail, index);
+    assert.equal(fake.discrepancy, honest.discrepancy);
+    assert.equal(fake.lead, honest.lead);
+    assert.notEqual(fake.conclusion, honest.conclusion);
+    for (const c of [fake, honest])
+      for (const q of c.questions) {
+        assert.doesNotMatch(q.answer, /undefined|\{|\}|fraud|fabricated/i);
+        assert.equal(
+          q.source,
+          honest.questions.find((x) => x.id === q.id)!.source,
+        );
+      }
+  }
+});
+test("dossier records match revealed identifiers for both findings on every trail", () => {
+  const claim = openCase(41).g.interviews![0].claim;
+  const images = new Set<string>();
+  for (const [line, group] of incidents.entries())
+    for (const peril of group.keys()) {
+      // Both openings, every possible paperwork dispute, and both label orders.
+      for (let index = -1; index < paperwork.length; index++)
+        for (const roll of [0.08, 0.25, 0.42, 0.58, 0.75, 0.92]) {
+          const pick = (key: number) =>
+            key === 5
+              ? index < 0
+                ? 0.9
+                : 0
+              : key === 6
+                ? (index + 0.5) / paperwork.length
+                : roll;
+          const stories = ["", "Staged claim"].map((fraud) =>
+            makeStory([], { ...claim, line, peril, fraud }, pick, true),
+          );
+          const [honest, fake] = stories;
+          assert.equal(honest.statement, fake.statement);
+          assert.equal(honest.serviceCard, fake.serviceCard);
+          assert.equal(honest.discrepancy, fake.discrepancy);
+          assert.deepEqual(
+            honest.questions.find((x) => x.id === "timelineCheck"),
+            fake.questions.find((x) => x.id === "timelineCheck"),
+          );
+          for (const file of stories) {
+            const get = (id: string) =>
+              file.questions.find((x) => x.id === id)!;
+            const register = get("timelineCheck").attachment;
+            const identity = get("witnessCheck").attachment;
+            assert.ok(
+              register?.kind === "register" && identity?.kind === "identity",
+            );
+            assert.ok(get("timeline").answer.includes(identity.value));
+            assert.ok(get("witnessCheck").answer.includes(identity.value));
+            assert.ok(register.entries.length);
+            assert.doesNotMatch(
+              JSON.stringify(file),
+              /undefined|\{\w+\}|the form has the number/i,
+            );
+            for (const q of file.questions)
+              for (const value of q.references ?? []) {
+                assert.ok(q.answer.includes(value));
+                assert.notEqual(value, file.serviceCard);
+                if (q.id === "timelineCheck" || q.id === "witness")
+                  assert.ok(
+                    register.entries.some(
+                      ([ref, description]) =>
+                        ref === value || description.includes(value),
+                    ),
+                    file.title + " · " + value,
+                  );
+              }
+            images.add(
+              file.trail === undefined
+                ? `scene-${line}-${peril}`
+                : "paper-" + file.trail,
+            );
+            images.add(get("proof").attachment!.kind);
+          }
+        }
+    }
+  images.add("registry");
+  assert.equal(images.size, 33);
+  for (const name of images)
+    assert.ok(
+      existsSync(new URL("../public/claims/" + name + ".jpg", import.meta.url)),
+      name,
+    );
+});
+test("the campsite exchange can be reconstructed from either route with either map", () => {
+  const claim = openCase(41).g.interviews![0].claim;
+  for (const key of [0.2, 0.8])
+    for (const fraud of ["", "Staged claim"]) {
+      const file = makeStory(
+        [],
+        { ...claim, line: 4, peril: 0, fraud },
+        (k) => (k === 33 ? key : 0.8),
+        false,
+      );
+      const riversideStartedUnderAsh = file.discrepancy.includes(
+        "riverside pitches were under the ash",
+      );
+      for (const id of ["timeline", "witness"]) {
+        const evidence = file.questions
+          .filter((q) => q.id === id || q.after === id)
+          .map((q) => q.answer)
+          .join(" ");
+        assert.match(evidence, /ash row/);
+        // Everyone moved to the opposite pitch. Only the ash row was hit.
+        assert.equal(
+          evidence.includes("hillside"),
+          riversideStartedUnderAsh !== !!fraud,
+        );
+      }
+    }
+});
+test("a correct guess or a missing required valuation earns no lasting bonus", () => {
+  for (const fraud of [true, false]) {
+    const { g } = openCase(41, fraud),
+      c = g.interviews![0],
+      id = c.claim.id;
+    for (const question of ["timeline", "timelineCheck"])
+      act(g, { kind: "askClaim", id, question });
+    act(g, {
+      kind: "decideClaim",
+      id,
+      verdict: fraud ? "reject" : "grant",
+      citation: "discrepancy",
+    });
+    g.day = c.reviewDay;
+    resolveReview(g);
+    assert.equal(c.result!.effect!.renewal, 0);
+    assert.equal(c.result!.effect!.detection, 0);
+  }
+});
+test("a version 1 sandbox keeps its open file and switches at a replayable day boundary", () => {
+  const s = setup(41);
+  s.g.storyStart = Number.MAX_SAFE_INTEGER;
+  reportLoss(s);
+  const c = s.g.interviews![0];
+  assert.equal(c.title, "The second frame");
+  const raw = JSON.parse(serializeGame(s.g));
+  delete raw.storyStart;
+  const g = deserializeGame(JSON.stringify(raw));
+  assert.equal(g.storyStart, 301);
+  assert.equal(g.interviews![0].title, c.title);
+  act(g, { kind: "decideClaim", id: c.claim.id, verdict: "grant" });
+  assert.equal(g.interviews![0].result?.effect, undefined);
+  raw.campaign = { mode: "ranked" };
+  assert.equal(
+    deserializeGame(JSON.stringify(raw)).storyStart,
+    Number.MAX_SAFE_INTEGER,
+  );
+});

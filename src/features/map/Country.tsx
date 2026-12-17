@@ -314,7 +314,8 @@ export function Country() {
         </button>
       </div>
       <Legend stat={statNow} mode={mode} t={t} rep={rep} look={look} g={g} />
-      <Timeline rep={rep} g={g} stat={statNow} t={t} pub={pub} mode={mode} setMode={setMode} setPick={setPick} />
+      <Timeline rep={rep} g={g} stat={statNow} t={t} pub={pub} mode={mode} setMode={setMode} setPick={setPick}
+        setStat={setStat} area={rep.sites[selected]?.area ?? -1} />
       {selected < 0 && g.office === -1 && (
         <div className="prompt">
           <div className="emblem">

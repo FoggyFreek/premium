@@ -1,13 +1,10 @@
 import { useMemo, useState } from "react";
+import { BookOpen } from "lucide-react";
 import type { Game } from "../../engine/model";
+import { publicEras } from "../../engine/eraResearch";
+import { HistoryArchive } from "./HistoryArchive";
 import { yearLabel, HISTORY, type Republic } from "../../engine/republic";
-import {
-  type Stat,
-  nationalValue,
-  known,
-  statShort,
-  statUnit,
-} from "./statistics";
+import { type Stat, nationalValue, known, statShort, statUnit } from "./statistics";
 import { rounded } from "../../lib/format";
 
 // National figures per year, with the year's hazards; click a year to map it.
@@ -20,6 +17,8 @@ export function Timeline({
   mode,
   setMode,
   setPick,
+  setStat,
+  area,
 }: {
   rep: Republic;
   g: Game;
@@ -29,8 +28,12 @@ export function Timeline({
   mode: "year" | "trend";
   setMode: (m: "year" | "trend") => void;
   setPick: (t: number | null) => void;
+  setStat: (s: Stat) => void;
+  area: number;
 }) {
   const [over, setOver] = useState(-1);
+  const [archive, setArchive] = useState(false);
+  const eras = publicEras(rep, g);
   const series = useMemo(
     () => Array.from({ length: pub }, (_, k) => nationalValue(rep, stat, k)),
     [rep, stat, pub],
@@ -44,58 +47,105 @@ export function Timeline({
     min = stat === "population" ? Math.min(...series) * 0.9 : 0;
   const shown = over >= 0 ? over : t;
   const ev = counts[shown];
+  const active = eras.filter((e) => e.start <= shown && (e.end === null || e.end > shown));
   return (
-    <div className="timeline">
-      <div className="modes" role="group" aria-label="Map view">
-        <button aria-pressed={mode === "year"} className={mode === "year" ? "on" : ""} onClick={() => setMode("year")}>
-          Year
-        </button>
-        <button aria-pressed={mode === "trend"} className={mode === "trend" ? "on" : ""} onClick={() => setMode("trend")}>
-          Trend
+    <>
+      <div className="timeline">
+        <div className="modes" role="group" aria-label="Map view">
+          <button
+            aria-pressed={mode === "year"}
+            className={mode === "year" ? "on" : ""}
+            onClick={() => setMode("year")}
+          >
+            Year
+          </button>
+          <button
+            aria-pressed={mode === "trend"}
+            className={mode === "trend" ? "on" : ""}
+            onClick={() => setMode("trend")}
+          >
+            Trend
+          </button>
+        </div>
+        <div className="years" onPointerLeave={() => setOver(-1)}>
+          <div className="readout">
+            <b>{yearLabel(shown)}</b> National {statShort(stat).toLowerCase()}{" "}
+            {stat === "population" ? rounded(series[shown]) : series[shown].toFixed(1) + " " + statUnit(stat)}
+            {ev && (ev.storm || ev.flood || ev.fire || ev.theft) ? (
+              <em>
+                {[
+                  ev.storm && ev.storm + " storm" + (ev.storm > 1 ? "s" : ""),
+                  ev.flood && ev.flood + " flood" + (ev.flood > 1 ? "s" : ""),
+                  ev.fire && ev.fire + " wildfire" + (ev.fire > 1 ? "s" : ""),
+                  ev.theft && ev.theft + " theft wave" + (ev.theft > 1 ? "s" : ""),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </em>
+            ) : null}
+            {active.length > 0 && (
+              <em className="eraName" title={active.map((e) => e.name).join(" · ")}>
+                {active[0].name}
+                {active.length > 1 && " +" + (active.length - 1)}
+              </em>
+            )}
+          </div>
+          <div className="bars">
+            {series.map((v, k) => (
+              <button
+                key={k}
+                className={(k === t ? "on " : "") + (k >= HISTORY ? "played" : "")}
+                onPointerEnter={() => setOver(k)}
+                onClick={() => setPick(k === pub - 1 ? null : k)}
+                aria-pressed={k === t}
+                aria-label={String(yearLabel(k))}
+              >
+                <span style={{ height: Math.max(3, ((v - min) / (max - min)) * 100) + "%" }} />
+                <i>
+                  {counts[k].flood > 0 && <b className="flood" />}
+                  {counts[k].storm > 0 && <b className="storm" />}
+                  {counts[k].fire > 0 && <b className="fire" />}
+                  {counts[k].theft > 0 && <b className="wave" />}
+                </i>
+              </button>
+            ))}
+          </div>
+          <div className="axis">
+            <span>{yearLabel(0)}</span>
+            {pub > HISTORY && <span style={{ left: (HISTORY / pub) * 100 + "%" }}>▲ Play</span>}
+            <span>{yearLabel(pub - 1)}</span>
+          </div>
+        </div>
+        <button
+          className="historyToggle"
+          aria-expanded={archive}
+          onClick={() => {
+            if (!archive) {
+              const through = t === pub - 1 && g.day > g.period * 365 ? pub : t;
+              const first = eras.find((e) => e.start <= through && (e.end === null || e.end > through));
+              if (first?.families.length && !first.families.some((f) => f === stat))
+                setStat(first.families[0]);
+            }
+            setArchive(!archive);
+          }}
+        >
+          <BookOpen size={18} /> History
         </button>
       </div>
-      <div className="years" onPointerLeave={() => setOver(-1)}>
-        <div className="readout">
-          <b>{yearLabel(shown)}</b> National {statShort(stat).toLowerCase()} {stat === "population" ? rounded(series[shown]) : series[shown].toFixed(1) + " " + statUnit(stat)}
-          {ev && (ev.storm || ev.flood || ev.fire || ev.theft) ? (
-            <em>
-              {[
-                ev.storm && ev.storm + " storm" + (ev.storm > 1 ? "s" : ""),
-                ev.flood && ev.flood + " flood" + (ev.flood > 1 ? "s" : ""),
-                ev.fire && ev.fire + " wildfire" + (ev.fire > 1 ? "s" : ""),
-                ev.theft && ev.theft + " theft wave" + (ev.theft > 1 ? "s" : ""),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </em>
-          ) : null}
-        </div>
-        <div className="bars">
-          {series.map((v, k) => (
-            <button
-              key={k}
-              className={(k === t ? "on " : "") + (k >= HISTORY ? "played" : "")}
-              onPointerEnter={() => setOver(k)}
-              onClick={() => setPick(k === pub - 1 ? null : k)}
-              aria-pressed={k === t}
-              aria-label={String(yearLabel(k))}
-            >
-              <span style={{ height: Math.max(3, ((v - min) / (max - min)) * 100) + "%" }} />
-              <i>
-                {counts[k].flood > 0 && <b className="flood" />}
-                {counts[k].storm > 0 && <b className="storm" />}
-                {counts[k].fire > 0 && <b className="fire" />}
-                {counts[k].theft > 0 && <b className="wave" />}
-              </i>
-            </button>
-          ))}
-        </div>
-        <div className="axis">
-          <span>{yearLabel(0)}</span>
-          {pub > HISTORY && <span style={{ left: (HISTORY / pub) * 100 + "%" }}>▲ Play</span>}
-          <span>{yearLabel(pub - 1)}</span>
-        </div>
-      </div>
-    </div>
+      {archive && (
+        <HistoryArchive
+          rep={rep}
+          g={g}
+          eras={eras}
+          t={t}
+          pub={pub}
+          stat={stat}
+          initialArea={area}
+          setStat={setStat}
+          setPick={setPick}
+          close={() => setArchive(false)}
+        />
+      )}
+    </>
   );
 }

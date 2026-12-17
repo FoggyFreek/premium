@@ -14,6 +14,8 @@ import {
   normal,
   clamp,
   quote,
+  marketFrequency,
+  marketDemand,
 } from "./model";
 import {
   expectation,
@@ -39,6 +41,7 @@ import {
 } from "./actions";
 
 import { customerEffect } from "./prevention";
+import { caseModifier } from "./interviewImpact";
 export type Partner = (typeof world.partners)[number];
 export type Terms = "none" | "offered" | "required";
 export type Services = { accept: boolean; claims: boolean };
@@ -129,7 +132,15 @@ export function partnerTerms(
 export function createOffers(seed: number, p: Params, agents: Person[]) {
   const rng = { rng: (seed ^ 0x2f6b1c3d) >>> 0 || 1 };
   return world.partners.map((_, i) =>
-    createOffer(rng, p, agents, i, 1 + Math.round(i * p.offerDays), 1),
+    createOffer(
+      rng,
+      p,
+      agents,
+      i,
+      1 + Math.round(i * p.offerDays),
+      1,
+      marketFrequency(seed, world.partners[i].line, 0),
+    ),
   );
 }
 
@@ -140,6 +151,7 @@ function createOffer(
   i: number,
   arrives: number,
   round: number,
+  national: number,
 ) {
   const info = world.partners[i];
   // Weighted sampling without replacement (Efraimidis–Spirakis).
@@ -163,7 +175,7 @@ function createOffer(
   for (const a of members) {
     a.agency = i + 1;
     a.owner = info.rival || 1 + Math.floor(random(rng) * 2);
-    const e = expectation(p, a, unit);
+    const e = expectation(p, a, unit, national);
     quoted += quote(p, unit, a);
     expCost += e.cost.reduce((s, v) => s + v, 0);
     expClaims += e.claims.reduce((s, v) => s + v, 0);
@@ -216,6 +228,13 @@ function createOffer(
     price: Math.round(premium * p.acquisition * info.purchase),
     arrives,
     round,
+    previous: null as
+      | {
+          outcome: "declined" | "lapsed" | "signed" | "ended";
+          policies: number;
+          streak: number;
+        }
+      | null,
     reputation: null as number | null,
     plan: "standard" as PartnerPlan,
     reviews: [] as PartnerReview[],
@@ -278,8 +297,14 @@ export function refreshOffers(g: Game) {
       i,
       g.day,
       o.round + 1,
+      marketFrequency(g.seed, world.partners[i].line, g.period),
     );
     if (next.members) {
+      next.previous = {
+        outcome: o.state,
+        policies: o.policies,
+        streak: o.previous?.outcome === o.state ? o.previous.streak + 1 : 1,
+      };
       next.previousReviews = [...o.previousReviews, ...o.reviews];
       g.offers[i] = next;
     }
@@ -504,6 +529,7 @@ function salesChance(g: Game, a: Person, i: number) {
   return clamp(
     o.reach *
       partnerPlans[o.plan].sales *
+      marketDemand(g, a) *
       (1 + customerEffect(g, a, i, "acquisition")),
   );
 }
@@ -542,8 +568,9 @@ export function partnerTurn(g: Game, a: Person): boolean {
         0.5 * a.service +
         (g.rep - 50) / 400;
   const count = a.count;
+  const renewal = g.suspended > g.day ? 0 : caseModifier(g, "renewal", a.line);
   if (!(
-    random(g) < keep * (1 + customerEffect(g, a, i, "retention")) &&
+    random(g) < clamp(keep * (1 + customerEffect(g, a, i, "retention"))) + renewal &&
     place(g, a, agreementTerms(g, i), count, true)
   ))
     drop(g, a, i, count);

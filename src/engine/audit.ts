@@ -1,4 +1,5 @@
 import { clamp, mood, random, skill, type Game } from "./model";
+import { caseModifier } from "./interviewImpact";
 
 export const evidenceLabels = {
   misleading: "Applications from misleading sales",
@@ -44,7 +45,8 @@ export function auditChance(g: Game) {
     g.p.investigate *
       (attention + risk) *
       (1 + Math.min(2, g.complaints / g.p.complaints)) *
-      (1 - skill(g, 5) * g.p.compliance),
+      (1 - skill(g, 5) * g.p.compliance) +
+      caseModifier(g, "scrutiny"),
   );
 }
 

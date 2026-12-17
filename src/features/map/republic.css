@@ -1,3 +1,4 @@
+@import "./history.css";
 /* Republic atlas: settlements, data legend, timeline and records panel. */
 .atlas .legend {
   bottom: 100px;

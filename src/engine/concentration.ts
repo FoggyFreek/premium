@@ -10,7 +10,7 @@ import { hazardPeril } from "./localRisk";
 import { perilProfile, perilShares } from "./risk";
 import { protection } from "./prevention";
 import { preventionEstimate } from "./impact";
-import type { Republic } from "./republic";
+import { yearOf, type Republic } from "./republic";
 
 const kinds = ["pileup", "spree", "epidemic"] as const;
 type Kind = (typeof kinds)[number];
@@ -41,12 +41,18 @@ export function incidents(g: Game, rep: Republic) {
           0 || 1,
     };
     random(rng);
+    const rows = rep.economy[yearOf(g.day)];
+    const weights = rows.map(row => kind === "epidemic" ? row.epidemic :
+      Math.exp(1.6 * (kind === "pileup" ? row.rates.collision : row.rates.theft)));
+    const total = weights.reduce((n, w) => n + w, 0);
+    const probability = chance >= 1 ? 1 : Math.min(1, chance * total / weights.length);
     if (
-      random(rng) >= chance ||
+      random(rng) >= probability ||
       1 + Math.floor(random(rng) * 365) !== g.day - g.period * 365
     )
       continue;
-    const area = Math.floor(random(rng) * world.cities.length);
+    let draw = random(rng) * total;
+    const area = weights.findIndex(w => (draw -= w) < 0);
     const size = random(rng);
     const sites = rep.sites
       .filter(

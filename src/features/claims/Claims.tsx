@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { InterviewDesk } from "./Interview";
 import { ArrowUpRight } from "lucide-react";
 import { Screen } from "../../lib/screens";
 import { ImpactReview } from "../../components/ImpactReview";
@@ -8,10 +9,11 @@ import {
   performanceOf,
   FRAUD,
 } from "../../engine/systems";
-import { useGame, dispatch, go, rule } from "../../stores/game";
+import { useGame, dispatch, go, rule, reviewInterview } from "../../stores/game";
 import { city, money, date, pct } from "../../lib/format";
 import {
   world,
+  openInterview,
   overdueClaims,
   dailyReputationLoss,
   longWaitDays,
@@ -32,9 +34,10 @@ export function Claims() {
   const longWaits = overdueClaims(g, longWaitDays);
   return (
     <>
+      <InterviewDesk />
       <Summary
         items={{
-          "Pending claims": g.queue.length,
+          "Pending claims": g.queue.length + Number(!!openInterview(g)),
           "Overdue claims": overdue,
           ...(g.active.some((e) => e.reinforced) && {
             "Extra cases per day": g.active.filter((e) => e.reinforced).length * g.p.capacity,
@@ -148,7 +151,9 @@ export function Claims() {
                 <td>{q.status}</td>
                 <td>
                   {history ? (
-                    q.fraud || "Honest"
+                    g.interviews?.some(c=>c.claim.id===q.id) ?
+                      <button className="secondary" onClick={()=>reviewInterview(q.id)}>Open file</button>
+                      : q.fraud || "Honest"
                   ) : view === "partners" ? (
                     "Partner settles " + date((q.due ?? g.day) - 1)
                   ) : (

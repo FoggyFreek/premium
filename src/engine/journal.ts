@@ -129,6 +129,19 @@ function describe(a: Action, g?: Game): string {
       return "Clear automatic response · " + events.cards[a.type].title;
     case "decide":
       return (a.accept ? "Accept" : "Decline") + " application #" + a.id;
+    case "askClaim": {
+      const file = g?.interviews?.find((c) => c.claim.id === a.id);
+      const prompt = file?.questions.find((q) => q.id === a.question)?.prompt;
+      return "Claim #" + a.id + " · " + (prompt ?? words(a.question));
+    }
+    case "decideClaim":
+      return (
+        "Claim #" +
+        a.id +
+        (a.verdict === "grant"
+          ? " · Grant"
+          : " · Reject · " + words(a.citation ?? ""))
+      );
     case "claim":
       return "Claim #" + a.id + " · " + words(a.choice);
     case "reviewPartner":

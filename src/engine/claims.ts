@@ -37,6 +37,7 @@ import {
   fraudLevel,
 } from "./systems";
 import { batchSize } from "./underwriting";
+import { startInterview } from "./interviews";
 
 // Claim multiplier of a hazard at one settlement.
 function lift(
@@ -114,6 +115,8 @@ export function generateClaims(g: Game) {
   if (!g.book.length) return;
   const { p } = g,
     rep = republic(g.seed),
+    t = yearOf(g.day),
+    national = rep.national[t],
     checks = fraudFactors(g),
     season = claimSeason(rep, p, g.day);
   // Poisson thinning with a conservative upper rate per policy, including active shocks,
@@ -129,7 +132,8 @@ export function generateClaims(g: Game) {
           damageFactor(e.power ?? 1, p.catSeverity ?? 0),
       ),
     ) *
-    rep.peak[yearOf(g.day)] *
+    rep.peak[t] *
+    Math.max(...national) *
     riskCeiling(g.trends, g.day);
   // Households stand for groups of different size: sample by policy count.
   const top = Math.max(
@@ -151,7 +155,9 @@ export function generateClaims(g: Game) {
       season,
     );
     let weight = totalWeight;
-    const exposure = a.count / (ceiling * top);
+    // The local weights are relative to the national level. Apply the
+    // latter once to both sampled losses and counterfactual savings.
+    const exposure = (a.count * national[l]) / (ceiling * top);
     const fraudShare =
       p.fraud *
       checks.deter *
@@ -186,7 +192,7 @@ export function generateClaims(g: Game) {
         weight += risk.weights[k];
       }
     }
-    const rate = baseFrequency(p, a, x) * weight;
+    const rate = baseFrequency(p, a, x) * weight * national[l];
     if (random(g) * ceiling * top > rate * a.count) continue;
     let pick = random(g) * weight,
       peril = 0;
@@ -223,22 +229,18 @@ export function fileLoss(
     x = g.contracts[a.id],
     level = fraudLevel(g),
     instant = bonus(g, "instant") > 0 && !fraudDown(g);
-  const amount = Math.round(
-    Math.max(
-      0,
-      p["sev" + l] *
-        (x.partner === undefined ? 1 : partnerSeverity(g.seed, x.partner, g.day)) *
-        (1 + costPressure(g, l) / 100) *
-        severity *
-        a.local.severity[peril] *
-        damage *
-        Math.exp(normal(g) * p.sigma - p.sigma ** 2 / 2) *
-        x.cover *
-        a.value *
-        (fraud ? p.severityFraud : 1) -
-        x.excess,
-    ),
-  );
+  const covered =
+    p["sev" + l] *
+    (x.partner === undefined ? 1 : partnerSeverity(g.seed, x.partner, g.day)) *
+    (1 + costPressure(g, l) / 100) *
+    severity *
+    a.local.severity[peril] *
+    damage *
+    Math.exp(normal(g) * p.sigma - p.sigma ** 2 / 2) *
+    x.cover *
+    a.value *
+    (fraud ? p.severityFraud : 1);
+  const amount = Math.round(Math.max(0, covered - x.excess));
   if (!amount) return;
   const impact = g.impact.current;
   impact.reported++;
@@ -287,7 +289,15 @@ export function fileLoss(
   notifyClaim(g, claim, origin);
   if (x.settles) partnerClaim(g, claim);
   else if (instant && amount <= p.instant && claim.score < 50) settle(g, claim);
-  else g.queue.push(claim);
+  else if (startInterview(g, claim, covered / x.cover)) {
+    // Keep the map's fraud overlay blind until the file closes.
+    if (fraud) a.frauds--;
+    news(
+      g,
+      "Claim #" + claim.id + " · Interview requested · " + world.lines[l],
+      claim.id,
+    );
+  } else g.queue.push(claim);
 }
 
 export function processClaimQueue(g: Game) {

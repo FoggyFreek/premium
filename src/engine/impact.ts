@@ -3,6 +3,7 @@ import {
   baseFrequency,
   expectedPayout,
   overdueClaims,
+  inHouseReserve,
   type Game,
   type Person,
   type Product,
@@ -74,7 +75,7 @@ export function closeImpact(g: Game, next: number, sales: Review["sales"]) {
       // The tick has advanced the date, but the new day's work hasn't begun.
       overdue: overdueClaims(g, g.p.late + 1),
       outstanding:
-        g.queue.reduce((sum, q) => sum + q.amount, 0) +
+        inHouseReserve(g) +
         g.partnerQueue.reduce((sum, q) => sum + q.amount, 0),
     });
     if (history.length > 8) history.pop();

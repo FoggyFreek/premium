@@ -1,4 +1,5 @@
 import { customerEffect } from "./prevention";
+import { caseModifier } from "./interviewImpact";
 import { awarenessForecast } from "./awareness";
 import { costPressure, specialist } from "./growth";
 import {
@@ -7,6 +8,8 @@ import {
   type Product,
   type Params,
   baseFrequency,
+  marketFrequency,
+  marketDemand,
   clamp,
   skill,
   baseDemand,
@@ -188,6 +191,7 @@ export function buyer(
     a.history > 0 || a.care < 0.9 ? 1 - p.riskSelection * skill(g, 0) : 1;
   const loyalty =
     value * (p.retention + Math.min(p.loyaltyCap, p.loyalty * a.years));
+  const renewal = ours ? caseModifier(g, "renewal", l) : 0;
   const current = a.owner > 0 ? g.rivals[a.owner - 1][l] : 0;
   const incumbent =
     market.rival * market.tolerance < current ? market.rival : current;
@@ -198,6 +202,9 @@ export function buyer(
   // Keep the baseline take-up of an established insurer. Reputation now
   // influences close comparisons instead of adding sales at every price.
   const propensity = buying[l].propensity + (competitive ? 0.07 : 0);
+  // Current buying conditions affect new business in both the editor and
+  // live quoting. Existing customers already have cover to renew.
+  const demand = ours ? 1 : a.local.demand * marketDemand(g, a);
   function probability(price: number) {
     const offered = price * factor;
     // Apply the price penalty to the final probability so loyalty and service
@@ -215,17 +222,15 @@ export function buyer(
     if (ours)
       return (
         willing *
-        clamp(
+        clamp(clamp(
           base * selection +
             loyalty -
             (perceived > market.rival * market.tolerance ? p.renewalLoss : 0),
-        )
+        ) + renewal)
       );
     const switching =
       perceived * market.tolerance > incumbent && incumbent > 0 ? 0.67 : 1;
-    return (
-      willing * clamp(clamp(base * a.local.demand) * selection * switching)
-    );
+    return willing * clamp(clamp(base * demand) * selection * switching);
   }
   const lift = customerEffect(
     g,
@@ -281,7 +286,8 @@ export function opportunity(g: Game, line: number, x: Product) {
     regions = world.cities.map(() => 0),
     book = regions.slice();
   const market = competition(g, line);
-  const detected = claimDetection(g),
+  const national = marketFrequency(g.seed, line, g.period);
+  const detected = claimDetection(g, line),
     { deter } = fraudFactors(g);
   const draftPrice = x.base;
   const audience: { reach: number; probability: (price: number) => number }[] =
@@ -331,7 +337,8 @@ export function opportunity(g: Game, line: number, x: Product) {
     const waiting = x.wait
       ? Math.max(0, p.waiting - (a.owner === 0 ? g.day - a.joined : 0))
       : 0;
-    const base = take * baseFrequency(p, a, x) * Math.max(0, 1 - waiting / 365);
+    const base =
+      take * baseFrequency(p, a, x) * national * Math.max(0, 1 - waiting / 365);
     const fraud = Math.min(
       1,
       p.fraud *

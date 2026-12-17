@@ -11,16 +11,18 @@ import {
   create,
   events,
   defaults,
+  interviewDue,
 } from "../engine/model";
 import { deserializeGame, serializeGame } from "./save";
+import { checkCareer } from "./career";
 import { paperDue } from "../engine/marketNews";
 import { act } from "../engine/actions";
 import { roadmapDue } from "../engine/systems";
 import { tick, report } from "../engine/tick";
 
 // Start fresh when seeded regional risks change. Keep earlier saves and logs separate.
-const saveKey = "premium:save:6",
-  logKey = "premium:log:6";
+const saveKey = "premium:save:7",
+  logKey = "premium:log:7";
 function load() {
   const raw = localStorage.getItem(saveKey);
   if (raw) {
@@ -33,6 +35,7 @@ function load() {
   return create(1 + Math.floor(Math.random() * 999999));
 }
 export let game = load();
+checkCareer(game, "load");
 export let speed = 0,
   screen: ScreenId =
     game.office < 0
@@ -94,6 +97,8 @@ export function telemetry() {
     hrStart: game.hrStart,
     pricingStart: game.pricingStart,
     impactStart: game.impactStart,
+    interviewVersion: game.interviews ? 2 : 0,
+    storyStart: game.storyStart,
     impact: game.impact,
     reinsurance: game.reinsurance,
     audits: game.audit.reports,
@@ -164,11 +169,40 @@ function save(flush = false) {
   }
 }
 export let preventionDraft: Plan | undefined;
+export let productFocus = 0;
+export let partnerFocus = -1;
+export function selectPartner(id: number) {
+  partnerFocus = id;
+  update();
+}
+export let claimsFocus: { line: number; area: number } | undefined;
+export let interviewFocus: number | undefined;
+export function closeInterviewFile() {
+  interviewFocus = undefined;
+  update();
+}
+export function reviewInterview(id: number) {
+  interviewFocus = id;
+  changeSpeed(0);
+  go(Screen.Claims);
+}
+export function reviewClaims(line: number, area: number) {
+  claimsFocus = { line, area };
+  go(Screen.DataRoom);
+}
+export function reviewProduct(line: number) {
+  productFocus = line;
+  go(Screen.Products);
+}
 export function openPrevention(plan: Plan) {
   preventionDraft = plan;
   go(Screen.Campaigns);
 }
 export function go(id: ScreenId) {
+  if (id !== Screen.Claims) interviewFocus = undefined;
+  if (id !== Screen.Partners) partnerFocus = -1;
+  if (id !== Screen.DataRoom) claimsFocus = undefined;
+  if (id !== Screen.Products) productFocus = 0;
   if (id !== Screen.Campaigns) preventionDraft = undefined;
   if (game.office === -1 && id !== Screen.Country) return;
   trackScreen();
@@ -184,15 +218,29 @@ export function reviewRequest(id: number) {
 }
 export function changeSpeed(n: number) {
   reviewing = null;
-  speed = game.ending ? 0 : n;
+  speed = game.ending || interviewDue(game) ? 0 : n;
   log("speed", { speed });
   update();
 }
 export function emergencyCards(g: Game) {
   return g.cards.filter((card) => events.cards[card.type].emergency);
 }
-export function editionDue(g: Game) {
+// A transient introduction only. The offer itself follows its usual lifecycle.
+export let opportunity = -1;
+export function closeOpportunity(view = false) {
+  const id = opportunity;
+  opportunity = -1;
+  if (view && id >= 0) {
+    partnerFocus = id;
+    changeSpeed(0);
+    go(Screen.Partners);
+  } else update();
+}
+export function newsDue(g: Game) {
   return paperDue(g) || (!g.ending && emergencyCards(g).length > 0);
+}
+export function editionDue(g: Game) {
+  return newsDue(g) || (g === game && opportunity >= 0);
 }
 export function dismissPaper(paused = false) {
   game.marketNews.readDay = game.day;
@@ -217,7 +265,10 @@ export function dispatch(a: Action) {
   }
   log("decision", { action: a });
   logDecision(game, a);
+  const launchLine = a.kind === "product" && !game.products[a.line] ? a.line : undefined;
   act(game, a);
+  checkCareer(game, "action", launchLine);
+  if (a.kind === "decideClaim") interviewFocus = a.id;
   if (a.kind === "office") speed = 1;
   update();
   scheduleSave();
@@ -296,6 +347,11 @@ function replace(next: Game) {
   pending = undefined;
   archiveStatus = "idle";
   game = next;
+  checkCareer(game, "load");
+  opportunity = partnerFocus = -1;
+  claimsFocus = undefined;
+  interviewFocus = undefined;
+  productFocus = 0;
   preventionDraft = undefined;
   started = Date.now();
   screen = Screen.Country;
@@ -320,6 +376,7 @@ window.setInterval(() => {
     game.office < 0 ||
     game.ending ||
     game.audit.pending ||
+    interviewDue(game) ||
     editionDue(game) ||
     roadmapDue(game)
   )
@@ -332,6 +389,10 @@ window.setInterval(() => {
       if (c.due <= game.day + 1)
         log("ignored", { id: c.id, default: events.cards[c.type].default });
     tick(game);
+    checkCareer(game, "day");
+    opportunity = game.offers.findIndex(
+      (o) => o.arrives === game.day && o.state === "pending",
+    );
     recordDay(game);
     for (const c of game.cards)
       if (!cardTimes.has(c.id)) {
@@ -354,7 +415,13 @@ window.setInterval(() => {
       (n) => n.day === game.day && !game.teams[n.team].count,
     );
     if (empty) speed = 0;
-    const breaking = empty || game.audit.pending || editionDue(game) || roadmapDue(game);
+    const file = game.interviews?.[0];
+    const interview = interviewDue(game) || (file?.refusal && file.result?.day === game.day);
+    if (interview) {
+      speed = 0;
+      interviewFocus = file?.claim.id;
+    }
+    const breaking = interview || empty || game.audit.pending || editionDue(game) || roadmapDue(game);
     if (!game.ending && (game.day % 5 === 0 || breaking || departure)) scheduleSave();
     update();
     if (breaking) {

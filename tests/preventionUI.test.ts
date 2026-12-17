@@ -93,10 +93,10 @@ test("campaign desk filters, previews, schedules, cancels and shows active and h
   assert.equal(game.prevention.at(-1)?.start, game.day + 365);
   assert.equal(game.prevention.at(-1)?.fatigue, 1);
   window.dispatchEvent(new window.Event("pagehide"));
-  const restored = JSON.parse(window.localStorage.getItem("premium:save:6")!);
+  const restored = JSON.parse(window.localStorage.getItem("premium:save:7")!);
   assert.deepEqual(restored.prevention, game.prevention);
 
-  Object.assign(game, create(1));
+  Object.assign(game, create(59));
   act(game, { kind: "office", city: 0 });
   tick(game);
   assert.ok(game.newsArchive.some(item => item.headline.includes("Regional airline collapse")));

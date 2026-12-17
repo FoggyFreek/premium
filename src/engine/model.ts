@@ -10,10 +10,11 @@ import {
   type StudyMetric,
 } from "./analytics";
 import { createOffers } from "./partners";
-import { republic, siteOf } from "./republic";
+import { published, republic, siteOf, yearOf } from "./republic";
 import { createSystems, fraudDown, fraudLevel } from "./systems";
 import { createMarketNews } from "./marketNews";
 import { createAudit } from "./audit";
+import { caseModifier } from "./interviewImpact";
 import { impactHistory } from "./impact";
 import { createReinsurance, type Election } from "./reinsurance";
 import balance from "../../balance.json";
@@ -81,6 +82,30 @@ export const snapRegion = (v: number) =>
 export const effectiveBase = (x: Product) =>
   x.base *
   world.cities.reduce((n, c, i) => n + c.share * regionFactor(x, i), 0);
+
+// Only completed years inform forecasts. The live claim process can run
+// ahead of prices when a new era starts, then ease before prices come down.
+export function marketFrequency(seed: number, line: number, period: number) {
+  const { national } = republic(seed);
+  const t = published(period);
+  return (
+    0.5 * national[t - 1][line] +
+    0.3 * national[t - 2][line] +
+    0.2 * national[t - 3][line]
+  );
+}
+
+// Competitors pass through part of a persistent change in claims costs.
+// Player tariffs remain under the player's control.
+export function marketBase(p: Params, seed: number, line: number, period: number) {
+  const risk = marketFrequency(seed, line, period);
+  return p["rate" + line] * clamp(1 + 0.65 * (risk - 1), 0.88, 1.18);
+}
+
+export function marketDemand(g: Game, a: Person) {
+  return republic(g.seed).economy[yearOf(g.day)][a.area].demand[a.line];
+}
+
 export function people(seed: number, p: Params) {
   const gen = { rng: seed || 42 },
     r = () => random(gen),
@@ -382,6 +407,8 @@ export type Action =
   | { kind: "reinforce"; id: number }
   | { kind: "decide"; id: number; accept: boolean }
   | { kind: "claim"; id: number; choice: string }
+  | { kind: "askClaim"; id: number; question: string }
+  | { kind: "decideClaim"; id: number; verdict: "grant" | "reject"; citation?: string }
   | { kind: "analyse" | "decline" | "terminate"; id: number }
   | { kind: "reviewPartner"; id: number }
   | { kind: "adjustPartner"; id: number; plan: import("./partners").PartnerPlan }
@@ -410,6 +437,7 @@ export const ledger = () => ({
   // Cost categories (see engine/statement.ts); sums to costs.
   items: {} as Record<string, number>,
 });
+type Headline = { day: number | null; headline: string; interview?: number };
 export type Campaign = {
   id: string;
   name: string;
@@ -441,6 +469,7 @@ export function create(seed: number, params = defaults) {
     hrStart: 0,
     pricingStart: 0,
     impactStart: 0,
+    storyStart: 0,
     reinsurance: createReinsurance(),
     impact: impactHistory(0, p.reputation),
     p,
@@ -468,7 +497,7 @@ export function create(seed: number, params = defaults) {
     ring: false,
     products: world.lines.map(() => null as Product | null),
     rivals: [1.03, 0.97].map((m) =>
-      world.lines.map((_, i) => p["rate" + i] * m),
+      world.lines.map((_, i) => marketBase(p, seed, i, 0) * m),
     ),
     rivalRatios: [0.96, 0.98],
     book: [] as number[],
@@ -523,6 +552,8 @@ export function create(seed: number, params = defaults) {
     // Events in progress. Hazards from the republic's calendar name their settlements.
     active: [] as Active[],
     queue: [] as Claim[],
+    // Newest first. Null preserves pre-interview games and exports.
+    interviews: [] as import("./interviews").Interview[] | null,
     lastBacklogNotice: 0,
     // Claims settled by partners with delegated claims authority.
     partnerQueue: [] as Claim[],
@@ -536,7 +567,7 @@ export function create(seed: number, params = defaults) {
     standing: {} as Record<number, { choice: number; uses: number }>,
     nextCard: p.review,
     news,
-    newsArchive: news.slice().reverse().map((headline) => ({
+    newsArchive: news.slice().reverse().map((headline): Headline => ({
       day: 0 as number | null,
       headline,
     })),
@@ -555,6 +586,17 @@ export function create(seed: number, params = defaults) {
   };
 }
 export type Game = ReturnType<typeof create>;
+export function openInterview(g: Game) {
+  const c = g.interviews?.[0];
+  return c && !c.result ? c : undefined;
+}
+export function interviewDue(g: Game) {
+  const c = openInterview(g);
+  return !!c && !c.refusal && !g.ending;
+}
+export function inHouseReserve(g: Game) {
+  return g.queue.reduce((sum, q) => sum + q.amount, openInterview(g)?.claim.amount ?? 0);
+}
 export const longWaitDays = 30;
 export function overdueClaims(g: Game, days = g.p.late) {
   // The direct queue is ordered by arrival date, including after manual reviews.
@@ -639,7 +681,7 @@ export function capitalRequirements(g: Game) {
   const base = g.p.reserveBase;
   const reserveShare = g.rules.reserve ? g.p.reserveShare : 1;
   const premiums = g.annual * g.p.reserveRate * reserveShare;
-  const claims = g.queue.reduce((sum, q) => sum + q.amount, 0);
+  const claims = inHouseReserve(g);
   const partnerClaims = (g.partnerQueue ?? []).reduce((sum, q) => sum + q.amount, 0);
   const credit = g.reinsurance.credit;
   const bondCharge = bondRisk(g);
@@ -667,13 +709,14 @@ export const skill = (g: Game, i: number) => {
 // Share of fraud caught before the strictness setting.
 export const baseDetection = (g: Game) =>
   fraudDown(g) ? 0 : detection(g.p, fraudLevel(g), skill(g, 2), skill(g, 1));
-export function claimDetection(g: Game) {
+export function claimDetection(g: Game, line?: number) {
   const { p } = g;
   // Without the fraud system, automatic checks stop altogether.
   if (fraudDown(g)) return 0;
   return clamp(
     baseDetection(g) +
-      ((g.rules.strict - 50) / 100) * p.falsePressure,
+      ((g.rules.strict - 50) / 100) * p.falsePressure +
+      (line === undefined ? 0 : caseModifier(g, "detection", line)),
     0,
     p.cap,
   );

@@ -4,7 +4,13 @@ import { date, calendarYear } from "../../lib/format";
 import { lastDay } from "../../engine/journal";
 import type { Game } from "../../engine/model";
 
-export function NewsArchive({ game }: { game: Game }) {
+export function NewsArchive({
+  game,
+  onInterview,
+}: {
+  game: Game;
+  onInterview?: (id: number) => void;
+}) {
   const [selected, select] = useState<string>();
   const archive = game.newsArchive;
   const editions = new Map<string, typeof archive>();
@@ -57,7 +63,7 @@ export function NewsArchive({ game }: { game: Game }) {
             </span>
           </div>
           <ol key={year} aria-label="Headlines, newest first" tabIndex={0}>
-            {headlines.map(({ day, headline }, i) => {
+            {headlines.map(({ day, headline, interview }, i) => {
               const stamp =
                 day === null ? <span>Undated</span> : <time>{date(day)}</time>;
               return (
@@ -74,7 +80,21 @@ export function NewsArchive({ game }: { game: Game }) {
                   ) : (
                     stamp
                   )}
-                  <span>{headline}</span>
+                  <span>
+                    {headline}
+                    {interview !== undefined && onInterview && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <button
+                          style={{ textDecoration: "underline" }}
+                          onClick={() => onInterview(interview)}
+                        >
+                          Open file
+                        </button>
+                      </>
+                    )}
+                  </span>
                 </li>
               );
             })}

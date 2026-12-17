@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { LockKeyhole } from "lucide-react";
 import { Help } from "../../components/Help";
 import { filterDims, type Filters } from "../../engine/cohorts";
-import { useGame } from "../../stores/game";
+import { claimsFocus, useGame } from "../../stores/game";
 import { money, rounded } from "../../lib/format";
 import {
   ALL,
@@ -52,9 +52,13 @@ const ranges = [
 
 export function Room() {
   const g = useGame();
-  const [filters, setFilters] = useState<Filters>({}),
-    [dimChoice, setDim] = useState<Dim>("product"),
-    [metricId, setMetric] = useState("earned"),
+  const [filters, setFilters] = useState<Filters>(() => {
+    if (!claimsFocus) return {};
+    const { line, area } = claimsFocus;
+    return area < 0 ? { product: [line] } : { product: [line], province: [area] };
+  }),
+    [dimChoice, setDim] = useState<Dim>(claimsFocus ? "province" : "product"),
+    [metricId, setMetric] = useState(claimsFocus ? "frequency" : "earned"),
     [range, setRange] = useState(12),
     [hidden, setHidden] = useState<string[]>([]),
     [table, showTable] = useState(false),

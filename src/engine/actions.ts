@@ -1,5 +1,7 @@
 import { schedule, stop, customerEffect } from "./prevention";
 import { lastDay } from "./journal";
+import { caseEffect } from "./interviewImpact";
+import { availableQuestions, boardFine, refusalReasons, type Interview } from "./interviews";
 import { salary, consultantTeam } from "./markets";
 import { hireSkill, introLine } from "./growth";
 import {
@@ -7,6 +9,7 @@ import {
   type Person,
   collectionFee,
   type Claim,
+  openInterview,
   type Action,
   type Product,
   world,
@@ -67,10 +70,11 @@ export function recordInside(g: Game) {
   g.lastInsideDay = g.day;
   g.audit.evidence.insider++;
 }
-export const news = (g: Game, message: string) => {
+export const news = (g: Game, message: string, interview?: number) => {
   g.newsArchive.push({
     day: lastDay(g),
     headline: message,
+    ...(interview !== undefined && {interview}),
   });
   g.news.unshift(message);
   g.news.length = Math.min(12, g.news.length);
@@ -189,13 +193,14 @@ type ClaimsPartner = (typeof world.partners)[number] | null;
 
 function flagClaim(
   g: Game,
+  line: number,
   choice: string,
   agent: ClaimsPartner,
   fraud: boolean,
 ) {
   if (choice === "Investigate") return true;
   if (choice !== "Auto" && !agent) return false;
-  const chance = agent ? agent.claims.detect : claimDetection(g);
+  const chance = agent ? agent.claims.detect : claimDetection(g, line);
   if (fraud) return random(g) < chance;
   const strict = (g.rules.strict - 50) / 100;
   const multiplier = agent ? 0.5 : (1 + strict * 1.9) * fraudFactors(g).flags;
@@ -221,13 +226,21 @@ function recordService(g: Game, q: Claim, flag: boolean) {
   }
 }
 
-function payClaim(g: Game, q: Claim, flag: boolean, agent: ClaimsPartner) {
+function payClaim(
+  g: Game,
+  q: Claim,
+  flag: boolean,
+  agent: ClaimsPartner,
+  verdict?: "grant" | "overturned",
+) {
   const a = g.agents[q.agent];
   if (flag) {
     reput(g, g.p.falseLoss);
     a.service = -0.1;
   }
-  const share = agent?.claims.leakage ?? (g.rules.hide ? 1 - g.p.exclusion : 1);
+  const share = verdict
+    ? 1
+    : (agent?.claims.leakage ?? (g.rules.hide ? 1 - g.p.exclusion : 1));
   const paid = Math.round(q.amount * share * 100) / 100;
   q.paid = paid;
   a.ytdPaid += paid;
@@ -237,7 +250,7 @@ function payClaim(g: Game, q: Claim, flag: boolean, agent: ClaimsPartner) {
   a.paid += paid;
   q.status = flag ? "Cleared & paid" : "Paid";
 
-  if (!q.fraud) recordService(g, q, flag);
+  if (!q.fraud && verdict !== "overturned") recordService(g, q, flag);
 }
 
 function recoverClaim(g: Game, q: Claim) {
@@ -252,6 +265,7 @@ function recoverClaim(g: Game, q: Claim) {
       news(g, "Stop-loss · First reimbursement this year");
     cost(g, -recovery.stop, "stopRecovery");
   }
+  return recovery ? recovery.stop + recovery.xl : 0;
 }
 
 function recordEventSettlement(
@@ -287,13 +301,77 @@ function recordSettlement(g: Game, q: Claim, flag: boolean, repChange: number) {
   impact.claimRep += repChange;
   recordEventSettlement(g, q, paid, repChange);
   if (q.status === "Fraud caught") impact.fraud += q.amount;
-  if (!q.fraud && q.status !== "Refused") {
+  if (!q.fraud && q.status !== "Refused" && q.status !== "Refusal overturned") {
     if (flag) impact.falseFlags++;
     if (age <= g.p.rush && !flag) impact.fast++;
     if (age > g.p.late) impact.late++;
   }
   g.recent.unshift(q);
   if (g.recent.length > 80) g.recent.pop();
+}
+
+// A refusal remains reserved until review. Only this final step moves money,
+// credits the original treaty and publishes the finding to recent decisions.
+function closeInterview(g: Game, c: Interview) {
+  const q = c.claim,
+    a = g.agents[q.agent],
+    before = g.rep;
+  if (q.fraud) a.frauds++;
+  changeReserve(g, a, -q.amount);
+  q.paid = 0;
+  let fine = 0;
+  if (!c.refusal) payClaim(g, q, false, null, "grant");
+  else if (q.fraud) {
+    a.caught++;
+    q.status = "Fraud caught";
+  } else {
+    complain(g);
+    a.service = -0.5;
+    q.status = "Refused";
+    if (c.appeal) {
+      payClaim(g, q, false, null, "overturned");
+      q.status = "Refusal overturned";
+      fine = boardFine(q);
+      cost(g, fine, "fines");
+      reput(g, -1.7);
+    }
+  }
+  const recovered = recoverClaim(g, q);
+  c.result = { day: g.day, fine, recovered, reputation: g.rep - before };
+  if (c.conclusion) c.result.effect = caseEffect(g,c,fine);
+  recordSettlement(g, q, false, c.result.reputation);
+  if (c.refusal)
+    news(
+      g,
+      (fine ? "Valdoria Disputes Board · " : "") +
+        "Claim #" +
+        q.id +
+        " · " +
+        q.status +
+        (fine ? " · €" + fine + " fine and reputation loss" : ""),
+      q.id,
+    );
+}
+
+export function resolveReview(g: Game) {
+  const c = openInterview(g);
+  if (c?.refusal && g.day >= c.reviewDay) closeInterview(g, c);
+}
+
+function interviewAction(
+  g: Game,
+  a: Extract<Action, { kind: "askClaim" | "decideClaim" }>,
+) {
+  const c = openInterview(g);
+  if (!c || c.claim.id !== a.id || c.refusal) return;
+  if (a.kind === "askClaim") {
+    if (availableQuestions(c).some((q) => q.id === a.question))
+      c.asked.push(a.question);
+  } else if (a.verdict === "grant") closeInterview(g, c);
+  else if (a.verdict === "reject") {
+    const reason = refusalReasons(c).find((r) => r.id === a.citation);
+    if (reason) c.refusal = { citation: reason.id, reason: reason.label };
+  }
 }
 
 export function settle(g: Game, q: Claim, choice = "Auto") {
@@ -306,7 +384,7 @@ export function settle(g: Game, q: Claim, choice = "Auto") {
   changeReserve(g, a, -q.amount);
   q.paid = 0;
 
-  const flag = flagClaim(g, choice, agent, fraud);
+  const flag = flagClaim(g, q.line, choice, agent, fraud);
   if (choice === "Investigate") cost(g, p.audit, "investigations");
   const abuse =
     choice === "Auto" &&
@@ -356,7 +434,7 @@ function tuneBalance(g: Game, a: ActionOf<"tune">) {
   if (spec && Number.isFinite(a.value))
     p[a.key] = clamp(a.value, spec.min, spec.max);
   if (g.office < 0)
-    Object.assign(g, create(g.seed, p), { campaign: g.campaign });
+    Object.assign(g, create(g.seed, p), { campaign: g.campaign, interviews: g.interviews, storyStart: g.storyStart });
 }
 
 function openOffice(g: Game, a: ActionOf<"office">) {
@@ -697,6 +775,9 @@ export function act(g: Game, a: Action) {
       return reinforceEvent(g, a);
     case "decide":
       return decideRequest(g, a);
+    case "askClaim":
+    case "decideClaim":
+      return interviewAction(g, a);
     case "claim": {
       const i = g.queue.findIndex((q) => q.id === a.id);
       if (i >= 0) settle(g, g.queue.splice(i, 1)[0], a.choice);

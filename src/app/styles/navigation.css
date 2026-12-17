@@ -1,11 +1,11 @@
-/* Fit the eleven management panels and four reference links in the available height. */
+/* Fit the eleven management panels and five reference links in the available height. */
 .management {
   padding: 12px 10px;
   container-type: size;
 }
 .management nav button,
 .management .sideEnd button {
-  height: min(44px, calc((100cqh - 54px) / 15));
+  height: min(44px, calc((100cqh - 54px) / 16));
   margin: 0;
   gap: 8px;
   padding: 0 8px;

@@ -67,6 +67,12 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     ui.getByText("Climate deal");
     fireEvent.click(ui.getByText(/Continue at/));
     assert.equal(store.speed, 8);
+    ui.getByText(/LexAid/);
+    advance();
+    assert.equal(g.day, 1);
+    fireEvent.click(ui.getByText("Dismiss"));
+    assert.equal(g.offers[0].state, "pending");
+    assert.equal(store.speed, 8);
     assert.equal(ui.queryByRole("dialog"), null);
     assert.equal(ui.queryByText("Default"), null);
     fireEvent.click(ui.getByRole("button", { name: /days left/ }));
@@ -102,6 +108,25 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     assert.equal(standalone.queryByRole("dialog"), null);
     assert.equal(store.speed, 4);
     assert.equal(store.editionDue(g), false);
+    cleanup();
+
+    // A new introduction links directly to the right portfolio even when
+    // another partner was already selected on the same screen.
+    const { Screen } = await import("../src/lib/screens");
+    const { Partners } = await import("../src/features/partners/Partners");
+    g.p.oil = g.p.climate = 0;
+    store.go(Screen.Partners);
+    store.selectPartner(0);
+    g.offers[1].arrives = g.day + 1;
+    advance();
+    const offers = render(createElement(Edition));
+    const partners = render(createElement(Partners));
+    offers.getByText(/Sam Meijer/);
+    fireEvent.click(offers.getByText("View offer"));
+    assert.equal(store.screen, Screen.Partners);
+    assert.equal(store.speed, 0);
+    assert.equal(offers.queryByRole("dialog"), null);
+    partners.getByRole("button", { name: /StudyGo/, pressed: true });
     cleanup();
   } finally {
     window.close();

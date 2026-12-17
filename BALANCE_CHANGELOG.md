@@ -225,3 +225,38 @@ The 100-seed three-year holdout produced 90 uninsured survivors versus 99 under 
 - New games use separate save and decision log keys. Older campaigns stay in their previous storage slots.
 - Expanded prevention from 56 to 70 campaigns. Ten regional events change the annual statistics, with local response plans available from the campaign overview.
 - The [regional risk report](REGIONAL_RISK.md) lists the weights and compares geographic variation and campaign results across 200 matched seeds.
+
+## 0.26.0 · Alternative histories
+
+- Added 12 national characteristics, 24 overlapping era types and evolving provincial economies. All 15 statistics now respond to shared conditions. Travel exposure varies with trips and quiet storm years include ordinary damage.
+- National claim frequency, demand, rival prices and event probabilities respond to history. Direct player tariffs remain under player control.
+- Added a public archive and analyst investigations in Country. New games use save and decision-log slots 7.
+- The [history review](ERAS.md) covers 1,000 histories and 192 first-year simulations.
+
+## 0.27.0 · Extreme claims
+
+- New campaigns can promote one existing in-house claim every 183 days at most. Eligible reports start at three times the product’s base severity and have a seeded 20% selection chance. Old saves and exports retain ordinary processing.
+- A wrongful refusal brings one complaint after 14–21 days. In 75% of these cases the Board orders payment, fines the company 50% of the filed amount and deducts another 1.7 reputation points. The existing claim remains reserved throughout review. Unattended simulations grant by default.
+- Run `node --import tsx scripts/interviewTrials.ts --classic` to compare seeds 1–8 over two years with office 1, all eight products priced at 113% and four handlers. All 32 runs finished. Mean company profit was −€811,835 under ordinary handling, −€817,941 granting every interview, −€819,005 rejecting every interview and −€804,305 following a document and independent check. Blanket refusals produced 13 reversals and €90,548 in fines across 23 interviews. The shortest observed gap was 186 days.
+- The review bot recognises specific evidence phrases. The small comparison checks incentives and accounting, and does not estimate player accuracy. Decisions change cash and service, so later portfolios and case counts can differ across strategies.
+
+## 0.28.0 · Claim interviews
+
+All 24 product and peril combinations now qualify. Confirmed one-off incidents bypass the interview. The threshold, seeded 20% roll, 183-day floor, review window and Board rules carry over. Old ranked games and version 1 replays retain the earlier rules.
+
+For 365 days after closure, a verified genuine grant with required proof adds 2 percentage points to product renewal chance. Wrongful refusal costs 4 points, or 8 after reversal. Citing an independent check when catching fraud adds 6 points to in-house detection on that product. Paying fraud costs 6 points. A second wrongful refusal within 730 days adds 10 points to monthly company audit probability for a year, without stacking or adding misconduct evidence.
+
+Mean cumulative reported profit per company, including companies that closed early, in two matched comparisons.
+
+| Strategy | Two years, seeds 1–8 | Four years, seeds 1–16 | Early closures in four years |
+| --- | ---: | ---: | ---: |
+| Ordinary handling without interviews | −€811,835 | −€2,225,516 | 9 |
+| Always grant | −€822,752 | −€2,241,782 | 9 |
+| Always refuse | −€786,247 | −€2,128,569 | 7 |
+| Correct decision without checks | −€801,068 | −€2,216,040 | 9 |
+| Correct decision with checks | −€838,777 | −€2,104,966 | 8 |
+
+- `node --import tsx scripts/interviewTrials.ts` uses the 0.27 opening above. All 40 runs finished. Blanket refusals triggered 12 reversals on 26 files and €53,979 in fines.
+- `node --import tsx scripts/interviewTrials.ts --managed` uses the fair bot, with staffing, trading and repricing active, studies and roadmap off. Blanket refusals triggered 56 reversals on 103 files, €277,351 in fines and 59 periods of increased scrutiny, including extensions. The shortest gap in both trials was 183 days.
+
+The two correct strategies use the hidden verdict as an experimental control. Only the verified strategy asks for proof, checks a record and cites it on refusal. These runs measure consequences. They cannot establish how accurately a player can read the evidence. Blanket refusal lost least in the short sample and verified decisions lost least in the longer one. Retaining more customers on an unprofitable book can deepen losses. Different renewal decisions, later portfolios and early closures limit the comparison.

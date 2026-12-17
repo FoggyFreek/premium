@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowLeft, Trophy, Download } from "lucide-react";
 import { Help } from "../../components/Help";
-import { balance, world, type Game } from "../../engine/model";
+import { balance, world, openInterview, type Game } from "../../engine/model";
 import {
   challenges,
   rankedSeed,
@@ -57,7 +57,7 @@ function Details({
     "Investment value": money(r.invested),
     "Treaty premiums": money(expense("xlPremium") + expense("stopPremium")),
     "Cash recovered": money(-expense("xlRecovery") - expense("stopRecovery")),
-    "Open claims": g.queue.length + g.partnerQueue.length,
+    "Open claims": g.queue.length + g.partnerQueue.length + Number(!!openInterview(g)),
   };
   function download() {
     const link = document.createElement("a");

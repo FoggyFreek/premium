@@ -181,6 +181,8 @@ test("open claims hurt reputation after day 30 and reduce sales until service re
   });
   advance(g, longWaitDays);
   assert.equal(overdueClaims(g, longWaitDays), 0);
+  // Isolate queue penalties from automatic responses to storm notices.
+  g.cards = [];
   const before = g.rep;
   tick(g);
   assert.equal(overdueClaims(g, longWaitDays), 1);

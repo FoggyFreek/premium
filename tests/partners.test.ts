@@ -178,6 +178,8 @@ test("reputation sets a better fixed quote on the same book, including later rou
     advance(g, 366);
     const next = g.offers[0];
     assert.equal(next.round, 2);
+    assert.equal(next.previous?.outcome, "declined");
+    assert.equal(next.previous?.policies, first.policies);
     assert.equal(next.state, "pending");
     assert.notEqual(first.base, next.base);
     assert.equal(next.members, g.agents.filter((a) => a.agency === 1).length);
@@ -245,6 +247,7 @@ test("paid reviews share analyst capacity, survive saves and only reprice future
   assert.equal(saved.offers[0].state, "ended");
   advance(saved, 1096);
   assert.equal(saved.offers[0].round, 2);
+  assert.equal(saved.offers[0].previous?.outcome, "ended");
   assert.equal(saved.offers[0].plan, "standard");
   assert.equal(saved.offers[0].previousReviews.length, 1);
   assert.equal(canAdjust(saved, 0), false);

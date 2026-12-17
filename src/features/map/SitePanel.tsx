@@ -7,6 +7,7 @@ import { dispatch } from "../../stores/game";
 import { money, rounded } from "../../lib/format";
 import {
   world,
+  openInterview,
   regionFactor,
   REGION_MIN,
   REGION_MAX,
@@ -72,7 +73,8 @@ export function SitePanel({
       return u ? (1000 * n) / u : 0;
     });
   const policies = g.book.reduce((n, i) => (ids.includes(g.agents[i].site) ? n + g.agents[i].count : n), 0);
-  const pending = g.queue.filter((q) => q.site !== undefined && ids.includes(q.site)).length;
+  const pending = g.queue.filter((q) => q.site !== undefined && ids.includes(q.site)).length
+    + Number(ids.includes(openInterview(g)?.claim.site ?? -1));
   const chronicle = [
     ...rep.regionalEvents
       .filter(e => e.area === site.area && (e.t < pub || (e.t === pub && g.day > g.period * 365)))

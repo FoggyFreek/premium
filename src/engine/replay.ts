@@ -13,6 +13,8 @@ export interface Playtest {
   hrStart?: number;
   pricingStart?: number;
   impactStart?: number;
+  interviewVersion?: number;
+  storyStart?: number;
   day: number;
   logs: Array<{
     day: number;
@@ -24,6 +26,9 @@ export interface Playtest {
 }
 export function replay(run: Playtest) {
   const g = create(run.seed, run.initial);
+  if (run.interviewVersion === 0 || (run.initial && !run.interviewVersion))
+    g.interviews = null;
+  g.storyStart = run.storyStart ?? (run.interviewVersion === 1 ? Number.MAX_SAFE_INTEGER : 0);
   for (const key of ["campaignCost", "campaignLife", "campaignReach"])
     g.p[key] ??= defaults[key];
   g.campaign = run.campaign ?? null;

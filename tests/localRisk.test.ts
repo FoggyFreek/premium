@@ -49,10 +49,10 @@ test("theft waves target theft on vehicles and burglary on contents", () => {
   assert.equal(perils[5][hazardPeril("flood", 5)], "Water");
   assert.equal(perils[5][hazardPeril("fire", 5)], "Fire");
   assert.equal(perils[4][hazardPeril("storm", 4)], "Storm");
-  const wave = republic(634144).hazards.find(
+  const wave = republic(10).hazards.find(
     (h) => h.t === HISTORY && h.kind === "theft",
   )!;
-  assert.equal(hazardDay(wave), 178);
+  assert.equal(hazardDay(wave), 162);
   assert.equal(wave.area, 1);
 });
 

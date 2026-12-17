@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { ProductPerformance } from "./ProductPerformance";
 import { lineResults } from "../../engine/performance";
-import { useGame } from "../../stores/game";
+import { productFocus, useGame } from "../../stores/game";
 import { money, pct } from "../../lib/format";
 import { world } from "../../engine/model";
 import { lineIcons } from "../../components/lineIcons";
@@ -10,7 +10,7 @@ import { Editor } from "./Editor";
 
 export function Products() {
   const g = useGame(),
-    [line, pick] = useState(0),
+    [line, pick] = useState(productFocus),
     [performance, view] = useState(false);
   const rows = lineResults(g);
   return (
