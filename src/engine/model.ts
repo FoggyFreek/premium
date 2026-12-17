@@ -11,7 +11,7 @@ import {
 } from "./analytics";
 import { createOffers } from "./partners";
 import { published, republic, siteOf, yearOf } from "./republic";
-import { createSystems, fraudDown, fraudLevel } from "./systems";
+import { createSystems, fraudDown, fraudLevel, operationsPaused } from "./systems";
 import { createMarketNews } from "./marketNews";
 import { createAudit } from "./audit";
 import { caseModifier } from "./interviewImpact";
@@ -469,6 +469,7 @@ export function create(seed: number, params = defaults) {
     hrStart: 0,
     pricingStart: 0,
     impactStart: 0,
+    cyberStart: 0,
     storyStart: 0,
     reinsurance: createReinsurance(),
     impact: impactHistory(0, p.reputation),
@@ -592,7 +593,7 @@ export function openInterview(g: Game) {
 }
 export function interviewDue(g: Game) {
   const c = openInterview(g);
-  return !!c && !c.refusal && !g.ending;
+  return !!c && !c.refusal && !g.ending && !operationsPaused(g);
 }
 export function inHouseReserve(g: Game) {
   return g.queue.reduce((sum, q) => sum + q.amount, openInterview(g)?.claim.amount ?? 0);
@@ -709,14 +710,14 @@ export const skill = (g: Game, i: number) => {
 // Share of fraud caught before the strictness setting.
 export const baseDetection = (g: Game) =>
   fraudDown(g) ? 0 : detection(g.p, fraudLevel(g), skill(g, 2), skill(g, 1));
-export function claimDetection(g: Game, line?: number) {
+export function claimDetection(g: Game, line?: number, adjustment = 0) {
   const { p } = g;
   // Without the fraud system, automatic checks stop altogether.
   if (fraudDown(g)) return 0;
   return clamp(
     baseDetection(g) +
       ((g.rules.strict - 50) / 100) * p.falsePressure +
-      (line === undefined ? 0 : caseModifier(g, "detection", line)),
+      (line === undefined ? 0 : caseModifier(g, "detection", line)) + adjustment,
     0,
     p.cap,
   );

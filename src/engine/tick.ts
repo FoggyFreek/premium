@@ -83,6 +83,7 @@ import {
 } from "./partners";
 import {
   attrition,
+  analysisPaused,
   satisfaction,
   dataDown,
   develop,
@@ -93,6 +94,7 @@ import {
   ictWork,
   quarterOf,
   intakeDown,
+  networkDown,
   studySlots,
   partnerWork,
   upkeep,
@@ -145,7 +147,7 @@ function renew(g: Game, a: Person) {
     return;
   }
   const { adjust, probability } = buyer(g, a, x, market);
-  const chance = probability(x.base);
+  const chance = probability(x.base) * (!ours && networkDown(g) ? 0.5 : 1);
   if (ours) adjustBook(g, a, -1);
   let issued = false;
   if (random(g) < chance) {
@@ -483,7 +485,7 @@ function watch(g: Game) {
 }
 // Finished studies report back; a root cause unlocks its risk measures.
 function studies(g: Game) {
-  let slots = dataDown(g) ? 0 : studySlots(g);
+  let slots = analysisPaused(g) ? 0 : studySlots(g);
   for (const s of g.studies) {
     if (!s.done && slots-- <= 0) {
       s.due++;
@@ -855,7 +857,7 @@ function accruePremiums(g: Game) {
 
 function advanceOffers(g: Game) {
   refreshOffers(g);
-  let available = dataDown(g) ? 0 : g.teams[3].count;
+  let available = analysisPaused(g) ? 0 : g.teams[3].count;
   for (const [i, o] of g.offers.entries()) {
     if (g.day === o.arrives) {
       publishOffer(g, i);

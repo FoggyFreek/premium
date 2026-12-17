@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Clock3, Inbox } from "lucide-react";
 import { Help } from "../../components/Help";
 import { world } from "../../engine/model";
+import { operationsPaused } from "../../engine/systems";
 import { filters, flags, reviewDays } from "../../engine/underwriting";
 import { acceptanceHelp } from "./ruleHelp";
 import { useGame, dispatch } from "../../stores/game";
@@ -148,7 +149,7 @@ export function Acceptance() {
                     {[true, false].map((accept) => (
                       <button
                         key={String(accept)}
-                        disabled={accept && g.suspended > g.day}
+                        disabled={accept && (g.suspended > g.day || (!q.renewal && operationsPaused(g)))}
                         className={accept ? "primary" : "danger"}
                         onClick={() =>
                           dispatch({ kind: "decide", id: q.id, accept })

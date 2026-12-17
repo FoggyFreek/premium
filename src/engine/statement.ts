@@ -63,7 +63,7 @@ export const costGroups: { label: string; items: [string, string][] }[] = [
       ["projects", "ICT projects"],
       ["upkeep", "System upkeep"],
       ["specialists", "Outside specialists"],
-      ["breaches", "Data breach costs"],
+      ["breaches", "Cyber incident costs"],
     ],
   },
   {

@@ -9,6 +9,7 @@ import {
 import { act } from "../src/engine/actions";
 import { research } from "./research";
 import {
+  ARCHITECTURE,
   available,
   efficiency,
   forecast,
@@ -22,6 +23,7 @@ export interface Opening {
   lines?: number[];
   developers?: number;
   skipRoadmap?: boolean;
+  skipArchitecture?: boolean;
   skipStudies?: boolean;
   holdPrice?: boolean;
 }
@@ -51,14 +53,15 @@ const order = [
   "realtime",
   "selfservice",
 ];
-export function roadmap(g: Game, s: string) {
+export function roadmap(g: Game, s: string, skipArchitecture = false) {
   const wanted = [
     ...systems
       .map((_, i) => i)
-      .filter((i) => g.rd.systems[i].debt > 45)
+      .filter((i) => g.rd.systems[i].debt > 45 && !(skipArchitecture && i === ARCHITECTURE))
       .map((i) => "refactor" + i),
     ...order.filter((id) => {
       const x = projects.find((p) => p.id === id)!;
+      if (skipArchitecture && x.system === ARCHITECTURE) return false;
       return available(g, x) && !(s === "unchecked" && x.system === 1);
     }),
   ];
@@ -134,7 +137,7 @@ export function bot(g: Game, s: string, opening: Opening = {}) {
   for (const [team, n] of staff.entries())
     if (g.teams[team].count !== n)
       act(g, { kind: "staff", team, delta: n - g.teams[team].count });
-  if (!opening.skipRoadmap && !g.rd.plan) roadmap(g, s);
+  if (!opening.skipRoadmap && !g.rd.plan) roadmap(g, s, opening.skipArchitecture);
   if (fair || s === "balanced") {
     // Study analyst alerts, follow leads and adopt the first non-exclusion measure found.
     if (

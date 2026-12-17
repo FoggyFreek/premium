@@ -35,6 +35,7 @@ import {
   fraudDown,
   fraudFactors,
   fraudLevel,
+  operationsPaused,
 } from "./systems";
 import { batchSize } from "./underwriting";
 import { startInterview } from "./interviews";
@@ -288,6 +289,7 @@ export function fileLoss(
       : Math.floor((hazardDay(republic(g.seed).hazards[id]) - 1) / 365);
   notifyClaim(g, claim, origin);
   if (x.settles) partnerClaim(g, claim);
+  else if (operationsPaused(g)) g.queue.push(claim);
   else if (instant && amount <= p.instant && claim.score < 50) settle(g, claim);
   else if (startInterview(g, claim, covered / x.cover)) {
     // Keep the map's fraud overlay blind until the file closes.
@@ -313,7 +315,8 @@ export function processClaimQueue(g: Game) {
   const relief =
     g.active.filter((event) => event.reinforced).length * p.capacity;
   const capacity = speed + relief + random(g);
-  let remaining = Math.floor(capacity);
+  // Keep the capacity draw and overdue penalties even when relief staff cannot pay.
+  let remaining = operationsPaused(g) ? 0 : Math.floor(capacity);
   const initial = g.queue.length;
   while (
     remaining-- > 0 &&

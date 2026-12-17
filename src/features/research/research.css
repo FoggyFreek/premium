@@ -46,6 +46,19 @@
 .rdPlanHead strong {
   font-size: 18px;
 }
+.rdPlanBar {
+  position: relative;
+}
+.rdProgress {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 0 1px #101827;
+}
 .rdCapacity {
   position: relative;
   display: flex;

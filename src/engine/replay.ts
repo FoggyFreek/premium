@@ -13,6 +13,7 @@ export interface Playtest {
   hrStart?: number;
   pricingStart?: number;
   impactStart?: number;
+  cyberStart?: number;
   interviewVersion?: number;
   storyStart?: number;
   day: number;
@@ -40,6 +41,7 @@ export function replay(run: Playtest) {
   g.hrStart = run.hrStart ?? (run.initial ? run.day + 1 : 0);
   g.pricingStart = run.pricingStart ?? (run.initial ? run.day + 1 : 0);
   g.impactStart = run.impactStart ?? (run.initial ? run.day + 1 : 0);
+  g.cyberStart = run.cyberStart ?? (run.initial ? run.day + 1 : 0);
   g.p.reputationFade ??= defaults.reputationFade;
   function advance(to: number) {
     if (!Number.isSafeInteger(to) || to < g.day || to > 365 * 100)

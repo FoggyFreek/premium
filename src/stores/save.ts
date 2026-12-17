@@ -105,6 +105,7 @@ export function deserializeGame(raw: string): Game {
   data.hrStart ??= data.day + 1;
   data.pricingStart ??= data.day + 1;
   data.impactStart ??= data.day + 1;
+  data.cyberStart ??= data.day + 1;
   data.impact ??= impactHistory(data.rd.quarter, data.rep, data.day + 1);
   data.standing ??= {};
   data.desk ??= desk();

@@ -10,9 +10,13 @@ import {
   Scale,
   Search,
 } from "lucide-react";
-import { interviewDue, world } from "../../engine/model";
+import { claimDetection, interviewDue, world } from "../../engine/model";
+import { auditChance } from "../../engine/audit";
+import { renewalPreview } from "../../engine/underwriting";
 import {
   caseJudgement,
+  caseRates,
+  caseModifier,
   type CaseEffect,
   type Judgement,
 } from "../../engine/interviewImpact";
@@ -26,7 +30,7 @@ import {
   type Interview,
   type Question,
 } from "../../engine/interviews";
-import { date, money, scoreMoney } from "../../lib/format";
+import { date, money, pct, scoreMoney } from "../../lib/format";
 import {
   dispatch,
   closeInterviewFile,
@@ -140,18 +144,89 @@ export function InterviewNotice() {
   );
 }
 
+function CaseStakes({ line, proof }: { line: number; proof: boolean }) {
+  const g = useGame();
+  const { verified, refused, overturned, detection, scrutiny } = caseRates;
+  const renewals = renewalPreview(g, line, [0, verified, refused, overturned]);
+  const detect = claimDetection(g, line);
+  const repeat = caseModifier(g, "scrutiny") > 0;
+  const change = (before: number, after: number) => (
+    <strong>
+      {pct(before * 100)} → {pct(after * 100)}
+    </strong>
+  );
+  return (
+    <details className="caseStakes">
+      <summary>How could this decision affect your company?</summary>
+      <p>
+        Effects last 365 days after the case closes. Each pair shows your
+        current chance → estimated chance with that effect alone.
+      </p>
+      <h4>Customer renewals · {world.lines[line]}</h4>
+      <p>
+        Each customer’s chance of renewing changes, including those insured
+        through partners.
+        {renewals
+          ? " Figures show the average for eligible direct policies at today’s prices."
+          : " No eligible direct policies to estimate today."}
+      </p>
+      <p>
+        Verify the incident against an independent record
+        {proof && " and collect proof of value"} before paying a genuine claim
+        (+2 percentage points) {renewals && change(renewals[0], renewals[1])}
+      </p>
+      <p>
+        Refuse a genuine claim (−4 percentage points){" "}
+        {renewals && change(renewals[0], renewals[2])}
+      </p>
+      <p>
+        If the Board overturns that refusal (−8 percentage points instead){" "}
+        {renewals && change(renewals[0], renewals[3])}
+      </p>
+      <h4>Automatic fraud checks · {world.lines[line]}</h4>
+      <p>
+        Chance your team flags a future fraudulent claim on this product.
+        Partners use their own checks.
+      </p>
+      <p>
+        Refuse fraud and cite the record you checked (+6 percentage points){" "}
+        {change(detect, claimDetection(g, line, detection))}
+      </p>
+      <p>
+        Pay a fraudulent claim (−6 percentage points){" "}
+        {change(detect, claimDetection(g, line, -detection))}
+      </p>
+      <h4>Monthly audit chance · Entire company</h4>
+      <p>
+        Two wrongful refusals across any products within two years raise the
+        chance of an audit each eligible month by 10 percentage points.{" "}
+        {repeat ? (
+          <>
+            Already in effect at {pct(auditChance(g) * 100)}. Another refusal
+            can extend it.
+          </>
+        ) : (
+          change(auditChance(g), auditChance(g, scrutiny))
+        )}
+      </p>
+    </details>
+  );
+}
+
 function Effect({ effect: e }: { effect: CaseEffect }) {
   const points = Math.round(100 * (e.renewal || e.detection));
   if (!points) return <>No renewal or fraud detection bonus earned.</>;
   return (
     <>
-      {e.renewal ? "Renewals" : "In-house fraud detection"}{" "}
+      {e.renewal
+        ? "Customer renewal chance"
+        : "Chance of automatically flagging fraud"}{" "}
       <b className={points > 0 ? "good" : "bad"}>
         {points > 0 ? "+" : ""}
         {points} percentage points
       </b>
       {e.scrutiny &&
-        " · Repeat wrongful refusal raises company audit risk by 10 percentage points"}{" "}
+        " · Repeat wrongful refusal raises monthly company audit risk by 10 percentage points"}{" "}
       through {date(e.until - 2)}
     </>
   );
@@ -363,24 +438,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
               ))}
             </details>
             {active && c.conclusion && (
-              <details>
-                <summary>What’s at stake for the next year?</summary>
-                <p>
-                  Verify a record and get any required proof before paying a
-                  genuine loss to improve renewals by 2 points. Paying fraud
-                  reduces detection by 6 points.
-                </p>
-                <p>
-                  Citing a checked record when refusing fraud improves detection
-                  by 6 points. A wrongful refusal costs 4 points of renewal
-                  chance, or 8 if overturned. Two within two years increase
-                  company audit risk by 10 points.
-                </p>
-                <p>
-                  Renewal and detection effects apply to this product. Pricing
-                  rules and probability limits still apply.
-                </p>
-              </details>
+              <CaseStakes line={q.line} proof={x.proof} />
             )}
           </div>
         </div>
@@ -473,7 +531,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
                 costs {money(q.amount)} plus a {money(boardFine(q))} fine and
                 reputation damage.
                 {c.conclusion &&
-                  " Wrongful refusals also hurt renewals for a year."}
+                  " A wrongful refusal makes customers on this product less likely to renew for a year."}
               </p>
             </>
           )}
@@ -482,7 +540,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
               Pay {money(q.amount)} now and close this claim? This decision is
               final.
               {c.conclusion &&
-                " Paying fraud weakens detection on this product for a year."}
+                " Paying a fraudulent claim makes your automatic checks less likely to flag fraud on this product for a year."}
             </p>
           )}
           <div className="actions">

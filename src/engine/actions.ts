@@ -59,6 +59,8 @@ import {
   dataDown,
   focusReady,
   fraudFactors,
+  operationsPaused,
+  cyberOutage,
   hotfix,
   quarterOf,
   studyDays,
@@ -144,6 +146,7 @@ export function adjustBook(
 }
 // Your acceptance rules decide: issue, refer to the desk or decline.
 export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
+  if (!renewal && operationsPaused(g)) return false;
   const result = screen(a, g.rules, renewal);
   q.reason = result.reason;
   if (result.mode === 0) {
@@ -200,6 +203,10 @@ function flagClaim(
 ) {
   if (choice === "Investigate") return true;
   if (choice !== "Auto" && !agent) return false;
+  if (!agent && cyberOutage(g)) {
+    random(g); // Preserve the automatic screening draw during an outage.
+    return false;
+  }
   const chance = agent ? agent.claims.detect : claimDetection(g, line);
   if (fraud) return random(g) < chance;
   const strict = (g.rules.strict - 50) / 100;
@@ -355,7 +362,7 @@ function closeInterview(g: Game, c: Interview) {
 
 export function resolveReview(g: Game) {
   const c = openInterview(g);
-  if (c?.refusal && g.day >= c.reviewDay) closeInterview(g, c);
+  if (c?.refusal && g.day >= c.reviewDay && !operationsPaused(g)) closeInterview(g, c);
 }
 
 function interviewAction(
@@ -363,7 +370,7 @@ function interviewAction(
   a: Extract<Action, { kind: "askClaim" | "decideClaim" }>,
 ) {
   const c = openInterview(g);
-  if (!c || c.claim.id !== a.id || c.refusal) return;
+  if (!c || c.claim.id !== a.id || c.refusal || operationsPaused(g)) return;
   if (a.kind === "askClaim") {
     if (availableQuestions(c).some((q) => q.id === a.question))
       c.asked.push(a.question);
@@ -434,7 +441,7 @@ function tuneBalance(g: Game, a: ActionOf<"tune">) {
   if (spec && Number.isFinite(a.value))
     p[a.key] = clamp(a.value, spec.min, spec.max);
   if (g.office < 0)
-    Object.assign(g, create(g.seed, p), { campaign: g.campaign, interviews: g.interviews, storyStart: g.storyStart });
+    Object.assign(g, create(g.seed, p), { campaign: g.campaign, interviews: g.interviews, storyStart: g.storyStart, cyberStart: g.cyberStart });
 }
 
 function openOffice(g: Game, a: ActionOf<"office">) {
@@ -664,6 +671,7 @@ function decideRequest(g: Game, a: ActionOf<"decide">) {
   const index = g.desk.pending.findIndex((q) => q.id === a.id);
   if (index < 0) return;
   const q = g.desk.pending[index];
+  if (a.accept && !q.renewal && operationsPaused(g)) return;
   if (
     a.accept &&
     (g.suspended > g.day ||
@@ -779,6 +787,7 @@ export function act(g: Game, a: Action) {
     case "decideClaim":
       return interviewAction(g, a);
     case "claim": {
+      if (operationsPaused(g)) return;
       const i = g.queue.findIndex((q) => q.id === a.id);
       if (i >= 0) settle(g, g.queue.splice(i, 1)[0], a.choice);
       break;

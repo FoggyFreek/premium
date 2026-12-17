@@ -38,7 +38,7 @@ export function createAudit(seed: number, start = 0) {
 }
 
 // A clean file can be inspected. Suspicion alone never substantiates a finding.
-export function auditChance(g: Game) {
+export function auditChance(g: Game, scrutiny = caseModifier(g, "scrutiny")) {
   const attention = { Calm: 0.25, Watching: 2, Investigating: 4 }[mood(g)];
   const risk = (100 - g.ethics) / 50 + Math.min(2, g.press) + g.whistle;
   return clamp(
@@ -46,7 +46,7 @@ export function auditChance(g: Game) {
       (attention + risk) *
       (1 + Math.min(2, g.complaints / g.p.complaints)) *
       (1 - skill(g, 5) * g.p.compliance) +
-      caseModifier(g, "scrutiny"),
+      scrutiny,
   );
 }
 

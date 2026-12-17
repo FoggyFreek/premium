@@ -21,7 +21,7 @@
       "name": "Enterprise architecture",
       "role": "Cyber security, network and workplace",
       "expert": 5,
-      "failure": "Customer data leaks, or staff cannot work",
+      "failure": "Network failures slow work. Breaches and ransomware can halt sales and claim payments",
       "quality": 20
     },
     {

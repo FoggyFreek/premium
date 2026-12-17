@@ -1,6 +1,14 @@
 import type { Game } from "./model";
 import type { Interview, Question } from "./interviews";
 
+export const caseRates = {
+  verified: 0.02,
+  refused: -0.04,
+  overturned: -0.08,
+  detection: 0.06,
+  scrutiny: 0.1,
+} as const;
+
 export type CaseEffect = {
   renewal: number;
   detection: number;
@@ -45,12 +53,18 @@ export function caseEffect(g: Game, c: Interview, fine: number): CaseEffect {
     until: g.day + 365,
     renewal: wrong
       ? fine
-        ? -0.08
-        : -0.04
+        ? caseRates.overturned
+        : caseRates.refused
       : !c.claim.fraud && supported
-        ? 0.02
+        ? caseRates.verified
         : 0,
-    detection: !c.claim.fraud ? 0 : !c.refusal ? -0.06 : supported ? 0.06 : 0,
+    detection: !c.claim.fraud
+      ? 0
+      : !c.refusal
+        ? -caseRates.detection
+        : supported
+          ? caseRates.detection
+          : 0,
     scrutiny: repeated,
   };
 }
@@ -69,7 +83,7 @@ export function caseModifier(
     if (!effect) continue;
     if (effect.until <= g.day) break;
     if (kind === "scrutiny") {
-      if (effect.scrutiny) return 0.1;
+      if (effect.scrutiny) return caseRates.scrutiny;
     } else if (c.claim.line === line) total += effect[kind];
   }
   return total;

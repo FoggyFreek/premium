@@ -97,6 +97,7 @@ export function telemetry() {
     hrStart: game.hrStart,
     pricingStart: game.pricingStart,
     impactStart: game.impactStart,
+    cyberStart: game.cyberStart,
     interviewVersion: game.interviews ? 2 : 0,
     storyStart: game.storyStart,
     impact: game.impact,

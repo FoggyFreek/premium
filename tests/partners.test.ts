@@ -18,7 +18,8 @@ import {
   partnerResults,
   partnerSeverity,
 } from "../src/engine/partners";
-import { studySlots } from "../src/engine/systems";
+import { ARCHITECTURE, disrupt, operationsPaused, studySlots } from "../src/engine/systems";
+import { fileLoss } from "../src/engine/claims";
 import { deserializeGame, serializeGame } from "../src/stores/save";
 
 // Standard rates run near a 100% loss ratio: extra capital keeps multi-year tests alive.
@@ -82,6 +83,20 @@ test("buying a book moves its policies into your register, tagged with the partn
   assert.ok(g.partnerQueue.every((q) => q.partner === 0 && q.due! >= g.day));
   const r = partnerResults(g)[0];
   assert.ok(r.earned > 0 && r.claims > 0 && r.commission > 0);
+});
+
+test("a delegated claim can settle during an in-house ransomware shutdown", () => {
+  const g = company();
+  advance(g, 1);
+  act(g, { kind: "accept", id: 0, services: { accept: false, claims: true } });
+  disrupt(g, ARCHITECTURE, "ransomware");
+  fileLoss(g, g.agents[book(g, 0)[0]], 0, 3, 1, false);
+  const claim = g.partnerQueue.at(-1)!;
+  assert.equal(claim.partner, 0);
+  advance(g, claim.due!);
+  assert.ok(operationsPaused(g));
+  assert.ok(!g.partnerQueue.includes(claim));
+  assert.notEqual(claim.status, "Pending");
 });
 
 test("dictated terms override the player's choice", () => {

@@ -51,7 +51,7 @@ export const projectById = (id: string) => catalogue.get(id);
 export const isSprint = (id: string) => id.startsWith("refactor");
 
 export type Outage = {
-  kind: "intake" | "claims" | "policy" | "fraud" | "breach" | "workplace" | "data";
+  kind: "intake" | "claims" | "policy" | "fraud" | "breach" | "ransomware" | "workplace" | "data";
   start: number;
   end: number;
   helped: boolean;
@@ -177,9 +177,31 @@ export const performanceOf = (g: Game, i: number) => clamp(loadOf(g, i) ** -0.5,
 export const outageOf = (g: Game, i: number) => g.rd.systems[i].outage;
 const down = (g: Game, i: number, ...kinds: Outage["kind"][]) =>
   kinds.includes(outageOf(g, i)?.kind as Outage["kind"]);
-export const intakeDown = (g: Game) => down(g, POLICY, "intake", "policy");
-export const fraudDown = (g: Game) => !!outageOf(g, FRAUD);
-export const dataDown = (g: Game) => !!outageOf(g, WAREHOUSE);
+// An incident already in progress when an old save is loaded keeps its original effects.
+function architectureIncident(g: Game) {
+  const o = outageOf(g, ARCHITECTURE);
+  return o && o.start >= g.cyberStart && g.day < o.end ? o : null;
+}
+export const networkDown = (g: Game) => architectureIncident(g)?.kind === "workplace";
+export function cyberOutage(g: Game) {
+  const o = architectureIncident(g);
+  return o?.kind === "breach" || o?.kind === "ransomware" ? o : null;
+}
+// Derive the first recovery milestone from the live deadline, including hotfixes.
+export function operationsResume(g: Game) {
+  const o = cyberOutage(g);
+  if (!o) return 0;
+  return o.kind === "breach" ? Math.ceil((o.start + o.end) / 2) : o.end;
+}
+export const operationsPaused = (g: Game) => g.day < operationsResume(g);
+export const intakeDown = (g: Game) => operationsPaused(g) || down(g, POLICY, "intake", "policy");
+export const fraudDown = (g: Game) => !!cyberOutage(g) || !!outageOf(g, FRAUD);
+export function dataOutage(g: Game) {
+  const local = outageOf(g, WAREHOUSE), cyber = cyberOutage(g);
+  return local && local.end > (cyber?.end ?? 0) ? local : cyber;
+}
+export const dataDown = (g: Game) => !!dataOutage(g);
+export const analysisPaused = (g: Game) => dataDown(g) || (networkDown(g) && g.day % 2 === 0);
 
 // 70 is neutral: above it fewer people resign and work goes faster.
 export function satisfaction(g: Game) {
@@ -205,13 +227,13 @@ export function efficiency(g: Game, team: number) {
   if (team === 2) n *= performanceOf(g, FRAUD);
   if (team === 3) n *= performanceOf(g, WAREHOUSE);
   if (team === 1 && down(g, POLICY, "claims", "policy")) n *= 0.3;
-  if (down(g, ARCHITECTURE, "workplace")) n *= 0.55;
-  if (down(g, ARCHITECTURE, "breach")) n *= 0.85;
+  if (down(g, ARCHITECTURE, "workplace")) n *= team === 1 && networkDown(g) ? 0.5 : 0.55;
+  if (down(g, ARCHITECTURE, "breach", "ransomware")) n *= 0.85;
   return n * onboardingOutput(g, team);
 }
 // Fraud detection in scoring levels; an overloaded system skips part of its checks.
 export const fraudLevel = (g: Game) =>
-  fraudDown(g) ? 0 : (g.p.rdChecks + bonus(g, "detect")) * performanceOf(g, FRAUD);
+  fraudDown(g) ? 0 : (g.p.rdChecks + bonus(g, "detect")) * performanceOf(g, FRAUD) * (networkDown(g) ? 0.5 : 1);
 export const fraudFactors = (g: Game) => ({
   deter: 1 - bonus(g, "deter"),
   ring: 1 - bonus(g, "ring"),
@@ -236,7 +258,11 @@ function weeksPerDay(g: Game) {
   );
 }
 // Work already done this quarter plus what the team can still do.
-export const quarterWeeks = (g: Game) => g.rd.worked + weeksPerDay(g) * daysLeft(g);
+export function quarterWeeks(g: Game) {
+  const o = cyberOutage(g);
+  const lost = o ? o.end - g.day - 1 : 0;
+  return g.rd.worked + weeksPerDay(g) * Math.max(0, daysLeft(g) - lost);
+}
 export const weeksOf = (g: Game, x: Project) =>
   x.weeks * (1 - bonus(g, "effort")) * Math.max(0.5, 0.75 ** (g.rd.fails[x.id] ?? 0));
 export const missing = (g: Game, x: Project) =>
@@ -357,43 +383,47 @@ const outageNews: Record<Outage["kind"], string> = {
   policy: "Policy administration down · No new quotes and slow claims",
   fraud: "Fraud system down · Claims are paid unchecked",
   breach: "Data breach · Customer records stolen",
-  workplace: "Network failure · Staff cannot work normally",
+  ransomware: "Ransomware · Systems locked",
+  workplace: "Network failure · Fewer sales, slower claims and reduced fraud checks",
   data: "Data warehouse down · The data room is offline",
 };
 export const outageTitle = (kind: Outage["kind"]) => outageNews[kind];
+function incidentKind(g: Game, i: number, roll: number): Outage["kind"] {
+  if (i === POLICY) {
+    if (roll >= 0.5) return "claims";
+    return g.rd.systems[i].debt > 70 ? "policy" : "intake";
+  }
+  if (i === FRAUD) return "fraud";
+  if (i !== ARCHITECTURE) return "data";
+  if (roll >= 0.5) return "workplace";
+  return roll < 0.25 || g.day < g.cyberStart ? "breach" : "ransomware";
+}
+
 export function disrupt(g: Game, i: number, forced?: Outage["kind"]) {
   const rd = g.rd,
     s = rd.systems[i],
     u = random(rd);
-  const kind =
-    forced ??
-    (i === POLICY
-      ? s.debt > 70 && u < 0.5
-        ? "policy"
-        : u < 0.5
-          ? "intake"
-          : "claims"
-      : i === FRAUD
-        ? "fraud"
-        : i === ARCHITECTURE
-          ? u < 0.5
-            ? "breach"
-            : "workplace"
-          : "data");
+  const kind = forced ?? incidentKind(g, i, u);
   const crew = g.teams[ictTeam].count;
-  const days =
-    (6 + 0.3 * s.debt) *
-    (0.7 + 0.6 * random(rd)) *
-    (1 - bonus(g, "resilience")) *
+  const roll = random(rd);
+  const recovery = (1 - bonus(g, "resilience")) *
     (crew ? 1 / Math.min(1.5, 0.9 + 0.1 * crew) : 1.4);
-  s.outage = { kind, start: g.day, end: g.day + Math.max(2, Math.round(days)), helped: false };
+  let duration = Math.max(2, Math.round((6 + 0.3 * s.debt) * (0.7 + 0.6 * roll) * recovery));
+  if (i === ARCHITECTURE && g.day >= g.cyberStart) {
+    const [min, max] = kind === "workplace" ? [3, 10] : kind === "breach" ? [7, 21] : [14, 35];
+    const severity = (0.6 * s.debt / 100 + 0.4 * roll) * recovery;
+    duration = min + Math.round((max - min) * clamp(severity));
+  }
+  s.outage = { kind, start: g.day, end: g.day + duration, helped: false };
   rd.disruptions.push({ day: g.day, system: i, kind });
   if (rd.disruptions.length > 40) rd.disruptions.shift();
-  news(g, outageNews[kind]);
-  if (kind === "breach") breach(g);
+  news(g, outageNews[kind] + (i === ARCHITECTURE && operationsPaused(g)
+    ? " · Direct sales and in-house claim payments paused" : ""));
+  if (kind === "workplace" && g.day >= g.cyberStart) reput(g, -1);
+  if (kind === "breach" || kind === "ransomware") breach(g, kind);
 }
 // Stolen records cost money and trust at once; affected customers are less likely to renew.
-function breach(g: Game) {
+function breach(g: Game, kind: "breach" | "ransomware") {
   const rd = g.rd,
     share =
       (0.1 + 0.3 * random(rd) + rd.systems[ARCHITECTURE].debt / 400) * (1 - bonus(g, "contain"));
@@ -404,10 +434,11 @@ function breach(g: Game) {
     a.service = Math.min(a.service, g.p.breachTrust);
     hit += a.count;
   }
-  cost(g, 25000 + hit * g.p.breachCost, "breaches");
+  cost(g, (kind === "ransomware" ? 75000 : 25000) + hit * g.p.breachCost, "breaches");
   reput(g, -3 - 20 * share);
   for (let i = 0; i < Math.min(8, 2 + hit / 4000); i++) complain(g);
-  news(g, "Regulator informed · " + hit.toLocaleString("en-GB") + " customers affected by the data breach");
+  news(g, "Regulator informed · " + hit.toLocaleString("en-GB") + " customers affected by " +
+    (kind === "breach" ? "the data breach" : "ransomware"));
 }
 export const helpCost = (g: Game) => g.p.rdHelp;
 export function hotfix(g: Game, i: number) {
@@ -427,7 +458,7 @@ export function develop(g: Game) {
   const rd = g.rd,
     q = quarterOf(g.day);
   if (q !== rd.quarter) closeQuarter(g, q);
-  rd.worked += weeksPerDay(g);
+  const work = weeksPerDay(g);
   rd.records += g.policies / 365 - rd.records / 3650;
   const busy = new Set(rd.plan?.projects.map((id) => catalogue.get(id)!.system)),
     calm = 1 - bonus(g, "stability");
@@ -445,4 +476,5 @@ export function develop(g: Game) {
     if (!g.policies || s.outage) return;
     if (random(rd) < 1 - (1 - disruptionRisk(g, i)) ** (1 / QUARTER)) disrupt(g, i);
   });
+  if (!cyberOutage(g)) rd.worked += work;
 }

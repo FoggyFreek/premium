@@ -198,7 +198,7 @@ export function buyer(
   // Current buying conditions affect new business in both the editor and
   // live quoting. Existing customers already have cover to renew.
   const demand = ours ? 1 : a.local.demand * marketDemand(g, a);
-  function probability(price: number) {
+  function probability(price: number, renewalChange = 0) {
     const offered = price * factor;
     // Apply the price penalty to the final probability so loyalty and service
     // can't keep an uncompetitive quote alive. Both rivals quote the same risk.
@@ -219,7 +219,7 @@ export function buyer(
           base * selection +
             loyalty -
             (perceived > market.rival * market.tolerance ? p.renewalLoss : 0),
-        ) + renewal)
+        ) + renewal + renewalChange)
       );
     const switching =
       perceived * market.tolerance > incumbent && incumbent > 0 ? 0.67 : 1;
@@ -234,9 +234,31 @@ export function buyer(
   return {
     adjust,
     probability: lift
-      ? (price: number) => clamp(probability(price) * (1 + lift))
+      ? (price: number, change = 0) => clamp(probability(price, change) * (1 + lift))
       : probability,
   };
+}
+
+// Match opportunity's direct renewal estimate, repricing only current
+// customers. Apply each case adjustment before price and probability limits.
+export function renewalPreview(g: Game, line: number, changes: number[]) {
+  const x = g.products[line];
+  if (!x) return null;
+  const market = competition(g, line);
+  const totals = changes.map(() => 0);
+  let policies = 0;
+  for (const a of g.agents) {
+    if (a.line !== line || a.owner !== 0 || !a.count || !a.owns[line]) continue;
+    if (screen(a, g.rules, true).mode === 2 || excluded(x, line, a.segment)) continue;
+    const weight = directReach(g, a) * a.count;
+    if (!weight) continue;
+    const { probability } = buyer(g, a, x, market);
+    policies += weight;
+    changes.forEach((change, i) => {
+      totals[i] += weight * probability(x.base, change);
+    });
+  }
+  return policies ? totals.map((total) => total / policies) : null;
 }
 
 // Quote the next 90 days of anniversaries at today's rates. Change one

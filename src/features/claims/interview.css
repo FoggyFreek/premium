@@ -331,6 +331,14 @@
   margin-top: 5px;
   width: fit-content;
 }
+.caseStakes h4 {
+  margin: 14px 0 0;
+}
+.caseStakes strong {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  color: var(--teal);
+}
 .caseTerms p,
 .caseDialogue p {
   margin-top: 5px;

@@ -9,6 +9,7 @@ import { Help } from "../../components/Help";
 import { Acceptance } from "./Acceptance";
 import { Findings } from "../../components/Findings";
 import { biased } from "../../engine/underwriting";
+import { operationsPaused, operationsResume } from "../../engine/systems";
 import { useGame, rule } from "../../stores/game";
 import { date } from "../../lib/format";
 import { shortWatch, world } from "../../engine/model";
@@ -138,6 +139,9 @@ export function Underwriting() {
         <RiskCard title="Illegal practices" severity="Illegal" active={practices > 0}>
           <p className="bad">These practices can lead to fines, suspension or permanent licence revocation.</p>
           {world.illegal.map(option)}
+          {operationsPaused(g) && (
+            <p className="bad">Cyber incident · Direct sales paused until {date(operationsResume(g) - 1)}. Renewals continue.</p>
+          )}
           {g.suspended > g.day && (
             <p className="bad">New sales suspended until {date(g.suspended)}.</p>
           )}

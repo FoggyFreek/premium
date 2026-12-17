@@ -32,6 +32,10 @@ export function Plan({
 }) {
   const rd = g.rd,
     plan = rd.plan,
+    remaining = daysLeft(g),
+    elapsed = plan ? g.day - plan.day : 0,
+    duration = elapsed + remaining,
+    progress = duration ? Math.round((100 * elapsed) / duration) : 100,
     team = g.teams[ictTeam],
     f = forecast(g, ids),
     budget = roadmapPreview(g, ids),
@@ -57,15 +61,17 @@ export function Plan({
         <div>
           <h3>Roadmap {quarterLabel(rd.quarter)}</h3>
           <p>
-            {plan
-              ? list.length
-                ? "In development. Results follow in " + daysLeft(g) + " days."
-                : "Maintenance · Next roadmap in " +
-                  daysLeft(g) +
-                  " days."
-              : due
-                ? "Paused · Pick projects or choose maintenance."
-                : "First roadmap optional · Required next quarter."}
+            {plan ? (
+              <>
+                {list.length ? "In development" : "Maintenance"} ·{" "}
+                {progress}% elapsed ·{" "}
+                {remaining} {remaining === 1 ? "day" : "days"} left
+              </>
+            ) : due ? (
+              "Paused · Pick projects or choose maintenance."
+            ) : (
+              "First roadmap optional · Required next quarter."
+            )}
           </p>
         </div>
         <div className="rdTeam">
@@ -104,19 +110,30 @@ export function Plan({
           <strong className={mood < 60 ? "bad" : ""}>{Math.round(mood)}</strong>
         </div>
       </div>
-      <div className="rdCapacity" aria-hidden="true">
-        {list.map((id) => {
-          const x = projectById(id)!;
-          return (
-            <i
-              key={id}
-              className={"s" + x.system}
-              style={{ width: (100 * weeksOf(g, x)) / scale + "%" }}
-            />
-          );
-        })}
-        {effort > f.weeks && f.weeks > 0 && (
-          <b style={{ left: (100 * f.weeks) / scale + "%" }} />
+      <div className="rdPlanBar">
+        <div className="rdCapacity" aria-hidden="true">
+          {list.map((id) => {
+            const x = projectById(id)!;
+            return (
+              <i
+                key={id}
+                className={"s" + x.system}
+                style={{ width: (100 * weeksOf(g, x)) / scale + "%" }}
+              />
+            );
+          })}
+          {effort > f.weeks && f.weeks > 0 && (
+            <b style={{ left: (100 * f.weeks) / scale + "%" }} />
+          )}
+        </div>
+        {plan && (
+          <span
+            className="rdProgress"
+            role="progressbar"
+            aria-label="Roadmap progress"
+            aria-valuenow={progress}
+            style={{ left: progress + "%" }}
+          />
         )}
       </div>
       {!plan && (

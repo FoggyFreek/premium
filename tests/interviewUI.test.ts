@@ -2,7 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { createChartWindow } from "./chartWindow";
-import { create, defaults, standard } from "../src/engine/model";
+import {
+  claimDetection,
+  create,
+  defaults,
+  standard,
+} from "../src/engine/model";
+import { opportunity } from "../src/engine/underwriting";
+import { auditChance } from "../src/engine/audit";
+import { pct } from "../src/lib/format";
 import { fileLoss } from "../src/engine/claims";
 import { act, resolveReview } from "../src/engine/actions";
 import { serializeGame } from "../src/stores/save";
@@ -53,6 +61,21 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   const dossier = () => ui.getByRole("region", { name: "Claim dossier" });
   const judgement = () => ui.queryByRole("status", { name: "Decision review" });
   assert.equal(judgement(), null);
+  const stakes = ui.getByText(
+    "How could this decision affect your company?",
+  ).parentElement!;
+  fireEvent.click(stakes.querySelector("summary")!);
+  const current = store.game;
+  const renewal = opportunity(current, 2, current.products[2]!).renewalRate!;
+  const detection = claimDetection(current, 2);
+  const audit = auditChance(current);
+  const change = (from: number, to: number) =>
+    `${pct(100 * from)} → ${pct(100 * to)}`;
+  assert.ok(stakes.textContent!.includes(change(renewal, renewal + 0.02)));
+  assert.ok(stakes.textContent!.includes(change(renewal, renewal - 0.08)));
+  assert.ok(stakes.textContent!.includes(change(detection, detection - 0.06)));
+  assert.ok(stakes.textContent!.includes(change(detection, detection + 0.06)));
+  assert.ok(stakes.textContent!.includes(change(audit, audit + 0.1)));
   assert.match(dossier().textContent!, /copied the frame number.*claim form/i);
   assert.match(dossier().textContent!, /G-640/);
   assert.doesNotMatch(dossier().textContent!, /G-618|G-681|Station log/);

@@ -5,6 +5,8 @@ import { Screen } from "../../lib/screens";
 import { ImpactReview } from "../../components/ImpactReview";
 import {
   fraudDown,
+  operationsPaused,
+  operationsResume,
   fraudLevel,
   performanceOf,
   FRAUD,
@@ -30,6 +32,7 @@ export function Claims() {
     history = view === "history",
     items = history ? g.recent : view === "partners" ? g.partnerQueue : g.queue;
   const rate = baseDetection(g);
+  const paused = operationsPaused(g);
   const overdue = overdueClaims(g);
   const longWaits = overdueClaims(g, longWaitDays);
   return (
@@ -39,7 +42,7 @@ export function Claims() {
         items={{
           "Pending claims": g.queue.length + Number(!!openInterview(g)),
           "Overdue claims": overdue,
-          ...(g.active.some((e) => e.reinforced) && {
+          ...(!paused && g.active.some((e) => e.reinforced) && {
             "Extra cases per day": g.active.filter((e) => e.reinforced).length * g.p.capacity,
           }),
           "With partners": g.partnerQueue.length,
@@ -52,7 +55,9 @@ export function Claims() {
       <div className="split">
         <Box title="Fraud system">
           <p className={fraudDown(g) ? "bad" : ""}>
-            {fraudDown(g)
+            {paused
+              ? "Cyber incident · In-house payments resume " + date(operationsResume(g) - 1) + ". Partners continue settling their own claims."
+              : fraudDown(g)
               ? "The fraud system is down. Claims are paid without a check until it is back."
               : "Automatic checks add " +
                 Math.round(100 * g.p.system * fraudLevel(g)) +
@@ -161,6 +166,7 @@ export function Claims() {
                       {["Pay", "Investigate"].map((choice) => (
                         <button
                           key={choice}
+                          disabled={paused}
                           className="secondary"
                           onClick={() =>
                             dispatch({ kind: "claim", id: q.id, choice })

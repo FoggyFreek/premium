@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { fileLoss } from "../src/engine/claims";
+import { replay, type Playtest } from "../src/engine/replay";
+import LZ from "lz-string";
+import { deserializeGame, serializeGame } from "../src/stores/save";
 import {
   baseDetection,
   claimDetection,
+  inHouseReserve,
   create,
   standard,
   world,
@@ -20,6 +25,9 @@ import {
   attrition,
   disrupt,
   disruptionRisk,
+  intakeDown,
+  fraudDown,
+  dataDown,
   efficiency,
   focusReady,
   forecast,
@@ -277,4 +285,99 @@ test("the data room opens in steps", () => {
   assert.ok(focusReady(g, peril) && !focusReady(g, age));
   g.rd.done.segments = 1;
   assert.ok(focusReady(g, age));
+});
+
+test("ransomware queues even instant claims, preserves reserves and resumes after recovery", () => {
+  const g = company(36489);
+  sell(g);
+  advance(g, 140);
+  g.rd.done.instant = g.day;
+  g.p.instant = 1e9;
+  const before = g.rep;
+  disrupt(g, ARCHITECTURE, "ransomware");
+  const outage = g.rd.systems[ARCHITECTURE].outage!;
+  assert.ok(outage.end - g.day >= 14 && outage.end - g.day <= 35);
+  assert.ok(g.rep < before && g.y.items.breaches > 0);
+  assert.ok(intakeDown(g) && dataDown(g) && fraudDown(g));
+  const a = g.agents[g.book[0]];
+  const reserve = inHouseReserve(g);
+  fileLoss(g, a, 0, 3, 1, false);
+  const q = g.queue.at(-1)!;
+  assert.equal(inHouseReserve(g), reserve + q.amount);
+  act(g, { kind: "claim", id: q.id, choice: "Pay" });
+  assert.ok(g.queue.includes(q));
+  const worked = g.rd.worked;
+  const raw = serializeGame(g);
+  const saved = deserializeGame(raw);
+  const compressed = deserializeGame("lz:" + LZ.compressToUTF16(raw));
+  for (const run of [g, saved, compressed]) {
+    advance(run, outage.end - run.day - 1);
+    assert.ok(run.queue.some((c) => c.id === q.id));
+    assert.equal(run.rd.worked, worked);
+    assert.ok(run.y.items.followUp > 0);
+    tick(run);
+    assert.ok(!intakeDown(run) && !dataDown(run) && !fraudDown(run));
+    assert.ok(run.rd.worked > worked);
+    advance(run, 10);
+    assert.ok(!run.queue.some((c) => c.id === q.id));
+    assert.equal(run.cash, g.cash);
+  }
+});
+
+test("breach restores claims and intake before data and fraud systems", () => {
+  const g = company(36975);
+  sell(g);
+  advance(g, 90);
+  disrupt(g, ARCHITECTURE, "breach");
+  const o = g.rd.systems[ARCHITECTURE].outage!;
+  assert.ok(intakeDown(g) && dataDown(g) && fraudDown(g));
+  advance(g, Math.ceil((o.end - o.start) / 2));
+  assert.ok(!intakeDown(g) && dataDown(g) && fraudDown(g));
+  advance(g, o.end - g.day);
+  assert.ok(!dataDown(g) && !fraudDown(g));
+});
+
+test("network failure degrades capacity but keeps claims and quotes open", () => {
+  const g = company();
+  const speed = efficiency(g, 1);
+  const rep = g.rep;
+  disrupt(g, ARCHITECTURE, "workplace");
+  const days = g.rd.systems[ARCHITECTURE].outage!.end - g.day;
+  assert.ok(days >= 3 && days <= 10);
+  assert.equal(g.rep, rep - 1);
+  assert.ok(!intakeDown(g) && !dataDown(g) && !fraudDown(g));
+  assert.ok(efficiency(g, 1) > 0 && efficiency(g, 1) <= speed / 2);
+});
+
+test("old saves keep active breach terms and switch on the next incident", () => {
+  const g = company();
+  g.cyberStart = 100;
+  disrupt(g, ARCHITECTURE, "breach");
+  const raw = JSON.parse(serializeGame(g));
+  delete raw.cyberStart;
+  const restored = deserializeGame(JSON.stringify(raw));
+  tick(restored);
+  assert.ok(!intakeDown(restored));
+  advance(restored, restored.rd.systems[ARCHITECTURE].outage!.end - restored.day);
+  disrupt(restored, ARCHITECTURE, "breach");
+  assert.ok(intakeDown(restored));
+});
+
+test("seeded cyber incidents replay across a year boundary", () => {
+  const g = create(36489);
+  const logs: Playtest["logs"] = [
+    { day: 0, kind: "decision", action: { kind: "office", city: 1 } },
+    ...world.lines.map((_, line) => ({
+      day: 0, kind: "decision",
+      action: { kind: "product" as const, line, value: standard(g.p, line) },
+    })),
+    { day: 0, kind: "decision", action: { kind: "staff", team: 1, delta: 4 } },
+  ];
+  for (const entry of logs) act(g, entry.action!);
+  advance(g, 1100);
+  assert.ok(g.rd.disruptions.some((d) => d.kind === "ransomware"));
+  const copy = replay({ seed: g.seed, day: g.day, logs, cyberStart: 0 });
+  assert.deepEqual(copy.rd.disruptions, g.rd.disruptions);
+  assert.equal(copy.cash, g.cash);
+  assert.equal(inHouseReserve(copy), inHouseReserve(g));
 });

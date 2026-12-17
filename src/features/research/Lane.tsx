@@ -14,6 +14,11 @@ import { money, date, rounded } from "../../lib/format";
 import type { Game } from "../../engine/model";
 import {
   debtGrowth,
+  cyberOutage,
+  operationsPaused,
+  operationsResume,
+  POLICY,
+  ARCHITECTURE,
   disruptionRisk,
   helpCost,
   loadOf,
@@ -59,6 +64,8 @@ export function Lane({
   const s = systems[i],
     SystemIcon = systemIcons[i],
     state = g.rd.systems[i],
+    cyber = cyberOutage(g),
+    offline = !!state.outage || (i === POLICY ? operationsPaused(g) : !!cyber),
     load = loadOf(g, i),
     risk = disruptionRisk(g, i),
     list = projects.filter((x) => x.system === i),
@@ -79,8 +86,8 @@ export function Lane({
               <SystemIcon size={18} aria-hidden="true" />
               {s.name}
             </h3>
-            <span className={state.outage ? "bad" : "good"}>
-              {state.outage ? "Offline" : "Online"}
+            <span className={offline ? "bad" : "good"}>
+              {offline ? "Offline" : "Online"}
             </span>
           </div>
           <p>{s.role}</p>
@@ -142,7 +149,16 @@ export function Lane({
         <div className="rdOutage" role="status">
           <TriangleAlert size={16} />
           <span>
-            <b>{outageTitle(state.outage.kind)}.</b> Back to normal around{" "}
+            <b>{outageTitle(state.outage.kind)}.</b>{" "}
+            {i === ARCHITECTURE && cyber && (
+              <>
+                {operationsPaused(g) && (cyber.kind === "breach"
+                  ? <>Direct sales and in-house settlements resume {date(operationsResume(g) - 1)}. </>
+                  : "Direct sales and in-house settlements are on hold. ")}
+                Development, fraud checks and studies are paused.{" "}
+              </>
+            )}
+            Back to normal around{" "}
             {date(state.outage.end - 1)}.
             {!state.outage.helped && " Specialists halve the time left."}
           </span>
