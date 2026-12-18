@@ -274,3 +274,31 @@ For an isolated scenario, run `node --import tsx scripts/cyberSweep.ts --control
 LexAid opens on day one. An independent seeded draw picks another partner and a day from 14 through 28. Later slots are 120 days apart by default, including repeat rounds. Above 50 reputation, the tariff bonus and purchase discount scale linearly to 20% and 50% at 100, previously 12% and 35%. Lower reputations retain their existing terms. Existing saves and older telemetry exports keep the previous rules.
 
 Run `node --import tsx --test tests/partners.test.ts`. On seeds 23 and 24, advancing only the offer calendar for 1,825 days with every offer left to lapse produced 17 offers each versus 30 under the previous defaults. The second offers arrived on days 14 and 23 respectively. This isolates notification frequency from company performance.
+
+## 0.31.0 · Continuous development
+
+Product & ICT now works through one editable queue across quarters. The team earns progress each day and pays each fee at start. The delivery check uses neutral workload and adds 1, 2 or 3 weeks of rework on failure, with automatic delivery afterwards. Idle maintenance applies daily. Targeted sprints retain the existing €25,000 fee, five developer-weeks, three quality points and up to 30 debt reduction. The Daily Paper announces deliveries. Old exports retain quarterly resolution and previously paid plans settle once.
+
+Run `node --import tsx scripts/developmentTrial.ts` to compare 180 days in office 0 with four opening hires, no follow-up decisions and the same three projects in each run. Seeds 42 and 36489 delivered Fraud rules engine, Claims data mart and Security baseline on days 29, 54 and 77, previously all on day 93. On seed 173 the new dates were 32, 65 and 96. The old data mart failed. On 36975 the new dates were 29, 54 and 84, including one seven-day setback for Security baseline, which previously failed. Each pair spent €125,000 in fees with identical payroll. Upfront fees fell from €125,000 to zero at queue time. This small comparison checks timing and costs. It does not measure long-run ranked profitability.
+
+## 0.32.0 · Training fees stop at maximum skill
+
+Payroll charges the training budget only for teams that start the day below skill 5. Salary, HR coaching and skill gains are unchanged. Hiring can lower the team average and restart paid training. Existing saves switch on the next day. Earlier telemetry retains the old charges through the recorded days.
+
+Run `node --import tsx --test tests/hr.test.ts`. On seed 42 with 500 samples, zero turnover, office 0, one Claims hire and €30,000 annual training, skill reached 5 on day 183. At day 200 training cost €15,041.10 versus €16,438.36 under the previous rules. The test also checks the first payroll after migration in plain and compressed saves.
+
+The Founder rerun used seed 36489, all four offices and the same 64 paired strategies as 0.31.0. Each office had 13 R&D plans without HR and three with one HR hire. Each plan ran with €0 and €30,000 training per employee per year, all eight products at 105% price and 85% cover, standard excess, screened partners, prevention, incident response, and portfolio 234. All 128 runs qualified. The 64 zero-budget controls reproduced their previous profits exactly. Average five-year training spend at maximum budget fell from €809,105 to €164,687. Full training beat zero training in 36 of 64 comparisons, up from 23. Profit changes include downstream business and investment decisions on this one seed.
+
+## 0.33.0 · Continuous skill loss
+
+Every staffed department loses 1/365 of a point each day before training and coaching offset the loss. Skill stays between 1 and 5. Teams starting at 5 skip the paid portion of training for that day and still receive HR coaching. Existing saves switch on their next day and older telemetry keeps its original skill progression.
+
+Run `node --import tsx --test tests/hr.test.ts`. With seed 42, office 0, 500 samples, zero turnover, one Claims hire and no HR, skill starts at 4. After 365 days the €0, €15,000 and €30,000 budgets produce skills 3, 4 and 5 respectively. At full HR support the default maintenance budget falls to €8,000.
+
+The Founder check used seed 36489 and the previous five-year settings across four offices. Each office had one developer, either zero or one HR hire, and the same sequence of Fraud rules engine, Claims data mart, Security baseline, Straight-through processing and Ticket system. Across eight runs per annual budget, average profits were €11.02M at €0, €12.37M at €15,000 and €12.22M at €30,000. All 24 qualified. This compares one development plan on a single seed.
+
+## 0.34.0 · Manual sprint capacity
+
+Players can set sprint capacity from 10% to 150%. Active project progress and workload scale together. The original 100% pace remains the default for new games, old saves and replays. The Safe button sets capacity once to target 85% workload or the sandbox overload threshold if lower. Existing payroll, resignation and sick leave rules apply.
+
+Run `node --import tsx --test tests/backlog.test.ts tests/roadmap.test.ts`. On seed 42 with one Saltmere developer, no HR, zero turnover and the Instant settlement chain, 75%, 100% and 150% capacity delivered Ticket system on days 161, 145 and 90. Sick leave on day 180 was 0%, 38% and 38%. Both faster runs sustained overload. On seed 40 with two Saltmere developers and normal turnover, a developer resigned on day 14 at 150% while both stayed through day 60 at 75%. These paired examples check the tradeoff on specific seeds.

@@ -12,7 +12,7 @@ import {
   ARCHITECTURE,
   available,
   efficiency,
-  forecast,
+  projectById,
   ictTeam,
   projects,
   systems,
@@ -53,11 +53,16 @@ const order = [
   "realtime",
   "selfservice",
 ];
-export function roadmap(g: Game, s: string, skipArchitecture = false) {
+export function fillBacklog(g: Game, s: string, skipArchitecture = false) {
+  if (g.rd.active || g.rd.backlog.length || !g.teams[ictTeam].count) return;
   const wanted = [
     ...systems
       .map((_, i) => i)
-      .filter((i) => g.rd.systems[i].debt > 45 && !(skipArchitecture && i === ARCHITECTURE))
+      .filter(
+        (i) =>
+          g.rd.systems[i].debt > 45 &&
+          !(skipArchitecture && i === ARCHITECTURE),
+      )
       .map((i) => "refactor" + i),
     ...order.filter((id) => {
       const x = projects.find((p) => p.id === id)!;
@@ -65,14 +70,28 @@ export function roadmap(g: Game, s: string, skipArchitecture = false) {
       return available(g, x) && !(s === "unchecked" && x.system === 1);
     }),
   ];
-  const plan: string[] = [],
-    budget = (capital(g) - required(g) * 1.2) * 0.07;
-  for (const id of wanted) {
-    const f = forecast(g, [...plan, id]);
-    if (f.valid && f.booking <= 1.1 && f.price <= budget) plan.push(id);
-  }
-  act(g, { kind: "roadmap", projects: plan });
+  const plan = developmentBatch(
+    g,
+    wanted,
+    (capital(g) - required(g) * 1.2) * 0.07,
+  );
+  if (plan.length) act(g, { kind: "backlog", projects: plan });
 }
+
+// Revisit priorities after each funded batch instead of reserving an entire quarter.
+export function developmentBatch(g: Game, wanted: string[], budget: number) {
+  const ids: string[] = [];
+  let left = Math.min(g.cash, budget);
+  for (const id of wanted) {
+    const x = projectById(id)!;
+    if (x.cost > left || !available(g, x)) continue;
+    ids.push(id);
+    left -= x.cost;
+    if (ids.length === 3) break;
+  }
+  return ids;
+}
+
 export function bot(g: Game, s: string, opening: Opening = {}) {
   const p = g.p,
     fair = s === "fair" || s === "unchecked",
@@ -119,8 +138,7 @@ export function bot(g: Game, s: string, opening: Opening = {}) {
     0,
     0,
   ];
-  // Developers follow the size of the book and the capital to spare. Nobody leaves
-  // while a roadmap runs: a smaller team would sink the projects already started.
+  // Developers follow the size of the book and the capital to spare.
   const developers =
     opening.developers ??
     (fair || s === "balanced"
@@ -131,13 +149,11 @@ export function bot(g: Game, s: string, opening: Opening = {}) {
             Math.floor(Math.max(0, capital(g) - required(g) * 3) / 4e6),
         )
       : 1);
-  staff[ictTeam] = g.rd.plan
-    ? Math.max(developers, g.teams[ictTeam].count)
-    : developers;
+  staff[ictTeam] = developers;
   for (const [team, n] of staff.entries())
     if (g.teams[team].count !== n)
       act(g, { kind: "staff", team, delta: n - g.teams[team].count });
-  if (!opening.skipRoadmap && !g.rd.plan) roadmap(g, s, opening.skipArchitecture);
+  if (!opening.skipRoadmap) fillBacklog(g, s, opening.skipArchitecture);
   if (fair || s === "balanced") {
     // Study analyst alerts, follow leads and adopt the first non-exclusion measure found.
     if (

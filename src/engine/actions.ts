@@ -56,6 +56,8 @@ import {
 import { deviceCost, flagMeasure, measureById } from "./risk";
 import {
   commit,
+  setBacklog,
+  sprintLimits,
   dataDown,
   focusReady,
   fraudFactors,
@@ -441,7 +443,15 @@ function tuneBalance(g: Game, a: ActionOf<"tune">) {
   if (spec && Number.isFinite(a.value))
     p[a.key] = clamp(a.value, spec.min, spec.max);
   if (g.office < 0)
-    Object.assign(g, create(g.seed, p, g.classicOffers), { campaign: g.campaign, interviews: g.interviews, storyStart: g.storyStart, cyberStart: g.cyberStart });
+    Object.assign(g, create(g.seed, p, g.classicOffers), {
+      campaign: g.campaign,
+      interviews: g.interviews,
+      storyStart: g.storyStart,
+      cyberStart: g.cyberStart,
+      backlogStart: g.backlogStart,
+      trainingCapStart: g.trainingCapStart,
+      skillDecayStart: g.skillDecayStart,
+    });
 }
 
 function openOffice(g: Game, a: ActionOf<"office">) {
@@ -764,6 +774,18 @@ export function act(g: Game, a: Action) {
         (n) => n.team !== a.team || n.day !== a.day,
       );
       return;
+    case "sprintCapacity":
+      if (
+        !g.rd.plan &&
+        Number.isInteger(a.value) &&
+        a.value >= sprintLimits.min &&
+        a.value <= sprintLimits.max
+      )
+        g.rd.sprintCapacity = a.value;
+      break;
+    case "backlog":
+      setBacklog(g, a.projects);
+      break;
     case "roadmap":
       commit(g, a.projects);
       break;

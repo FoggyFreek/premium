@@ -103,9 +103,17 @@ export function deserializeGame(raw: string): Game {
   data.audit ??= createAudit(data.seed, data.day);
   data.growthStart ??= data.day + 1;
   data.hrStart ??= data.day + 1;
+  data.trainingCapStart ??= data.day + 1;
+  data.skillDecayStart ??= data.day + 1;
   data.pricingStart ??= data.day + 1;
   data.impactStart ??= data.day + 1;
   data.cyberStart ??= data.day + 1;
+  data.backlogStart ??= data.day + 1;
+  data.rd.active ??= null;
+  data.rd.sprintCapacity ??= 100;
+  data.rd.backlog ??= [];
+  data.rd.history ??= [];
+  data.rd.blocked ??= "";
   data.classicOffers ??= true;
   data.impact ??= impactHistory(data.rd.quarter, data.rep, data.day + 1);
   data.standing ??= {};

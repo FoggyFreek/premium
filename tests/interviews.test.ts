@@ -528,6 +528,21 @@ test("a second wrongful refusal increases audit risk without automatic guilt", (
   copy.day += 365;
   assert.equal(auditChance(copy), auditChance(baseline));
 });
+test("the receipt explains both amounts only after the proof check, regardless of the verdict", () => {
+  const claim = openCase(41).g.interviews![0].claim;
+  for (const fraud of ["", "Staged claim"]) {
+    const file = makeStory([], { ...claim, fraud }, () => 0.4, false);
+    const proof = file.questions.find((q) => q.id === "proof")!;
+    assert.match(file.statement, /two amounts.*tax section/);
+    assert.doesNotMatch(file.statement, /subtotal|only once/i);
+    assert.equal(proof.prompt, "Was tax charged twice?");
+    assert.match(
+      proof.answer,
+      /subtotal before tax.*final total including tax.*only once/,
+    );
+  }
+});
+
 test("each paperwork template supports either finding with stable sources and no leftover tokens", () => {
   const claim = openCase(41).g.interviews![0].claim;
   for (let index = 0; index < paperwork.length; index++) {
@@ -622,6 +637,50 @@ test("dossier records match revealed identifiers for both findings on every trai
       name,
     );
 });
+test("a saved padlock interview still rotates to the alternate opening", () => {
+  const file = openCase(41).g.interviews![0];
+  const claim = { ...file.claim, line: 4, peril: 2 };
+  const previous = { ...file, claim, title: "The numbered padlock" };
+  assert.equal(
+    makeStory([previous], claim, () => 0.8, false).title,
+    "Winter storage",
+  );
+});
+
+test("either interview route identifies the decisive event before the verdict", () => {
+  const claim = openCase(41).g.interviews![0].claim;
+  for (const [line, peril, trail, clue] of [
+    [0, 2, -1, /forged.*stairs/i],
+    [1, 2, -1, /scratch.*(matinee|evening show)/i],
+    [5, 1, -1, /opening.*(east|west)|(east|west).*opening/i],
+    [6, 1, -1, /(striped|plain).*(soaked|saturated)/i],
+    [
+      2,
+      0,
+      2,
+      /(morning|evening).*paid in full|paid in full.*(morning|evening)/i,
+    ],
+  ] as const)
+    for (const fraud of ["", "Staged claim"])
+      for (const roll of [0.2, 0.8]) {
+        const file = makeStory(
+          [],
+          { ...claim, line, peril, fraud },
+          (key) =>
+            key === 5
+              ? trail < 0
+                ? 1
+                : 0
+              : key === 6
+                ? (trail + 0.5) / paperwork.length
+                : roll,
+          false,
+        );
+        for (const id of ["witness", "timelineCheck"])
+          assert.match(file.questions.find((q) => q.id === id)!.answer, clue);
+      }
+});
+
 test("the campsite exchange can be reconstructed from either route with either map", () => {
   const claim = openCase(41).g.interviews![0].claim;
   for (const key of [0.2, 0.8])

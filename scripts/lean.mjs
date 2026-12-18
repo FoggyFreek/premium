@@ -10,7 +10,7 @@ import {
 import { lossShares } from "../src/engine/risk.ts";
 import { efficiency } from "../src/engine/systems.ts";
 import { research } from "./research.ts";
-import { roadmap } from "./strategy.ts";
+import { fillBacklog } from "./strategy.ts";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -124,7 +124,7 @@ function run([
       }
     }
     if (g.day % 14 === 0 && g.teams[3].count) research(g);
-    if (large && !g.rd.plan) roadmap(g, "fair");
+    if (large) fillBacklog(g, "fair");
     if (portfolio && g.day % 90 === 0) {
       const c = capital(g);
       for (const sector of portfolio === 1

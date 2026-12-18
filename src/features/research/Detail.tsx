@@ -1,121 +1,372 @@
-import { Help } from "../../components/Help";
-import { useGame } from "../../stores/game";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { Check, Clock3, Hammer, LockKeyhole, Plus, Wrench } from "lucide-react";
 import { money, date } from "../../lib/format";
-import { world, type Game } from "../../engine/model";
+import type { Game } from "../../engine/model";
+import { developmentPreview } from "../../engine/review";
 import {
-  forecast,
+  chain,
+  developmentSchedule,
   gains,
-  ictTeam,
-  missing,
+  isSprint,
   projects,
+  projectById,
   successChance,
   systems,
+  setbackWeeks,
+  validBacklog,
   weeksOf,
   type Project,
 } from "../../engine/systems";
-import { name, weeks, percent } from "./labels";
+import { name, duration, percent, weeks } from "./labels";
 
-function Links({ ids, pick }: { ids: string[]; pick: (id: string) => void }) {
-  const g = useGame();
-  return ids.map((id, i) => (
-    <span key={id}>
-      {i > 0 && ", "}
-      <button type="button" className="link" onClick={() => pick(id)}>
-        {name(id)}
-      </button>
-      {g.rd.done[id] !== undefined && " ✓"}
-    </span>
-  ));
+export type TreeProps = {
+  g: Game;
+  preview?: string;
+  show: (id?: string) => void;
+  update: (ids: string[]) => void;
+};
+
+type CardProps = TreeProps & {
+  x: Project;
+  wanted?: boolean;
+  style?: CSSProperties;
+};
+
+// Prefer space directly above or below the card. In a sparse tree, aligning
+// with either edge can keep the neighbouring branches visible too.
+function placePreview(card: HTMLElement, bubble: HTMLElement) {
+  const r = card.getBoundingClientRect();
+  const width = bubble.offsetWidth,
+    height = bubble.offsetHeight;
+  const maxX = window.innerWidth - width - 8;
+  const maxY = window.innerHeight - height - 8;
+  const above = r.top - height - 8,
+    below = r.bottom + 8;
+  const middle = Math.max(8, Math.min(maxY, r.top + (r.height - height) / 2));
+  const others = Array.from(
+    card.closest(".rdLane")!.querySelectorAll(".rdNode"),
+  )
+    .filter((node) => node !== card)
+    .map((node) => node.getBoundingClientRect());
+  const candidates = [above, below].flatMap((top) =>
+    [r.left + (r.width - width) / 2, r.left, r.right - width].map((left) => ({
+      top,
+      left: Math.max(8, Math.min(maxX, left)),
+    })),
+  );
+  candidates.push(
+    { left: r.right + 8, top: middle },
+    { left: r.left - width - 8, top: middle },
+  );
+  const fits = candidates.filter(
+    (p) => p.left >= 8 && p.left <= maxX && p.top >= 8 && p.top <= maxY,
+  );
+  const clear = fits.find(({ left, top }) =>
+    others.every(
+      (rect) =>
+        rect.right <= left ||
+        rect.left >= left + width ||
+        rect.bottom <= top ||
+        rect.top >= top + height,
+    ),
+  );
+  const position = clear ?? fits[0] ?? { left: 8, top: 8 };
+  bubble.style.left = position.left + "px";
+  bubble.style.top = position.top + "px";
 }
 
-export function Detail({
+export function ProjectCard({
   g,
   x,
-  ids,
-  chosen,
-  pick,
-  toggle,
+  preview,
+  show,
+  update,
+  wanted,
+  style,
+}: CardProps) {
+  const { rd } = g;
+  const { id } = x;
+  const sprint = isSprint(id);
+  const done = rd.done[id] !== undefined;
+  const active = rd.active?.id === id || !!rd.plan?.projects.includes(id);
+  const index = rd.backlog.indexOf(id);
+  const next = [...rd.backlog, id];
+  const canAdd = validBacklog(g, next);
+  const locked = !done && !active && index < 0 && !canAdd;
+  const missing = x.requires.filter(
+    (key) =>
+      rd.done[key] === undefined &&
+      rd.active?.id !== key &&
+      !rd.backlog.includes(key),
+  );
+  // Include earlier effort upgrades in estimates, even for locked cards.
+  // Only the single selected project can be appended by the button.
+  const forecast = locked
+    ? [...rd.backlog, ...chain(g, id)]
+    : canAdd
+      ? next
+      : rd.backlog;
+  const row =
+    !done && !rd.plan
+      ? developmentSchedule(g, forecast).find((r) => r.id === id)
+      : undefined;
+  const time =
+    row && Number.isFinite(row.duration)
+      ? duration(row.duration) + (active ? " left" : "")
+      : weeks(weeksOf(g, x)) + " dev-wk";
+  const open = preview === id;
+  const [expanded, setExpanded] = useState(false);
+  const anchor = useRef<HTMLDivElement>(null);
+  const tip = useRef<HTMLDivElement>(null);
+  const description = open ? "benefits-" + id : undefined;
+  useLayoutEffect(() => {
+    if (!open) {
+      setExpanded(false);
+      return;
+    }
+    const card = anchor.current!,
+      bubble = tip.current!;
+    const position = () => placePreview(card, bubble);
+    function dismiss(e: KeyboardEvent) {
+      if (e.key === "Escape") show();
+    }
+    position();
+    window.addEventListener("resize", position);
+    document.addEventListener("scroll", position, true);
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      window.removeEventListener("resize", position);
+      document.removeEventListener("scroll", position, true);
+      document.removeEventListener("keydown", dismiss);
+    };
+  }, [open, show, index, active, done, expanded, missing.length]);
+
+  const status = done
+    ? "Delivered"
+    : active
+      ? "In development"
+      : index >= 0
+        ? "Queued · #" + (index + 1)
+        : rd.plan
+          ? "Next quarter"
+          : "Needs " + missing.length;
+  const add = () => {
+    show();
+    update(next);
+  };
+  return (
+    <div
+      ref={anchor}
+      role="group"
+      aria-label={name(id)}
+      className={
+        sprint
+          ? "rdMaintenance"
+          : "rdNode" +
+            (done ? " done" : locked ? " shut" : "") +
+            (active || index >= 0 ? " active" : "") +
+            (open ? " picked" : "") +
+            (wanted ? " wanted" : "")
+      }
+      style={style}
+      onMouseEnter={() => show(id)}
+      onMouseLeave={() => open && show()}
+      onFocus={() => show(id)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) show();
+      }}
+    >
+      {sprint ? (
+        <button
+          id={"project-" + id}
+          type="button"
+          className="secondary small"
+          aria-label={
+            (canAdd ? "Add maintenance sprint · " : status + " · ") +
+            systems[x.system].name
+          }
+          aria-describedby={description}
+          aria-disabled={!canAdd}
+          onClick={() => canAdd && add()}
+        >
+          <Wrench size={13} /> Maintenance sprint{" "}
+          {canAdd ? <Plus size={14} /> : <Check size={14} />}
+        </button>
+      ) : (
+        <>
+          <button
+            id={"project-" + id}
+            type="button"
+            className="rdProject"
+            aria-expanded={open && expanded}
+            aria-describedby={description}
+            onClick={() => {
+              show(id);
+              setExpanded(!expanded);
+            }}
+          >
+            <b>{x.name}</b>
+            {!done && (
+              <em>
+                <Clock3 size={12} />
+                {time} · {money(x.cost, true)}
+              </em>
+            )}
+          </button>
+          {canAdd ? (
+            <button
+              type="button"
+              className="rdAdd"
+              aria-label={"Add to backlog · " + x.name}
+              aria-describedby={description}
+              onClick={add}
+            >
+              <Plus size={14} /> Add to backlog
+            </button>
+          ) : (
+            <span className="rdStatus">
+              {done ? (
+                <Check size={14} />
+              ) : locked ? (
+                <LockKeyhole size={12} />
+              ) : active ? (
+                <Hammer size={13} />
+              ) : null}
+              {status}
+            </span>
+          )}
+        </>
+      )}
+      {open &&
+        createPortal(
+          <div
+            className="gameTip rdDetail"
+            id={description}
+            role="tooltip"
+            ref={tip}
+          >
+            <h3>{x.name}</h3>
+            <Benefits g={g} x={x} />
+            {missing.length > 0 && (
+              <p className="amber">
+                Queue first · {missing.map(name).join(", ")}
+              </p>
+            )}
+            {expanded || sprint ? (
+              <Detail g={g} x={x} row={row} canAdd={canAdd} locked={locked} />
+            ) : (
+              <p className="rdHint">Select the title for details</p>
+            )}
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
+function Benefits({ g, x }: { g: Game; x: Project }) {
+  const effects = gains(g, x);
+  return (
+    <ul>
+      {effects.slice(0, -2).map((text) => (
+        <li key={text}>{text}</li>
+      ))}
+      <li>{effects.slice(-2).join(" · ")}</li>
+    </ul>
+  );
+}
+
+function Detail({
+  g,
+  x,
+  row,
+  canAdd,
+  locked,
 }: {
   g: Game;
   x: Project;
-  ids: string[];
-  chosen: string[];
-  pick: (id: string) => void;
-  toggle?: (id: string) => void;
+  row?: ReturnType<typeof developmentSchedule>[number];
+  canAdd: boolean;
+  locked: boolean;
 }) {
-  const done = g.rd.done[x.id],
-    needs = missing(g, x),
-    active = chosen.includes(x.id),
-    team = g.teams[ictTeam],
-    expert = world.teams[systems[x.system].expert].toLowerCase(),
-    after = projects.filter((p) => p.requires.includes(x.id)).map((p) => p.id);
-  // Judge the project as part of the draft, or of the roadmap that is running.
-  const f = forecast(g, active ? ids : [...ids, x.id]),
-    booking = g.rd.plan
-      ? active
-        ? g.rd.plan.effort / Math.max(0.01, f.weeks)
-        : weeksOf(g, x) / Math.max(0.01, f.weeks)
-      : f.booking;
+  const { rd } = g;
+  const { id } = x;
+  const active = rd.active?.id === id;
+  const unlocks = projects.filter((p) => p.requires.includes(id));
+  const impact = developmentPreview(g, [id]);
+  const next = rd.backlog[0] ?? (canAdd ? id : undefined);
+  const margin = next ? developmentPreview(g, [next]).margin : 0;
+  const debt = Math.round(rd.systems[x.system].debt);
   return (
-    <aside className="box rdDetail" aria-label="Project details">
-      <small>{systems[x.system].name}</small>
-      <h3>{x.name}<Help label={x.name}>{x.info}</Help></h3>
-      <ul>
-        {gains(g, x).map((t) => (
-          <li key={t}>{t}</li>
-        ))}
-      </ul>
-      {x.requires.length > 0 && (
+    <>
+      <p>{x.info}</p>
+      {isSprint(id) && (
         <p>
-          Builds on <Links ids={x.requires} pick={pick} />
+          Debt today {debt} → {Math.max(0, debt - x.debt!)} · Repeatable
         </p>
       )}
-      {after.length > 0 && (
-        <p>
-          Unlocks <Links ids={after} pick={pick} />
-        </p>
-      )}
-      {done !== undefined ? (
-        <p className="good">Delivered on {date(Math.max(0, done - 1))}</p>
+      {rd.done[id] !== undefined ? (
+        <p className="good">Delivered {date(rd.done[id])}</p>
+      ) : rd.plan ? (
+        <p>Finish the paid quarter to queue work.</p>
       ) : (
         <>
           <dl>
-            <dt>Work</dt>
-            <dd>{weeks(weeksOf(g, x))} weeks</dd>
-            <dt>Cost</dt>
-            <dd>{money(x.cost)}</dd>
-            <dt>Success<Help label="project success">Skilled developers, expert staff ({expert}), low system debt and spare time improve your odds. Retrying a failed project takes less work.</Help></dt>
+            <dt>{active ? "Time left" : "Work time"}</dt>
             <dd>
-              {team.count
-                ? percent(successChance(g, x, booking))
-                : "No developers"}
+              {row && Number.isFinite(row.duration)
+                ? duration(row.duration)
+                : "Hire developers"}
+            </dd>
+            {!locked && row && (
+              <>
+                <dt>Delivery from today</dt>
+                <dd>
+                  {!rd.active && next && projectById(next)!.cost > g.cash
+                    ? "On hold"
+                    : duration(row.days)}
+                </dd>
+              </>
+            )}
+            <dt>{active ? "Paid at start" : "Start fee"}</dt>
+            <dd>{money(x.cost)}</dd>
+            {!isSprint(id) && (
+              <>
+                <dt>Annual upkeep</dt>
+                <dd>{money(impact.upkeep)}</dd>
+              </>
+            )}
+            <dt>On-time chance</dt>
+            <dd>
+              {active && rd.active?.delay
+                ? "In rework"
+                : row && Number.isFinite(row.duration)
+                  ? percent(successChance(g, x, 1))
+                  : "—"}
             </dd>
           </dl>
-          <p>Failure costs the budget and adds debt.</p>
-          {toggle && !needs.length && (
-            <button
-              className={active ? "secondary" : "primary"}
-              disabled={!active && !f.valid}
-              onClick={() => toggle(x.id)}
-            >
-              {active ? "Remove from roadmap" : "Add to roadmap"}
-            </button>
+          <p>Failed check · +{setbackWeeks(x)} wk at no extra fee</p>
+          {impact.capacityValue > 0 && (
+            <p>
+              Potential capacity +{money(impact.capacityValue)}/yr · Payroll
+              unchanged
+            </p>
           )}
-          {toggle && !needs.length && !active && !f.valid && (
-            <p className="amber">
-              {!team.count
-                ? "Hire a developer first."
-                : f.price > g.cash
-                  ? "Not enough cash."
-                  : "The roadmap would need " +
-                    weeks(f.effort) +
-                    " weeks and the team has " +
-                    weeks(f.weeks) +
-                    ". Hire developers to make room."}
+          {canAdd &&
+            developmentPreview(g, [...rd.backlog, id]).price > g.cash && (
+              <p className="amber">Future fees exceed current cash.</p>
+            )}
+          {next && margin < 0 && (
+            <p className="bad">
+              {money(-margin)} below minimum solvency after {name(next)} starts.
             </p>
           )}
         </>
       )}
-    </aside>
+      {!!unlocks.length && (
+        <p>Unlocks · {unlocks.map((p) => p.name).join(", ")}</p>
+      )}
+    </>
   );
 }

@@ -172,7 +172,8 @@ export function openingTrend(g: Game, i: number, day: number) {
 export function paperDue(g: Game) {
   return (
     g.marketNews.readDay !== g.day &&
-    g.marketNews.headlines.some((item) => item.day === g.day && item.article)
+    (g.marketNews.headlines.some((item) => item.day === g.day && item.article) ||
+      g.rd.history.some(item => item.day === g.day && !item.delay))
   );
 }
 

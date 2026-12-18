@@ -4,60 +4,60 @@ import type { Interview, Question } from "./interviews";
 
 const documents = [
   [
-    "I only have a photo of the receipt. The total is cut off.",
+    "I’ve still got a photo of the receipt, but I cut off the bottom where it shows the total.",
     "Can you get a copy of the receipt?",
     "Issuer’s archive",
     "A duplicate receipt matches the amount. The photograph cut off the bottom line.",
     "receipt",
   ],
   [
-    "I sent the estimate, but the receipt went missing.",
-    "Who put a value on the loss?",
+    "I sent you the estimate. I’ve looked everywhere for the receipt.",
+    "Can the assessor confirm the amount?",
     "Valuer",
     "The assessor supplies a signed valuation for the amount claimed.",
     "valuation",
   ],
   [
-    "The amount on my claim form includes tax.",
-    "Does the amount include the same tax twice?",
+    "There are two amounts listed in the tax section of my receipt. I’m not sure what they both mean.",
+    "Was tax charged twice?",
     "Itemised receipt",
-    "The total includes one tax entry. The second figure is a subtotal.",
+    "The receipt shows a subtotal before tax and a final total including tax. Tax was charged only once.",
     "receipt",
   ],
   [
-    "The valuer posted the report to my old address.",
+    "I wondered why the valuation report hadn’t arrived. Turns out they’d sent it to my old address.",
     "Can you retrieve the valuation report?",
-    "Mail register",
+    "Valuer’s office",
     "The redirected letter contains a dated valuation report for the stated sum.",
     "valuation",
   ],
   [
-    "I mixed up the pages of the quote and the receipt.",
-    "Which page carries the final amount?",
+    "I sent you the quote and the receipt together. I think I got the pages mixed up.",
+    "Which page shows what you actually paid?",
     "Account copy",
-    "Page two is a receipt for the reported loss. The first page is a quotation.",
+    "Page one is a quote. The receipt on page two confirms the amount paid.",
     "receipt",
   ],
   [
-    "I used my full name on the claim form, but the receipt only shows initials.",
-    "Whose name is on the receipt?",
+    "I put my full name on the form, but they only printed my initials on the receipt.",
+    "Can we check whose account the receipt belongs to?",
     "Accounts office",
-    "The receipt uses the customer’s initials. The account and amount both agree.",
+    "The initials match the customer’s account. The receipt total matches the amount claimed.",
     "receipt",
   ],
 ] as const;
 const extras = [
   [
     "Did you submit the claim form more than once?",
-    "I lost the confirmation screen. Both copies have the same submission number.",
+    "No, just once. I downloaded the confirmation twice, though. Both copies have the same number.",
   ],
   [
     "Did anyone help with the wording?",
-    "My neighbour typed while I was on the phone. I corrected the street name afterwards.",
+    "My neighbour typed while I was on the phone. I read it through before sending it.",
   ],
   [
     "Did you photograph any of the documents?",
-    "I took a photo of the claim form. The date on my copy is when I sent it to myself.",
+    "Just the claim form. The date on that photo is when I took it.",
   ],
   [
     "When did you call us?",
@@ -65,7 +65,7 @@ const extras = [
   ],
   [
     "How did you sign the claim form?",
-    "I signed the first copy on a phone. The paper one is mine too.",
+    "I signed on my phone and printed a copy.",
   ],
 ];
 
@@ -90,7 +90,10 @@ export function makeStory(
   const last = history.find(
     (c) => c.claim.line === q.line && c.claim.peril === q.peril,
   );
-  const alternate = last ? last.title === scene.primary[0] : pick(5) < 0.35;
+  // Older saves can still have the original title of “The broken seal”.
+  const alternate = last
+    ? last.title === scene.primary[0] || last.title === "The numbered padlock"
+    : pick(5) < 0.35;
   const [title, statement, detail, reply] = alternate
     ? scene.alternate
     : scene.primary;

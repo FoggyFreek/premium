@@ -3,12 +3,11 @@ import { act } from "../src/engine/actions.ts";
 import { tick } from "../src/engine/tick.ts";
 import { marketAdvice } from "../src/engine/markets.ts";
 import { standard, balance, capital, equities, equityCap, invested, ratio, required, market } from "../src/engine/model.ts";
+import { developmentBatch } from "./strategy.ts";
 import { research } from "./research.ts";
 import {
   efficiency,
-  available,
-  forecast,
-  projects,
+  ictTeam,
 } from "../src/engine/systems.ts";
 import { insiderDays } from "../src/engine/audit.ts";
 import { costPressure } from "../src/engine/growth.ts";
@@ -212,7 +211,7 @@ for (const years of yearsList)
           1,
           0,
           style.includes("advisor") ? 1 : 0,
-          g.rd.plan ? Math.max(dev, g.teams[8].count) : dev,
+          dev,
         ].forEach((n, i) => staff(i, n));
         research(g);
         if (!style.startsWith("fixed") && g.day >= 1820 && g.day % 364 === 0) {
@@ -238,29 +237,13 @@ for (const years of yearsList)
           });
         }
       }
-      if (!g.rd.plan) {
-        const plan = [];
-        if (!shell)
-          for (const id of [
-            ...g.rd.systems.flatMap((s, i) =>
-              s.debt > 45 ? ["refactor" + i] : [],
-            ),
-            ...order.filter((id) =>
-              available(
-                g,
-                projects.find((p) => p.id === id),
-              ),
-            ),
-          ]) {
-            const f = forecast(g, [...plan, id]);
-            if (
-              f.valid &&
-              f.booking <= 1.1 &&
-              f.price <= (capital(g) - required(g) * 1.2) * 0.07
-            )
-              plan.push(id);
-          }
-        doIt({ kind: "roadmap", projects: plan });
+      if (!shell && !g.rd.active && !g.rd.backlog.length && g.teams[ictTeam].count) {
+        const wanted = [
+          ...g.rd.systems.flatMap((s, i) => s.debt > 45 ? ["refactor" + i] : []),
+          ...order,
+        ];
+        const plan = developmentBatch(g, wanted, (capital(g) - required(g) * 1.2) * 0.07);
+        if(plan.length) doIt({kind:"backlog",projects:plan});
       }
       if (
         (xl || stop) &&

@@ -25,6 +25,7 @@ import { Dossier } from "./Dossier";
 import {
   availableQuestions,
   boardFine,
+  evidenceLabel,
   questionLimit,
   refusalReasons,
   type Interview,
@@ -287,7 +288,7 @@ function Finding({
       )}
       {checked && judgement.grade === "uncited" && (
         <p>
-          Choose “Incident disputed · {checked.source}” when sending the refusal
+          Choose “{evidenceLabel(c, checked.source)}” when sending the refusal
           to get credit for that check.
         </p>
       )}
@@ -422,8 +423,8 @@ function InterviewFile({ file: c }: { file: Interview }) {
             </p>
             <p>
               {x.proof
-                ? "Receipt or valuation report required."
-                : "No receipt requirement."}{" "}
+                ? "Receipt or valuation report required to confirm the amount."
+                : "No proof of value required."}{" "}
               {x.frame && "Frame registration required."}{" "}
               {x.wait && "Waiting period served."}
             </p>
@@ -463,9 +464,17 @@ function InterviewFile({ file: c }: { file: Interview }) {
             <>
               {c.lead && <p className="good">Investigator · {c.lead}</p>}
               <p>
-                {remaining
-                  ? "Each question or follow-up costs one turn. You can reopen documents for free."
-                  : "Compare the answers with the evidence before deciding."}
+                {remaining ? (
+                  <>
+                    Ask a question, then follow up to check the answer against a
+                    record. Each costs one turn. Reopen documents for free.
+                    {x.proof &&
+                      !c.asked.includes("proof") &&
+                      " Save one turn for proof of value if you plan to pay."}
+                  </>
+                ) : (
+                  "Compare the answers with the evidence before deciding."
+                )}
               </p>
               {availableQuestions(c).map((item) => (
                 <button

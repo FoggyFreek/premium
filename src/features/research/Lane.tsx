@@ -1,17 +1,13 @@
 import {
-  Check,
   Database,
   FileCheck,
-  Hammer,
-  LockKeyhole,
   Network,
   ShieldCheck,
   TriangleAlert,
-  Wrench,
 } from "lucide-react";
 import { dispatch } from "../../stores/game";
 import { money, date, rounded } from "../../lib/format";
-import type { Game } from "../../engine/model";
+import { ProjectCard, type TreeProps } from "./Detail";
 import {
   debtGrowth,
   cyberOutage,
@@ -22,15 +18,14 @@ import {
   disruptionRisk,
   helpCost,
   loadOf,
-  missing,
   outageTitle,
   projectById,
   projects,
   systems,
   volume,
-  weeksOf,
+  type Project,
 } from "../../engine/systems";
-import { percent, weeks, name } from "./labels";
+import { percent } from "./labels";
 
 function Bar({ value, tone }: { value: number; tone: string }) {
   return (
@@ -44,23 +39,31 @@ function Bar({ value, tone }: { value: number; tone: string }) {
 }
 
 const systemIcons = [FileCheck, ShieldCheck, Network, Database];
-const ROW = 80,
+const ROW = 100,
   GAP = 10;
-export function Lane({
-  g,
-  i,
-  chosen,
-  picked,
-  pick,
-  toggle,
-}: {
-  g: Game;
-  i: number;
-  chosen: string[];
-  picked: string;
-  pick: (id: string) => void;
-  toggle?: (id: string) => void;
-}) {
+
+// Each 104-unit column has an 88-unit card and a 16-unit wiring gap.
+// Separate diagonal links from horizontal ones at the card edges.
+function connector(from: Project, to: Project, list: Project[]) {
+  const left = 104 * from.col + 88,
+    right = 104 * to.col;
+  const direction = Math.sign(to.row - from.row);
+  const start = from.row * (ROW + GAP) + ROW / 2 + direction * 11;
+  const end = to.row * (ROW + GAP) + ROW / 2 - direction * 11;
+  if (!direction) return `M${left} ${start} H${right}`;
+  const blocked = list.some(
+    (p) => p.row === from.row && p.col > from.col && p.col < to.col,
+  );
+  const turn = (blocked ? left + 8 : right - 8) + direction * 2;
+  const radius = 4;
+  return `M${left} ${start} H${turn - radius}
+    Q${turn} ${start} ${turn} ${start + direction * radius}
+    V${end - direction * radius}
+    Q${turn} ${end} ${turn + radius} ${end} H${right}`;
+}
+
+export function Lane({ i, ...tree }: TreeProps & { i: number }) {
+  const { g, preview } = tree;
   const s = systems[i],
     SystemIcon = systemIcons[i],
     state = g.rd.systems[i],
@@ -72,9 +75,22 @@ export function Lane({
     rows = 1 + Math.max(...list.map((x) => x.row)),
     height = rows * ROW + (rows - 1) * GAP,
     sprint = projectById("refactor" + i)!,
-    planned = chosen.includes(sprint.id),
-    wanted = new Set(projectById(picked)?.requires);
-  const y = (row: number) => row * (ROW + GAP) + ROW / 2;
+    wanted = new Set(preview ? projectById(preview)?.requires : []);
+  const links = list.flatMap((to) =>
+    to.requires
+      .map((id) => projectById(id)!)
+      .filter((from) => from.system === i)
+      .map((from) => ({
+        from,
+        to,
+        highlight:
+          to.id === preview
+            ? "incoming"
+            : from.id === preview
+              ? "outgoing"
+              : "",
+      })),
+  );
   const tone = (n: number, warn: number, bad: number) =>
     n > bad ? "red" : n > warn ? "gold" : "teal";
   return (
@@ -125,25 +141,7 @@ export function Lane({
           <strong className={risk > 0.15 ? "bad" : ""}>{percent(risk)}</strong>
           <Bar value={risk} tone={tone(risk, 0.06, 0.15)} />
         </div>
-        <button
-          type="button"
-          className={"small " + (planned ? "primary" : "secondary")}
-          disabled={!toggle}
-          aria-pressed={planned}
-          title={
-            sprint.info +
-            " −" +
-            sprint.debt +
-            " debt for " +
-            weeks(weeksOf(g, sprint)) +
-            " weeks and " +
-            money(sprint.cost) +
-            "."
-          }
-          onClick={() => toggle?.(sprint.id)}
-        >
-          <Wrench size={13} /> Refactor
-        </button>
+        <ProjectCard {...tree} x={sprint} />
       </div>
       {state.outage && (
         <div className="rdOutage" role="status">
@@ -152,14 +150,19 @@ export function Lane({
             <b>{outageTitle(state.outage.kind)}.</b>{" "}
             {i === ARCHITECTURE && cyber && (
               <>
-                {operationsPaused(g) && (cyber.kind === "breach"
-                  ? <>Direct sales and in-house settlements resume {date(operationsResume(g) - 1)}. </>
-                  : "Direct sales and in-house settlements are on hold. ")}
+                {operationsPaused(g) &&
+                  (cyber.kind === "breach" ? (
+                    <>
+                      Direct sales and in-house settlements resume{" "}
+                      {date(operationsResume(g) - 1)}.{" "}
+                    </>
+                  ) : (
+                    "Direct sales and in-house settlements are on hold. "
+                  ))}
                 Development, fraud checks and studies are paused.{" "}
               </>
             )}
-            Back to normal around{" "}
-            {date(state.outage.end - 1)}.
+            Back to normal around {date(state.outage.end - 1)}.
             {!state.outage.helped && " Specialists halve the time left."}
           </span>
           {state.outage.helped ? (
@@ -179,83 +182,37 @@ export function Lane({
       <div className="rdScroll">
         <div className="rdGraph" style={{ height }}>
           <svg
+            className={links.some((link) => link.highlight) ? "tracing" : ""}
             viewBox={"0 0 400 " + height}
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            {list.flatMap((x) =>
-              x.requires
-                .map((id) => projectById(id)!)
-                .filter((from) => from.system === i)
-                .map((from) => {
-                  // Bend in the last gap, or in the first when a project is in the way.
-                  const blocked = list.some(
-                      (p) =>
-                        p.row === from.row && p.col > from.col && p.col < x.col,
-                    ),
-                    a = 104 * from.col + 88,
-                    b = 104 * x.col,
-                    bend = blocked ? a : b - 16,
-                    m = bend + 8;
-                  return (
-                    <path
-                      key={from.id + x.id}
-                      className={g.rd.done[from.id] !== undefined ? "done" : ""}
-                      d={`M${a} ${y(from.row)} H${bend} C${m} ${y(from.row)} ${m} ${y(x.row)} ${bend + 16} ${y(x.row)} H${b}`}
-                    />
-                  );
-                }),
-            )}
+            {links
+              .sort((a, b) => Number(!!a.highlight) - Number(!!b.highlight))
+              .map(({ from, to, highlight }) => (
+                <path
+                  key={from.id + to.id}
+                  className={
+                    highlight ||
+                    (g.rd.done[from.id] !== undefined ? "done" : "")
+                  }
+                  d={connector(from, to, list)}
+                />
+              ))}
           </svg>
-          {list.map((x) => {
-            const done = g.rd.done[x.id] !== undefined,
-              needs = missing(g, x),
-              active = chosen.includes(x.id),
-              fails = g.rd.fails[x.id] ?? 0;
-            return (
-              <button
-                key={x.id}
-                type="button"
-                className={
-                  "rdNode" +
-                  (done ? " done" : needs.length ? " shut" : "") +
-                  (active ? " active" : "") +
-                  (picked === x.id ? " picked" : "") +
-                  (wanted.has(x.id) ? " wanted" : "")
-                }
-                style={{
-                  left: 26 * x.col + "%",
-                  top: x.row * (ROW + GAP),
-                  height: ROW,
-                }}
-                aria-pressed={picked === x.id}
-                onClick={() => pick(x.id)}
-              >
-                <span>
-                  {done ? (
-                    <Check size={14} />
-                  ) : needs.length ? (
-                    <LockKeyhole size={13} />
-                  ) : active ? (
-                    <Hammer size={13} />
-                  ) : null}
-                  <b>{x.name}</b>
-                </span>
-                <em>
-                  {done
-                    ? "Delivered"
-                    : needs.length
-                      ? "Needs " +
-                        name(needs[0]) +
-                        (needs.length > 1 ? " +" + (needs.length - 1) : "")
-                      : weeks(weeksOf(g, x)) +
-                        " wks · " +
-                        money(x.cost, true) +
-                        (fails ? " · failed " + fails + "×" : "")}
-                </em>
-              </button>
-            );
-          })}
+          {list.map((x) => (
+            <ProjectCard
+              key={x.id}
+              {...tree}
+              x={x}
+              wanted={wanted.has(x.id)}
+              style={{
+                left: 26 * x.col + "%",
+                top: x.row * (ROW + GAP),
+                height: ROW,
+              }}
+            />
+          ))}
         </div>
       </div>
     </section>

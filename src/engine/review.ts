@@ -1,9 +1,8 @@
 import { world, collectionFee, capital, required, type Game } from "./model";
 import { salary } from "./markets";
+import { trainingRate } from "./hr";
 import {
   bonus,
-  daysLeft,
-  forecast,
   ictTeam,
   isSprint,
   projectById,
@@ -41,12 +40,12 @@ export function acquisitionPreview(g: Game, id: number, wanted: Services) {
   };
 }
 
-export function roadmapPreview(g: Game, ids: string[]) {
-  const { price } = forecast(g, ids);
+export function developmentPreview(g: Game, ids: string[]) {
+  const price = ids.reduce((n, id) => n + projectById(id)!.cost, 0);
   const payroll =
     (g.teams[ictTeam].count *
-      (salary(g.p, ictTeam) + g.rules.training) *
-      daysLeft(g)) /
+      (salary(g.p, ictTeam) + trainingRate(g, ictTeam)) *
+      7) /
     365;
   const upkeep =
     ids.reduce(
@@ -70,7 +69,7 @@ export function roadmapPreview(g: Game, ids: string[]) {
     price,
     upkeep,
     capacityValue,
-    margin: headroom(g, price + payroll),
+    margin: headroom(g, price),
   };
 }
 

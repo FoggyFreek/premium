@@ -17,7 +17,7 @@ import {
 } from "../src/engine/growth";
 import {
   acquisitionPreview,
-  roadmapPreview,
+  developmentPreview,
   treatyReview,
   preventionReview,
 } from "../src/engine/review";
@@ -136,15 +136,15 @@ test("purchase and project projections reconcile with commitments", () => {
       0.01,
   );
   act(g, { kind: "staff", team: ictTeam, delta: 5 });
-  const draft = roadmapPreview(g, ["rules"]);
+  const draft = developmentPreview(g, ["rules"]);
   assert.ok(draft.payroll > 0 && draft.upkeep > 0);
-  act(g, { kind: "roadmap", projects: ["rules"] });
-  assert.ok(g.rd.plan);
+  act(g, { kind: "backlog", projects: ["rules"] });
+  assert.deepEqual(g.rd.backlog, ["rules"]);
   assert.ok(
     Math.abs(
       capital(g) -
         (required(g) * g.p.solvency) / 100 -
-        draft.payroll -
+        draft.price -
         draft.margin,
     ) < 0.01,
   );

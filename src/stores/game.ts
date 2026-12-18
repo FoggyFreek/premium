@@ -17,7 +17,6 @@ import { deserializeGame, serializeGame } from "./save";
 import { checkCareer } from "./career";
 import { paperDue } from "../engine/marketNews";
 import { act } from "../engine/actions";
-import { roadmapDue } from "../engine/systems";
 import { tick, report } from "../engine/tick";
 
 // Start fresh when seeded regional risks change. Keep earlier saves and logs separate.
@@ -95,9 +94,12 @@ export function telemetry() {
     auditStart: game.audit.start,
     growthStart: game.growthStart,
     hrStart: game.hrStart,
+    trainingCapStart: game.trainingCapStart,
+    skillDecayStart: game.skillDecayStart,
     pricingStart: game.pricingStart,
     impactStart: game.impactStart,
     cyberStart: game.cyberStart,
+    backlogStart: game.backlogStart,
     classicOffers: game.classicOffers,
     interviewVersion: game.interviews ? 2 : 0,
     storyStart: game.storyStart,
@@ -366,6 +368,11 @@ function replace(next: Game) {
   save(true);
   update();
 }
+// Keep the saved minutes parameter unchanged because it also sets card frequency.
+export function minutesPerYear(g: Game) {
+  return g.p.minutes / 2;
+}
+
 let elapsed = 0,
   previous = performance.now();
 window.setInterval(() => {
@@ -379,12 +386,11 @@ window.setInterval(() => {
     game.ending ||
     game.audit.pending ||
     interviewDue(game) ||
-    editionDue(game) ||
-    roadmapDue(game)
+    editionDue(game)
   )
     return;
   elapsed += dt * speed;
-  const interval = (game.p.minutes * 60000) / 365;
+  const interval = (minutesPerYear(game) * 60000) / 365;
   while (elapsed >= interval && !game.ending) {
     elapsed -= interval;
     for (const c of game.cards)
@@ -423,7 +429,7 @@ window.setInterval(() => {
       speed = 0;
       interviewFocus = file?.claim.id;
     }
-    const breaking = interview || empty || game.audit.pending || editionDue(game) || roadmapDue(game);
+    const breaking = interview || empty || game.audit.pending || editionDue(game);
     if (!game.ending && (game.day % 5 === 0 || breaking || departure)) scheduleSave();
     update();
     if (breaking) {

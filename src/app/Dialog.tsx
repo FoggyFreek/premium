@@ -2,6 +2,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import {
   useGame,
+  minutesPerYear,
   reviewInterview,
   dispatch,
   archiveStatus,
@@ -162,7 +163,7 @@ export function Dialog({
               <summary>Found your company</summary>
               <p>
                 Compare the four cities, then open an office. Your clock starts
-                at 1×. Use Space to pause. Each year lasts {g.p.minutes}{" "}
+                at 1×. Use Space to pause. Each year lasts {minutesPerYear(g)}{" "}
                 minutes.
               </p>
             </details>
@@ -178,7 +179,7 @@ export function Dialog({
             <details className="gameNotes">
               <summary>Quarterly results</summary>
               <p>
-                Check Claims &amp; fraud or the roadmap for the last eight
+                Check Claims &amp; fraud or R&D for the last eight
                 quarters. Review losses avoided, claims service and projected
                 sales. Above 50, reputation fades each month and good service
                 earns less credit. False flags, slow payments and long waits
@@ -198,8 +199,10 @@ export function Dialog({
               <summary>Develop your systems</summary>
               <p>
                 You start with basic policy, fraud, office and data systems.
-                Hire developers in Research & development and choose a roadmap
-                each quarter; the clock waits until you do. Projects make teams
+                Hire developers and queue projects in R&D. Drag to reorder
+                waiting work. Each project is paid for when it starts. Failed
+                checks add rework. Maintenance sprints target debt in one
+                system. Projects make teams
                 faster, catch more fraud and open data room features. Neglected
                 systems build up technical debt, which leads to disruptions and
                 data breaches.

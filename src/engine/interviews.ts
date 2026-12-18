@@ -220,7 +220,7 @@ function classicStory(
     discrepancy: duplicate
       ? "Two copies of file " +
         ref +
-        " appear in the broker’s register. A credit reached the customer’s account the same day."
+        " appear in the broker’s register. A credit from the broker reached the customer that day. Was it compensation for this loss?"
       : render(story.discrepancy),
     questions,
     lead: experienced
@@ -240,6 +240,14 @@ export function availableQuestions(c: Interview) {
   );
 }
 
+export function evidenceLabel(c: Interview, source: string) {
+  return (
+    (c.trail === undefined ? "Incident disputed" : "Already paid") +
+    " · " +
+    source
+  );
+}
+
 export function refusalReasons(c: Interview) {
   const reasons = [
     { id: "discrepancy", label: "Unresolved discrepancy · " + c.discrepancy },
@@ -251,6 +259,6 @@ export function refusalReasons(c: Interview) {
     });
   for (const q of c.questions)
     if (q.after && c.asked.includes(q.id))
-      reasons.push({ id: q.id, label: "Incident disputed · " + q.source });
+      reasons.push({ id: q.id, label: evidenceLabel(c, q.source) });
   return reasons;
 }

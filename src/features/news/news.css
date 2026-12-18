@@ -182,6 +182,21 @@
   color: inherit;
   font: 17px/1.45 Georgia, serif;
 }
+.paperDelivery > strong {
+  display:block;
+  margin-bottom:8px;
+  font:600 13px Inter,sans-serif;
+  color:#176044;
+}
+.paperDelivery ul {
+  padding-left:22px;
+  font:17px/1.45 Georgia,serif;
+}
+.paperDelivery .paperGain {
+  border-top: 1px dotted #746a56;
+  padding-top:12px;
+  font-size:13px;
+}
 .dailyPaper .quotes {
   display: flex;
   flex-wrap: wrap;

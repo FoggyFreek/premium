@@ -195,7 +195,7 @@ export const achievements = {
   failed: {
     name: "Back to the drawing board",
     group: "Hard lessons",
-    rule: "Have a roadmap project fail at quarter close.",
+    rule: "Have a development project fail testing and enter rework.",
     topic: "ship",
     hint: "Try a lighter plan. A failed project needs less work on its next attempt.",
   },
@@ -278,9 +278,9 @@ export function observe(
   );
   has(
     "ship",
-    Object.keys(g.rd.done).length > 0 || !!g.rd.last?.results.some((r) => r.ok),
+    Object.keys(g.rd.done).length > 0 || !!g.rd.last?.results.some((r) => r.ok) || g.rd.history.some(r=>!r.delay),
   );
-  has("failed", Object.keys(g.rd.fails).length > 0);
+  has("failed", Object.keys(g.rd.fails).length > 0 || g.rd.history.some(r=>r.delay>0));
   has(
     "cause",
     g.studies.some((s) => s.done && s.result?.kind === "cause"),

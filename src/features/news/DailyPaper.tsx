@@ -11,6 +11,7 @@ import {
 } from "../../stores/game";
 import { ResponseOptions } from "./Decisions";
 import { events, world } from "../../engine/model";
+import { projectById, systems } from "../../engine/systems";
 import { brokerMessage } from "./brokerMessages";
 
 function Opportunity({ id }: { id: number }) {
@@ -82,6 +83,34 @@ export function DailyPaper() {
             <b>Breaking news</b>
             <time>{date(g.day)}</time>
           </div>
+          {g.rd.history
+            .filter((item) => item.day === g.day && !item.delay)
+            .map((item) => {
+              const x = projectById(item.id)!;
+              return (
+                <article className="paperDelivery" key={item.id}>
+                  <strong>R&D · {systems[x.system].name}</strong>
+                  <h2>{x.name} delivered</h2>
+                  <ul>
+                    {item.effects.map((effect) => (
+                      <li key={effect}>{effect}</li>
+                    ))}
+                  </ul>
+                  {!!item.unlocked.length && (
+                    <p>
+                      <b>New projects unlocked</b>
+                      <br />
+                      {item.unlocked.join(" · ")}
+                    </p>
+                  )}
+                  <div className="paperGain">
+                    {g.rd.backlog.length
+                      ? "Next in line · " + projectById(g.rd.backlog[0])!.name
+                      : "Backlog empty · Returning to routine maintenance"}
+                  </div>
+                </article>
+              );
+            })}
           {g.marketNews.headlines
             .filter((item) => item.day === g.day && item.article)
             .map((item, index) => (

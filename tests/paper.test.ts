@@ -110,6 +110,28 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     assert.equal(store.editionDue(g), false);
     cleanup();
 
+    // A delivery alone prompts once. Continuing keeps the previous speed.
+    const { ictTeam, develop } = await import("../src/engine/systems");
+    g.p.rdSuccess = 5;
+    g.teams[ictTeam].count = 4;
+    store.dispatch({ kind: "backlog", projects: ["mart", "archive"] });
+    for (let i = 0; i < 60 && !g.rd.done.mart; i++) {
+      g.day++;
+      develop(g);
+    }
+    const delivered = g.day;
+    assert.ok(paperDue(g));
+    const delivery = render(createElement(Edition));
+    delivery.getByText("Claims data mart delivered");
+    delivery.getByText(/Data room.*object type and peril/);
+    delivery.getByText(/Historical archive · Campaign analytics/);
+    advance();
+    assert.equal(g.day, delivered);
+    fireEvent.click(delivery.getByText("Continue at 4×"));
+    assert.equal(store.editionDue(g), false);
+    assert.equal(store.speed, 4);
+    cleanup();
+
     // A new introduction links directly to the right portfolio even when
     // another partner was already selected on the same screen.
     const { Screen } = await import("../src/lib/screens");

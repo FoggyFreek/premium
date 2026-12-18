@@ -26,7 +26,7 @@ import { Investments } from "../features/investments/Investments";
 import { Partners } from "../features/partners/Partners";
 import { DataRoom } from "../features/dataRoom/DataRoom";
 import { Research } from "../features/research/Research";
-import { dataDown, roadmapDue } from "../engine/systems";
+import { dataDown, developmentBlock } from "../engine/systems";
 import { Prevention } from "../features/prevention/Prevention";
 import { needsRenewal, renewalReminderDay } from "../engine/reinsurance";
 import { Reinsurance } from "../features/reinsurance/Reinsurance";
@@ -70,7 +70,7 @@ export const panels: Record<ScreenId, ManagementPanel> = {
     icon: Hammer,
     component: Research,
     alerts: (g) =>
-      Number(roadmapDue(g)) + g.rd.systems.filter((s) => s.outage).length,
+      Number(["cash", "staff"].includes(developmentBlock(g))) + g.rd.systems.filter((s) => s.outage).length,
   },
   [Screen.Reinsurance]: {
     icon: ShieldPlus,

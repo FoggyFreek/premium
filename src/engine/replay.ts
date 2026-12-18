@@ -11,9 +11,12 @@ export interface Playtest {
   auditStart?: number;
   growthStart?: number;
   hrStart?: number;
+  trainingCapStart?: number;
+  skillDecayStart?: number;
   pricingStart?: number;
   impactStart?: number;
   cyberStart?: number;
+  backlogStart?: number;
   classicOffers?: boolean;
   interviewVersion?: number;
   storyStart?: number;
@@ -40,8 +43,12 @@ export function replay(run: Playtest) {
   // today's defaults, including today's pricing and service rules.
   g.growthStart = run.growthStart ?? (run.initial ? run.day + 1 : 0);
   g.hrStart = run.hrStart ?? (run.initial ? run.day + 1 : 0);
+  g.trainingCapStart = run.trainingCapStart ?? (run.initial ? run.day + 1 : 0);
+  g.skillDecayStart = run.skillDecayStart ?? (run.initial ? run.day + 1 : 0);
   g.pricingStart = run.pricingStart ?? (run.initial ? run.day + 1 : 0);
   g.impactStart = run.impactStart ?? (run.initial ? run.day + 1 : 0);
+  g.backlogStart = run.backlogStart ??
+    (run.initial || run.logs.some(e => e.action?.kind === "roadmap") ? Number.MAX_SAFE_INTEGER : 0);
   g.cyberStart = run.cyberStart ?? (run.initial ? run.day + 1 : 0);
   g.p.reputationFade ??= defaults.reputationFade;
   function advance(to: number) {

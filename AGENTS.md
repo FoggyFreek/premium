@@ -12,6 +12,16 @@ Use Node 24 or 22.x (at least 22.12) with npm. From the repository root, run `np
 - For map rendering, open `/tests/map-performance.html` on the dev server in a foreground tab. It checks marker drift during zoom separately from `npm test`.
 - Keep diffs focused. `npm run format` rewrites all of `src/`, `scripts/` and `tests/`. Use Prettier on specific files where needed. Keep generated output in ignored `dist/` or `reports/`.
 
+## Publish PREMIUM
+
+When the user says **publish**, treat that as authorization to test, commit and push the requested changes, then verify the live game. Keep work local until the user asks to publish or push. Every push to the production branch triggers a public deployment.
+
+1. Check `git status -sb`, the diff and outgoing commits. Confirm `origin` points to `FoggyFreek/premium` and the production branch is `republic-map-and-seeded-history`. GitHub's default branch is `master`. If working elsewhere, bring only the requested changes onto the production branch. Preserve unrelated work and never force-push.
+2. Follow **Run and verify** above. For game changes, run `npm test` and `npm run build` on the version to publish. Fix failures before pushing.
+3. Stage only the intended changes, review the staged diff and commit if needed. From the production branch, run `git push origin republic-map-and-seeded-history`. Cloudflare Pages project `premium-inc` builds with `npm run build` and publishes `dist/` automatically.
+4. Run `cf pages projects deployments list --project-name premium-inc` and wait for the production deployment matching `git rev-parse HEAD` to succeed. If it fails, inspect the build logs and address the failure. If the commit is already live, skip the push.
+5. Open [PREMIUM](https://premium-inc.pages.dev/) in a browser and verify the game renders. Check the published change where practical. Report the live URL, short commit SHA and verification result. If deployment or verification is blocked, say what remains unverified.
+
 ## Follow the existing boundaries
 
 - Within `src/`, modules can import from their own layer or one to its left below. Features cannot import sibling features. Compose them in `app/` or extract shared UI into `components/`. Import files directly. See [architecture.test.ts](tests/architecture.test.ts).

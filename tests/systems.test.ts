@@ -39,7 +39,6 @@ import {
   projects,
   quarterOf,
   quarterWeeks,
-  roadmapDue,
   satisfaction,
   successChance,
   projectById,
@@ -100,21 +99,30 @@ test("quarters follow the 365-day year", () => {
   assert.equal(starts.length, 7);
 });
 
-test("the clock waits for a roadmap from the second quarter on", () => {
+test("old prepaid roadmaps finish once before switching to the backlog", () => {
   const g = company();
-  assert.equal(roadmapDue(g), false);
-  while (quarterOf(g.day) === 0) tick(g);
-  assert.equal(roadmapDue(g), true);
-  act(g, { kind: "roadmap", projects: [] });
-  assert.equal(roadmapDue(g), false);
-  assert.deepEqual(g.rd.plan!.projects, []);
-  // One roadmap per quarter.
+  g.backlogStart = Number.MAX_SAFE_INTEGER;
   act(g, { kind: "roadmap", projects: ["mart"] });
-  assert.deepEqual(g.rd.plan!.projects, []);
+  advance(g, 20);
+  const old = JSON.parse(serializeGame(g));
+  delete old.backlogStart;
+  for (const key of ["active", "backlog", "history", "blocked"])
+    delete old.rd[key];
+  const restored = deserializeGame(JSON.stringify(old));
+  assert.deepEqual(restored.rd.plan, g.rd.plan);
+  for (const run of [g, restored]) advance(run, 73);
+  assert.deepEqual(restored.rd.last, g.rd.last);
+  assert.equal(restored.y.items.projects, 45000);
+  assert.equal(restored.rd.plan, null);
+  act(restored, { kind: "backlog", projects: ["rules"] });
+  tick(restored);
+  assert.equal(restored.rd.active?.id, "rules");
+  assert.equal(restored.y.items.projects, 95000);
 });
 
-test("a roadmap must fit the team, the budget and the progression graph", () => {
+test("a legacy roadmap must fit the team, the budget and the progression graph", () => {
   const g = company();
+  g.backlogStart = Number.MAX_SAFE_INTEGER;
   const reject = (ids: string[]) => {
     const cash = g.cash;
     act(g, { kind: "roadmap", projects: ids });
@@ -158,12 +166,14 @@ test("success depends on team size, skill, experts, debt and earlier attempts", 
   g.rd.systems[FRAUD].debt = 90;
   assert.ok(successChance(g, x, 1) < base, "debt");
   g.rd.systems[FRAUD].debt = 10;
+  g.backlogStart = Number.MAX_SAFE_INTEGER;
   g.rd.fails.rules = 1;
   assert.ok(successChance(g, x, 1) > base, "lessons learned");
 });
 
-test("delivered projects improve systems and failures add debt", () => {
+test("legacy delivered projects improve systems and failures add debt", () => {
   const g = company(7, 3);
+  g.backlogStart = Number.MAX_SAFE_INTEGER;
   g.p.rdSuccess = 5;
   act(g, { kind: "roadmap", projects: ["rules", "mart"] });
   const quality = g.rd.systems[FRAUD].quality,
@@ -197,7 +207,6 @@ test("neglect builds technical debt and raises the disruption risk; maintenance 
   for (const g of [stale, kept])
     while (g.day < 4 * 365) {
       tick(g);
-      if (!g.rd.plan) act(g, { kind: "roadmap", projects: [] });
       g.cash = 5e6;
     }
   stale.rd.systems.forEach((s, i) => {

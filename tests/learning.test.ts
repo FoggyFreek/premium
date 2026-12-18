@@ -61,16 +61,16 @@ test("the first partnership and trade require a transfer and a real purchase", (
   }
 });
 
-test("campaign launch and ICT delivery wait for the real day and quarter boundaries", () => {
+test("campaign launch and ICT delivery wait for the actual start and delivery days", () => {
   const g = create(7);
   g.p.rdSuccess = 5;
   g.p.turnover = 0;
   const progress = emptyProgress();
   act(g, { kind: "office", city: 2 });
   act(g, { kind: "staff", team: ictTeam, delta: 3 });
-  act(g, { kind: "roadmap", projects: ["mart"] });
+  act(g, { kind: "backlog", projects: ["mart"] });
   act(g, { kind: "prevent", plan: { ...defaultPlan(g, "road"), start: 3 } });
-  assert.ok(g.rd.plan);
+  assert.deepEqual(g.rd.backlog, ["mart"]);
   assert.ok(g.prevention.length);
   for (let day = 1; day <= 93; day++) {
     tick(g);
@@ -78,8 +78,9 @@ test("campaign launch and ICT delivery wait for the real day and quarter boundar
     const awards = observe(g, progress, true);
     assert.deepEqual([g.rng, g.rd.rng], rng);
     assert.equal(awards.includes("campaign"), day >= 3);
-    assert.equal(awards.includes("ship"), day >= 93);
+    assert.equal(awards.includes("ship"), !!g.rd.done.mart);
   }
+  assert.ok(g.rd.done.mart < 93);
 });
 
 test("solvency requires twelve distinct month ends in one company year", () => {

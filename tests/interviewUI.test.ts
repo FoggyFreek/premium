@@ -160,7 +160,7 @@ test("the interview pauses fast play, hides the finding, and links the Board res
       [
         /Which frame did the workshop/,
         /Check the gate scans/,
-        /Who put a value/,
+        /Can the assessor confirm/,
       ],
       "Well investigated",
     ],

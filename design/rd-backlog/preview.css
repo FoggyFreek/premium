@@ -1,0 +1,240 @@
+.demo,
+.between,
+.edits,
+.swapNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.demo .secondary {
+  padding: 6px 11px;
+  font-size: 12px;
+}
+.demo > button:last-child,
+.edits button {
+  color: var(--muted);
+  padding: 6px;
+  border-radius: 4px;
+}
+.demo > button:hover,
+.edits button:enabled:hover {
+  color: white;
+  background: #384766;
+}
+.plan {
+  padding: 0;
+  overflow: hidden;
+}
+.plan .rdPlanHead {
+  padding: 15px 20px;
+  gap: 12px clamp(20px, 3vw, 64px);
+}
+.plan .rdPlanHead em {
+  font: 500 12px Inter;
+}
+.plan .rdPlanHead p {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.board {
+  display: grid;
+  grid-template-columns: minmax(275px, 32%) minmax(0, 1fr);
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.now {
+  padding: 19px 20px;
+  background: #172031;
+  border-right: 1px solid var(--line);
+}
+.now h2 {
+  margin: 9px 0 16px;
+  line-height: 1.15;
+  text-align: left;
+}
+.activeName:hover {
+  color: var(--gold);
+}
+.between {
+  justify-content: space-between;
+  font-size: 12px;
+}
+.between span {
+  color: var(--muted);
+}
+.now .between b {
+  font-size: 15px;
+}
+.track {
+  background: #0d1421;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 6px;
+  margin: 9px 0;
+}
+.track div {
+  background: var(--teal);
+  height: 100%;
+}
+.now:has(.amber) .track div {
+  background: var(--gold);
+}
+.now p {
+  font-size: 12px;
+}
+.upNext {
+  min-width: 0;
+  padding: 13px 18px 10px;
+}
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 83px 76px 76px 108px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.captions small {
+  letter-spacing: 0.7px;
+  font-size: 10px;
+}
+.captions small:last-child {
+  text-align: center;
+}
+.pending {
+  max-height: 124px;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin: 5px 0;
+}
+.pending p {
+  padding: 16px 0;
+}
+.pending .line {
+  min-height: 40px;
+  border-top: 1px solid var(--line);
+}
+.pending .line:first-child {
+  border-top: 0;
+}
+.line b {
+  color: #ebf1ff;
+}
+.line span {
+  color: #b4c1d6;
+}
+.line .amber {
+  color: var(--gold);
+}
+.line.swapping {
+  background: #493922;
+}
+.edits {
+  gap: 0;
+}
+.edits button:disabled {
+  opacity: 0.25;
+}
+.rowName {
+  text-align: left;
+  justify-content: flex-start;
+  font-weight: 500;
+  gap: 9px;
+  font-size: 13px;
+  padding: 5px 0;
+}
+.rowName:hover {
+  color: var(--gold);
+}
+.rowName i {
+  width: 3px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--tone);
+  flex: none;
+}
+.rowName em {
+  width: 14px;
+  text-align: center;
+  font-size: 11px;
+}
+.queueNote {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  font-size: 11.5px;
+}
+.queueNote b {
+  font-weight: 500;
+}
+.proposed .rdSplit {
+  grid-template-columns: minmax(0, 1fr) 278px;
+}
+.proposed .rdDetail {
+  position: sticky;
+  top: 0;
+  grid-row: auto;
+}
+.proposed .rdDetail .primary,
+.proposed .rdDetail .secondary {
+  width: 100%;
+}
+.proposed .rdDetail .link {
+  display: block;
+  text-align: left;
+}
+.proposed .rdDetail dl {
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+  gap: 8px;
+}
+.proposed .rdDetail p {
+  font-size: 12px;
+}
+.proposed .rdDetail p svg {
+  vertical-align: -2px;
+}
+.proposed .rdSystem {
+  gap: 9px 12px;
+}
+.proposed .rdSystem > div:not(.rdName) {
+  width: 66px;
+}
+.proposed .rdSystem button {
+  font-size: 12px;
+  padding: 7px 10px;
+  gap: 6px;
+}
+.swapNote {
+  margin-top: 12px;
+  color: var(--gold);
+  font-size: 13px;
+}
+@media (max-width: 1280px) {
+  .line {
+    grid-template-columns: minmax(0, 1fr) 76px 66px 64px 108px;
+  }
+  .proposed .rdSplit {
+    grid-template-columns: minmax(0, 1fr) 252px;
+  }
+  .proposed .rdLane {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 1110px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .now {
+    padding: 12px 16px;
+  }
+  .now h2 {
+    margin: 6px 0;
+  }
+  .proposed .rdSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .proposed .rdDetail {
+    position: static;
+    grid-row: 1;
+  }
+}

@@ -19,8 +19,6 @@ import { InterviewNotice } from "../features/claims/Interview";
 import { AuditNotice } from "../features/audit/AuditNotice";
 import { RoutineDecision } from "../features/news/Decisions";
 import type { Section } from "../features/finance/Statement";
-import { RoadmapNotice } from "../features/research/RoadmapNotice";
-import { roadmapDue } from "../engine/systems";
 import { CampaignCenter } from "../features/company/CampaignCenter";
 import { sections } from "../features/company/sections";
 import { panels } from "./panels";
@@ -124,9 +122,6 @@ export function App() {
                 <Panel />
               </div>
             )}
-            {roadmapDue(g) && screen !== Screen.Research && (
-              <RoadmapNotice low={screen !== Screen.Country} />
-            )}
             {g.ending && (
               <button className="end" onClick={() => show("New company")}>
                 {g.ending} · Start new game
@@ -156,7 +151,7 @@ export function App() {
         </button>
         <div className="feed" aria-live="polite">
           {g.news.map((n, i) => (
-            <span key={i}>{n}</span>
+            <span key={i} title={n}>{n}</span>
           ))}
         </div>
         {!g.ending && g.cards.length > 0 && !editionDue(g) && (

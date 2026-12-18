@@ -1,5 +1,12 @@
 import { advancePrevention, closePrevention } from "./prevention";
-import { hrSupport, hrTeam, onboardingDays, staffPerHR, yearlyDevelopment } from "./hr";
+import {
+  hrSupport,
+  hrTeam,
+  nextSkill,
+  onboardingDays,
+  staffPerHR,
+  trainingRate,
+} from "./hr";
 import { closeAllocation, settleShorts } from "./allocation";
 import { countryStatistics, recordAwareness, rivalSavings } from "./awareness";
 import { overhead, costPressure } from "./growth";
@@ -87,7 +94,7 @@ import {
   satisfaction,
   dataDown,
   develop,
-  efficiency,
+  employeeCapacity,
   fraudDown,
   fraudLevel,
   hasFeature,
@@ -191,9 +198,7 @@ export function resignationReason(overload: number, morale: number, hrSkill: num
 
 function workforce(g: Game) {
   const { p } = g,
-    training = g.rules.training,
     support = hrSupport(g),
-    development = yearlyDevelopment(g, support) / 365,
     progress = 1 / onboardingDays(support),
     study = partnerWork(g);
   // Policies a partner binds, and claims it settles, are not your teams' work.
@@ -230,10 +235,7 @@ function workforce(g: Game) {
     // Keep progress earned when HR coverage changes or someone resigns.
     for (let j = 0; j < t.onboarding.length; j++)
       t.onboarding[j] = Math.max(0, t.onboarding[j] - progress);
-    const capacity =
-      Math.max(0.2, 1 + p.productivity * (t.skill - 3)) *
-      (1 - t.sick) *
-      efficiency(g, i);
+    const capacity = employeeCapacity(g, i);
     t.load = work[i] / (t.count * capacity);
     t.over = t.load > p.load ? t.over + 1 : 0;
     if (g.day % 7 === 0)
@@ -242,8 +244,9 @@ function workforce(g: Game) {
         0,
         0.65,
       );
-    t.skill = Math.min(5, t.skill + development);
+    const training = trainingRate(g, i, g.day);
     const payroll = t.count * (salary(p, i) + training);
+    t.skill = nextSkill(g, t.skill, support, training);
     wages += payroll;
     items["salary" + i] = payroll / 365;
     const hrSkill = g.day >= g.hrStart ? 5 * support : skill(g, hrTeam);

@@ -54,7 +54,7 @@ for (const seed of seeds) {
       skipStudies: mode === "noStudy",
       holdPrice: mode.endsWith("Hold"),
     };
-    let parallel = 0,
+    let peakBacklog = 0,
       peak = 0,
       cards = 0,
       first = 0;
@@ -84,7 +84,7 @@ for (const seed of seeds) {
               services: { accept: true, claims: true },
             });
         });
-      parallel = Math.max(parallel, g.rd.plan?.projects.length || 0);
+      peakBacklog = Math.max(peakBacklog, g.rd.backlog.length);
       peak = Math.max(peak, g.queue.length);
       if (!first && g.products.some((x) => x?.measures?.length)) first = g.day;
       tick(g);
@@ -113,7 +113,7 @@ for (const seed of seeds) {
         pol: g.policies,
         ratio: g.day >= 1825 ? g.reports[4]?.combined : null,
         profit: g.day >= 1825 ? g.reports[4]?.profit : null,
-        parallel,
+        peakBacklog,
         projects: Object.keys(g.rd.done),
         studies: g.studies.length,
         causes: g.studies.filter((x) => x.result?.kind === "cause").length,

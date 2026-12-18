@@ -21,7 +21,7 @@ import { defaultPlan, quotePlan, capacity } from "../src/engine/prevention.ts";
 import { initiatives } from "../src/engine/initiatives.ts";
 import { resolve, commissionOf } from "../src/engine/partners.ts";
 import { research } from "./research.ts";
-import { roadmap } from "./strategy.ts";
+import { fillBacklog } from "./strategy.ts";
 import { fork } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -277,7 +277,7 @@ function play(job) {
         if (delta) doIt({ kind: "staff", team, delta });
       }
       if (counts[3] && !has("noStudies")) research(g);
-      if (has("dev") && !g.rd.plan) roadmap(g, "fair");
+      if (has("dev")) fillBacklog(g, "fair");
     }
     if (has("dev"))
       g.rd.systems.forEach((s, system) => {

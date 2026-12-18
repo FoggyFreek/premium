@@ -252,7 +252,13 @@ export function Dossier({
         </div>
       )}
       <p className="caseClue">
-        <b>{c.conclusion ? "File note" : "Discrepancy"}</b>
+        <b>
+          {c.trail !== undefined
+            ? "Has this loss already been paid?"
+            : c.conclusion
+              ? "File note"
+              : "Discrepancy"}
+        </b>
         <br />
         {c.discrepancy}
       </p>

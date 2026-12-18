@@ -12,14 +12,9 @@ import {
 } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
+import { developmentBatch } from "./strategy";
 import { research } from "./research";
-import {
-  efficiency,
-  ictTeam,
-  available,
-  forecast,
-  projects,
-} from "../src/engine/systems";
+import { efficiency, ictTeam } from "../src/engine/systems";
 
 // Keep operations identical. Exclude partners and investment returns so profit
 // reflects pricing, underwriting, staffing and the costs of running the office.
@@ -60,9 +55,8 @@ function operate(g: Game, strategy: string) {
     });
     if (strategy !== "plain") research(g);
   }
-  if (!g.rd.plan) {
-    const plan: string[] = [];
-    for (const id of [
+  if (!g.rd.active && !g.rd.backlog.length && g.teams[ictTeam].count) {
+    const wanted = [
       "rules",
       "mart",
       "mfa",
@@ -71,20 +65,11 @@ function operate(g: Game, strategy: string) {
       "databank",
       "workplace",
       "segments",
-    ]) {
-      if (strategy === "noFraud" && ["rules", "databank"].includes(id))
-        continue;
-      if (
-        !available(
-          g,
-          projects.find((x) => x.id === id)!,
-        )
-      )
-        continue;
-      const f = forecast(g, [...plan, id]);
-      if (f.valid && f.booking <= 1 && f.price < 120000) plan.push(id);
-    }
-    act(g, { kind: "roadmap", projects: plan });
+    ].filter(
+      (id) => strategy !== "noFraud" || !["rules", "databank"].includes(id),
+    );
+    const plan = developmentBatch(g, wanted, 119999);
+    if (plan.length) act(g, { kind: "backlog", projects: plan });
   }
 }
 

@@ -399,7 +399,9 @@ export type Action =
   | { kind: "dismissResignation"; team: number; day: number }
   | { kind: "trade"; sector: number; amount: number }
   | { kind: "short"; sector: number; amount: number }
-  // Commit the quarter's R&D roadmap; bring in specialists for a disrupted system.
+  // Backlog edits replace waiting work only. Roadmaps remain for old replays.
+  | { kind: "sprintCapacity"; value: number }
+  | { kind: "backlog"; projects: string[] }
   | { kind: "roadmap"; projects: string[] }
   | { kind: "hotfix"; system: number }
   | { kind: "respond"; id: number; choice: number; remember?: boolean }
@@ -467,9 +469,12 @@ export function create(seed: number, params = defaults, classicOffers = false) {
     recentLosses: [] as import("./prevention").Loss[],
     growthStart: 0,
     hrStart: 0,
+    trainingCapStart: 0,
+    skillDecayStart: 0,
     pricingStart: 0,
     impactStart: 0,
     cyberStart: 0,
+    backlogStart: 0,
     storyStart: 0,
     reinsurance: createReinsurance(),
     impact: impactHistory(0, p.reputation),

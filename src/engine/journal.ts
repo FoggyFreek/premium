@@ -90,9 +90,12 @@ function describe(a: Action, g?: Game): string {
         " · €" +
         Math.abs(a.amount).toLocaleString("en-IE")
       );
+    case "sprintCapacity":
+      return "R&D · Sprint capacity " + a.value + "%";
+    case "backlog":
     case "roadmap":
       return (
-        "R&D · " +
+        (a.kind === "backlog" ? "Development backlog · " : "R&D · ") +
         (a.projects.map((id) => projectById(id)?.name ?? id).join(", ") ||
           "No projects")
       );

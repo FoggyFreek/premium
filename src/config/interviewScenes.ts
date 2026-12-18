@@ -65,13 +65,13 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "Paint on the guardrail",
-        "A car ahead of me spun across two lanes. I hit the rail trying to get past. The road crew waved me on to a lay-by.",
+        "The car in front spun across both lanes. I swerved and hit the guardrail. One of the road crew waved me over to the lay-by.",
         "What happened to the other driver?",
         "We swapped numbers on the back of a fuel receipt.",
       ],
       alternate: [
         "The loose load",
-        "A stack of crates came off a lorry. The driver stopped to help me pull the wood out of the grille.",
+        "A stack of crates came off a lorry. The driver helped me pull the wood out of my grille. The garage says I need a new one.",
         "Did you get the haulier’s name?",
         "Only a trading name. The cab and trailer had different logos.",
       ],
@@ -84,31 +84,31 @@ export const incidents: Incident[][] = [
         ],
         marks: ["red", "silver"],
         link: [
-          "What did the marshal give you?",
-          "A {mine} windscreen pass. I left it under the wiper.",
+          "What did the patrol officer give you?",
+          "A {mine} pass for the windscreen. I tucked it under the wiper so it wouldn’t blow away.",
           "Match the plate to the passes",
           "Patrol register",
           "The insured plate was issued a {mine} pass.",
         ],
         trace: [
           "Who photographed the rail?",
-          "A patrol officer. The close-up shows a corner of a {hit} pass.",
+          "A patrol officer. The photo of the car against the rail shows a corner of a {hit} pass.",
           "Compare the patrol photographs",
           "Traffic unit",
           "The car with the {safe} pass was diverted without contact. Paint came off the car carrying the {hit} pass.",
         ],
         conclusion: [
           "The paint transfer belongs to the insured car.",
-          "The insured vehicle passed the scene undamaged. The repair photos show the other car.",
+          "The insured car was diverted without hitting the rail. The paint came from the other car.",
         ],
       },
     },
     {
       primary: [
         "A crack under the seal",
-        "A stone struck the glass on the bypass. The fitter found cracks under the trim and quoted for the whole glazed roof.",
-        "Could you hear it from inside?",
-        "Yes. I thought I’d lost a wheel trim until I saw the glass dust.",
+        "I heard a sharp crack on the bypass. A stone had hit the glass roof. The fitter showed me how far the cracks went under the trim and said the whole thing had to go.",
+        "What did you think the noise was?",
+        "I thought I’d lost a wheel trim. Then I saw little bits of glass on the seat.",
       ],
       alternate: [
         "Falling tiles",
@@ -117,7 +117,7 @@ export const incidents: Incident[][] = [
         "The site foreman lent me a vacuum. I kept one piece in an envelope.",
       ],
       trail: {
-        note: "A single workshop invoice includes a windscreen inspection and a complete glass replacement.",
+        note: "The workshop put two cars on one invoice. One needed only an inspection. The fitter used a lifting rig to replace the other car’s glass roof.",
         field: "Key assigned to",
         entries: [
           ["{hit}", "Roof glass replaced", "tools"],
@@ -126,17 +126,17 @@ export const incidents: Incident[][] = [
         marks: ["bay 3", "bay 8"],
         link: [
           "Where did the fitter put your keys?",
-          "On the hook for {mine}. It’s on the handover stub.",
+          "He hung them on the hook for {mine}. I’ve still got the slip with the bay number on it.",
           "Read the key tags",
           "Key cabinet",
-          "The customer’s key was checked out to {mine}.",
+          "The key tag places the insured car in {mine}.",
         ],
         trace: [
           "Which bay needed the lifting rig?",
-          "They wheeled it over to {hit}. The technician took pictures.",
+          "I watched them wheel it over to {hit}. The technician was taking pictures.",
           "Check the fitter’s time sheet",
           "Glass workshop",
-          "{hit} used a new roof unit. The glass in {safe} passed inspection without work.",
+          "The fitter replaced the roof glass in {hit}. The car in {safe} passed inspection without work.",
         ],
         conclusion: [
           "The roof replacement was performed on the insured car.",
@@ -147,22 +147,22 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The ferry deck",
-        "I left my car on the ferry’s lower deck and gave the crew my keys. When we docked, my car was gone.",
+        "I parked on the lower deck and handed my keys to the crew. When I went back to collect the car, there was an empty space where I’d left it.",
         "Did the alarm go off?",
         "I heard several alarms when we cast off. They all sounded alike.",
       ],
       alternate: [
         "The last train home",
-        "I left my car in the station garage. The barrier record says I drove out an hour before my train got in.",
+        "I left my car in the station garage. When I got back it was gone. The exit camera logged my plate an hour before my train arrived.",
         "Did you keep the parking ticket?",
         "It’s still inside the clear sleeve on my train pass.",
       ],
       trail: {
-        note: "The deck map puts stair 1 on the {first} side. A handwritten correction moves stair 2 beside it. Only stair 3 is on the {second} side.",
+        note: "The ferry crew only hand over a car in exchange for a collection slip. One slip was forged. The corrected map puts stairs 1 and 2 on the {first} side and stair 3 on the {second} side.",
         field: "Boarding position",
         entries: [
           ["{safe}", "Collected by owner", "car"],
-          ["{hit}", "Forged release used", "key"],
+          ["{hit}", "Forged collection slip", "key"],
         ],
         marks: ["port", "starboard"],
         labels: ["stair 2", "stair 3"],
@@ -174,15 +174,15 @@ export const incidents: Incident[][] = [
           "The insured plate is beside {mine}.",
         ],
         trace: [
-          "Which side did the crew search?",
-          "They called for the owner of the last car by the {hit} stairs.",
+          "What did the crew tell you about the forged slip?",
+          "They said whoever had the forged slip drove off in the car by the {hit} stairs.",
           "Read the unloading report",
           "Deck officer",
-          "The car by the {safe} stairs was collected by its owner. The one by the {hit} stairs left on a forged release.",
+          "Someone used a forged collection slip at the {hit} stairs. The owner collected the car by the {safe} stairs.",
         ],
         conclusion: [
-          "The forged release was used to take the insured vehicle.",
-          "The owner collected the insured vehicle. Another vehicle left on the forged release.",
+          "Someone used the forged slip to take the insured car.",
+          "The owner collected the insured car. The forged slip was for the other car.",
         ],
       },
     },
@@ -192,13 +192,13 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "A bend in the road",
-        "I came off on loose gravel. The rider behind me stopped and helped load the bike onto a trailer.",
+        "I went into the bend and my wheels slid out from under me. The rider behind me stopped and helped me get the bike onto a trailer.",
         "When did you notice the gravel?",
         "Only when I saw it stuck to my gloves.",
       ],
       alternate: [
         "The low barrier",
-        "The barrier fell as I was riding through. The front wheel folded under me.",
+        "The car park barrier came down as I rode through. The front wheel folded under me.",
         "Was anyone at the booth?",
         "The attendant came running out with a blanket.",
       ],
@@ -211,18 +211,18 @@ export const incidents: Incident[][] = [
         ],
         marks: ["white helmet", "black helmet"],
         link: [
-          "Which helmet did you wear?",
-          "I was wearing the {mine}. There’s a photo on my licence sleeve.",
+          "Which helmet were you wearing?",
+          "The {mine}. You can see it in the photo I keep with my licence.",
           "Compare the helmet camera pairing",
           "Dealer pairing sheet",
           "The insured vehicle’s intercom was paired to the {mine}.",
         ],
         trace: [
-          "Whose camera caught the slide?",
-          "The recording that ends on the ground is tagged {hit}.",
+          "Which rider’s camera recorded the fall?",
+          "The clip from the {hit} ends with the camera right down in the gravel.",
           "Watch the last minute of both rides",
           "Ride recorder",
-          "The {safe} stopped upright behind the rider in the {hit}. Only the leading machine struck the road.",
+          "The rider in the {safe} stopped safely. The rider in the {hit} fell on the gravel.",
         ],
         conclusion: [
           "The insured rider was on the machine that slid.",
@@ -233,7 +233,7 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The market shutters",
-        "I chained my motorcycle beside the flower stalls. When the shutters came down there was just a snapped chain on the ground.",
+        "I’d chained my motorcycle up by the flower stalls. I got back just as they were pulling the shutters down. All I could see was my chain, cut clean through.",
         "Where’s the second key?",
         "In a kitchen drawer with keys to two flats I haven’t lived in for years.",
       ],
@@ -244,7 +244,7 @@ export const incidents: Incident[][] = [
         "The upstairs tenant and the building manager each have one.",
       ],
       trail: {
-        note: "Flower stall 12 faces the {first} shutter. Stall 21 is opposite the {second} shutter. Customers park against the shutter facing their stall.",
+        note: "Customers park at the shutter facing their stall. Stall 12 faces the {first} shutter and stall 21 the {second}. Security saw someone cut one chain and load a motorcycle into a van.",
         field: "Parking slip issued by",
         entries: [
           ["{hit}", "Motorcycle taken in a van", "van"],
@@ -254,17 +254,17 @@ export const incidents: Incident[][] = [
         labels: ["stall 12", "stall 21"],
         link: [
           "Which stall issued your parking slip?",
-          "The florist at {mine}. I’ve still got the stamp.",
-          "Check the stall lease",
+          "The florist at {mine} stamped it for me. You can still read the number.",
+          "Check the stamp on the parking slip",
           "Market office",
           "The stamp on the customer’s parking slip belongs to {mine}.",
         ],
         trace: [
           "Where exactly was the chain?",
-          "The porter bagged it beside the {hit} shutter.",
+          "I saw the porter pick up the cut chain beside the {hit} shutter and put it in a bag.",
           "Look up the loading-bay video",
           "Market security",
-          "A van collected the chained machine at the {hit} shutter. The machine at the {safe} shutter stayed there until its owner rode away.",
+          "Someone cut the chain at the {hit} shutter and loaded the motorcycle into a van. The owner rode away from the {safe} shutter.",
         ],
         conclusion: [
           "The parking slip places this machine at the cut chain.",
@@ -275,9 +275,9 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "Words in the paint",
-        "Someone dragged a key through every panel while I was inside the cinema. I couldn’t make out the lettering.",
+        "When I came out of the cinema I could see someone had scratched words into the paint on my bike. It was too dark to read them.",
         "When did you photograph the scratches?",
-        "The next morning. I could only read the scratches in daylight.",
+        "First thing the next morning. I could finally read what they’d scratched into the paint.",
       ],
       alternate: [
         "The crushed tank",
@@ -286,7 +286,7 @@ export const incidents: Incident[][] = [
         "Only a cleaning cart at the far end of the car park.",
       ],
       trail: {
-        note: "The cinema uses the same parking voucher for consecutive shows. Only one show overlaps the vandalism.",
+        note: "Both screenings used identical parking vouchers. Just one motorcycle was parked during each show. The ticket scans tell us which show each rider attended.",
         field: "Parking ticket valid for",
         entries: [
           ["{hit}", "Scratches reported", "tools"],
@@ -301,11 +301,11 @@ export const incidents: Incident[][] = [
           "The customer’s parking ran for the {mine} only.",
         ],
         trace: [
-          "Who made the first report?",
-          "An usher on the {hit} shift called the police while the film was running.",
+          "When did the usher say it happened?",
+          "I spoke to the usher. She said the scratching happened during the {hit}.",
           "Check the ushers’ reports",
           "Duty book",
-          "The only scratched machine was recorded during the {hit}. The footage for the {safe} shows all vehicles leaving intact.",
+          "The camera shows someone scratching a motorcycle during the {hit}. All vehicles left undamaged after the {safe}.",
         ],
         conclusion: [
           "The parking interval includes the vandalism.",
@@ -319,7 +319,7 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The station cage",
-        "I locked my bike at the station at 08:00. At 18:00 only the cut chain was left. I copied the frame number from an old service card onto my claim form.",
+        "I locked my bike up at eight this morning. When I got back at six, all I found was the cut chain. I copied the frame number from an old service card onto my claim form.",
         "Did you keep the broken chain?",
         "I took a close-up and gave the chain to the attendant.",
       ],
@@ -347,7 +347,7 @@ export const incidents: Incident[][] = [
         ],
         trace: [
           "What did the attendant find?",
-          "The attendant found the rack ticket on the cut chain. The frame number on it is {hit}.",
+          "He showed me the ticket still hanging from the cut chain. It had frame number {hit} on it.",
           "Check the gate scans",
           "Station log",
           "The owner checked out {safe} normally. The camera shows the chain for {hit} being cut and the bike loaded into a van.",
@@ -368,11 +368,11 @@ export const incidents: Incident[][] = [
       alternate: [
         "The river steps",
         "A rider swerved into me on the towpath. I fell down the steps and the bike landed on the stone edge.",
-        "Who got it back up?",
+        "Who carried the bike back up?",
         "Two people from a rowing club carried it between them.",
       ],
       trail: {
-        note: "Two bikes were collected from the crossing. The mechanic reused the same customer name on both jobs.",
+        note: "The courier collected two bikes at the crossing and marked each with a different colour of tape. The mechanic put the same name on both jobs.",
         field: "Collection label",
         entries: [
           ["{safe}", "Frame straight", "bike"],
@@ -380,8 +380,8 @@ export const incidents: Incident[][] = [
         ],
         marks: ["blue tape", "yellow tape"],
         link: [
-          "How did the courier label yours?",
-          "With {mine} around the left pedal. I watched her do it.",
+          "How did the courier mark your bike?",
+          "She wrapped {mine} around the left pedal. I watched her do it.",
           "Check the courier’s collection photo",
           "Courier manifest",
           "The insured frame number is visible beside {mine}.",
@@ -402,18 +402,18 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "Damage at the bike racks",
-        "Someone poured grit into my bike’s wheel hubs and cut the brake cables. The repairer says the whole drive needs replacing.",
+        "I went to unlock my bike and saw both brake cables hanging loose. Someone had cut them. The mechanic found grit inside the wheel hubs too.",
         "Did you try to ride it?",
         "I turned the pedals once. It sounded like a pepper mill.",
       ],
       alternate: [
         "The bent rack",
-        "The rail was still locked to the frame. Someone had twisted both wheels around it.",
+        "My bike was still locked to the rack. Someone had twisted both wheels around the rail.",
         "How did you get it home?",
         "I borrowed a trolley from the supermarket.",
       ],
       trail: {
-        note: "The maintenance crew cleaned two racks. Only one was taped off by police.",
+        note: "Only two bikes were parked there, one on each rack. Police took samples from the bike with the cut cables.",
         field: "Rack on permit",
         entries: [
           ["{hit}", "Grit in hubs · cables cut", "tools"],
@@ -429,10 +429,10 @@ export const incidents: Incident[][] = [
         ],
         trace: [
           "Which rack did the police take samples from?",
-          "The officer wrote {hit} on the sample bag.",
+          "I saw the officer write “{hit}” on the bag with the grit in it.",
           "Read the technician’s survey",
           "Forensic survey",
-          "Abrasive residue and cut cables were confined to the {hit}. All bikes on the {safe} passed the ride check.",
+          "The bike on the {hit} had grit in its hubs and cut cables. The bike on the {safe} passed the ride check.",
         ],
         conclusion: [
           "The permit places the bicycle on the affected rack.",
@@ -446,13 +446,13 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "A night at the clinic",
-        "I fell on the harbour steps. The clinic charged my card for an ambulance to the hospital. I’m claiming the ambulance fare.",
+        "I slipped on the harbour steps. The clinic sent me on to hospital by ambulance and charged my card for the ride. That’s the bit I’m claiming for.",
         "How did you get to the clinic?",
         "The ferry crew took me in their little electric cart.",
       ],
       alternate: [
         "The unscheduled landing",
-        "I became ill during my flight. We landed early and an ambulance took me from the plane to hospital.",
+        "I became ill during my flight. We landed early and an ambulance took me from the plane to hospital. I paid the ambulance bill.",
         "Where did the airline deliver your luggage?",
         "My bag caught up with me at the hotel the next day.",
       ],
@@ -465,18 +465,18 @@ export const incidents: Incident[][] = [
         ],
         marks: ["coastal", "inland"],
         link: [
-          "Which route was yours?",
+          "Which route did your ambulance take?",
           "I kept the driver’s route card. It says {mine}.",
           "Find the signed transport order",
           "Ambulance dispatch",
-          "Patient signature on the {mine} route.",
+          "The customer signed for the {mine} route.",
         ],
         trace: [
-          "Which ambulance route did the assistance company pay for?",
-          "They emailed the driver on the {safe} run about a direct payment.",
-          "Reconcile the clinic account",
+          "Which ambulance fare did the clinic refund?",
+          "I’ve got the email from the clinic here. It says they refunded the passenger on the {safe} route.",
+          "Check the clinic’s refund records",
           "Clinic cashier",
-          "The {safe} fare was refunded to the passenger after direct settlement. The {hit} fare remains on the passenger’s card.",
+          "The assistance company paid for the {safe} trip, so the clinic refunded that passenger. The {hit} fare is still on the passenger’s card.",
         ],
         conclusion: [
           "The ambulance fare is still on the customer’s card.",
@@ -487,18 +487,18 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The cancelled connection",
-        "Our onward flight was cancelled. I recovered the airport taxes but the airline kept the fare.",
+        "By the time we got to the transfer desk, they’d cancelled our next flight. I got the airport taxes back, but I’m still waiting for the fare.",
         "Who handled the cancellation?",
         "An agent at the transfer desk. She circled the connection in pencil.",
       ],
       alternate: [
-        "A week cut short",
+        "The unused booking",
         "We had to cancel our trip before departure. The hotel still charged us for every night.",
         "Was the deposit separate?",
         "It was taken when I booked, months before the rest.",
       ],
       trail: {
-        note: "There is a fare credit and a tax credit on the day of cancellation. One is for a different booking.",
+        note: "Two flights were cancelled. Both bookings got their airport taxes back. Only one also got the fare back.",
         field: "Booked departure",
         entries: [
           ["{hit}", "Airport tax refunded only", "ticket"],
@@ -506,21 +506,21 @@ export const incidents: Incident[][] = [
         ],
         marks: ["morning departure", "night departure"],
         link: [
-          "Which service did you book?",
-          "The {mine}. My confirmation still shows the original slot.",
+          "Which departure did you book?",
+          "The {mine}. I’ve still got the booking email with the flight time on it.",
           "Read the booking history",
           "Travel agent",
-          "The customer held the {mine}, without a change of service.",
+          "The customer booked the {mine} and never switched flights.",
         ],
         trace: [
-          "Which service qualified for a waiver?",
-          "I saved the announcement. It covered the {safe}.",
+          "Which departure got a full refund?",
+          "I saved the airline’s message. They offered a full refund for the {safe}.",
           "Read the airline’s refund ledger",
           "Settlements",
           "Full fare and taxes were returned for the {safe}. The {hit} received only the tax refund.",
         ],
         conclusion: [
-          "The fare remains unpaid after the tax adjustment.",
+          "The airline refunded the taxes but kept the customer’s fare.",
           "The passenger has already received the fare as well as the taxes.",
         ],
       },
@@ -528,13 +528,13 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The missing flight case",
-        "I checked in two bags. My camera case never arrived at baggage claim. The airline says a courier returned one bag.",
-        "Who packed it?",
+        "I checked in two bags. I stood there until the belt stopped, but my camera case never came round. The airline says a courier brought one bag back.",
+        "Who packed the camera case?",
         "I did. The foam is cut to fit each lens.",
       ],
       alternate: [
         "The luggage coach",
-        "Our coach changed halfway through the trip. My instrument case never made it into the second luggage hold.",
+        "When we changed coaches, my instrument case went missing. It never made it into the second luggage hold.",
         "Who transferred the bags?",
         "The drivers did. We waited inside the service station.",
       ],
@@ -551,10 +551,10 @@ export const incidents: Incident[][] = [
           "The scale read {mine}. I remember because the attendant had me photograph it.",
           "Read the check-in scale",
           "Baggage desk",
-          "The equipment case weighed {mine} at acceptance.",
+          "The camera case weighed {mine} at check-in.",
         ],
         trace: [
-          "What does the collection slip show?",
+          "Which weight is on the courier’s delivery slip?",
           "It says the courier returned one case weighing {safe}.",
           "Trace the baggage tags",
           "Courier manifest",
@@ -562,7 +562,7 @@ export const incidents: Incident[][] = [
         ],
         conclusion: [
           "The returned bag was a different piece of luggage.",
-          "The courier returned the insured equipment. The missing bag contained other goods.",
+          "The courier returned the insured camera case.",
         ],
       },
     },
@@ -572,18 +572,18 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The midnight move",
-        "The campsite warden moved our caravan before the storm. By midnight a branch had come through the roof.",
+        "The warden moved our caravan just before the storm hit. Around midnight we heard a crash. A branch had come straight through the roof.",
         "Where did you sleep?",
         "The warden opened the laundry room and brought in camp beds.",
       ],
       alternate: [
         "A gust at the crossing",
-        "We were waiting for the ferry when the wind folded the awning over the roof. It took four people to secure it.",
+        "We were waiting for the ferry when the wind folded our caravan’s awning over the roof. It took four people to secure it.",
         "Was the ferry running?",
         "They stopped sailings just after we got there.",
       ],
       trail: {
-        note: "Before the storm the riverside pitches were under the {first} trees, the hillside pitches under the {second}. The warden then swapped the two groups.",
+        note: "The riverside pitches were under the {first} trees and the hillside pitches under the {second}. Before the storm the warden moved each group to the other row.",
         field: "Original pitch before swap",
         entries: [
           ["{hit}", "Roof struck by branch", "tree"],
@@ -593,34 +593,34 @@ export const incidents: Incident[][] = [
         labels: ["hillside", "riverside"],
         link: [
           "Where were you originally booked?",
-          "The {mine} pitches. The warden collected the old tokens when everyone moved.",
+          "We’d booked one of the {mine} pitches. The warden made us hand in our old tokens when we moved.",
           "Trace the original token",
           "Meter register",
           "Before the move the customer had a {mine} pitch. All tokens were exchanged.",
         ],
         trace: [
-          "Which trees did the crew clear?",
-          "Their truck carried a board reading ‘{hit} row’.",
+          "Where did the branch fall?",
+          "The crew’s report says the branch fell on a roof in the {hit} row.",
           "Inspect the clearance photographs",
           "Grounds crew",
           "Roof damage under the fallen limb on the {hit} row. Vehicles in the {safe} row photographed intact after the storm.",
         ],
         conclusion: [
           "The new pitch lay under the fallen limb.",
-          "The unit was photographed intact after the storm. The submitted damage belongs to another pitch.",
+          "The photos show the insured caravan undamaged after the storm. The branch hit a caravan on another pitch.",
         ],
       },
     },
     {
       primary: [
         "The narrow tunnel",
-        "There was a scrape overhead. The roof caught on the arch just after the traffic light changed.",
+        "The light turned green and I pulled into the tunnel. Then I heard this awful scraping sound overhead. The roof of my caravan had caught on the arch.",
         "Did the warning bell sound?",
         "I heard a bell, but only after I stopped.",
       ],
       alternate: [
         "Reversing on the quay",
-        "The marshal waved me back and the rear corner caught a bollard. The whole side buckled.",
+        "The marshal waved me back and the rear corner of my caravan caught a bollard. The whole side buckled.",
         "Were there painted lines?",
         "Yes, but most of the paint had worn away.",
       ],
@@ -630,7 +630,7 @@ export const incidents: Incident[][] = [
         entries: [["{camera}", "Roof struck arch · camera time", "clock"]],
         marks: ["14:10", "14:20"],
         link: [
-          "When did you enter?",
+          "What time is on your barrier receipt?",
           "The barrier receipt in my wallet says {mine}.",
           "Read the entry ticket",
           "Barrier reader",
@@ -638,7 +638,7 @@ export const incidents: Incident[][] = [
         ],
         trace: [
           "What time appears on the impact photo?",
-          "The timestamp on the camera image reads {camera}.",
+          "I’ve got the photo in front of me. It says {camera} in the corner.",
           "Inspect the tunnel footage",
           "Tunnel camera",
           "Camera clock at impact — {camera}. The other crossing shows clear space above the roof.",
@@ -651,19 +651,19 @@ export const incidents: Incident[][] = [
     },
     {
       primary: [
-        "The numbered padlock",
-        "We went for a walk and came back to a bare strip of grass. The padlock was still on the ground.",
+        "The broken seal",
+        "When we got back from our walk, the caravan was gone. Only the padlock was left on the grass.",
         "Where were the keys?",
         "On a cord inside my jacket.",
       ],
       alternate: [
         "Winter storage",
-        "I went to collect my caravan from storage and the staff brought out a set of keys for an empty bay.",
+        "I went to collect my caravan from storage. The staff handed me the keys, but my bay was empty.",
         "When did you last visit?",
         "Last month, to take the cushions home.",
       ],
       trail: {
-        note: "The park records padlocks by colour. The exit log records only the broken seals.",
+        note: "The park put a different coloured seal on each caravan’s padlock. The patrol found a broken seal at the exit. Which caravan did it belong to?",
         field: "Seal at check-in",
         entries: [
           ["{hit}", "Seal broken at exit", "key"],
@@ -671,22 +671,22 @@ export const incidents: Incident[][] = [
         ],
         marks: ["purple", "orange"],
         link: [
-          "What was on the padlock?",
-          "A {mine} seal with a little crown. It’s in the arrival picture.",
+          "What colour was the seal on your padlock?",
+          "The seal was {mine} with a little crown. It’s in the arrival picture.",
           "Scan the arrival photograph",
           "Site reception",
-          "The registered unit is secured with a {mine} seal.",
+          "The seal on the insured caravan was {mine} at check-in.",
         ],
         trace: [
           "Which seal did the patrol recover?",
-          "Their property envelope says {hit}.",
+          "The patrol showed me the bag they’d put the broken seal in. Someone had written “{hit}” on it.",
           "Read the gate report",
           "Night patrol",
-          "A vehicle left with the broken {hit} seal. The {safe} seal remained attached to its unit at the morning inspection.",
+          "The {hit} seal broke as the caravan left the park. The caravan with the {safe} seal was still there in the morning.",
         ],
         conclusion: [
-          "The broken seal identifies this unit.",
-          "The insured unit was present and sealed when the patrol returned.",
+          "The broken seal belongs to the missing insured caravan.",
+          "The patrol found the insured caravan still in the park with its seal intact.",
         ],
       },
     },
@@ -696,18 +696,18 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The stain upstairs",
-        "A circle of damp appeared over the stairs. By lunchtime the ceiling was on the floor. A plumber had visited the day before.",
-        "What was the earlier visit for?",
+        "We’d only just had the plumber round yesterday. This morning the ceiling came down over the stairs. I’m claiming for what it cost to fix the burst joint on the pipe to my flat.",
+        "What did the plumber come to fix yesterday?",
         "A noisy tap. It rattled whenever we used the washing machine.",
       ],
       alternate: [
         "Water behind the tiles",
-        "The shower wall bowed out. When the builder removed the first tile, water poured into the hall.",
+        "When the builder removed the first tile, water poured into the hall. I’m claiming for the repairs to the shower wall.",
         "Could you hear a leak?",
         "There was a hiss. I put it down to the extractor fan.",
       ],
       trail: {
-        note: "The old plumbing plan shows both flats on one stopcock. The new survey traces the upper flat to {first} and the lower flat to {second}.",
+        note: "The two flats used to share a water supply. Each now has its own pipe. The latest survey connects the upper flat to {first} and the lower flat to {second}.",
         field: "Insured flat",
         entries: [
           ["{safe}", "Pressure held", "water"],
@@ -718,13 +718,13 @@ export const incidents: Incident[][] = [
         link: [
           "Which flat do you occupy?",
           "The {mine} one. My neighbour takes our water readings.",
-          "Map the serial to the address",
+          "Check the insured flat",
           "Water company",
           "The insured address is the {mine} flat.",
         ],
         trace: [
           "Which water supply pipe burst?",
-          "The red tag on the broken joint says {hit}.",
+          "The plumber showed me the burst joint. The tag on the pipe said {hit}.",
           "Request the pressure test",
           "Emergency plumber",
           "Pressure held on {safe}. A supply joint on {hit} ruptured above the stairs.",
@@ -738,13 +738,13 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The chimney pot",
-        "The wind took the top off the chimney. Tiles slid onto the pavement and the roof had to be opened up.",
+        "I heard tiles smashing on the pavement and ran outside. The wind had taken the top off our chimney and left a hole in the roof.",
         "Who closed the pavement?",
         "A delivery driver blocked the path until the street crew arrived.",
       ],
       alternate: [
         "The lifted roof",
-        "The roof membrane lifted in one piece. The contractor spent the night fastening temporary sheets.",
+        "The wind peeled the covering off our roof in one piece. The contractor spent the night fastening temporary sheets.",
         "Did anyone get inside the roof space?",
         "The roofer took a torch up as soon as the wind eased.",
       ],
@@ -764,8 +764,8 @@ export const incidents: Incident[][] = [
           "The insured property occupies the {mine} half of the building.",
         ],
         trace: [
-          "Where did the chimney land?",
-          "The surveyor found the fallen chimney on the {hit} half of the roof.",
+          "Which half of the roof had a hole where the chimney broke away?",
+          "The surveyor showed me the opening on a photo. It was on the {hit} half of the roof.",
           "Compare the aerial survey",
           "Roof survey",
           "The {safe} roof has an intact chimney. The {hit} roof shows a new opening and scattered tiles.",
@@ -779,13 +779,13 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "Smoke in the stairwell",
-        "The fire started behind a fuse box. Firefighters cut into the wall to reach the flames. I’m claiming for rebuilding the wall.",
+        "I could smell smoke in the stairwell. The fire was behind the fuse box, so the firefighters cut through the wall to get at it. Now I’ve got to pay to have that wall rebuilt.",
         "How did you get out?",
         "A neighbour held the back door and kept calling my name.",
       ],
       alternate: [
         "The bakery wall",
-        "A fire next door spread into the dividing wall. It took days to remove the scorched insulation.",
+        "A fire next door spread into the dividing wall. We had to replace the scorched insulation.",
         "What did you smell first?",
         "Something sweet, then the sharp smell of burnt plastic.",
       ],
@@ -805,8 +805,8 @@ export const incidents: Incident[][] = [
           "The insured premises occupy the {mine} side only.",
         ],
         trace: [
-          "Which side did the crew open up?",
-          "The whiteboard on their truck said {hit} side for cutting work.",
+          "Which side did firefighters cut into?",
+          "I saw them mark the {hit} side on the board by the fire engine. That’s where they cut through.",
           "Read the fire service plan",
           "Fire service",
           "No structural work on the {safe} side. The crew opened the {hit} wall to expose the burning box.",
@@ -823,18 +823,18 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The silent alarm",
-        "The lock was intact but my amplifier was gone. The alarm company says somebody used a key.",
+        "I went to switch on my amplifier and the stand was empty. There wasn’t a mark on the lock. The alarm company says someone got in with a key.",
         "Were the cables taken too?",
         "They left a tangle of leads and an empty stand.",
       ],
       alternate: [
         "Through the skylight",
-        "The skylight was open and the jewellery box was empty. Nothing else was touched.",
+        "The skylight was open and my necklace was missing from its box. Nothing else was touched.",
         "Was there a way to reach the skylight?",
         "Yes. The window cleaner keeps a ladder behind the shed.",
       ],
       trail: {
-        note: "The dealer registered two matching amplifiers. Only one was in the house during the break-in.",
+        note: "The customer owns two similar amplifiers. One was at the repair shop during the burglary. The policy covers only one amplifier, identified by its wood finish.",
         field: "Insured amplifier finish",
         entries: [
           ["{safe}", "At repair shop overnight", "tools"],
@@ -842,21 +842,21 @@ export const incidents: Incident[][] = [
         ],
         marks: ["walnut", "oak"],
         link: [
-          "Which finish did you insure?",
-          "The {mine} cabinet. The matching stand is on my inventory.",
+          "What kind of wood was the insured amplifier’s cabinet made of?",
+          "It was {mine}. I remember because I bought a stand to match.",
           "Retrieve the insured inventory",
           "Equipment schedule",
           "The only insured amplifier has a {mine} cabinet.",
         ],
         trace: [
-          "Which one was out for repair?",
-          "The workshop texted that the {safe} cabinet was ready to collect.",
+          "Which amplifier was at the repair shop?",
+          "The workshop said the amplifier with the {safe} cabinet was still there overnight.",
           "Match the service tags",
           "Repair shop",
-          "The {safe} unit remained in the workshop overnight. Police traced the stolen amplifier to the {hit} cabinet.",
+          "The amplifier with the {safe} cabinet stayed at the repair shop overnight. Police identified the stolen amplifier by its {hit} cabinet.",
         ],
         conclusion: [
-          "The insured unit was the one taken from the house.",
+          "The amplifier stolen from the house was the one listed on the policy.",
           "The insured amplifier was at the workshop during the burglary.",
         ],
       },
@@ -864,7 +864,7 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The drying room",
-        "The pipe burst while we were out. Movers took all the boxes downstairs. I lost the photographic prints I’d been collecting.",
+        "I’d already packed up all my photo prints when the pipe burst. The movers rushed both stacks of boxes downstairs. I’m claiming for the prints that got soaked.",
         "Did the movers open the boxes?",
         "Only enough to tuck a strip of blotting paper inside.",
       ],
@@ -885,17 +885,17 @@ export const incidents: Incident[][] = [
         labels: ["studio", "gallery"],
         link: [
           "Where were the prints packed?",
-          "At the {mine}. I wrapped the corners twice.",
+          "At the {mine}. I packed them myself and wrapped every corner twice.",
           "Check the packing photos",
           "Movers",
           "The print collection is visible in the boxes packed at the {mine}.",
         ],
         trace: [
-          "Which boxes went to the drying room?",
-          "The restorer asked for the {hit} load first.",
+          "Which boxes did the restorer find wet?",
+          "The restorer showed me the boxes with {hit} tape. They were soaked right through.",
           "Read the moisture readings",
           "Conservation lab",
-          "The {hit} load was saturated. The {safe} load tested dry and was returned without treatment.",
+          "The boxes with {hit} tape were saturated. The boxes with {safe} tape were dry.",
         ],
         conclusion: [
           "The prints were in the saturated load.",
@@ -912,12 +912,12 @@ export const incidents: Incident[][] = [
       ],
       alternate: [
         "A melted cabinet",
-        "The fire stopped at the cabinet. Inside it, the camera lenses were fused to the foam.",
+        "The fire stopped at the cabinet. Inside, the foam lining had melted onto my camera lenses.",
         "Who opened the cabinet?",
         "The crew forced it open to check for embers.",
       ],
       trail: {
-        note: "The cleaner photographed a clean sample and a contaminated sample on the same table.",
+        note: "The cleaner tested two batches of fabric and discarded the smoke-damaged batch. The policy covers only one type of fabric.",
         field: "Insured fabric",
         entries: [
           ["{safe}", "Sample clear", "box"],
@@ -925,15 +925,15 @@ export const incidents: Incident[][] = [
         ],
         marks: ["linen", "wool"],
         link: [
-          "What fabric did you insure?",
-          "They were all {mine}. The supplier attached a little fibre sample.",
+          "Which fabric was insured?",
+          "All the rolls were {mine}. The supplier attached a little fibre sample.",
           "Identify the insured rolls",
           "Supplier’s invoice",
-          "The schedule and purchase order list only {mine}.",
+          "The insurance policy and the supplier’s invoice both list {mine} only.",
         ],
         trace: [
-          "What did the cleaner bag for disposal?",
-          "The disposal slip names the {hit} rolls.",
+          "Which rolls did the cleaner have to throw away?",
+          "The cleaner gave me a list of everything they threw out. It’s all {hit}.",
           "Read the residue analysis",
           "Cleaning lab",
           "The {safe} sample was clear. All rolls from the {hit} batch showed permanent smoke staining.",
@@ -950,13 +950,13 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The neighbour’s glass",
-        "I dropped a cabinet against my neighbour’s glass door. The glass cracked and my neighbour sent me the repair bill.",
+        "I lost my grip on a cabinet and it fell against my neighbour’s glass door. A crack ran all the way across the pane. My neighbour’s just sent me the bill.",
         "Was anyone cut?",
         "No, we roped off the path before sweeping up.",
       ],
       alternate: [
         "A runaway trolley",
-        "My trolley rolled down the slope into a parked car. I offered to pay the owner for the dent.",
+        "My trolley rolled down the slope into a parked car. The owner sent me the repair bill for the dent.",
         "Where was the nearest trolley bay?",
         "On the far side of the ramp. I could see it from the car.",
       ],
@@ -969,7 +969,7 @@ export const incidents: Incident[][] = [
         ],
         marks: ["frosted", "clear"],
         link: [
-          "What glass did your neighbour have?",
+          "What kind of glass was in your neighbour’s door?",
           "It was {mine} glass. We measured the door together.",
           "Look up the neighbour’s door",
           "Property inventory",
@@ -977,32 +977,32 @@ export const incidents: Incident[][] = [
         ],
         trace: [
           "Which pane did the glazier take away?",
-          "The collection slip lists a {hit} pane.",
+          "I kept the slip the glazier left behind. It says they took away a {hit} pane.",
           "Compare the glazier’s site visits",
           "Glazier",
           "The {safe} panel had no cracks. The {hit} panel was replaced after a cabinet strike.",
         ],
         conclusion: [
           "The replacement was at the neighbour’s address. The other estimate was for inspection.",
-          "The neighbour’s door was intact. The replacement invoice belongs to another job.",
+          "The neighbour’s door was intact. The replacement invoice was for the other door.",
         ],
       },
     },
     {
       primary: [
         "A loose cable",
-        "A guest tripped over my extension lead and broke a wrist. The hall operator says the cable was already taped down.",
-        "Why was the cable there?",
-        "The speaker wouldn’t reach the socket behind the stage.",
+        "I’d run an extension lead across the hall for the speaker. One of our guests tripped over it and broke a wrist. The hall sent me a copy of the report.",
+        "Could you have plugged the speaker in closer?",
+        "No, the nearest socket was behind the stage and the speaker lead wouldn’t reach.",
       ],
       alternate: [
         "The garden step",
-        "My visitor fell when a loose paving stone tipped up. They sent me the physiotherapy bills.",
+        "My visitor fell when a loose paving stone tipped up. I’ve been asked to pay for physiotherapy.",
         "Who put the stone back?",
         "My neighbour wedged it with a piece of wood.",
       ],
       trail: {
-        note: "Two groups used the hall. A fall and a precautionary inspection appear on the same safety sheet.",
+        note: "Two organisers hired the hall that day. Both received the same safety sheet. One session had a wrist injury and the other only a precautionary inspection.",
         field: "Hall hire",
         entries: [
           ["{hit}", "Broken wrist treated", "aid"],
@@ -1014,11 +1014,11 @@ export const incidents: Incident[][] = [
           "I rented the hall for the {mine}. The deposit went back to my card.",
           "Verify the hire agreement",
           "Hall manager",
-          "The insured organiser had possession during the {mine} only.",
+          "The customer hired the hall for the {mine} only.",
         ],
         trace: [
-          "When did first aid arrive?",
-          "The incident card names the {hit} session.",
+          "Which session was the injured guest at?",
+          "I checked the first aid report. They treated the broken wrist during the {hit}.",
           "Read the duty officer’s notes",
           "Event medic",
           "The wrist injury was treated during the {hit}. Cables were secured throughout the {safe}, with no injuries recorded.",
@@ -1032,18 +1032,18 @@ export const incidents: Incident[][] = [
     {
       primary: [
         "The torn canopy",
-        "The dog I was walking broke loose at the market and pulled down a trader’s canopy. The trader saw two dogs by the stall.",
+        "One minute I had the dog on the lead, the next he was under a market stall and the canopy came down. The trader says there were two dogs there.",
         "Did the lead snap?",
         "The clip opened. I still have the lead in my bag.",
       ],
       alternate: [
         "The koi pond",
-        "The dog I was looking after jumped through a neighbour’s pond cover and tore the liner.",
+        "The dog I was looking after tore my neighbour’s pond liner when it jumped through the cover.",
         "Was the gate closed?",
         "It swung back in the wind while I was carrying shopping.",
       ],
       trail: {
-        note: "The steward ran out of tags and started a new box at noon. Since then, dogs with red collars have {first} tags and dogs with blue collars have {second} tags.",
+        note: "The steward opened a new box of tags at noon. Both dogs arrived after lunch, when red collars got {first} tags and blue collars got {second} tags.",
         field: "Collar at 13:15 check-in",
         entries: [
           ["{safe}", "Dog still tethered", "key"],
@@ -1052,7 +1052,7 @@ export const incidents: Incident[][] = [
         marks: ["round", "square"],
         labels: ["red", "blue"],
         link: [
-          "What was the dog wearing?",
+          "What colour was the dog’s collar?",
           "A {mine} collar. We arrived just after lunch.",
           "Read the entry register",
           "Gate steward",
@@ -1060,7 +1060,7 @@ export const incidents: Incident[][] = [
         ],
         trace: [
           "What did the trader find in the canvas?",
-          "A {hit} tag was caught in the stitching.",
+          "He showed me a {hit} tag caught in the stitching. He had to pick it out by hand.",
           "Review the stall footage",
           "Market office",
           "The dog with the {safe} tag was still tethered. The {hit} tag caught on the canopy as it fell.",
@@ -1087,15 +1087,15 @@ export const paperwork: Trail[] = [
     marks: ["{ref}", "{ref2}"],
     link: [
       "Which transfer covered this loss?",
-      "The payment notice for this claim gives reference {mine}.",
-      "Find the clearing number",
+      "I’ve got the payment notice here. The reference for this claim is {mine}.",
+      "Find the payment reference",
       "Settlement advice",
-      "The amount claimed here was advanced under reference {mine}.",
+      "The payment for this loss is marked {mine}.",
     ],
     trace: [
-      "Which payment did the bank recall?",
-      "The bank’s reversal notice mentions payment {hit}. The balance on the app took a day to catch up.",
-      "Read the clearing ledger",
+      "Which payment did the bank send back?",
+      "The bank said they’d sent payment {hit} back. It took a day for my balance to change.",
+      "Check which payment went through",
       "Bank reconciliation",
       "Reference {safe} cleared in full. Reference {hit} was returned to the sender.",
     ],
@@ -1105,36 +1105,36 @@ export const paperwork: Trail[] = [
     ],
   },
   {
-    note: "The first estimate was paid in full. An inspection identified extra costs. Only the estimate signed after the visit covers those unpaid costs.",
-    field: "Submitted estimate · signed",
+    note: "The customer received full payment for the costs on the first form. A review uncovered extra expenses. Only the form signed after the review lists those unpaid expenses.",
+    field: "Submitted cost form · signed",
     entries: [
-      ["{mid}", "Site inspection", "clock"],
-      ["Before visit", "First estimate paid", "card"],
-      ["After visit", "Extra costs outstanding", "tools"],
+      ["{mid}", "Claim review", "clock"],
+      ["Before review", "Original costs paid", "card"],
+      ["After review", "Extra costs outstanding", "tools"],
     ],
     timing: "inspection",
     marks: ["{later}", "{earlier}"],
     link: [
-      "Which estimate did you use?",
-      "The attachment I sent was signed at {mine}. The other went to my old email.",
+      "Which cost form did you send us?",
+      "I’ve just opened the copy I sent you. There’s my signature at the bottom, next to the time, {mine}.",
       "Retrieve the signed attachment",
       "Upload history",
-      "The customer seeks the full value on the {mine} estimate.",
+      "The customer claimed the full amount on the form signed at {mine}.",
     ],
     trace: [
-      "When did the assessor arrive?",
-      "The visitor book shows {mid}. They said the earlier bill had already been paid.",
+      "When did the assessor review the claim?",
+      "I got an email when the assessor finished the review. The time on it is {mid}. They’d already paid the first bill by then.",
       "Read the assessor’s diary",
       "Assessment office",
-      "Inspection at {mid}. The first estimate was paid before the visit. The later estimate lists extra costs only.",
+      "Claim reviewed at {mid}. The first form lists costs already paid. The later form lists only the extra expenses.",
     ],
     conclusion: [
-      "The customer submitted the new, unpaid cost recorded after inspection.",
-      "The customer resubmitted the earlier estimate, which had already been paid.",
+      "The customer submitted the extra costs identified in the review. Those costs are still unpaid.",
+      "The customer sent in the first form again. Those expenses were already paid in full.",
     ],
   },
   {
-    note: "Two clients swapped appointments at the compensation office. One appointment ended in full payment.",
+    note: "Two clients swapped their morning and evening appointments at the compensation office. One left with full payment and the other with a quote.",
     field: "Original appointment",
     entries: [
       ["{hit}", "Final slot · paid in full", "card"],
@@ -1142,18 +1142,18 @@ export const paperwork: Trail[] = [
     ],
     marks: ["{morning}", "{evening}"],
     link: [
-      "Which slot did you originally reserve?",
-      "My first confirmation says {mine}. We swapped with the other client in person.",
+      "What time was your appointment before the swap?",
+      "I’d booked the {mine}. We swapped appointments when we got to the office.",
       "Check the original reservation",
       "Reservation register",
       "Original slot for this account — {mine}. A signed exchange moved both clients to each other’s slot.",
     ],
     trace: [
       "Which appointment included a payout?",
-      "The cashier attended the {hit} appointment. They used the updated list.",
-      "Read the final allocation",
-      "Inspection desk",
-      "The client in the final {hit} slot collected full compensation. The client in the {safe} slot left with a quote only.",
+      "I saw the signed receipt. It says the {hit} appointment was paid in full. That was after we swapped.",
+      "Check the appointments after the swap",
+      "Compensation office",
+      "After the swap, the {hit} client was paid in full. The {safe} client received only a quote.",
     ],
     conclusion: [
       "After the swap, the customer received only a quote.",
@@ -1161,7 +1161,7 @@ export const paperwork: Trail[] = [
     ],
   },
   {
-    note: "The supporting scans carry a date before the incident. The scanner sometimes restores an old batch when it restarts.",
+    note: "The scanner restarted between two bundles and printed last year’s date on both. One contains last year’s paid invoice. The other contains today’s unpaid bill.",
     field: "String on submitted bundle",
     entries: [
       ["{safe}", "Last year’s paid invoice", "card"],
@@ -1169,15 +1169,15 @@ export const paperwork: Trail[] = [
     ],
     marks: ["{red}", "{blue}"],
     link: [
-      "How was the original bundle marked?",
-      "The clerk tied it with {mine} string before scanning it.",
+      "How did the clerk mark the bundle with your invoice?",
+      "She tied {mine} string around my papers before she scanned them.",
       "Trace the scan to its envelope",
       "Archive counter",
       "The submitted invoice came from the bundle with {mine} string.",
     ],
     trace: [
-      "Which file was on the scanner when it restarted?",
-      "The clerk said the {safe} bundle was from the old, settled file. She had to feed it in again.",
+      "Which bundle held last year’s bill?",
+      "The clerk told me the bundle with {safe} string was last year’s bill. That one had already been paid.",
       "Retrieve the scan log",
       "Document archive",
       "The {hit} bundle holds today’s unpaid invoice with a faulty timestamp. The {safe} bundle contains last year’s settled bill.",
@@ -1188,58 +1188,58 @@ export const paperwork: Trail[] = [
     ],
   },
   {
-    note: "Another insurer issued a settlement cheque. Its rules cancel any cheque still uncashed at 12:00 on the expiry date.",
+    note: "Another insurer sent a cheque for the full amount. The bank stamped it on the last day, using local bank time. The insurer only paid cheques stamped before noon by the insurer’s clock.",
     field: "Bank stamp on expiry date",
     entries: [
-      ["Bank clock", "Runs {offset} issuer’s clock", "clock"],
+      ["Bank clock", "Runs {offset} the insurer’s clock", "clock"],
       ["Before cutoff", "Cheque cleared", "card"],
       ["After cutoff", "Cheque returned", "refund"],
     ],
     timing: "cheque",
     marks: ["{later}", "{earlier}"],
     link: [
-      "When was the cheque presented?",
-      "My bank stamped it {mine}, on the last day.",
+      "What time did the bank stamp the cheque?",
+      "I kept a copy because it was the last day. The bank stamp says {mine}.",
       "Check the teller’s stamp",
       "Bank counter",
       "The full settlement cheque was presented at {mine} on its expiry date.",
     ],
     trace: [
-      "What time zone did the bank use?",
-      "The teller said the counter clock runs {offset} the insurer’s clock.",
+      "How far apart were the bank’s clock and the insurer’s?",
+      "I asked the teller about that. She said the bank’s clock was {offset} the insurer’s.",
       "Reconcile the time zones",
       "Clearing house",
-      "The bank clock runs {offset} the issuer’s clock. All cheques received before the deadline cleared, all later ones were returned.",
+      "The bank’s clock was {offset} the insurer’s clock. Cheques stamped before noon on the insurer’s clock cleared. The rest were returned unpaid.",
     ],
     conclusion: [
-      "Converted to the issuer’s clock, the cheque arrived after expiry. Nothing was paid.",
-      "The cheque cleared before the deadline in the issuer’s time zone. The customer received full payment.",
+      "By the insurer’s clock, the bank stamped the cheque after noon. The customer received nothing.",
+      "By the insurer’s clock, the bank stamped the cheque before noon. The customer received full payment.",
     ],
   },
   {
-    note: "Two customers used the same agent. The cash voucher lists the service window. Find out which window handled this claim.",
-    field: "Signed service token",
+    note: "An agent filed two claims at different service windows. One customer signed for full payment. The other received only an estimate. Which window handled this claim?",
+    field: "Customer’s queue ticket",
     entries: [
       ["{safe}", "Cash payment signed for", "card"],
       ["{hit}", "Estimate only", "ticket"],
     ],
     marks: ["window 4", "window 9"],
     link: [
-      "Where did the agent file your papers?",
-      "The token in my hand said {mine}. I kept it because there was a queue.",
-      "Match the service token",
+      "Which window did your agent take your claim to?",
+      "My agent gave me the queue ticket for {mine}. I’ve still got it in my wallet.",
+      "Check the queue ticket",
       "Agency log",
-      "The customer’s signed token was redeemed at {mine}.",
+      "The customer’s ticket was called at {mine}.",
     ],
     trace: [
-      "Which desk issued the voucher?",
-      "The cashier’s initials on the full payment match {safe}.",
-      "Read the cashier’s daybook",
+      "Which window paid out?",
+      "I saw the signed receipt for the cash payment. The cashier stamped it “{safe}”.",
+      "Check the cashier’s payment records",
       "Cashier",
-      "The case at {safe} was paid in cash against signature. The case at {hit} received a cost estimate only.",
+      "The customer at {safe} signed for the full payment in cash. The customer at {hit} received only an estimate.",
     ],
     conclusion: [
-      "The voucher paid the other customer.",
+      "The other customer received the cash payment.",
       "The customer signed for the full cash settlement before filing again.",
     ],
   },

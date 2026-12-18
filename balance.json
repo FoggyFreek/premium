@@ -1,5 +1,5 @@
 {
-  "version": "0.30.0",
+  "version": "0.34.0",
   "rankedEquityWeight": 0.39,
   "values": {
     "campaignCost": { "start": 1, "min": 0.5, "max": 2, "comment": "Prevention campaign costs", "experimental": true },
@@ -9,7 +9,7 @@
       "start": 20,
       "min": 10,
       "max": 40,
-      "comment": "Real minutes per year at normal speed",
+      "comment": "Half-minute units per year at 1×. Also scales decision card frequency.",
       "experimental": true
     },
     "years": {

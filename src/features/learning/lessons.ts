@@ -162,17 +162,17 @@ export const lessons: Record<Topic, Lesson> = {
   ship: {
     title: "Ship a first project",
     intro:
-      "Product & ICT turns developer-weeks into improvements. Keep your first roadmap small.",
+      "Product & ICT works through your backlog one project at a time.",
     steps: [
       [
         "Check capacity",
-        "Hire a developer if needed, then select an available project that fits this quarter.",
+        "Hire a developer if needed. More capacity brings delivery dates forward.",
         ".rdTeam",
       ],
       [
-        "Commit a roadmap",
-        "Compare cost and delivery odds before committing. You’ll get the result at the quarter change.",
-        ".rdPlanFoot",
+        "Add to the backlog",
+        "Hover over a card to see its benefits. Choose Add to backlog on the card. Drag waiting projects to reorder them.",
+        ".rdGraph",
       ],
     ],
     next: "cause",

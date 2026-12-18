@@ -1,5 +1,12 @@
-import { Plus, Minus } from "lucide-react";
-import { hrSupport, onboardingDays, yearlyDevelopment } from "../../engine/hr";
+import { CircleAlert, Plus, Minus } from "lucide-react";
+import {
+  annualSkillLoss,
+  hrSupport,
+  maintenanceBudget,
+  onboardingDays,
+  trainingRate,
+  yearlyDevelopment,
+} from "../../engine/hr";
 import { Help } from "../../components/Help";
 import { officeBenefits } from "../../engine/growth";
 import { efficiency, satisfaction } from "../../engine/systems";
@@ -17,13 +24,21 @@ export function Workforce() {
     support = hrSupport(g),
     t = g.teams;
   const pay = (i: number) => salary(g.p, i);
+  const trainees = t.reduce(
+    (sum, x, i) => sum + (trainingRate(g, i) ? x.count : 0),
+    0,
+  );
+  const training = trainees * g.rules.training;
+  const net = yearlyDevelopment(g, support) - annualSkillLoss;
+  const step = 1000;
+  const maintain = Math.ceil(maintenanceBudget(g, support) / step) * step;
   return (
     <>
       <Summary
         items={{
           Employees: t.reduce((s, x) => s + x.count, 0),
           "Annual payroll": money(
-            t.reduce((s, x, i) => s + x.count * pay(i), 0),
+            t.reduce((s, x, i) => s + x.count * pay(i), training),
           ),
           "Base hiring skill": world.cities[g.office].talent + " / 5",
           "Staff satisfaction": Math.round(satisfaction(g)) + " / 100",
@@ -59,7 +74,7 @@ export function Workforce() {
                       "Regulator risk",
                       "Each HR employee supports 20 staff. Skill and sick leave affect recruitment, retention, development and onboarding.",
                       "More precise market forecasts",
-                      "Roadmap capacity and success",
+                      "Adjust sprint capacity in R&D to change development speed and workload. Click Safe there to give the team time to recover.",
                     ][i]
                   }
                 </Help>
@@ -86,7 +101,9 @@ export function Workforce() {
                   </button>
                 </div>
               </td>
-              <td>{x.skill.toFixed(1)} / 5</td>
+              <td>
+                {x.skill < 5 && x.skill >= 4.95 ? "4.9+" : x.skill.toFixed(1)} / 5
+              </td>
               <td className={x.load > g.p.load ? "bad" : ""}>
                 {!x.count
                   ? "Unstaffed"
@@ -104,24 +121,43 @@ export function Workforce() {
           ))}
         </Table>
       </Box>
-      <Box title="Professional development">
-        <p>
-          HR support {pct(100 * support)} · Up to +{support.toFixed(2)} starting skill
-          for non-HR hires · {pct(50 * support)} less sick leave growth and faster recovery.
-          New hires start at 75% output and reach full output after {Math.ceil(onboardingDays(support))} days at current support.
-        </p>
+      <Box
+        title="Professional development"
+        helpIcon={CircleAlert}
+        help={
+          <>
+            <strong>Training</strong>
+            <br />
+            Skill declines by {annualSkillLoss} point per year. HR coaching
+            lowers the training budget needed to offset that loss. Paid training
+            pauses at skill 5 and resumes when skill drops below 5.
+            <br />
+            <br />
+            <strong>HR support</strong>
+            <br />
+            New hires start at 75% output and reach full output in{" "}
+            {Math.ceil(onboardingDays(support))} days.{" "}
+            {support > 0
+              ? `Current HR support adds up to ${support.toFixed(2)} skill for non-HR hires, slows sick leave growth by ${pct(50 * support)} and speeds recovery.`
+              : "HR staff improve starting skill for non-HR hires, shorten onboarding, reduce sick leave and speed recovery."}
+          </>
+        }
+      >
         <Slider
           title="Annual training per employee"
           min={0}
           max={30000}
-          step={1000}
+          step={step}
           value={g.rules.training}
-          unit=" €"
+          unit="€"
           set={(n) => rule("training", n)}
         />
         <p>
-          Staff gain {yearlyDevelopment(g).toFixed(2)} skill points
-          per year including HR coaching, up to 5.
+          HR support <strong>{pct(100 * support)}</strong> · Maintain skill at{" "}
+          <strong>{money(maintain)} / year</strong> per employee · Net skill
+          below 5 <strong>{net > 0 ? "+" : ""}{net.toFixed(2)} / year</strong>
+          {" "}· Training today <strong>{money(training / 365)}</strong> for{" "}
+          {trainees} {trainees === 1 ? "employee" : "employees"}
         </p>
       </Box>
     </>

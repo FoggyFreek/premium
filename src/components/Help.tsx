@@ -1,4 +1,4 @@
-import { Info } from "lucide-react";
+import { Info, type LucideIcon } from "lucide-react";
 import {
   useId,
   useLayoutEffect,
@@ -10,10 +10,12 @@ import { createPortal } from "react-dom";
 
 export function Help({
   label,
+  icon: Icon = Info,
   children,
   descriptionId,
 }: {
   label: string;
+  icon?: LucideIcon;
   children: ReactNode;
   descriptionId?: string;
 }) {
@@ -84,7 +86,7 @@ export function Help({
         onClick={() => setMode(mode === "pinned" ? null : "pinned")}
         onBlur={() => setMode(null)}
       >
-        <Info size={16} />
+        <Icon size={16} />
       </button>
       {mode &&
         createPortal(

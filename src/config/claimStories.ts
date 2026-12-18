@@ -21,7 +21,7 @@ export const claimStories: Story[] = [
     peril: 0,
     title: "The early tow",
     statement:
-      "Traffic stopped just beyond the bend. I hit the car in front at 16:20. A recovery truck took mine straight to the garage.",
+      "Traffic stopped just beyond the bend. I hit the car in front at 16:20. I’ve sent a photo of the impact. A recovery truck took mine straight to the garage.",
     discrepancy:
       "The tow slip lists the pickup at 15:45, before the reported collision.",
     leads: [
@@ -64,7 +64,7 @@ export const claimStories: Story[] = [
       {
         ask: "What happened to the spare?",
         answer:
-          "It’s a blank. I never had it cut. The dealer kept a copy of the order.",
+          "It’s a blank key. It was never cut, so it can’t start the bike. The dealer kept a copy of the order.",
         check: "Check the dealer’s register",
         source: "Dealer register",
         findings: [
@@ -80,7 +80,7 @@ export const claimStories: Story[] = [
         source: "Market security",
         findings: [
           "Two people lifted the locked vehicle into a van. Its registration is legible.",
-          "The customer photographed another vehicle. The footage shows its owner riding it away with a different registration.",
+          "The customer photographed someone else’s motorcycle. The footage shows the customer riding away on the insured bike after the reported theft.",
         ],
       },
     ],
@@ -93,7 +93,7 @@ export const claimStories: Story[] = [
     peril: 0,
     title: "The second frame",
     statement:
-      "I locked it in the station cage just before eight. When I got back at six, the chain was on the floor. The bike shop shut last winter.",
+      "I locked my bike in the station cage just before eight this morning. When I got back at six, the chain was on the floor. The bike shop shut last winter, but the warranty company still has the records.",
     discrepancy:
       "The theft form says {oldFrame}. The policy file says {newFrame}.",
     leads: [
@@ -131,12 +131,12 @@ export const claimStories: Story[] = [
     statement:
       "I cancelled the trip before departure. The airline said the fare was non-refundable. I’m claiming only the part I lost.",
     discrepancy:
-      "The statement shows a credit from the airline against the booking.",
+      "The bank statement shows a credit from the airline against the booking.",
     leads: [
       {
         ask: "What was the credit for?",
         answer:
-          "I thought it was the airport taxes. The bank can pull the original transfer.",
+          "I thought they’d just given me the airport taxes back. My bank should still have the details.",
         check: "Match the bank transfer",
         source: "Bank confirmation",
         findings: [
@@ -147,7 +147,7 @@ export const claimStories: Story[] = [
       {
         ask: "Which tickets did you cancel?",
         answer: "Everything on the booking. The agent handled it in one call.",
-        check: "Reconcile the ticket ledger",
+        check: "Check the airline’s refund records",
         source: "Airline ledger",
         findings: [
           "The tickets were voided. The airline retained the full amount claimed after returning the taxes.",
@@ -164,23 +164,24 @@ export const claimStories: Story[] = [
     peril: 0,
     title: "The empty pitch",
     statement:
-      "The storm tore through the campsite. The roof and fittings were ruined. I gave you the pitch number on my booking.",
+      "The storm tore through the campsite and ruined our caravan’s roof and fittings. I gave you the pitch number on my booking.",
     discrepancy: "The warden marked that pitch empty before the storm.",
     leads: [
       {
-        ask: "Who last moved it?",
-        answer: "The warden cleared the low ground when the warning came in.",
-        check: "Read the warden’s move sheet",
+        ask: "Who last moved the caravan?",
+        answer:
+          "The warden did. When the storm warning came in, he moved everyone off the low ground.",
+        check: "Check the new pitch numbers on the warden’s move sheet",
         source: "Campsite register",
         findings: [
-          "The warden moved this registration uphill. The inspection there records fresh storm damage.",
+          "The warden moved this caravan uphill. The inspection there records fresh storm damage.",
           "The booking was cancelled before arrival. The signed release shows the vehicle went directly into enclosed storage with this damage.",
         ],
       },
       {
         ask: "Who inspected the roof?",
         answer:
-          "I sent pictures to the repair yard. They know the registration.",
+          "The people at the repair yard took a look. I sent them photos of the roof and the caravan’s registration number.",
         check: "Compare the yard photographs",
         source: "Repair yard",
         findings: [
@@ -218,7 +219,7 @@ export const claimStories: Story[] = [
         source: "Building log",
         findings: [
           "A new flow alarm and emergency isolation this morning match the ceiling rupture. The earlier tap repair is separately recorded.",
-          "The supply has been isolated since the old repair. The caretaker identified the claimed work as the same repair already paid for.",
+          "The water has been shut off since the old repair. The caretaker identified the claimed work as the same repair already paid for.",
         ],
       },
     ],
@@ -242,7 +243,7 @@ export const claimStories: Story[] = [
         source: "Security desk",
         findings: [
           "A stranger took the spare from the safe and carried out the listed equipment. The door was relocked.",
-          "The owner took the equipment out before leaving and signed it into a dealer’s collection van. The inventory matches every serial number.",
+          "The customer took the equipment out before leaving and signed it into a dealer’s collection van. The inventory matches every serial number.",
         ],
       },
       {
@@ -266,19 +267,19 @@ export const claimStories: Story[] = [
     peril: 0,
     title: "Two estimates",
     statement:
-      "I was helping a neighbour move. I let a cabinet roll into the glass frontage. I’m claiming for one replacement.",
+      "I was helping my neighbour move when a cabinet rolled away from me and smashed the front window. I’m only asking for the cost of replacing that one pane.",
     discrepancy:
       "Two estimates list identical work under different customer names.",
     leads: [
       {
         ask: "Why are there two names?",
         answer:
-          "The glazier billed me first. I asked them to put the owner on it instead.",
+          "The glazier made the estimate out to me first. I asked them to put the owner’s name on it instead.",
         check: "Ask the glazier to verify both",
         source: "Glazier’s records",
         findings: [
-          "The first estimate was voided. The second matches the neighbour’s broken frontage and is the only amount claimed.",
-          "Both estimates copy a job at an unrelated address. The glazier has never inspected this frontage.",
+          "The glazier cancelled the first estimate. The second covers the neighbour’s broken front window, and the customer claimed only that amount.",
+          "Both estimates copy a job at an unrelated address. The glazier has never inspected the neighbour’s window.",
         ],
       },
       {

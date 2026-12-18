@@ -16,8 +16,38 @@ export function hrSupport(g: Game, extraStaff = 0) {
   );
 }
 
-export const yearlyDevelopment = (g: Game, support = hrSupport(g)) =>
-  (g.rules.training / g.p.training) * (1 + 0.5 * support) + 0.2 * support;
+export const annualSkillLoss = 1;
+const trainingMultiplier = (support: number) => 1 + 0.5 * support;
+const coaching = (support: number) => 0.2 * support;
+
+export const yearlyDevelopment = (
+  g: Game,
+  support = hrSupport(g),
+  training = g.rules.training,
+) =>
+  (training / g.p.training) * trainingMultiplier(support) + coaching(support);
+
+export const maintenanceBudget = (g: Game, support = hrSupport(g)) =>
+  ((annualSkillLoss - coaching(support)) * g.p.training) /
+  trainingMultiplier(support);
+
+export function nextSkill(
+  g: Game,
+  skill: number,
+  support: number,
+  training: number,
+) {
+  const gain = yearlyDevelopment(g, support, training);
+  if (g.day < g.skillDecayStart) return Math.min(5, skill + gain / 365);
+  const next = Math.max(1, Math.min(5, skill + (gain - annualSkillLoss) / 365));
+  // Daily fractions can otherwise leave a whole year's progress just shy of a skill threshold.
+  const whole = Math.round(next);
+  return Math.abs(next - whole) < 1e-10 ? whole : next;
+}
+
+// Skill is shared by the department. Bill only days that start below the cap.
+export const trainingRate = (g: Game, team: number, day = g.day + 1) =>
+  day < g.trainingCapStart || g.teams[team].skill < 5 ? g.rules.training : 0;
 
 export const onboardingDays = (support: number) => 60 - 45 * support;
 
