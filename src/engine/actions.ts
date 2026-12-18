@@ -441,7 +441,7 @@ function tuneBalance(g: Game, a: ActionOf<"tune">) {
   if (spec && Number.isFinite(a.value))
     p[a.key] = clamp(a.value, spec.min, spec.max);
   if (g.office < 0)
-    Object.assign(g, create(g.seed, p), { campaign: g.campaign, interviews: g.interviews, storyStart: g.storyStart, cyberStart: g.cyberStart });
+    Object.assign(g, create(g.seed, p, g.classicOffers), { campaign: g.campaign, interviews: g.interviews, storyStart: g.storyStart, cyberStart: g.cyberStart });
 }
 
 function openOffice(g: Game, a: ActionOf<"office">) {

@@ -447,11 +447,11 @@ export type Campaign = {
   finished?: number;
 };
 
-export function create(seed: number, params = defaults) {
+export function create(seed: number, params = defaults, classicOffers = false) {
   const p = { ...params },
     rng = { rng: seed ^ 0x7d162e39 || 1 };
   const agents = people(seed, p),
-    offers = createOffers(seed, p, agents);
+    offers = createOffers(seed, p, agents, classicOffers);
   const news = [
     "Valdoria opens its insurance market to new carriers",
     "Central bank holds rates steady",
@@ -541,6 +541,7 @@ export function create(seed: number, params = defaults) {
       nextDraw: undefined as number | undefined,
     })),
     offers,
+    classicOffers,
     trends: createTrends(seed, p),
     flagged: [] as string[],
     studies: [] as Study[],

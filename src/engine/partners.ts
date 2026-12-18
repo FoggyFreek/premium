@@ -129,15 +129,31 @@ export function partnerTerms(
   };
 }
 
-export function createOffers(seed: number, p: Params, agents: Person[]) {
+// Keep the calendar independent of household sampling and stable partner IDs.
+function secondOffer(seed: number) {
+  const rng = { rng: Math.imul(seed, 0x9e3779b1) ^ 0x534c27ab || 1 };
+  return {
+    day: 14 + Math.floor(random(rng) * 15),
+    id: 1 + Math.floor(random(rng) * (world.partners.length - 1)),
+  };
+}
+
+export function createOffers(seed: number, p: Params, agents: Person[], classic = false) {
   const rng = { rng: (seed ^ 0x2f6b1c3d) >>> 0 || 1 };
+  const second = secondOffer(seed);
+  const arrivals = world.partners.map((_, i) =>
+    classic || i === 0 ? 1 + Math.round(i * p.offerDays)
+      : second.day + Math.round((i - 1) * p.offerDays),
+  );
+  if (!classic)
+    [arrivals[1], arrivals[second.id]] = [arrivals[second.id], arrivals[1]];
   return world.partners.map((_, i) =>
     createOffer(
       rng,
       p,
       agents,
       i,
-      1 + Math.round(i * p.offerDays),
+      arrivals[i],
       1,
       marketFrequency(seed, world.partners[i].line, 0),
     ),
@@ -259,11 +275,13 @@ export function publishOffer(g: Game, i: number) {
   if (o.reputation != null || o.state !== "pending") return;
   o.reputation = g.rep;
   const trust = (g.rep - 50) / 50;
-  const factor = partnerIndex(g.day) * (1 + 0.12 * trust);
-  o.price = Math.round(o.price * (1 - 0.35 * trust));
+  const bonus = !g.classicOffers && trust > 0;
+  const tariff = 1 + (bonus ? 0.2 : 0.12) * trust;
+  const factor = partnerIndex(g.day) * tariff;
+  o.price = Math.round(o.price * (1 - (bonus ? 0.5 : 0.35) * trust));
   o.base *= factor;
   o.premium *= factor;
-  o.loss /= 1 + 0.12 * trust;
+  o.loss /= tariff;
 }
 
 // Recurring tenders use the same source ID for reporting. Wait for old
@@ -275,9 +293,14 @@ export function refreshOffers(g: Game) {
       365,
       Math.round(g.p.offerDays * world.partners.length),
     );
+    // Only the opening pair is close together. Give LexAid the slot before
+    // the second partner on subsequent rotations.
+    const anchor = !g.classicOffers && o.arrives === 1
+      ? secondOffer(g.seed).day - Math.round(g.p.offerDays)
+      : o.arrives;
     if (
-      g.day <= o.arrives ||
-      (g.day - o.arrives) % cadence !== 0 ||
+      g.day < anchor + cadence ||
+      (g.day - anchor) % cadence !== 0 ||
       (o.signed && g.day <= (o.ended || o.signed) + 365)
     )
       return;

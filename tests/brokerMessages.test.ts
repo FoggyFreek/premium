@@ -85,9 +85,7 @@ test("expired offers are remembered across saves without inventing legacy outcom
   for (let round = 1; round <= 2; round++) {
     g.day = g.offers[0].arrives + Math.round(g.p.offerValid);
     lapseOffers(g);
-    g.day =
-      g.offers[0].arrives +
-      Math.max(365, Math.round(g.p.offerDays * world.partners.length));
+    g.day = 614 + (round - 1) * 720;
     refreshOffers(g);
     assert.equal(g.offers[0].previous?.streak, round);
     if (round === 1) assert.equal(brokerMessage(g, 0).topic, "lapsed");

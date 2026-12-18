@@ -108,7 +108,9 @@ At standard settings the engine schedules three to five emerging trends, includi
 
 You can earn premiums without launching a direct product. **Partners & offers** includes LexAid (liability), StudyGo (student travel), Coast Guild (Saltmere homes), Veritas (Brennick cars), Harbour Mutual (contents) and Velora (e-bikes).
 
-A stronger reputation when the offer arrives improves the tariff and lowers the purchase price. Both stay fixed while you decide. Analysts can estimate losses and assess service quality. Signing transfers actual policies with their renewal dates. Acceptance and claims delegation reduce your workload and add commission.
+LexAid approaches you on day one. Your game seed determines which other partner approaches you between days 14 and 28. After that, expect one offer every 120 days at most under default settings. A partner can skip its turn while an agreement or its policies are still active.
+
+A stronger reputation when the offer arrives improves the tariff and lowers the purchase price. At 100 reputation, the same book earns 20% more premium and costs half as much to buy as at 50. Both terms stay fixed while you decide. Analysts can estimate losses and assess service quality. Signing transfers actual policies with their renewal dates. Acceptance and claims delegation reduce your workload and add commission.
 
 - Distributors can keep selling. A run-off book needs your own product at renewal or the customers leave. Ending an agreement lets policies leave at renewal. Declined and expired offers can return with new households.
 - After 90 days on a continuing agreement, choose **Review performance**. Reviews cost €30,000 and take 50% more analyst time than diligence before rounding. Both reserve Data room study capacity and pause during a warehouse outage.

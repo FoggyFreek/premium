@@ -1,5 +1,5 @@
 {
-  "version": "0.29.0",
+  "version": "0.30.0",
   "rankedEquityWeight": 0.39,
   "values": {
     "campaignCost": { "start": 1, "min": 0.5, "max": 2, "comment": "Prevention campaign costs", "experimental": true },
@@ -833,10 +833,10 @@
       "experimental": true
     },
     "offerDays": {
-      "start": 60,
+      "start": 120,
       "min": 20,
       "max": 120,
-      "comment": "Days between new partnership offers",
+      "comment": "Days between partnership offers after the opening pair",
       "experimental": true
     },
     "offerValid": {

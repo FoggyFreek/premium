@@ -9,6 +9,7 @@ import {
 } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
+import { replay } from "../src/engine/replay";
 import { partnerPolicies } from "../src/engine/analytics";
 import {
   agreementTerms,
@@ -17,6 +18,9 @@ import {
   fits,
   partnerResults,
   partnerSeverity,
+  lapseOffers,
+  refreshOffers,
+  publishOffer,
 } from "../src/engine/partners";
 import { ARCHITECTURE, disrupt, operationsPaused, studySlots } from "../src/engine/systems";
 import { fileLoss } from "../src/engine/claims";
@@ -39,6 +43,60 @@ const advance = (g: Game, day: number) => {
 };
 const book = (g: Game, i: number) =>
   g.book.filter((id) => g.contracts[id].partner === i);
+
+test("two seeded opening offers give way to one offer every four months", () => {
+  const schedule = (seed: number, classic = false) => {
+    const g = classic ? create(seed, { ...defaults, offerDays: 60 }, true) : create(seed);
+    const second = g.offers.findIndex((o) => o.arrives > 1 && o.arrives <= 31);
+    const arrivals: number[] = [];
+    for (g.day = 1; g.day <= 5 * 365; g.day++) {
+      lapseOffers(g);
+      refreshOffers(g);
+      for (const o of g.offers) if (o.arrives === g.day) arrivals.push(g.day);
+    }
+    if (classic) {
+      assert.equal(arrivals.length, 30);
+      return;
+    }
+    assert.equal(arrivals.filter((day) => day <= 31).length, 2);
+    assert.equal(arrivals.length, 17);
+    for (let i = 2; i < arrivals.length; i++)
+      assert.equal(arrivals[i] - arrivals[i - 1], 120);
+    return { second, arrivals };
+  };
+  schedule(23, true);
+  schedule(24, true);
+  assert.deepEqual(schedule(23), schedule(23));
+  assert.notEqual(schedule(23)?.second, schedule(24)?.second);
+});
+
+test("saved companies and telemetry retain their original offer rules", () => {
+  const run = { seed: 23, day: 0, logs: [], initial: { ...defaults, offerDays: 60 } };
+  const old = replay(run);
+  assert.deepEqual(old.offers.map((o) => o.arrives), [1, 61, 121, 181, 241, 301]);
+  const data = JSON.parse(serializeGame(old));
+  delete data.classicOffers;
+  const restored = deserializeGame(JSON.stringify(data));
+  restored.rep = 100;
+  restored.day = 1;
+  const premium = restored.offers[0].premium;
+  publishOffer(restored, 0);
+  assert.equal(restored.offers[0].premium, premium * 1.12);
+  const fresh = create(23);
+  const copy = replay({ ...run, initial: fresh.initial, classicOffers: false });
+  assert.deepEqual(copy.offers, fresh.offers);
+});
+
+test("top reputation earns a 20% tariff uplift and half-price purchase", () => {
+  const g = company(false);
+  g.rep = 100;
+  g.day = 1;
+  const { premium, price, loss } = g.offers[0];
+  publishOffer(g, 0);
+  assert.equal(g.offers[0].premium, premium * 1.2);
+  assert.equal(g.offers[0].price, Math.round(price / 2));
+  assert.equal(g.offers[0].loss, loss / 1.2);
+});
 
 test("each offer is a book of real households on the partner's product line", () => {
   const g = company();
@@ -103,6 +161,7 @@ test("dictated terms override the player's choice", () => {
   const g = company();
   const study = 1,
     veritas = 3;
+  g.offers[study].arrives = g.offers[veritas].arrives;
   advance(g, g.offers[veritas].arrives);
   act(g, {
     kind: "accept",
@@ -152,7 +211,7 @@ test("partners sell new policies, and ending the agreement takes the book away a
   const velora = 5;
   advance(g, g.offers[velora].arrives);
   act(g, { kind: "accept", id: velora });
-  // Velora arrives late in year one; its new sales show in year two.
+  // Allow time for new sales in year two.
   advance(g, 600);
   assert.ok(g.offers[velora].reach > 0);
   assert.ok(
@@ -188,9 +247,10 @@ test("reputation sets a better fixed quote on the same book, including later rou
     advance(g, 2);
     assert.equal(first.price, price);
     act(g, { kind: "decline", id: 0 });
-    advance(g, 365);
+    const returns = Math.max(...g.offers.map((o) => o.arrives)) + g.p.offerDays;
+    advance(g, returns - 1);
     g.rep = g === high ? 90 : 10;
-    advance(g, 366);
+    advance(g, returns);
     const next = g.offers[0];
     assert.equal(next.round, 2);
     assert.equal(next.previous?.outcome, "declined");
@@ -229,8 +289,9 @@ test("paid reviews share analyst capacity, survive saves and only reprice future
   advance(g, 91);
   const cash = g.cash;
   act(g, { kind: "reviewPartner", id: 0 });
-  act(g, { kind: "analyse", id: 1 });
-  assert.equal(g.offers[1].analysis, 0);
+  const second = g.offers.findIndex((o) => o.arrives > 1 && o.arrives <= 31);
+  act(g, { kind: "analyse", id: second });
+  assert.equal(g.offers[second].analysis, 0);
   assert.equal(studySlots(g), 0);
   assert.equal(g.cash, cash - g.p.analysisFee);
   const days = g.offers[0].analysis;
@@ -260,7 +321,7 @@ test("paid reviews share analyst capacity, survive saves and only reprice future
   advance(saved, 732);
   assert.equal(book(saved, 0).length, 0);
   assert.equal(saved.offers[0].state, "ended");
-  advance(saved, 1096);
+  advance(saved, 1334);
   assert.equal(saved.offers[0].round, 2);
   assert.equal(saved.offers[0].previous?.outcome, "ended");
   assert.equal(saved.offers[0].plan, "standard");
