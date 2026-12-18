@@ -20,6 +20,7 @@ import { sections } from "../features/company/sections";
 import { totals, result } from "../engine/campaign";
 import { AnnualReports } from "../features/finance/AnnualReports";
 import { CompanyTimeline } from "../features/company/CompanyTimeline";
+import { ShareScore } from "../features/company/SharedScores";
 import { Collection } from "../features/learning/Collection";
 import {
   GuideIndex,
@@ -52,6 +53,7 @@ export function Dialog({
     audit = g.audit.reports.at(-1),
     [search, filter] = useState("");
   const financeTopic = finance[name as FinanceDialog];
+  const finalScore = name === g.ending && g.campaign ? result(g) : undefined;
   function download() {
     const link = document.createElement("a");
     link.download = "premium-" + g.seed + ".json";
@@ -272,7 +274,7 @@ export function Dialog({
               ))}
           </>
         )}
-        {name === g.ending && (
+        {finalScore && (
           <>
             <BankruptcyLesson show={show} />
             {audit?.outcome === "Licence revoked" && (
@@ -287,11 +289,11 @@ export function Dialog({
               {Math.round(g.rep)} · Ethics {Math.round(g.ethics)}.
             </p>
             <h3>
-              {g.campaign?.name} · {scoreMoney(totals(g).profit)}
+              {finalScore.name} · {scoreMoney(finalScore.profit)}
             </h3>
             <p>
               Cumulative net profit · {g.p.years} years ·{" "}
-              {result(g).eligible ? "Ranked" : result(g).reason}
+              {finalScore.eligible ? "Ranked" : finalScore.reason}
             </p>
             {audit?.final && (
               <p>
@@ -311,6 +313,7 @@ export function Dialog({
                 Retry archive
               </button>
             )}
+            {finalScore.eligible && <ShareScore row={finalScore} />}
             <div className="endingActions">
               <button
                 className="secondary"

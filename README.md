@@ -40,6 +40,12 @@ Finish the official term, earn premiums every year, keep active policies at the 
 
 To practise The Founder, select its ranked card, switch to **Sandbox** and click **Practice 5y challenge**. The practice button copies the selected seed and term. Sandbox keeps its own trading and capital rules. In development, **Ctrl+Shift+B** opens balance controls during an unfinished Sandbox run.
 
+### Sharing scores with friends
+
+Choose **Share score** after a qualifying finish or open **Leaderboards → Global** to submit an archived result from the current balance version. Enter a nickname once per browser. Anyone with the game link can see the top 100 runs for each term and version. Click **Refresh** to see new scores. The earliest submission wins a tie. **Local** still works offline.
+
+Sharing is optional. The server checks the ranked challenge and aggregate financial figures, then stores the run ID, nickname, company name, term, version and net profit. Each run can be posted once. Saves and telemetry stay on your device. Nicknames are unverified and the server trusts the game's eligibility report, so use the board for friendly competition.
+
 ## Playing guide and experiments
 
 | What you want to do | Guide | Playtests and examples |
@@ -57,7 +63,7 @@ The reports describe specific seeds and balance versions. Check [balance.json](b
 
 The active company autosaves in this browser and reloads paused. Starting over after opening an office retires that company after confirmation. **Game settings → Company history** lets you review finished, failed and retired companies and export a read-only snapshot. An archived company cannot resume play.
 
-Saves and standings belong to the browser profile and site origin. A different port, including Vite's preview port, has separate storage. Clearing site data removes local records.
+Saves and local standings belong to the browser profile and site origin. A different port, including Vite's preview port, has separate storage. Clearing site data removes local records but leaves shared scores online.
 
 For a reproducible playtest, choose **Game settings → Export playtest telemetry**. Use that download with the matching engine version, replacing the example path below.
 
@@ -68,6 +74,14 @@ npm run playtest -- path/to/premium-42.json
 Replay applies decisions in order and reports screen time, responses, studies, projects, audits and financial milestones. The full company export has a different format.
 
 ## Development
+
+### Leaderboard storage
+
+On Node 24 or 22.13+, `npm run dev` serves the score API using SQLite in `reports/scores.sqlite`. Two browser profiles on the same dev server share this test board. Node 22.12 requires the experimental SQLite flag for the board. The static preview has no API.
+
+For Cloudflare Pages, create a D1 database once with `cf d1 create --name premium-scores`, then run `cf d1 migrations apply <database-id>` from the repository root. Bind that database as **SCORES** in the production configuration of **premium-inc** before deploying. Leave previews unbound or use a separate test database. The [Pages Function](functions/api/scores.ts) handles only `/api/scores`. Without a binding the global board reports that it is unavailable.
+
+### Project layout
 
 [AGENTS.md](AGENTS.md) covers import boundaries, adding decisions and screens, save compatibility and tests by system.
 

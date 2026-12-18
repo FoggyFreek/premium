@@ -14,6 +14,7 @@ import { money, pct, scoreMoney } from "../../lib/format";
 import { report } from "../../engine/tick";
 import { snapshot } from "../../stores/archive";
 import { CompanyTimeline } from "./CompanyTimeline";
+import { GlobalBoard } from "./SharedScores";
 
 function Details({
   row: r,
@@ -57,7 +58,8 @@ function Details({
     "Investment value": money(r.invested),
     "Treaty premiums": money(expense("xlPremium") + expense("stopPremium")),
     "Cash recovered": money(-expense("xlRecovery") - expense("stopRecovery")),
-    "Open claims": g.queue.length + g.partnerQueue.length + Number(!!openInterview(g)),
+    "Open claims":
+      g.queue.length + g.partnerQueue.length + Number(!!openInterview(g)),
   };
   function download() {
     const link = document.createElement("a");
@@ -150,6 +152,8 @@ export function Results({ history }: { history: boolean }) {
       horizons.find((y) => y === g.campaign?.years) ?? 5,
     ),
     [version, setVersion] = useState(String(balance.version)),
+    [global, setGlobal] = useState(!history),
+    [versions, setVersions] = useState<string[]>([]),
     [error, setError] = useState(""),
     [detail, select] = useState<{ row: Result; g: Game }>();
   useEffect(() => {
@@ -169,14 +173,24 @@ export function Results({ history }: { history: boolean }) {
   if (detail) return <Details {...detail} back={() => select(undefined)} />;
   return (
     <div className="companyResults">
-      <h2>{history ? "Company history" : "Local leaderboards"}
+      <h2>
+        {history ? "Company history" : "Leaderboards"}
         <Help label={history ? "company history" : "leaderboards"}>
-          {history ? "Open a completed, failed or retired company on this device to inspect its final state."
-            : "Ranked by cumulative net profit, grouped by duration and balance version."}
+          {history
+            ? "Open a completed, failed or retired company on this device to inspect its final state."
+            : "Global shows scores players have shared. Local includes every qualifying finish on this device. Scores rank by cumulative net profit for each duration and balance version."}
         </Help>
       </h2>
       {!history && (
         <div className="boardActions">
+          <div className="boardSwitch">
+            <button aria-pressed={global} onClick={() => setGlobal(true)}>
+              Global
+            </button>
+            <button aria-pressed={!global} onClick={() => setGlobal(false)}>
+              Local
+            </button>
+          </div>
           <div className="boardSwitch">
             {horizons.map((n) => (
               <button
@@ -196,6 +210,7 @@ export function Results({ history }: { history: boolean }) {
             {[
               ...new Set([
                 String(balance.version),
+                ...versions,
                 ...(rows ?? []).filter((r) => r.eligible).map((r) => r.version),
               ]),
             ].map((v) => (
@@ -212,7 +227,16 @@ export function Results({ history }: { history: boolean }) {
           {money(challenges.find((c) => c.years === years)!.target)}
         </p>
       )}
-      {error ? (
+      {global ? (
+        <GlobalBoard
+          key={years + "/" + version}
+          years={years}
+          version={version}
+          local={list ?? []}
+          current={version === balance.version}
+          onVersions={setVersions}
+        />
+      ) : error ? (
         <p role="alert" className="bad">
           {error}
         </p>

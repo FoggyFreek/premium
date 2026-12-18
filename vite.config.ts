@@ -1,8 +1,45 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { mkdirSync } from "node:fs";
+import { Readable } from "node:stream";
+import { localScores, sqlite } from "./scripts/localScores";
+import { onRequest } from "./functions/api/scores";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "local-scores",
+      configureServer(server) {
+        if (!sqlite) return;
+        mkdirSync("reports", { recursive: true });
+        const SCORES = localScores("reports/scores.sqlite");
+        server.httpServer?.once("close", SCORES.close);
+        server.middlewares.use("/api/scores", async (req, res, next) => {
+          try {
+            const request = new Request(new URL(req.url!, "http://localhost"), {
+              method: req.method,
+              headers: new Headers({
+                "content-type": req.headers["content-type"] ?? "",
+              }),
+              ...(req.method === "POST" && {
+                body: Readable.toWeb(req) as ReadableStream<Uint8Array>,
+                duplex: "half",
+              }),
+            });
+            const response = await onRequest({ request, env: { SCORES } });
+            res.writeHead(
+              response.status,
+              Object.fromEntries(response.headers),
+            );
+            res.end(await response.text());
+          } catch (error) {
+            next(error);
+          }
+        });
+      },
+    },
+  ],
   build: {
     rollupOptions: {
       output: {

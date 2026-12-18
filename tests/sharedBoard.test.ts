@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createElement } from "react";
+import "fake-indexeddb/auto";
+import { createChartWindow } from "./chartWindow";
+import { result, rankedSeed, startCompany } from "../src/engine/campaign";
+import { report } from "../src/engine/tick";
+import { archive } from "../src/stores/archive";
+import { localScores, sqlite } from "../scripts/localScores";
+import { onRequest } from "../functions/api/scores";
+
+test(
+  "sharing is opt-in, persists across sessions and leaves local results usable offline",
+  { skip: !sqlite },
+  async (t) => {
+    const window = createChartWindow();
+    t.after(() => window.close());
+    const { render, fireEvent, cleanup } =
+      await import("@testing-library/react");
+    t.after(cleanup);
+    const { Results } = await import("../src/features/company/Results");
+    const { ShareScore } = await import("../src/features/company/SharedScores");
+    const g = startCompany(
+      { name: "Atlas", years: 5, mode: "ranked" },
+      rankedSeed(5),
+      crypto.randomUUID(),
+    );
+    g.day = 1825;
+    g.ending = "The quiet survivor";
+    g.period = 5;
+    g.reports = Array.from({ length: 5 }, () => ({
+      ...report(g),
+      premium: 20,
+    }));
+    g.policies = 1;
+    await archive(g);
+    const db = localScores(":memory:");
+    t.after(() => db.close());
+    let offline = false;
+    let writes = 0;
+    t.mock.method(
+      globalThis,
+      "fetch",
+      async (path: string, init?: RequestInit) => {
+        if (offline) throw Error("offline");
+        const request = new Request(new URL(path, "https://example.org"), init);
+        if (request.method === "POST") writes++;
+        return onRequest({ request, env: { SCORES: db } });
+      },
+    );
+    const ui = render(createElement(Results, { history: false }));
+    const nickname = await ui.findByLabelText("Nickname");
+    const share = ui.getByRole("button", { name: "Share score" });
+    assert.equal(share.hasAttribute("disabled"), true);
+    assert.equal(writes, 0);
+    fireEvent.change(nickname, { target: { value: "Sam" } });
+    offline = true;
+    fireEvent.click(share);
+    await ui.findByRole("alert");
+    offline = false;
+    fireEvent.click(share);
+    await ui.findByText("You");
+    assert.ok(ui.getByText("Sam"));
+    assert.equal(writes, 1);
+    ui.unmount();
+    const finish = render(createElement(ShareScore, { row: result(g) }));
+    assert.match(finish.getByRole("status").textContent!, /shared/);
+    finish.unmount();
+    const next = render(
+      createElement(ShareScore, {
+        row: { ...result(g), id: crypto.randomUUID() },
+      }),
+    );
+    assert.ok(next.getByDisplayValue("Sam"));
+    next.unmount();
+    const other = render(createElement(Results, { history: false }));
+    await other.findByText("Sam");
+    offline = true;
+    fireEvent.click(other.getByRole("button", { name: "Refresh" }));
+    await other.findByRole("alert");
+    fireEvent.click(other.getByRole("button", { name: "Local" }));
+    await other.findByText("Atlas");
+    assert.equal(other.queryByText("Sam"), null);
+  },
+);
