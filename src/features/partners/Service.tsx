@@ -1,4 +1,7 @@
 import { pct } from "../../lib/format";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("partners");
 
 export function Service({
   name,
@@ -20,17 +23,19 @@ export function Service({
   return (
     <div className={"service " + (on ? "on" : "")}>
       <div>
-        <b>{name}</b>
+        <b>{tr(name)}</b>
         <small>
-          {terms === "none"
-            ? "Not offered · you do this yourself"
-            : terms === "required"
-              ? "Required by the partner"
-              : set
-                ? "Optional"
-                : on
-                  ? "Chosen"
-                  : "Not chosen"}
+          {tr(
+            terms === "none"
+              ? "Not offered · you do this yourself"
+              : terms === "required"
+                ? "Required by the partner"
+                : set
+                  ? "Optional"
+                  : on
+                    ? "Chosen"
+                    : "Not chosen",
+          )}
         </small>
         {terms !== "none" && <p>{effect}</p>}
         {terms !== "none" && grade && <p className="grade">{grade}</p>}
@@ -40,12 +45,12 @@ export function Service({
         {terms === "offered" && set ? (
           <input
             type="checkbox"
-            aria-label={"Use the partner's " + name.toLowerCase()}
+            aria-label={tr("Use the partner's {0}", tr(name).toLowerCase())}
             checked={on}
             onChange={(e) => set(e.target.checked)}
           />
         ) : (
-          terms !== "none" && <em>{on ? "Included" : "—"}</em>
+          terms !== "none" && <em>{tr(on ? "Included" : "—")}</em>
         )}
       </div>
     </div>

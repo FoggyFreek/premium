@@ -197,7 +197,7 @@ export const achievements = {
     group: "Hard lessons",
     rule: "Have a development project fail testing and enter rework.",
     topic: "ship",
-    hint: "Try a lighter plan. A failed project needs less work on its next attempt.",
+    hint: "Keep a delayed project in development until it ships.",
   },
   expired: {
     name: "Missed the boat",
@@ -278,9 +278,9 @@ export function observe(
   );
   has(
     "ship",
-    Object.keys(g.rd.done).length > 0 || !!g.rd.last?.results.some((r) => r.ok) || g.rd.history.some(r=>!r.delay),
+    Object.keys(g.rd.done).length > 0 || g.rd.history.some(r=>!r.delay),
   );
-  has("failed", Object.keys(g.rd.fails).length > 0 || g.rd.history.some(r=>r.delay>0));
+  has("failed", g.rd.history.some(r=>r.delay>0));
   has(
     "cause",
     g.studies.some((s) => s.done && s.result?.kind === "cause"),

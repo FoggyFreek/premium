@@ -2,6 +2,9 @@ import { useEffect, useRef } from "react";
 import { Screen } from "../../lib/screens";
 import { acknowledgeAudit, go, useGame } from "../../stores/game";
 import { Findings } from "../../components/Findings";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("audit");
 
 export function AuditNotice({ close }: { close: () => void }) {
   const g = useGame();
@@ -22,12 +25,13 @@ export function AuditNotice({ close }: { close: () => void }) {
         if (event.key === "Escape") event.preventDefault();
       }}
     >
-      <strong className="bad">Regulator audit · Time paused</strong>
-      <h2 id="auditTitle">Formal warning</h2>
+      <strong className="bad">{tr("Regulator audit · Time paused")}</strong>
+      <h2 id="auditTitle">{tr("Formal warning")}</h2>
       <Findings report={g.audit.reports.at(-1)!} />
       <p>
-        Correct these practices before resuming. If a later audit finds new
-        violations, the regulator will revoke your licence and end the game.
+        {tr(
+          "Correct these practices before resuming. If a later audit finds new violations, the regulator will revoke your licence and end the game.",
+        )}
       </p>
       <button
         className="primary"
@@ -37,7 +41,7 @@ export function AuditNotice({ close }: { close: () => void }) {
           go(Screen.Underwriting);
         }}
       >
-        Review underwriting rules
+        {tr("Review underwriting rules")}
       </button>
     </dialog>
   );

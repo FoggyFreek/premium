@@ -7,9 +7,12 @@ import {
 import { partnerResults } from "../../engine/partners";
 import { suggest } from "../../engine/recommendations";
 import { useGame, go, openPrevention } from "../../stores/game";
-import { money, pct } from "../../lib/format";
+import { money, pct, grouped } from "../../lib/format";
 import { world } from "../../engine/model";
 import { Summary } from "../../components/Summary";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("partners");
 
 export function PartnerLive({ id }: { id: number }) {
   const g = useGame(),
@@ -19,9 +22,9 @@ export function PartnerLive({ id }: { id: number }) {
     <>
       <Summary
         items={{
-          "Policies in force": Math.round(partnerPolicies(g, id)).toLocaleString(),
+          "Policies in force": grouped(Math.round(partnerPolicies(g, id))),
           "Earned premium": money(r.earned),
-          Claims: Math.round(r.claims).toLocaleString(),
+          Claims: grouped(Math.round(r.claims)),
           "Loss ratio": r.loss === null ? "—" : pct(r.loss),
         }}
       />
@@ -36,8 +39,28 @@ export function PartnerLive({ id }: { id: number }) {
         }}
       />
       <div className="actions">
-        <button className="secondary" onClick={()=>openPrevention(suggest(g,{...preventionFocus(world.partners[id].line),partner:id+1,area:world.partners[id].area,segment:world.partners[id].segment},"loss")!)}>Create campaign</button>
-        <button className="secondary" onClick={() => go(Screen.DataRoom)}>Data room · Split by source book <ArrowUpRight size={14} /></button>
+        <button
+          className="secondary"
+          onClick={() =>
+            openPrevention(
+              suggest(
+                g,
+                {
+                  ...preventionFocus(world.partners[id].line),
+                  partner: id + 1,
+                  area: world.partners[id].area,
+                  segment: world.partners[id].segment,
+                },
+                "loss",
+              )!,
+            )
+          }
+        >
+          {tr("Create campaign")}
+        </button>
+        <button className="secondary" onClick={() => go(Screen.DataRoom)}>
+          {tr("Data room · Split by source book")} <ArrowUpRight size={14} />
+        </button>
       </div>
     </>
   );

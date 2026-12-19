@@ -1,3 +1,4 @@
+import { CarrierText } from "../../components/Carrier";
 import { useState } from "react";
 import { InterviewDesk } from "./Interview";
 import { ArrowUpRight } from "lucide-react";
@@ -11,8 +12,14 @@ import {
   performanceOf,
   FRAUD,
 } from "../../engine/systems";
-import { useGame, dispatch, go, rule, reviewInterview } from "../../stores/game";
-import { city, money, date, pct } from "../../lib/format";
+import {
+  useGame,
+  dispatch,
+  go,
+  rule,
+  reviewInterview,
+} from "../../stores/game";
+import { city, money, date, pct, decimal, scoreMoney } from "../../lib/format";
 import {
   world,
   openInterview,
@@ -25,6 +32,9 @@ import { Summary } from "../../components/Summary";
 import { Box } from "../../components/Box";
 import { Slider } from "../../components/Slider";
 import { Table } from "../../components/Table";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("claims");
 
 export function Claims() {
   const g = useGame(),
@@ -42,9 +52,11 @@ export function Claims() {
         items={{
           "Pending claims": g.queue.length + Number(!!openInterview(g)),
           "Overdue claims": overdue,
-          ...(!paused && g.active.some((e) => e.reinforced) && {
-            "Extra cases per day": g.active.filter((e) => e.reinforced).length * g.p.capacity,
-          }),
+          ...(!paused &&
+            g.active.some((e) => e.reinforced) && {
+              "Extra cases per day":
+                g.active.filter((e) => e.reinforced).length * g.p.capacity,
+            }),
           "With partners": g.partnerQueue.length,
           "Claims paid YTD": money(g.y.claims),
           "Base detection": pct(rate * 100),
@@ -53,27 +65,37 @@ export function Claims() {
         }}
       />
       <div className="split">
-        <Box title="Fraud system">
+        <Box title={tr("Fraud system")}>
           <p className={fraudDown(g) ? "bad" : ""}>
             {paused
-              ? "Cyber incident · In-house payments resume " + date(operationsResume(g) - 1) + ". Partners continue settling their own claims."
+              ? tr(
+                  "Cyber incident · In-house payments resume {0}. Partners continue settling their own claims.",
+                  date(operationsResume(g) - 1),
+                )
               : fraudDown(g)
-              ? "The fraud system is down. Claims are paid without a check until it is back."
-              : "Automatic checks add " +
-                Math.round(100 * g.p.system * fraudLevel(g)) +
-                " points to fraud detection." +
-                (performanceOf(g, FRAUD) < 1
-                  ? " The system is overloaded and skips part of its checks."
-                  : "")}
+                ? tr(
+                    "The fraud system is down. Claims are paid without a check until it is back.",
+                  )
+                : tr(
+                    "Automatic checks add {0} points to fraud detection.",
+                    Math.round(100 * g.p.system * fraudLevel(g)),
+                  ) +
+                  (performanceOf(g, FRAUD) < 1
+                    ? tr(
+                        " The system is overloaded and skips part of its checks.",
+                      )
+                    : "")}
           </p>
           <button className="secondary" onClick={() => go(Screen.Research)}>
-            Upgrade in R&amp;D <ArrowUpRight size={14} />
+            {tr("Upgrade in R&D")} <ArrowUpRight size={14} />
           </button>
         </Box>
-        <Box title="Review policy">
+        <Box title={tr("Review policy")}>
           <Slider
-            title="Strictness"
-            info="Stricter screening catches more fraud and flags more honest customers."
+            title={tr("Strictness")}
+            info={tr(
+              "Stricter screening catches more fraud and flags more honest customers.",
+            )}
             min={0}
             max={100}
             value={g.rules.strict}
@@ -81,39 +103,63 @@ export function Claims() {
           />
         </Box>
       </div>
-      <Box title="Claims desk" help={<>After {g.p.late} days each open claim costs {money(g.p.lateCaseCost)}/day. After {longWaitDays} days it also costs reputation daily.</>}>
+      <Box
+        title={tr("Claims desk")}
+        help={tr(
+          "After {0} days each open claim costs {1}/day. After {2} days it also costs reputation daily.",
+          g.p.late,
+          money(g.p.lateCaseCost),
+          longWaitDays,
+        )}
+      >
         {view === "queue" && (
           <>
-            {overdue > 0 && <p className="amber">{overdue} overdue · {money(overdue * g.p.lateCaseCost)}/day</p>}
-            {longWaits > 0 && <p className="bad">{longWaits} waiting over {longWaitDays} days · −{dailyReputationLoss(longWaits).toFixed(3)} reputation/day</p>}
+            {overdue > 0 && (
+              <p className="amber">
+                {overdue} {tr("overdue ·")} {money(overdue * g.p.lateCaseCost)}
+                {tr("/day")}
+              </p>
+            )}
+            {longWaits > 0 && (
+              <p className="bad">
+                {longWaits} {tr("waiting over")} {longWaitDays} {tr("days · −")}
+                {decimal(dailyReputationLoss(longWaits), 3)}{" "}
+                {tr("reputation/day")}
+              </p>
+            )}
           </>
         )}
         <div className="actions">
-          <div className="viewSwitch" role="group" aria-label="Claims view">
+          <div
+            className="viewSwitch"
+            role="group"
+            data-guide="claims"
+            aria-label={tr("Claims view")}
+          >
             <button
               aria-pressed={view === "queue"}
               onClick={() => set("queue")}
             >
-              Queue ({g.queue.length})
+              {tr("Queue (")}
+              {g.queue.length})
             </button>
             {(g.partnerQueue.length > 0 || view === "partners") && (
               <button
                 aria-pressed={view === "partners"}
                 onClick={() => set("partners")}
               >
-                Settled by partners ({g.partnerQueue.length})
+                {tr("Settled by partners (")}
+                {g.partnerQueue.length})
               </button>
             )}
-            <button
-              aria-pressed={history}
-              onClick={() => set("history")}
-            >
-              Recent decisions
+            <button aria-pressed={history} onClick={() => set("history")}>
+              {tr("Recent decisions")}
             </button>
           </div>
           <button className="secondary" onClick={() => go(Screen.Workforce)}>
-            {g.teams[1].count} {g.teams[1].count === 1 ? "handler" : "handlers"}{" "}
-            · Manage
+            {g.teams[1].count}{" "}
+            {tr(g.teams[1].count === 1 ? "handler" : "handlers")}{" "}
+            {tr("· Manage")}
           </button>
         </div>
         {items.length ? (
@@ -136,31 +182,43 @@ export function Claims() {
                   #{q.id}
                   <p>{date(q.day - 1)}</p>
                 </td>
-                <td>{world.lines[q.line]}</td>
+                <td>{tr(world.lines[q.line])}</td>
                 <td>
-                  {q.partner === undefined ? "Own" : world.partners[q.partner].name}
+                  {q.partner === undefined ? (
+                    tr("Own")
+                  ) : (
+                    <CarrierText>{world.partners[q.partner].name}</CarrierText>
+                  )}
                 </td>
                 <td>{city(q.area)}</td>
-                <td>{money(q.amount)}</td>
+                <td>
+                  {money(q.amount)}
+                  {q.filed !== undefined && (
+                    <p>
+                      {tr("Filed")} {money(q.filed)} ·{" "}
+                      {tr(q.coverageReason ?? "Reviewed")}
+                    </p>
+                  )}
+                </td>
                 {history && (
-                  <td>
-                    {q.paid == null
-                      ? "—"
-                      : q.paid.toLocaleString("en-IE", {
-                          style: "currency",
-                          currency: "EUR",
-                        })}
-                  </td>
+                  <td>{q.paid == null ? "—" : scoreMoney(q.paid)}</td>
                 )}
                 <td>{q.score}/100</td>
-                <td>{q.status}</td>
+                <td>{tr(q.status)}</td>
                 <td>
                   {history ? (
-                    g.interviews?.some(c=>c.claim.id===q.id) ?
-                      <button className="secondary" onClick={()=>reviewInterview(q.id)}>Open file</button>
-                      : q.fraud || "Honest"
+                    g.interviews?.some((c) => c.claim.id === q.id) ? (
+                      <button
+                        className="secondary"
+                        onClick={() => reviewInterview(q.id)}
+                      >
+                        {tr("Open file")}
+                      </button>
+                    ) : (
+                      tr(q.fraud || "Honest")
+                    )
                   ) : view === "partners" ? (
-                    "Partner settles " + date((q.due ?? g.day) - 1)
+                    tr("Partner settles {0}", date((q.due ?? g.day) - 1))
                   ) : (
                     <div className="actions">
                       {["Pay", "Investigate"].map((choice) => (
@@ -172,10 +230,8 @@ export function Claims() {
                             dispatch({ kind: "claim", id: q.id, choice })
                           }
                         >
-                          {choice}
-                          {choice === "Investigate"
-                            ? " " + money(g.p.audit)
-                            : ""}
+                          {tr(choice)}
+                          {choice === "Investigate" && " " + money(g.p.audit)}
                         </button>
                       ))}
                     </div>
@@ -186,9 +242,11 @@ export function Claims() {
           </Table>
         ) : (
           <p>
-            {history
-              ? "No decisions yet."
-              : "Queue empty · Automatic review active."}
+            {tr(
+              history
+                ? "No decisions yet."
+                : "Queue empty · Automatic review active.",
+            )}
           </p>
         )}
       </Box>

@@ -1,31 +1,11 @@
-import { type Game, type Params, normal, world, required, buyLimit, lockedDays, newAllocation, allocationDays as reportDays, newShortBook, shortLimit, borrowRate, tradeFee } from "./model";
+import { type Game, type Params, normal, world, required, buyLimit, lockedDays, allocationDays as reportDays, shortLimit, borrowRate, tradeFee } from "./model";
 import { ictTeam } from "./systems";
-import { createMarketNews, impulseDecay, openingTrend } from "./marketNews";
+import { impulseDecay, openingTrend } from "./marketNews";
 
 export const consultantTeam = 7;
 export const consultantTrainingDays = 30;
 export const salary = (p: Params, team: number) =>
   p.salary * ([2, 3, 5, consultantTeam, ictTeam].includes(team) ? p.specialist : 1);
-
-// Existing saves have no recorded history. Start measuring from the last close.
-export function restoreMarkets(g: Game) {
-  g.teams[consultantTeam] ??= {
-    count: 0,
-    hired: [],
-    onboarding: [],
-    skill: world.cities[g.office]?.talent ?? 3,
-    load: 0,
-    sick: 0,
-    over: 0,
-  };
-  g.allocation ??= newAllocation();
-  g.shortBook ??= newShortBook();
-  g.insideUsed ??= false;
-  g.lastInsideDay ??= -1;
-  g.consultantDays ??= Array(g.teams[consultantTeam].count).fill(0);
-  g.marketNews ??= createMarketNews(g.seed, g.day);
-  for (const stock of g.stocks) stock.history ??= [];
-}
 
 export function movement(stock: Game["stocks"][number]) {
   const close = stock.history[0];

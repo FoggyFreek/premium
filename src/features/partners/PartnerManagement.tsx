@@ -13,6 +13,9 @@ import { world } from "../../engine/model";
 import { Box } from "../../components/Box";
 import { Summary } from "../../components/Summary";
 import { partnerProgress } from "./progress";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("partners");
 
 export function PartnerManagement({ id }: { id: number }) {
   const g = useGame(),
@@ -22,8 +25,10 @@ export function PartnerManagement({ id }: { id: number }) {
   const due = reviewDue(o);
   return (
     <Box
-      title={world.partners[id].name + " · Performance review"}
-      help="Analysts score up to 12 months of reported claims and allocated costs against earned premium. A is below 80%, B below 95%, C up to 100%, and D above break-even. Grades include shared expenses and may differ from settled results."
+      title={world.partners[id].name + " · " + tr("Performance review")}
+      help={tr(
+        "Analysts score up to 12 months of reported claims and allocated costs against earned premium. A is below 80%, B below 95%, C up to 100%, and D above break-even. Grades include shared expenses and may differ from settled results.",
+      )}
     >
       <Summary
         items={{
@@ -35,23 +40,27 @@ export function PartnerManagement({ id }: { id: number }) {
       />
       {last && (
         <p>
-          {monthLabel(last.from)} – {monthLabel(last.through)} ·{" "}
-          {pct(last.loss)} losses + {pct(last.costs)} expenses ={" "}
-          {pct(last.combined)} combined.{" "}
-          {last.grade === "D"
-            ? last.costs > last.loss
-              ? "Expenses outweigh claims. Check commission and shared costs before raising rates."
-              : "Check claim causes. Try prevention or higher rates before ending the agreement."
-            : last.grade === "A"
-              ? "Strong margin. Consider expanding if you have enough capital."
-              : "Check recent losses and retention before changing terms."}
+          {tr(monthLabel(last.from))} – {tr(monthLabel(last.through))} ·{" "}
+          {pct(last.loss)} {tr("losses +")} {pct(last.costs)} {tr("expenses =")}{" "}
+          {pct(last.combined)} {tr("combined.")}{" "}
+          {tr(
+            last.grade === "D"
+              ? last.costs > last.loss
+                ? "Expenses outweigh claims. Check commission and shared costs before raising rates."
+                : "Check claim causes. Try prevention or higher rates before ending the agreement."
+              : last.grade === "A"
+                ? "Strong margin. Consider expanding if you have enough capital."
+                : "Check recent losses and retention before changing terms.",
+          )}
         </p>
       )}
       {canAdjust(g, id) && last ? (
         <>
           <p>
-            Choose once by {date(last.day + 179)}. Changes apply at renewal and
-            to new business. Each plan replaces the previous one.
+            {tr("Choose once by")} {date(last.day + 179)}
+            {tr(
+              ". Changes apply at renewal and to new business. Each plan replaces the previous one.",
+            )}
           </p>
           <div className="services">
             {(Object.keys(partnerPlans) as PartnerPlan[]).map((plan) => {
@@ -63,14 +72,14 @@ export function PartnerManagement({ id }: { id: number }) {
                   onClick={() => dispatch({ kind: "adjustPartner", id, plan })}
                 >
                   <strong>
-                    {p.name}
-                    {plan === o.plan ? " · Keep" : ""}
+                    {tr(p.name)}
+                    {tr(plan === o.plan ? " · Keep" : "")}
                   </strong>
                   <small>
-                    {pct(p.rate * 100)} of indexed tariff ·{" "}
+                    {pct(p.rate * 100)} {tr("of indexed tariff ·")}{" "}
                     {p.keep > 0 ? "+" : ""}
-                    {Math.round(p.keep * 100)} retention points ·{" "}
-                    {pct(p.sales * 100)} of normal sales reach
+                    {Math.round(p.keep * 100)} {tr("retention points ·")}{" "}
+                    {pct(p.sales * 100)} {tr("of normal sales reach")}
                   </small>
                 </button>
               );
@@ -84,11 +93,15 @@ export function PartnerManagement({ id }: { id: number }) {
             disabled={!!block}
             onClick={() => dispatch({ kind: "reviewPartner", id })}
           >
-            Review performance · {money(g.p.analysisFee, true)}
+            {tr("Review performance ·")} {money(g.p.analysisFee, true)}
           </button>
           <small>
-            {g.day < due ? "Available " + date(due) : partnerProgress(g, id)} ·
-            A review unlocks one change of terms.
+            {tr(
+              g.day < due
+                ? tr("Available {0}", date(due))
+                : partnerProgress(g, id),
+            )}{" "}
+            {tr("· A review unlocks one change of terms.")}
           </small>
         </div>
       )}

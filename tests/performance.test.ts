@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { create, world, standard } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
-import { lineResults, tenure, restoreLines } from "../src/engine/performance";
+import { lineResults, tenure } from "../src/engine/performance";
 
 function start() {
   const g = create(137);
@@ -57,19 +57,4 @@ test("annual snapshots survive rollover while loyalty and renewal rates count po
     t.count,
   );
   assert.deepEqual(lineResults(g, g.lineHistory[0]), annual);
-});
-test("upgrading an early save reconstructs the active book", () => {
-  const g = start();
-  tick(g);
-  for (let d = 0; d < 60; d++) tick(g);
-  const before = lineResults(g);
-  Reflect.deleteProperty(g, "lines");
-  restoreLines(g, g.agents);
-  const after = lineResults(g);
-  assert.equal(g.estimatedLines, true);
-  after.forEach((r, i) => {
-    assert.equal(r.active, before[i].active);
-    assert.ok(Math.abs(r.earned - before[i].earned) < 0.001);
-    assert.equal(r.paid, before[i].paid);
-  });
 });

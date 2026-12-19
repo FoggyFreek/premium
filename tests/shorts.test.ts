@@ -5,7 +5,7 @@ import { closeAllocation, settleShorts } from "../src/engine/allocation";
 import { auditChance, inspectRecords } from "../src/engine/audit";
 import { startCompany, rankedSeed, totals } from "../src/engine/campaign";
 import { marketImpact } from "../src/engine/marketNews";
-import { marketAdvice, restoreMarkets } from "../src/engine/markets";
+import { marketAdvice } from "../src/engine/markets";
 import {
   capital,
   required,
@@ -169,10 +169,6 @@ test("saved shorts and replays agree after a month of market moves", () => {
     assert.deepEqual(other.stocks[1].short, g.stocks[1].short);
     close(other.cash, g.cash);
   }
-  const old = company();
-  Reflect.deleteProperty(old, "shortBook");
-  restoreMarkets(old);
-  assert.equal(old.shortBook.gross, 0);
 });
 
 test("forecasts distinguish opening and covering shorts", () => {

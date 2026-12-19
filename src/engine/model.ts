@@ -1,3 +1,4 @@
+import {extraPrice, type Module} from "./coverage";
 import { underwritingRatio, lineLedger, type LineYear } from "./performance";
 import { background, desk } from "./underwriting";
 import { segmentOf, createTrends } from "./risk";
@@ -40,6 +41,8 @@ export function normal(g: { rng: number }) {
   );
 }
 export type Product = {
+  modules?: Module[];
+  declined?: string[];
   base: number;
   cover: number;
   excess: number;
@@ -191,7 +194,7 @@ export function quote(p: Params, x: Product, a: Person) {
   // Tariffs charge part of the settlement's risk basis for the line.
   const location = Math.max(0.3, 1 + p.locationRating * (a.ratings[a.line] - 1));
   return (
-    x.base *
+    (x.base + extraPrice(x)) *
     regionFactor(x, a.area) *
     location *
     (a.age < 25 ? p.younger : a.age > 69 ? p.older : 1) *
@@ -340,6 +343,12 @@ export type Active = {
   incident?: string;
 };
 export type Claim = {
+  filed?: number;
+  valuation?: {eligible:number; share:number; limit:number; excess:number; due:number};
+  roof?: {limit:number;cover:number;excess:number;proof:boolean};
+  allocation?: {main:string;extra?:string;base:number};
+  coverageReason?: string;
+  released?: number;
   treatyYear?: number;
   coveredShare?: number;
   id: number;
@@ -364,7 +373,7 @@ export type Report = {
   year: number;
   premium: number;
   claims: number;
-  paid?: number;
+  paid: number;
   costs: number;
   investments: number;
   profit: number;
@@ -402,13 +411,13 @@ export type Action =
   // Backlog edits replace waiting work only. Roadmaps remain for old replays.
   | { kind: "sprintCapacity"; value: number }
   | { kind: "backlog"; projects: string[] }
-  | { kind: "roadmap"; projects: string[] }
   | { kind: "hotfix"; system: number }
   | { kind: "respond"; id: number; choice: number; remember?: boolean }
   | { kind: "forgetResponse"; type: number }
   | { kind: "reinforce"; id: number }
   | { kind: "decide"; id: number; accept: boolean }
   | { kind: "claim"; id: number; choice: string }
+  | { kind: "assess"; id:number; ruling:import("./assessment").Ruling }
   | { kind: "askClaim"; id: number; question: string }
   | { kind: "decideClaim"; id: number; verdict: "grant" | "reject"; citation?: string }
   | { kind: "analyse" | "decline" | "terminate"; id: number }
@@ -439,21 +448,21 @@ export const ledger = () => ({
   // Cost categories (see engine/statement.ts); sums to costs.
   items: {} as Record<string, number>,
 });
-type Headline = { day: number | null; headline: string; interview?: number };
+type Headline = { day: number; headline: string; interview?: number };
 export type Campaign = {
   id: string;
   name: string;
-  mode: "ranked" | "sandbox" | "legacy";
+  mode: "ranked" | "sandbox";
   years: number;
   started: number;
   finished?: number;
 };
 
-export function create(seed: number, params = defaults, classicOffers = false) {
+export function create(seed: number, params = defaults) {
   const p = { ...params },
     rng = { rng: seed ^ 0x7d162e39 || 1 };
   const agents = people(seed, p),
-    offers = createOffers(seed, p, agents, classicOffers);
+    offers = createOffers(seed, p, agents);
   const news = [
     "Valdoria opens its insurance market to new carriers",
     "Central bank holds rates steady",
@@ -467,15 +476,6 @@ export function create(seed: number, params = defaults, classicOffers = false) {
     prevention: [] as import("./prevention").Run[],
     awareness: undefined as import("./awareness").Awareness | undefined,
     recentLosses: [] as import("./prevention").Loss[],
-    growthStart: 0,
-    hrStart: 0,
-    trainingCapStart: 0,
-    skillDecayStart: 0,
-    pricingStart: 0,
-    impactStart: 0,
-    cyberStart: 0,
-    backlogStart: 0,
-    storyStart: 0,
     reinsurance: createReinsurance(),
     impact: impactHistory(0, p.reputation),
     p,
@@ -515,7 +515,7 @@ export function create(seed: number, params = defaults, classicOffers = false) {
     exposure: 0,
     teams: world.teams.map(() => ({
       count: 0,
-      hired: [] as (number | null)[],
+      hired: [] as number[],
       onboarding: [] as number[],
       skill: 3,
       load: 0,
@@ -525,12 +525,11 @@ export function create(seed: number, params = defaults, classicOffers = false) {
     resignations: [] as {
       team: number;
       day: number;
-      tenure: number | null;
+      tenure: number;
       workload: number;
       satisfaction: number;
-      // Older saves recorded neither the reason nor effective HR skill.
-      reason?: string;
-      hrSkill?: number;
+      reason: string;
+      hrSkill: number;
     }[],
     allocation: newAllocation(),
     shortBook: newShortBook(),
@@ -546,20 +545,21 @@ export function create(seed: number, params = defaults, classicOffers = false) {
       nextDraw: undefined as number | undefined,
     })),
     offers,
-    classicOffers,
     trends: createTrends(seed, p),
     flagged: [] as string[],
     studies: [] as Study[],
     unlocked: [] as string[],
     insights: 0,
     measureLog: [] as { day: number; line: number; id: string; on: boolean }[],
+    coverageTotals:{} as Record<number,import("./moduleBook").CoverageTotal>,
+    moduleRows:{} as Record<string,import("./moduleBook").ModuleRow>,
     cube: newCube(),
     month: newMonth(0),
     months: [] as Month[],
     // Events in progress. Hazards from the republic's calendar name their settlements.
     active: [] as Active[],
     queue: [] as Claim[],
-    // Newest first. Null preserves pre-interview games and exports.
+    // Newest first. Offline trials can disable interviews for their control run.
     interviews: [] as import("./interviews").Interview[] | null,
     lastBacklogNotice: 0,
     // Claims settled by partners with delegated claims authority.
@@ -575,7 +575,7 @@ export function create(seed: number, params = defaults, classicOffers = false) {
     nextCard: p.review,
     news,
     newsArchive: news.slice().reverse().map((headline): Headline => ({
-      day: 0 as number | null,
+      day: 0,
       headline,
     })),
     period: 0,
@@ -583,7 +583,6 @@ export function create(seed: number, params = defaults, classicOffers = false) {
     contracts: {} as Record<number, Product>,
     lines: lineLedger(),
     lineHistory: [] as LineYear[],
-    estimatedLines: false,
     y: ledger(),
     last: ledger(),
     reports: [] as Report[],
@@ -602,7 +601,10 @@ export function interviewDue(g: Game) {
   return !!c && !c.refusal && !g.ending && !operationsPaused(g);
 }
 export function inHouseReserve(g: Game) {
-  return g.queue.reduce((sum, q) => sum + q.amount, openInterview(g)?.claim.amount ?? 0);
+  const c=openInterview(g);
+  const remaining=(q:Claim)=>q.amount-(q.released??0);
+  const pending=c?remaining(c.claim)+(c.assessment?.linked??[]).reduce((n,q)=>n+remaining(q),0):0;
+  return g.queue.reduce((sum,q)=>sum+q.amount,pending);
 }
 export const longWaitDays = 30;
 export function overdueClaims(g: Game, days = g.p.late) {

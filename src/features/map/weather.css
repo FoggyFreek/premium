@@ -1,0 +1,298 @@
+.wx-world {
+  position: absolute;
+  inset: 0;
+  width: calc(1200px * var(--s));
+  height: calc(800px * var(--s));
+  pointer-events: none;
+  overflow: visible;
+}
+.wx-pin {
+  z-index: 2;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #192335;
+  color: #fff4d8;
+  border: 1px solid #f6d78e;
+  box-shadow: 0 3px 10px #16213444;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.wx-pin svg,
+.wx-plan svg,
+.wx-title svg:first-child {
+  color: var(--gold);
+}
+.atlas:has(.wx-button) .layers {
+  right: 155px;
+}
+.atlas .wx-button {
+  position: absolute;
+  right: 22px;
+  top: 21px;
+  z-index: 3;
+  gap: 7px;
+  width: 124px;
+  padding: 0 7px;
+}
+.wx-button[aria-pressed="true"] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.wx-button b {
+  border-radius: 50%;
+  font-size: 11px;
+  width: 17px;
+  height: 17px;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  color: var(--bg);
+}
+.wx-card {
+  position: absolute;
+  z-index: 2;
+  right: 22px;
+  top: 71px;
+  width: 292px;
+  background: #151e2ef7;
+  color: var(--text);
+  border: 1px solid #4b586e;
+  border-radius: 10px;
+  overflow: auto;
+  box-shadow: 0 6px 24px #151c2d42;
+  font-size: 13px;
+  max-height: calc(100% - 178px);
+  scrollbar-width: thin;
+}
+.wx-heading,
+.wx-row,
+.wx-split,
+.wx-split span,
+.wx-select,
+.wx-choices {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.wx-heading {
+  padding: 10px 12px 0;
+  gap: 4px;
+}
+.wx-heading button {
+  padding: 4px;
+  color: #b9c5d6;
+  border-radius: 4px;
+}
+.wx-heading .wx-title {
+  margin-right: auto;
+  gap: 7px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.wx-heading button:hover,
+.wx-cancel:hover {
+  background: #364359;
+}
+.wx-mini {
+  width: auto;
+}
+.wx-mini .wx-heading {
+  padding: 7px 10px;
+}
+.wx-card.wx-left {
+  right: auto;
+  left: 14px;
+  top: 157px;
+  max-height: calc(100% - 257px);
+}
+.wx-body {
+  padding: 10px 15px 15px;
+}
+.wx-body p {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #c1cdde;
+  margin-top: 5px;
+}
+.wx-body h2 {
+  font-size: 19px;
+  color: white;
+  line-height: 1.25;
+}
+.wx-row > b {
+  margin-left: auto;
+  font-weight: 600;
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
+.wx-summary {
+  margin: 13px 0 11px;
+}
+.wx-summary .wx-row b {
+  color: #ffd184;
+  font-size: 12px;
+}
+.wx-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.wx-days button {
+  color: var(--muted);
+  flex-direction: column;
+  gap: 5px;
+  background: #263044;
+  font-size: 11px;
+  border: 1px solid transparent;
+  padding: 6px 0;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.wx-days .wx-risk {
+  color: #ffca74;
+  background: #4a392c;
+}
+.wx-days button[aria-pressed="true"],
+.wx-choices button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: #4b3b26;
+}
+.wx-days button:hover {
+  border-color: white;
+}
+.wx-select {
+  font-size: 12px;
+  margin: 10px 0;
+}
+.wx-select select {
+  background: #111a2b;
+  color: #f1f5ff;
+  min-width: 0;
+  flex: 1;
+  padding: 8px;
+  font-size: 12px;
+  border: 1px solid #47556e;
+  border-radius: 6px;
+}
+.wx-split {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #bdc9dc;
+  gap: 4px;
+}
+.wx-split span {
+  gap: 4px;
+}
+.wx-split b {
+  color: white;
+  font-weight: 600;
+}
+.wx-plan {
+  border-top: 1px solid #39465d;
+  margin-top: 13px;
+  padding-top: 12px;
+}
+.wx-plan .wx-row {
+  font-size: 13px;
+  font-weight: 600;
+}
+.wx-action {
+  margin-top: 11px;
+  border-radius: 6px;
+  background: var(--gold);
+  color: #141b2a;
+  width: 100%;
+  height: 35px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.wx-action svg {
+  color: #141b2a;
+}
+.wx-cancel {
+  margin: 8px auto 0;
+  padding: 5px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.wx-caption {
+  font-size: 11px;
+  color: var(--gold);
+  margin-bottom: 5px;
+}
+.wx-choices {
+  margin: 11px 0;
+}
+.wx-choices button {
+  font-size: 12px;
+  flex: 1;
+  padding: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.wx-body > p {
+  margin: 10px 0;
+}
+.atlas:has(.wx-card.wx-left) .legend {
+  left: auto;
+  right: 76px;
+}
+.atlas:has(.wx-card) .layers > div {
+  z-index: 4;
+}
+@media (max-height: 940px) {
+  .atlas:has(.wx-card:not(.wx-left, .wx-mini)) .zoom {
+    right: 324px;
+  }
+}
+@media (max-height: 790px) {
+  .wx-card {
+    width: 274px;
+  }
+  .wx-body {
+    padding: 8px 11px 12px;
+  }
+  .wx-heading {
+    padding: 7px 8px 0;
+  }
+  .wx-summary {
+    margin: 9px 0;
+  }
+  .wx-plan {
+    margin-top: 10px;
+    padding-top: 9px;
+  }
+  .wx-card.wx-left {
+    top: 140px;
+    max-height: calc(100% - 240px);
+  }
+  .atlas:has(.wx-card:not(.wx-left, .wx-mini)) .zoom {
+    right: 306px;
+  }
+}
+@media (max-width: 960px) {
+  .atlas:has(.wx-button) .layers {
+    right: 105px;
+  }
+  .atlas .wx-button {
+    right: 8px;
+    width: 90px;
+    font-size: 11px;
+  }
+  .wx-button b {
+    display: none;
+  }
+  .wx-card {
+    right: 8px;
+  }
+}

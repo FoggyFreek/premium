@@ -39,6 +39,9 @@ import { lineIcons } from "../../components/lineIcons";
 import { Planner } from "./Planner";
 import { Stat } from "./Stat";
 import { CampaignOption } from "./CampaignOption";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("prevention");
 
 export function Prevention() {
   const g = useGame(),
@@ -70,7 +73,7 @@ export function Prevention() {
     runs.length > 0 && (
       <section>
         <h3>
-          {title} · {runs.length}
+          {tr(title)} · {runs.length}
         </h3>
         <div className="pvGrid">
           {runs.map((r) => (
@@ -80,13 +83,17 @@ export function Prevention() {
       </section>
     );
   const suggestions = tab === "Recommendations" ? recommendations(g) : [];
-  const event = g.day > g.period * 365 && republic(g.seed).regionalEvents.find(e => e.t === HISTORY + g.period);
+  const event =
+    g.day > g.period * 365 &&
+    republic(g.seed).regionalEvents.find((e) => e.t === HISTORY + g.period);
   const regional = new Set(
     event
       ? initiatives
           .filter(
             (x) =>
-              x.type === 0 && x.statistic && (event.factors[x.statistic] ?? 1) > 1,
+              x.type === 0 &&
+              x.statistic &&
+              (event.factors[x.statistic] ?? 1) > 1,
           )
           .map((x) => x.id)
       : [],
@@ -99,8 +106,12 @@ export function Prevention() {
           ? Object.keys(x.targets).length > 1
           : !!x.targets[line])) &&
       (type < 0 || x.type === type) &&
-      [x.name, x.info, x.statistic && familyInfo[x.statistic].label,
-        ...Object.keys(x.targets).map((l) => target(x, +l))]
+      [
+        tr(x.name),
+        tr(x.info),
+        x.statistic && tr(familyInfo[x.statistic].label),
+        ...Object.keys(x.targets).map((l) => target(x, +l)),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
@@ -108,21 +119,25 @@ export function Prevention() {
   return (
     <div className="pv">
       <div className="pvRow">
-        <div className="viewSwitch pvTabs" role="group" aria-label="Campaign view">
+        <div
+          className="viewSwitch pvTabs"
+          role="group"
+          aria-label={tr("Campaign view")}
+        >
           {["Overview", "Catalogue", "Recommendations", "History"].map((t) => (
             <button
               key={t}
               aria-pressed={!draft && t === tab}
               onClick={() => select(t)}
             >
-              {t}
+              {tr(t)}
             </button>
           ))}
         </div>
         {!draft && tab !== "Catalogue" && (
           <button className="primary" onClick={() => select("Catalogue")}>
             <Plus size={16} />
-            New campaign
+            {tr("New campaign")}
           </button>
         )}
       </div>
@@ -170,19 +185,20 @@ export function Prevention() {
               <div className="pvIntro">
                 <Megaphone size={30} />
                 <div>
-                  <h2>Plan a prevention campaign</h2>
+                  <h2>{tr("Plan a prevention campaign")}</h2>
                   {event ? (
                     <p>
                       <strong>
-                        {world.cities[event.area].label} · {event.title}.
+                        {tr(world.cities[event.area].label)} · {tr(event.title)}
+                        .
                       </strong>{" "}
-                      {event.detail}
+                      {tr(event.detail)}
                     </p>
                   ) : (
                     <p>
-                      Start with public awareness ads, even before selling your
-                      first policy. Explore the catalogue for targeted campaigns
-                      for your customers and partner portfolios.
+                      {tr(
+                        "Start with public awareness ads, even before selling your first policy. Explore the catalogue for targeted campaigns for your customers and partner portfolios.",
+                      )}
                     </p>
                   )}
                 </div>
@@ -190,7 +206,7 @@ export function Prevention() {
                   className="secondary"
                   onClick={() => select("Catalogue")}
                 >
-                  Browse {initiatives.length} initiatives{" "}
+                  {tr("Browse")} {initiatives.length} {tr("initiatives")}{" "}
                   <ArrowRight size={15} />
                 </button>
               </div>
@@ -205,8 +221,8 @@ export function Prevention() {
                       <Product size={20} />
                       <span>
                         {target(x, plan.line)}
-                        <strong>{x.name}</strong>
-                        {plan.area >= 0 && world.cities[plan.area].label}
+                        <strong>{tr(x.name)}</strong>
+                        {tr(plan.area >= 0 && world.cities[plan.area].label)}
                       </span>
                       <ArrowRight size={16} />
                     </button>
@@ -219,9 +235,10 @@ export function Prevention() {
           {section("Scheduled", scheduled)}
           {section("Residual benefits", fading)}
           <p>
-            <Clock3 size={15} /> Residual benefits halve over time and use no
-            slots. Two analysts and 25,000 policies add a slot. Marketing
-            automation adds another.
+            <Clock3 size={15} />{" "}
+            {tr(
+              "Residual benefits halve over time and use no slots. Two analysts and 25,000 policies add a slot. Marketing automation adds another.",
+            )}
           </p>
         </>
       ) : tab === "Catalogue" ? (
@@ -230,39 +247,39 @@ export function Prevention() {
             <label>
               <Search size={16} />
               <input
-                aria-label="Search campaigns"
+                aria-label={tr("Search campaigns")}
                 value={search}
-                placeholder="Campaign, peril or statistic"
+                placeholder={tr("Campaign, peril or statistic")}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </label>
             <select
-              aria-label="Filter product"
+              aria-label={tr("Filter product")}
               value={line}
               onChange={(e) => setLine(+e.target.value)}
             >
-              <option value={-1}>All products</option>
-              <option value={-2}>Cross-product</option>
+              <option value={-1}>{tr("All products")}</option>
+              <option value={-2}>{tr("Cross-product")}</option>
               {world.lines.map((l, i) => (
                 <option key={i} value={i}>
-                  {l}
+                  {tr(l)}
                 </option>
               ))}
             </select>
             <select
-              aria-label="Filter type"
+              aria-label={tr("Filter type")}
               value={type}
               onChange={(e) => setType(+e.target.value)}
             >
-              <option value={-1}>All types</option>
+              <option value={-1}>{tr("All types")}</option>
               {types.map((t, i) => (
                 <option key={i} value={i}>
-                  {t}
+                  {tr(t)}
                 </option>
               ))}
             </select>
             <small>
-              {filtered.length} initiatives · Standard budget at 8 weeks
+              {filtered.length} {tr("initiatives · Standard budget at 8 weeks")}
             </small>
           </div>
           <div className="pvGrid">
@@ -272,8 +289,10 @@ export function Prevention() {
             {!filtered.length && (
               <div className="box pvEmpty">
                 <Search size={26} />
-                <h2>No matching initiatives</h2>
-                <p>Try a different product, campaign type or search term.</p>
+                <h2>{tr("No matching initiatives")}</h2>
+                <p>
+                  {tr("Try a different product, campaign type or search term.")}
+                </p>
                 <button
                   className="secondary"
                   onClick={() => {
@@ -282,7 +301,7 @@ export function Prevention() {
                     setSearch("");
                   }}
                 >
-                  Clear filters
+                  {tr("Clear filters")}
                 </button>
               </div>
             )}
@@ -290,17 +309,19 @@ export function Prevention() {
         </>
       ) : tab === "Recommendations" ? (
         <>
-          {!!suggestions.length && <h3>Analyst recommendations</h3>}
+          {!!suggestions.length && <h3>{tr("Analyst recommendations")}</h3>}
           {!suggestions.length && (
             <div className="box pvEmpty">
               <ChartNoAxesCombined size={30} />
-              <h2>Analyst recommendations</h2>
+              <h2>{tr("Analyst recommendations")}</h2>
               <p>
-                {dataDown(g)
-                  ? "Reports are paused during the data outage."
-                  : !g.teams[3].count
-                    ? "Hire an analyst to identify opportunities across products and partner books."
-                    : "No significant signals yet. Analysts monitor claim frequency, average amounts and market trends."}
+                {tr(
+                  dataDown(g)
+                    ? "Reports are paused during the data outage."
+                    : !g.teams[3].count
+                      ? "Hire an analyst to identify opportunities across products and partner books."
+                      : "No significant signals yet. Analysts monitor claim frequency, average amounts and market trends.",
+                )}
               </p>
               <button
                 className="secondary"
@@ -312,24 +333,28 @@ export function Prevention() {
                   )
                 }
               >
-                {dataDown(g) || g.teams[3].count ? "Data room" : "Workforce"}
+                {tr(
+                  dataDown(g) || g.teams[3].count ? "Data room" : "Workforce",
+                )}
               </button>
             </div>
           )}
           <div className="pvGrid">
             {suggestions.map(({ reason, plan, net }, i) => (
               <article className="box" key={i}>
-                <small className="amber">{reason}</small>
-                <h2>{initiative[plan.key].name}</h2>
+                <small className="amber">{tr(reason)}</small>
+                <h2>{tr(initiative[plan.key].name)}</h2>
                 <p>{target(initiative[plan.key], plan.line)}</p>
                 <p>{audience(plan)}</p>
                 <p className={net > 0 ? "pvImpact" : "amber"}>
-                  {money(net)} estimated net claims benefit
-                  {net <= 0 &&
-                    " · Consider a narrower audience or lower budget"}
+                  {money(net)} {tr("estimated net claims benefit")}
+                  {tr(
+                    net <= 0 &&
+                      " · Consider a narrower audience or lower budget",
+                  )}
                 </p>
                 <button className="secondary" onClick={() => edit(plan)}>
-                  Create campaign <ArrowRight size={14} />
+                  {tr("Create campaign")} <ArrowRight size={14} />
                 </button>
               </article>
             ))}
@@ -343,13 +368,14 @@ export function Prevention() {
         ) || (
           <div className="box pvEmpty">
             <History size={30} />
-            <h2>No past campaigns</h2>
+            <h2>{tr("No past campaigns")}</h2>
             <p>
-              Completed and cancelled campaigns will appear here. Review
-              spending and estimated savings before planning a follow-up.
+              {tr(
+                "Completed and cancelled campaigns will appear here. Review spending and estimated savings before planning a follow-up.",
+              )}
             </p>
             <button className="secondary" onClick={() => select("Catalogue")}>
-              Browse initiatives <ArrowRight size={15} />
+              {tr("Browse initiatives")} <ArrowRight size={15} />
             </button>
           </div>
         )

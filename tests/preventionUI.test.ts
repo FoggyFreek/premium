@@ -1,3 +1,4 @@
+import { saveKey } from "../src/stores/save";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
@@ -93,7 +94,7 @@ test("campaign desk filters, previews, schedules, cancels and shows active and h
   assert.equal(game.prevention.at(-1)?.start, game.day + 365);
   assert.equal(game.prevention.at(-1)?.fatigue, 1);
   window.dispatchEvent(new window.Event("pagehide"));
-  const restored = JSON.parse(window.localStorage.getItem("premium:save:7")!);
+  const restored = JSON.parse(window.localStorage.getItem(saveKey)!);
   assert.deepEqual(restored.prevention, game.prevention);
 
   click("Overview");

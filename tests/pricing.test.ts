@@ -2,9 +2,12 @@ import test, { after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { JSDOM } from "jsdom";
-import { market, standard, world, balance } from "../src/engine/model";
+import {schedule} from "../src/engine/coverage";
+import { market, world, balance } from "../src/engine/model";
 
 import { opportunity } from "../src/engine/underwriting";
+import { costPressure } from "../src/engine/growth";
+import { operatingBudget } from "../src/engine/review";
 
 const dom = new JSDOM("<!doctype html><body></body>", {
   url: "http://localhost/",
@@ -35,10 +38,10 @@ Object.defineProperties(window.HTMLElement.prototype, {
   offsetWidth: { value: 640 },
   offsetHeight: { value: 180 },
 });
-const { render, fireEvent, cleanup } = await import("@testing-library/react");
+const { render, fireEvent, cleanup, within } = await import("@testing-library/react");
 const { Products } = await import("../src/features/products/Products");
 const { game } = await import("../src/stores/game");
-const { pct } = await import("../src/lib/format");
+const { money, pct } = await import("../src/lib/format");
 afterEach(cleanup);
 after(() => window.close());
 
@@ -59,9 +62,37 @@ test("premium edits move the demand marker and update the estimate before saving
     avg = market(game, 0);
   const preview = (price: number) => {
     ui.change(String(price));
-    const x = { ...standard(game.p, 0), base: price };
+    const x = { ...schedule(game.p, 0), base: price };
     const forecast = opportunity(game, 0, x);
     const expected = pct(100 * forecast.demandAt(price));
+    const ratio = ui.getByText("Est. loss ratio").parentElement!;
+    assert.ok(
+      within(ratio).getByText(
+        money(forecast.expectedLoss, true) + " expected claims",
+      ),
+    );
+    assert.doesNotMatch(
+      ui.container.textContent!,
+      /Replacement costs|Cost pressure/,
+    );
+    const national = within(ui.getByRole("group", { name: "National market" }));
+    const chart = (name: RegExp) =>
+      national.getByRole("img", { name }).textContent!;
+    assert.ok(
+      chart(/^Market share 0%/).includes(
+        forecast.total.toLocaleString("en-GB"),
+      ),
+    );
+    assert.ok(
+      chart(/^Reachable/).includes(forecast.reachable.toLocaleString("en-GB")),
+    );
+    const demand = chart(/^Country demand/);
+    assert.ok(demand.includes(expected));
+    assert.ok(
+      demand.includes(
+        Math.round(forecast.expectedQuotes).toLocaleString("en-GB"),
+      ),
+    );
     assert.ok(ui.container.textContent?.includes(pct(forecast.lossRatio!)));
     assert.ok(
       ui.container.textContent?.includes("Estimated demand " + expected),
@@ -78,6 +109,49 @@ test("premium edits move the demand marker and update the estimate before saving
   assert.ok(cheap.x < expensive.x && cheap.y < expensive.y);
   assert.equal(game.products[0], null);
   assert.equal(market(game, 0), avg);
+});
+
+test("rival markers follow the price axis and separate matching rates", () => {
+  const prior = game.rivals.map((rates) => rates[0]);
+  try {
+    game.rivals[0][0] = 900;
+    game.rivals[1][0] = 400;
+    const ui = editor();
+    const labels = () => [
+      ...ui.container.querySelectorAll(".chart .rivalRate"),
+    ];
+    const positions = () =>
+      labels().map((g) => Number(g.querySelector("line")!.getAttribute("x1")));
+    assert.equal(labels().length, game.rivals.length);
+    for (const { rival, name } of world.partners.filter((p) => p.rival)) {
+      const marker = labels()[rival - 1];
+      assert.ok(marker.querySelector("title")?.textContent?.includes(name));
+      assert.match(
+        marker.textContent!,
+        /Tracks your pricing closely|Leans on market costs/,
+      );
+      assert.equal(
+        marker.querySelector("text")?.textContent,
+        money(game.rivals[rival - 1][0]),
+      );
+      assert.equal(
+        marker.querySelector("image")?.getAttribute("href"),
+        rival === 1 ? "/partners/veritas.svg" : "/partners/harbour-mutual.svg",
+      );
+    }
+    assert.ok(positions()[0] > positions()[1]);
+    ui.change("900");
+    assert.equal(positions()[0], Number(ui.marker()!.getAttribute("cx")));
+    game.rivals[1][0] = 900;
+    ui.change("2000");
+    assert.equal(positions()[0], positions()[1]);
+    const icons = labels().map((g) =>
+      Number(g.querySelector("image")!.getAttribute("x")),
+    );
+    assert.ok(Math.abs(icons[0] - icons[1]) >= 22);
+  } finally {
+    game.rivals.forEach((rates, i) => (rates[0] = prior[i]));
+  }
 });
 
 test("curve extends to include exact premiums outside the default market range", () => {
@@ -126,12 +200,115 @@ test("all eight editors show category defaults and enforce whole-euro endpoints"
         );
       }
     }
-    assert.ok(
-      !ui
-        .getByRole("button", { name: "Launch product" })
-        .hasAttribute("disabled"),
-    );
+    const launch=ui.getByRole("button",{name:"Launch product"});
+    // Car glass tops out at the maximum deductible, so this combination is invalid.
+    assert.equal(launch.hasAttribute("disabled"), i===0);
+    if(i===0){
+      fireEvent.change(ui.getByLabelText("Glass limit"),{target:{value:"1200"}});
+      assert.equal(launch.hasAttribute("disabled"),false);
+    }
   });
+});
+
+test("module sliders scale to the peril and show the draft in euros", () => {
+  const ui = editor();
+  const glass = ui.getByRole("slider", {
+    name: "Glass limit",
+  }) as HTMLInputElement;
+  const theft = ui.getByRole("slider", {
+    name: "Theft limit",
+  }) as HTMLInputElement;
+  assert.ok(+glass.min > 0 && +glass.min < 1000);
+  assert.ok(+glass.max >= 1200 && +glass.max < +theft.max);
+  assert.equal(+glass.max % 100, 0);
+  fireEvent.input(glass, { target: { value: "1200" } });
+  assert.equal(glass.getAttribute("aria-valuetext"), "€1,200");
+  fireEvent.click(ui.getByRole("button", { name: "Add Theft Plus" }));
+  const plus = ui.getByRole("slider", {
+    name: "Theft Plus limit",
+  }) as HTMLInputElement;
+  assert.equal(+plus.value, 35000);
+  assert.ok(+plus.max > +plus.value);
+  const premium = ui.getByRole("slider", {
+    name: "Theft Plus extra premium",
+  }) as HTMLInputElement;
+  fireEvent.input(plus, { target: { value: "30000" } });
+  fireEvent.input(premium, { target: { value: "42" } });
+  fireEvent.click(
+    ui.getByRole("button", { name: "Reset Theft Plus limit to default" }),
+  );
+  assert.equal(plus.value, "35000");
+  assert.equal(premium.value, "42");
+  fireEvent.click(
+    ui.getByRole("button", { name: "Reset Theft Plus extra premium to default" }),
+  );
+  assert.equal(premium.value, "30");
+  assert.equal(glass.value, "1200");
+});
+
+test("saving a legacy product replaces object prices with the displayed surcharge", () => {
+  const prior = game.products[0];
+  const office = game.office;
+  game.office = 0;
+  const product = schedule(game.p, 0);
+  const glass = product.modules[1];
+  glass.mode = "optional";
+  glass.byObject = [1, 2, 3, 4];
+  game.products[0] = product;
+  try {
+    const ui = editor();
+    const slider = ui.getByRole("slider", {
+      name: "Glass extra premium",
+    }) as HTMLInputElement;
+    assert.equal(slider.disabled, false);
+    assert.equal(+slider.value, glass.price);
+    fireEvent.input(slider, { target: { value: "25" } });
+    assert.deepEqual(glass.byObject, [1, 2, 3, 4]);
+    fireEvent.click(ui.getByRole("button", { name: "Save pricing" }));
+    const saved = game.products[0]?.modules?.[1];
+    assert.equal(saved?.price, 25);
+    assert.equal(saved?.byObject, undefined);
+  } finally {
+    game.products[0] = prior;
+    game.office = office;
+  }
+});
+
+test("pricing breaks down product contribution separately from company costs", () => {
+  const ui = editor();
+  ui.change("500");
+  const draft = opportunity(game, 0, { ...schedule(game.p, 0), base: 500 });
+  const budget = operatingBudget(game);
+  assert.doesNotMatch(ui.container.textContent!, /Broker commissions|Company payroll/);
+  const open = (label: string) => {
+    fireEvent.click(ui.getByRole("button", { name: "About " + label }));
+    return within(ui.getByRole("tooltip"));
+  };
+  const product = open("Annual contribution");
+  assert.ok(product.getByText("Broker commissions and devices"));
+  assert.ok(product.getByText(money(-draft.expectedDirectCosts)));
+  assert.ok(product.getByText(money(draft.contribution)));
+  assert.equal(product.queryByText("Company payroll"), null);
+  fireEvent.keyDown(document, { key: "Escape" });
+  const company = open("Company running costs");
+  assert.ok(company.getByText("Company payroll"));
+  assert.ok(company.getByText("Rent, overhead and upkeep"));
+  assert.ok(company.getAllByText(money(budget.total)).length);
+  assert.equal(company.queryByText("Broker commissions and devices"), null);
+});
+
+test("positive replacement cost pressure appears beside the loss ratio", () => {
+  const period = game.period;
+  try {
+    game.period = 5;
+    const ui = editor();
+    const ratio = ui.getByText("Est. loss ratio").parentElement!;
+    assert.ok(
+      within(ratio).getByText(`Replacement costs +${costPressure(game, 0)}%`),
+    );
+  } finally {
+    game.period = period;
+  }
 });
 
 test("each pricing control has explanatory help that can be dismissed", () => {
@@ -143,6 +320,10 @@ test("each pricing control has explanatory help that can be dismissed", () => {
     const help = ui.getByRole("tooltip");
     assert.equal(help.id, slider.getAttribute("aria-describedby"));
     assert.ok(help.textContent);
+    if (title === "Annual base premium") {
+      assert.match(help.textContent, /claim-free/i);
+      assert.ok(help.textContent.includes(pct(game.p.noClaim * 100)));
+    }
     fireEvent.keyDown(button, { key: "Escape" });
     assert.equal(ui.queryByRole("tooltip"), null);
   }
@@ -150,14 +331,15 @@ test("each pricing control has explanatory help that can be dismissed", () => {
 test("product comparison provides a loyalty drill-down and returns to pricing", () => {
   const ui = editor();
   fireEvent.click(ui.getByRole("button", { name: "Performance & loyalty" }));
-  assert.ok(ui.getByRole("columnheader", { name: "Combined ratio" }));
-  fireEvent.click(ui.getByRole("button", { name: "Liability" }));
+  const header = ui.getByRole("columnheader", { name: "Combined ratio" });
+  const comparison = within(header.closest("table")!);
+  fireEvent.click(comparison.getByRole("button", { name: "Liability" }));
   assert.ok(ui.getByRole("heading", { name: /Liability · Customer loyalty/ }));
   fireEvent.click(ui.getByRole("button", { name: "Pricing" }));
   assert.ok(ui.getByRole("heading", { name: /Liability · New product/ }));
 });
 
-test("the €180, 10% cover, €500 deductible draft shifts the actual curve and explains zero payout", () => {
+test("the €180, 10% cover, €500 deductible draft shifts the actual curve and warns about low protection", () => {
   const ui = editor();
   ui.change("180");
   fireEvent.change(ui.getByRole("slider", { name: "Cover" }), {
@@ -168,12 +350,12 @@ test("the €180, 10% cover, €500 deductible draft shifts the actual curve and
     target: { value: "500" },
   });
   assert.notEqual(ui.path(), before);
-  const x = { ...standard(game.p, 0), base: 180, cover: 0.1, excess: 500 };
+  const x = { ...schedule(game.p, 0), base: 180, cover: 0.1, excess: 500 };
   const expected = pct(100 * opportunity(game, 0, x).demandAt(180));
   assert.ok(ui.container.textContent!.includes("Estimated demand " + expected));
   assert.match(
     ui.container.textContent!,
-    /Low protection .* loss, this policy pays €0/,
+    /Low protection .*reimbursement/,
   );
 });
 
@@ -184,4 +366,112 @@ test("the pricing preview explains why an uncompetitive quote has no premium", (
   assert.match(text, /Estimated demand 0.0%/);
   assert.match(text, /Projected annual direct premium €0/);
   assert.match(text, /50% above market/);
+});
+
+test("launch research, module controls, regional prices and forecast stay connected", () => {
+  const ui = editor();
+  fireEvent.click(ui.getByRole("button", { name: "Launch research" }));
+  assert.match(ui.container.textContent!, /Published through 2024/);
+  fireEvent.click(
+    ui.container.querySelector(".launchResearch tbody tr:nth-child(4) button")!,
+  );
+  assert.match(ui.container.textContent!, /Opening terms .*contribution/);
+  fireEvent.click(ui.getByRole("button", { name: "Price Travel" }));
+  assert.match(ui.container.textContent!, /Company running costs/);
+  assert.match(ui.container.textContent!, /Annual contribution/);
+  const before = ui.path();
+  fireEvent.change(ui.getByLabelText("Baggage cover"), {
+    target: { value: "optional" },
+  });
+  const extra = ui.getByRole("slider", {
+    name: "Baggage extra premium",
+  }) as HTMLInputElement;
+  assert.equal(extra.min, "1");
+  assert.ok(+extra.max >= 20 && +extra.max % 10 === 0);
+  fireEvent.input(extra, { target: { value: "17" } });
+  assert.doesNotMatch(
+    ui.container.textContent!,
+    /Vary by object|Object prices active/,
+  );
+  assert.equal(extra.disabled, false);
+  assert.equal(extra.value, "17");
+  fireEvent.change(ui.getByLabelText("Baggage limit"), {
+    target: { value: 2000 },
+  });
+  fireEvent.click(ui.getByRole("button", { name: "Add Electronics" }));
+  assert.equal(
+    (ui.getByLabelText("Electronics cover") as HTMLSelectElement).value,
+    "optional",
+  );
+  fireEvent.change(ui.getByLabelText("Saltmere Coast"), {
+    target: { value: 20 },
+  });
+  assert.notEqual(ui.path(), before);
+  assert.ok(ui.getByRole("heading", { name: "Risk measures" }));
+  assert.equal(ui.queryByText("Test a claim"), null);
+  assert.equal(game.products[3], null);
+});
+
+test("coverage interview keeps private facts hidden until asked and supports an itemised signed decision", async () => {
+  const { AssessmentFile } =
+    await import("../src/features/claims/AssessmentFile");
+  const { assessment, sample } = await import("../src/engine/assessment");
+  const { act, resolveReview } = await import("../src/engine/actions");
+  const { changeReserve } = await import("../src/engine/performance");
+  if (game.office < 0) act(game, { kind: "office", city: 0 });
+  game.day = 10;
+  const a = game.agents.find(
+    (a) => a.line === 3 && sample(game, a.id, 2, 4) >= 0.5,
+  )!;
+  game.contracts[a.id] = schedule(game.p, 3);
+  const file = assessment(
+    game,
+    {
+      id: 5,
+      line: 3,
+      day: 10,
+      agent: a.id,
+      area: a.area,
+      amount: 950,
+      peril: 2,
+      fraud: "",
+      shop: 0,
+      score: 0,
+      status: "Pending",
+    },
+    {
+      gross: 2200,
+      item: undefined,
+      excluded: false,
+      condition: undefined,
+      amount: 950,
+    },
+  );
+  game.interviews!.unshift(file);
+  changeReserve(game, a, 950);
+  const ui = render(createElement(AssessmentFile, { file }));
+  assert.doesNotMatch(
+    ui.container.textContent!,
+    /The employer owns|Well investigated|Verified payment/,
+  );
+  fireEvent.click(ui.getByRole("button", { name: /Trace the camera/ }));
+  fireEvent.click(ui.getByRole("button", { name: /Match the storage/ }));
+  fireEvent.click(ui.getByRole("button", { name: /Obtain proof/ }));
+  assert.match(ui.container.textContent!, /The employer owns/);
+  const choose = (name: string, value: string) =>
+    fireEvent.change(ui.getByLabelText(name), { target: { value } });
+  choose("Incident finding", "pay");
+  choose("Incident evidence", "check");
+  choose("Camera finding", "1");
+  choose("Camera evidence", "value");
+  choose("Phone finding", "1");
+  choose("Phone evidence", "proof");
+  fireEvent.click(ui.getByRole("button", { name: /Sign decision · Pay €750/ }));
+  assert.equal(file.claim.paid, 750);
+  assert.match(ui.container.textContent!, /Independent review due/);
+  game.day = file.reviewDay;
+  resolveReview(game);
+  ui.rerender(createElement(AssessmentFile, { file }));
+  assert.match(ui.container.textContent!, /Well investigated/);
+  assert.match(ui.container.textContent!, /Owed €750/);
 });

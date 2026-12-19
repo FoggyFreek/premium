@@ -1,3 +1,4 @@
+import { CarrierText } from "../../components/Carrier";
 import { useState } from "react";
 import { Help } from "../../components/Help";
 import type { Game } from "../../engine/model";
@@ -9,7 +10,10 @@ import {
   type Scale,
 } from "../../engine/journal";
 import { monthLabel } from "../../engine/analytics";
-import { date, money } from "../../lib/format";
+import { date, money, grouped } from "../../lib/format";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("company");
 
 export function CompanyTimeline({ game: g }: { game: Game }) {
   const end = lastDay(g),
@@ -20,7 +24,9 @@ export function CompanyTimeline({ game: g }: { game: Game }) {
   const [hover, preview] = useState<number>();
   const [limit, more] = useState(30);
   if (!g.journal)
-    return <p>Daily stats and actions are unavailable for this company.</p>;
+    return (
+      <p>{tr("Daily stats and actions are unavailable for this company.")}</p>
+    );
   const all = range === "all";
   const scale: Scale = all
     ? month === 0
@@ -44,7 +50,7 @@ export function CompanyTimeline({ game: g }: { game: Game }) {
         ? monthLabel(i, true)
         : String(2025 + i);
   const format = (n: number, compact = false) =>
-    metric < 3 ? money(n, compact) : n.toLocaleString("en-GB");
+    metric < 3 ? money(n, compact) : grouped(n);
   const values = rows.flatMap((r) => (r.values ? [r.values[metric]] : []));
   const low = Math.min(...values),
     high = Math.max(...values);
@@ -77,34 +83,36 @@ export function CompanyTimeline({ game: g }: { game: Game }) {
   return (
     <section
       className="companyTimeline"
-      aria-label="Company performance and decisions"
+      aria-label={tr("Company performance and decisions")}
     >
       <div className="timeControls">
         <select
-          aria-label="Company statistic"
+          aria-label={tr("Company statistic")}
           value={metric}
           onChange={(e) => setMetric(+e.target.value)}
         >
           {metrics.map((name, i) => (
             <option key={name} value={i}>
-              {name}
+              {tr(name)}
             </option>
           ))}
         </select>
         <select
-          aria-label="Timeline range"
+          aria-label={tr("Timeline range")}
           value={range}
           onChange={(e) => change(e.target.value)}
         >
-          <option value="all">Entire game</option>
+          <option value="all">{tr("Entire game")}</option>
           {Array.from({ length: Math.floor(end / 365) + 1 }, (_, i) => (
             <optgroup key={i} label={String(2025 + i)}>
-              <option value={"y" + i}>{2025 + i} · Monthly</option>
+              <option value={"y" + i}>
+                {2025 + i} {tr("· Monthly")}
+              </option>
               {Array.from(
                 { length: Math.min(12, month + 1 - i * 12) },
                 (_, j) => (
                   <option key={j} value={"m" + (12 * i + j)}>
-                    {monthLabel(12 * i + j, true)} · Daily
+                    {tr(monthLabel(12 * i + j, true))} {tr("· Daily")}
                   </option>
                 ),
               )}
@@ -114,13 +122,13 @@ export function CompanyTimeline({ game: g }: { game: Game }) {
       </div>
       <div className="timeChart">
         <div className="timeReadout">
-          <strong>{label(active.i)}</strong>
+          <strong>{tr(label(active.i))}</strong>
           <span>
-            {metric === 1 ? "Cumulative profit" : metrics[metric]}{" "}
-            <b>{active.values ? format(active.values[metric]) : "—"}</b>
+            {tr(metric === 1 ? "Cumulative profit" : metrics[metric])}{" "}
+            <b>{tr(active.values ? format(active.values[metric]) : "—")}</b>
           </span>
           <span>
-            Actions <b>{active.entries.length}</b>
+            {tr("Actions")} <b>{active.entries.length}</b>
           </span>
         </div>
         <div className="timePlot">
@@ -149,13 +157,16 @@ export function CompanyTimeline({ game: g }: { game: Game }) {
           </svg>
           {rows.map((r, j) => {
             const description =
-              label(r.i) +
+              tr(label(r.i)) +
               " · " +
-              r.entries.length +
-              " actions · " +
-              metrics[metric] +
+              tr(
+                r.entries.length === 1 ? "1 action" : "{0} actions",
+                r.entries.length,
+              ) +
+              " · " +
+              tr(metrics[metric]) +
               " " +
-              (r.values ? format(r.values[metric]) : "unavailable");
+              (r.values ? format(r.values[metric]) : tr("unavailable"));
             return (
               <button
                 key={r.i}
@@ -171,11 +182,13 @@ export function CompanyTimeline({ game: g }: { game: Game }) {
                 <span style={{ height: (70 * r.entries.length) / max }} />
                 {j % stride === 0 && (
                   <em>
-                    {scale === "day"
-                      ? date(r.i).slice(0, 2)
-                      : scale === "month"
-                        ? monthLabel(r.i)
-                        : label(r.i)}
+                    {tr(
+                      scale === "day"
+                        ? date(r.i).slice(0, 2)
+                        : scale === "month"
+                          ? monthLabel(r.i)
+                          : label(r.i),
+                    )}
                   </em>
                 )}
               </button>
@@ -184,17 +197,23 @@ export function CompanyTimeline({ game: g }: { game: Game }) {
         </div>
       </div>
       <p>
-        Select a column to filter the log.
-        <Help label="timeline">Bars count decisions. The line shows the latest value in each period.</Help>
+        {tr("Select a column to filter the log.")}
+        <Help label={tr("timeline")}>
+          {tr(
+            "Bars count decisions. The line shows the latest value in each period.",
+          )}
+        </Help>
       </p>
       {values.length < rows.length && (
-        <p>Some stats predate daily tracking and are unavailable.</p>
+        <p>{tr("Some stats predate daily tracking and are unavailable.")}</p>
       )}
       <div className="timeControls">
-        <strong>Action log · {entries.length}</strong>
+        <strong>
+          {tr("Action log ·")} {entries.length}
+        </strong>
         {picked !== undefined && (
           <button className="link" onClick={() => select()}>
-            {label(picked)} ×
+            {tr(label(picked))} ×
           </button>
         )}
       </div>
@@ -202,13 +221,15 @@ export function CompanyTimeline({ game: g }: { game: Game }) {
         {entries.slice(0, limit).map((e, i) => (
           <div key={i}>
             <time>{date(e.day)}</time>
-            {e.label}
+            <span>
+              <CarrierText>{tr(e.label)}</CarrierText>
+            </span>
           </div>
         ))}
-        {!entries.length && <p>No actions in this period.</p>}
+        {!entries.length && <p>{tr("No actions in this period.")}</p>}
         {entries.length > limit && (
           <button className="link" onClick={() => more(limit + 30)}>
-            Show older actions
+            {tr("Show older actions")}
           </button>
         )}
       </div>

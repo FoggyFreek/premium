@@ -3,7 +3,10 @@ import { ChartColumn, ShieldCheck, Wallet, Landmark } from "lucide-react";
 import { ReportCover, CombinedRatio } from "./ReportCover";
 import { world, type Game } from "../../engine/model";
 import { report } from "../../engine/tick";
-import { money, pct } from "../../lib/format";
+import { money, pct, grouped } from "../../lib/format";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("finance");
 
 export function AnnualReports({ game }: { game: Game }) {
   const [selected, select] = useState<number>();
@@ -11,7 +14,7 @@ export function AnnualReports({ game }: { game: Game }) {
   const last = reports.length - 1;
   const index = selected ?? Math.max(0, game.reports.length - 1);
   const y = reports[index];
-  if (!y) return <p>No annual reports available.</p>;
+  if (!y) return <p>{tr("No annual reports available.")}</p>;
   const live = index === last && !game.ending;
   const partial = live || (y.ending && game.day % 365 !== 0);
   const prior = !partial && reports[index - 1];
@@ -19,7 +22,7 @@ export function AnnualReports({ game }: { game: Game }) {
   const ratio = y.premium ? y.combined : null;
   const flows = [
     ["Earned premium", y.premium],
-    [y.paid == null ? "Claims paid (legacy)" : "Claims incurred", -y.claims],
+    ["Claims incurred", -y.claims],
     ["Operating costs", -y.costs],
     ["Investment result", y.investments],
   ] as const;
@@ -39,7 +42,7 @@ export function AnnualReports({ game }: { game: Game }) {
           " · " +
           (live ? "Year to date" : partial ? "Final period" : "Full year")
         }
-        label={y.profit < 0 ? "Net loss" : "Net profit"}
+        label={tr(y.profit < 0 ? "Net loss" : "Net profit")}
         result={y.profit}
         note={
           <>
@@ -49,34 +52,40 @@ export function AnnualReports({ game }: { game: Game }) {
                   {change > 0 ? "+" : ""}
                   {money(change)}
                 </b>{" "}
-                vs {2024 + prior.year}
+                {tr("vs")} {2024 + prior.year}
               </p>
             )}
-            {live && <p>Annual report due 31 Dec {2024 + y.year}</p>}
-            {y.ending && <p className="amber">{y.ending}</p>}
+            {live && (
+              <p>
+                {tr("Annual report due 31 Dec")} {2024 + y.year}
+              </p>
+            )}
+            {y.ending && <p className="amber">{tr(y.ending)}</p>}
           </>
         }
       >
         <div>
           <Wallet />
-          Cash<strong>{money(y.cash)}</strong>
+          {tr("Cash")}
+          <strong>{money(y.cash)}</strong>
         </div>
         <CombinedRatio ratio={ratio} />
         <div>
           <Landmark />
-          Capital<strong>{money(y.capital)}</strong>
+          {tr("Capital")}
+          <strong>{money(y.capital)}</strong>
         </div>
       </ReportCover>
       <div className="annualDetails">
         <div>
           <h3>
             <ChartColumn />
-            Earnings breakdown
+            {tr("Earnings breakdown")}
           </h3>
           {flows.map(([label, value]) => (
             <div key={label} className="annualFlow">
               <div className="annualRow">
-                {label}
+                {tr(label)}
                 <b>
                   {value > 0 ? "+" : ""}
                   {money(value || 0)}
@@ -92,19 +101,18 @@ export function AnnualReports({ game }: { game: Game }) {
               </div>
             </div>
           ))}
-          {y.paid != null && (
-            <div className="annualRow annualPaid">
-              Claims paid<b>{money(y.paid)}</b>
-            </div>
-          )}
+          <div className="annualRow annualPaid">
+            {tr("Claims paid")}
+            <b>{money(y.paid)}</b>
+          </div>
         </div>
         <div>
           <h3>
             <ShieldCheck />
-            Company health
+            {tr("Company health")}
           </h3>
           <div className="annualRow">
-            Solvency
+            {tr("Solvency")}
             <b
               className={
                 y.solvency < game.p.solvency
@@ -118,20 +126,26 @@ export function AnnualReports({ game }: { game: Game }) {
             </b>
           </div>
           <div className="annualRow">
-            Reputation<b>{+y.reputation.toFixed(1)} / 100</b>
+            {tr("Reputation")}
+            <b>{grouped(+y.reputation.toFixed(1))} / 100</b>
           </div>
           <div className="annualRow">
-            Market share<b>{pct(y.share)}</b>
+            {tr("Market share")}
+            <b>{pct(y.share)}</b>
           </div>
           <div className="annualRow">
-            Fraud rate<b>{pct(y.fraud)}</b>
+            {tr("Fraud rate")}
+            <b>{pct(y.fraud)}</b>
           </div>
           <div className="annualRow">
-            Complaints<b>{y.complaints}</b>
+            {tr("Complaints")}
+            <b>{y.complaints}</b>
           </div>
           <div className="annualRow">
-            Regulator
-            <b className={y.step ? "amber" : "good"}>{world.steps[y.step]}</b>
+            {tr("Regulator")}
+            <b className={y.step ? "amber" : "good"}>
+              {tr(world.steps[y.step])}
+            </b>
           </div>
         </div>
       </div>

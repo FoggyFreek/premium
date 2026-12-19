@@ -1,0 +1,22 @@
+{
+  "Restore margin": "Marge herstellen",
+  "Grow the book": "Portefeuille laten groeien",
+  "Portfolio sale": "Portefeuilleverkoop",
+  "Managing general agent": "Gevolmachtigd agent (MGA)",
+  "Authorised agent": "Gevolmachtigd agent",
+  "Intermediary": "Bemiddelaar",
+  "Portfolio transfer": "Portefeuilleoverdracht",
+  "Partnership ended": "Samenwerking beëindigd",
+  "Expired": "Vervallen",
+  "standard": "standaard",
+  "acquisition": "acquisitie",
+  "declined": "afgewezen",
+  "retention": "klantbehoud",
+  "{0} · No earned premium to review": "{0} · Geen verdiende premie om te beoordelen",
+  "{0} · Analyst grade {1} · {2}% combined · Terms ready to review": "{0} · Oordeel analist {1} · COR {2}% · Voorwaarden klaar voor beoordeling",
+  "{0} · Complaint about a policy it sold for you": "{0} · Klacht over een namens jou verkochte polis",
+  "Bound by {0}": "Afgesloten door {0}",
+  "{0} · Portfolio signed · {1}": "{0} · Portefeuille ondertekend · {1}",
+  "{0} · Offer lapsed": "{0} · Aanbod verlopen",
+  "{0} · Agreement ended · Policies leave at renewal": "{0} · Overeenkomst beëindigd · Polissen vervallen bij verlenging"
+}

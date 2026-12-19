@@ -24,6 +24,9 @@ import {
   suggestion,
 } from "./lessons";
 import { Medal, Skyline } from "./Art";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("learning");
 
 export type OpenTopic = (t: Topic) => void;
 type Show = (name: string, badge?: Badge) => void;
@@ -94,21 +97,24 @@ export function Preferences({ show }: { show?: Show }) {
           checked={enabled}
           onChange={(e) => setGuide(e.target.checked)}
         />
-        Show Kit on first visits
+        {tr("Show Kit on first visits")}
       </label>
       <p>
-        Replay any introduction from the Field guide. Achievements stay on
-        across companies in this browser.
+        {tr(
+          "Replay any introduction from the Field guide. Achievements stay on across companies in this browser.",
+        )}
       </p>
       {warning && (
         <p className="bad" role="alert">
-          Couldn’t save guide settings and achievements. Check browser storage.
+          {tr(
+            "Couldn’t save guide settings and achievements. Check browser storage.",
+          )}
         </p>
       )}
       {show && (
         <button className="secondary" onClick={() => show("Field guide")}>
           <BookOpen size={16} />
-          Field guide
+          {tr("Field guide")}
         </button>
       )}
     </div>
@@ -123,12 +129,12 @@ export function GuideIndex({ open }: { open: OpenTopic }) {
     return (
       <div className="kitPreview">
         <Reading topic={preview} />
-        <p>Open your headquarters to try this in the game.</p>
+        <p>{tr("Open your headquarters to try this in the game.")}</p>
         <button className="primary" onClick={() => open("office")}>
-          Choose a capital
+          {tr("Choose a capital")}
         </button>
         <button className="kitLink" onClick={() => pick(undefined)}>
-          All introductions
+          {tr("All introductions")}
         </button>
       </div>
     );
@@ -138,11 +144,11 @@ export function GuideIndex({ open }: { open: OpenTopic }) {
       <div className="kitChapters">
         {chapters.map(([name, ids]) => (
           <section key={name}>
-            <h3>{name}</h3>
+            <h3>{tr(name)}</h3>
             {ids.map((id) => (
               <button
                 key={id}
-                aria-label={"Replay " + label(id)}
+                aria-label={tr("Replay {0}", tr(label(id)))}
                 onClick={() => {
                   const target = destination(id);
                   if (
@@ -155,8 +161,8 @@ export function GuideIndex({ open }: { open: OpenTopic }) {
                 }}
               >
                 <span>
-                  <b>{label(id)}</b>
-                  <p>{lessons[id].title}</p>
+                  <b>{tr(label(id))}</b>
+                  <p>{tr(lessons[id].title)}</p>
                 </span>
                 {seen.includes(id) ? (
                   <Check className="good" size={16} />
@@ -168,7 +174,7 @@ export function GuideIndex({ open }: { open: OpenTopic }) {
           </section>
         ))}
       </div>
-      <h3>Reference notes</h3>
+      <h3>{tr("Reference notes")}</h3>
     </>
   );
 }
@@ -177,11 +183,11 @@ function Reading({ topic }: { topic: Topic }) {
   const lesson = lessons[topic];
   return (
     <>
-      <h3>{lesson.title}</h3>
-      <p>{lesson.intro}</p>
+      <h3>{tr(lesson.title)}</h3>
+      <p>{tr(lesson.intro)}</p>
       {lesson.steps.map(([name, copy]) => (
         <p key={name}>
-          <strong>{name}</strong> · {copy}
+          <strong>{tr(name)}</strong> · {tr(copy)}
         </p>
       ))}
     </>
@@ -205,15 +211,15 @@ export function FinanceGuide({
   return (
     <>
       <div className="kitFinanceHeader">
-        <h2>{label(topic)}</h2>
+        <h2>{tr(label(topic))}</h2>
         <button
           className="kitToggle"
           aria-expanded={visible}
-          aria-label={visible ? "Hide guide" : "Show guide"}
+          aria-label={tr(visible ? "Hide guide" : "Show guide")}
           onClick={() => toggle(!visible)}
         >
           <BookOpen size={15} />
-          <span>{visible ? "Hide guide" : "Show guide"}</span>
+          <span>{tr(visible ? "Hide guide" : "Show guide")}</span>
         </button>
       </div>
       {visible && (
@@ -221,7 +227,7 @@ export function FinanceGuide({
           <Reading topic={topic} />
           {!g.ending && (
             <button className="kitLink" onClick={() => open(next)}>
-              Go to {label(next)} <ArrowRight size={14} />
+              {tr("Go to")} {tr(label(next))} <ArrowRight size={14} />
             </button>
           )}
         </div>
@@ -282,12 +288,12 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
   const badge = achievements[topic];
   const nextButton = (
     <button className="primary" onClick={() => open(next)}>
-      Go to {label(next)} <ArrowRight size={15} />
+      {tr("Go to")} {tr(label(next))} <ArrowRight size={15} />
     </button>
   );
   return (
     <section
-      aria-label="Kit’s guide"
+      aria-label={tr("Kit’s guide")}
       className={"kitRail" + (expanded ? " kitExpanded" : "")}
     >
       {!win && selector && (
@@ -296,8 +302,8 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
       <div className="kitCard">
         <button
           className="kitClose"
-          title="Hide guide"
-          aria-label="Hide guide"
+          title={tr("Hide guide")}
+          aria-label={tr("Hide guide")}
           onClick={hide}
         >
           <X size={17} />
@@ -307,13 +313,13 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
             <div className="kitRays">
               <small>
                 <Sparkles size={16} />
-                Achievement unlocked
+                {tr("Achievement unlocked")}
               </small>
               <Medal id={topic} size={126} />
             </div>
             <div className="kitBody">
-              <h2>{badge.name}</h2>
-              <p>{badge.hint}</p>
+              <h2>{tr(badge.name)}</h2>
+              <p>{tr(badge.hint)}</p>
               <button
                 className="kitLink"
                 onClick={() => {
@@ -321,18 +327,18 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
                   show("Achievements");
                 }}
               >
-                View achievements <ArrowUpRight size={15} />
+                {tr("View achievements")} <ArrowUpRight size={15} />
               </button>
               <div className="kitNext">
                 <small>
-                  <Compass size={15} /> Try next
+                  <Compass size={15} /> {tr("Try next")}
                 </small>
-                <h3>{lessons[next].title}</h3>
-                <p>{lessons[next].intro}</p>
+                <h3>{tr(lessons[next].title)}</h3>
+                <p>{tr(lessons[next].intro)}</p>
                 {nextButton}
               </div>
               <button className="kitStay" onClick={hide}>
-                Stay here
+                {tr("Stay here")}
               </button>
             </div>
           </div>
@@ -342,10 +348,11 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
             <div className="kitBody">
               <small>
                 <Compass size={15} />
-                Kit’s guide · {earned[topic] ? "Refresher" : "Introduction"}
+                {tr("Kit’s guide ·")}{" "}
+                {tr(earned[topic] ? "Refresher" : "Introduction")}
               </small>
-              <h2>{lesson.title}</h2>
-              <p className="kitIntro">{lesson.intro}</p>
+              <h2>{tr(lesson.title)}</h2>
+              <p className="kitIntro">{tr(lesson.intro)}</p>
               <div className="kitSteps">
                 {lesson.steps.map(([title, text], i) => (
                   <button
@@ -356,8 +363,8 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
                   >
                     <span>{i < step ? <Check size={14} /> : i + 1}</span>
                     <span>
-                      {title}
-                      {i === step && <p>{text}</p>}
+                      {tr(title)}
+                      {i === step && <p>{tr(text)}</p>}
                     </span>
                     {i === step && <ChevronRight size={16} />}
                   </button>
@@ -369,15 +376,15 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
               >
                 <Medal id={topic} size={48} />
                 <span>
-                  <small>{earned[topic] ? "Earned" : "Achievement"}</small>
-                  <strong>{badge.name}</strong>
+                  <small>{tr(earned[topic] ? "Earned" : "Achievement")}</small>
+                  <strong>{tr(badge.name)}</strong>
                 </span>
                 <ChevronRight size={16} />
               </button>
               <div className="kitContinue">
                 {step < lesson.steps.length - 1 ? (
                   <button className="kitLink" onClick={() => point(step + 1)}>
-                    Next step <ArrowRight size={14} />
+                    {tr("Next step")} <ArrowRight size={14} />
                   </button>
                 ) : (
                   nextButton
@@ -388,7 +395,7 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
                 aria-expanded={expanded}
                 onClick={() => expand(!expanded)}
               >
-                {expanded ? "Less" : "All steps"}
+                {tr(expanded ? "Less" : "All steps")}
               </button>
             </div>
           </>
@@ -416,13 +423,16 @@ export function AwardNotice({ id, show }: { id: Badge; show: Show }) {
         <Medal id={id} size={55} />
         <span>
           <small className={hard ? "bad" : "amber"}>
-            {hard ? "Hard lesson" : "Achievement unlocked"}
+            {tr(hard ? "Hard lesson" : "Achievement unlocked")}
           </small>
-          <strong>{badge.name}</strong>
-          <p>{badge.rule}</p>
+          <strong>{tr(badge.name)}</strong>
+          <p>{tr(badge.rule)}</p>
         </span>
       </button>
-      <button aria-label="Dismiss achievement" onClick={() => dismiss(id)}>
+      <button
+        aria-label={tr("Dismiss achievement")}
+        onClick={() => dismiss(id)}
+      >
         <X size={16} />
       </button>
     </div>
@@ -438,16 +448,19 @@ export function BankruptcyLesson({ show }: { show: Show }) {
       <div>
         <small className="bad">
           <CloudLightning size={16} />
-          Hard lesson
+          {tr("Hard lesson")}
         </small>
-        <h3>Short shelf life</h3>
-        <p>Your company went bankrupt before its first birthday.</p>
+        <h3>{tr("Short shelf life")}</h3>
+        <p>{tr("Your company went bankrupt before its first birthday.")}</p>
         <p>
-          <Lightbulb size={14} /> Next time, check what’s tying up capital when
-          solvency approaches {g.p.warning}%.
+          <Lightbulb size={14} />{" "}
+          {tr(
+            "Next time, check what’s tying up capital when solvency approaches",
+          )}{" "}
+          {g.p.warning}%.
         </p>
         <button className="kitLink" onClick={() => show("Solvency breakdown")}>
-          Review solvency <ArrowRight size={14} />
+          {tr("Review solvency")} <ArrowRight size={14} />
         </button>
       </div>
     </div>

@@ -3,7 +3,6 @@ import { ImpactReview } from "../../components/ImpactReview";
 import { dispatch, useGame } from "../../stores/game";
 import { systems, validBacklog } from "../../engine/systems";
 import { Plan } from "./Plan";
-import { Results } from "./Results";
 import { Lane } from "./Lane";
 
 export function Research() {
@@ -28,7 +27,6 @@ export function Research() {
   return (
     <div className="research">
       <Plan g={g} pick={pick} update={update} />
-      {g.rd.last && <Results g={g} pick={pick} />}
       <div className="rdLanes">
         {systems.map((s, i) => (
           <Lane

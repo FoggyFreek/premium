@@ -84,3 +84,420 @@
     padding-inline: 4px;
   }
 }
+
+.page:has(.productBar) {
+  padding: 16px 22px 40px;
+  --card-gap: 12px;
+  container-type: inline-size;
+}
+.page:has(.productBar) .pageHeading {
+  margin-bottom: 10px;
+}
+.productBar,
+.tariffTitle,
+.tariff h3,
+.moduleRow > span:first-child,
+.moduleChoices b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.productBar {
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.pickLine {
+  position: relative;
+  z-index: 6;
+}
+.pickLine summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 10px 16px;
+  border: 1px solid #465773;
+  border-radius: 7px;
+  min-width: 176px;
+  color: var(--gold);
+  font-weight: 600;
+  background: var(--panel);
+}
+.pickLine .box.list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 280px;
+  box-shadow: 0 12px 40px #0008;
+  max-height: 55vh;
+  overflow: auto;
+}
+.tariff {
+  font-variant-numeric: tabular-nums;
+  --curve-height: clamp(188px, 23vh, 230px);
+  font-size: 13px;
+}
+.tariff section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 13px 16px;
+  min-width: 0;
+}
+.tariffForecast,
+.tariffGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.tariffForecast > div {
+  min-width: 0;
+}
+.tariffForecast .chart {
+  height: calc(var(--curve-height) - 70px);
+  font-size: 11px;
+  margin: 2px 0;
+}
+.tariffForecast p,
+.tariffTitle span,
+.tariff section > p,
+.moduleChoices p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.nationalMarket {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.nationalMarket > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nationalMarket > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+.nationalMarket p {
+  margin-top: 3px;
+}
+.marketRing {
+  display: grid;
+  place-items: center;
+  flex: 0 0 60px;
+  font-size: 12px;
+}
+.marketRing > * {
+  grid-area: 1 / 1;
+}
+.marketRing svg {
+  width: 60px;
+  height: 60px;
+  fill: none;
+  stroke-width: 5;
+  transform: rotate(-90deg);
+}
+.tariffMetrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-left: 1px solid var(--line);
+}
+.tariffMetrics > div {
+  padding: 7px 12px;
+  align-content: center;
+}
+.tariffMetrics > div:nth-child(-n + 2) {
+  border-bottom: 1px solid var(--line);
+}
+.tariffMetrics > div:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+.tariffMetrics strong {
+  font: 700 var(--metric-size) "Space Grotesk";
+  margin-right: 8px;
+}
+.tariffMetrics b {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tariffTitle {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.tariff h3,
+.launchResearch h3 {
+  font-size: 16px;
+}
+.tariffGrid {
+  margin-top: 12px;
+  align-items: start;
+}
+.tariffColumn {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.tariffTerms,
+.moduleChoices {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.tariffTerms .sliderRow {
+  align-content: space-between;
+}
+.tariff .chart .recharts-text {
+  fill: #b6c4d9 !important;
+}
+.tariff .sliderRow .gameHelp {
+  width: 18px;
+}
+.tariff :is(input, select, button) {
+  scroll-margin-block-start: 16px;
+}
+.tariffTerms .sliderRow input[type="range"] {
+  width: 100%;
+}
+.tariff .sliderRow label {
+  font-size: 12px;
+}
+.tariff .sliderRow b {
+  padding: 0;
+}
+.tariff section > p,
+.tariff section > button {
+  margin-top: 9px;
+}
+.moduleRow {
+  display: grid;
+  grid-template-columns: minmax(110px, 1.55fr) 1.08fr minmax(90px, 1.4fr) minmax(80px, 1fr) 0.68fr 18px;
+  gap: 7px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.moduleRow > span:first-child {
+  gap: 4px;
+}
+.moduleRow > span svg {
+  flex: none;
+}
+.moduleRow .sliderRow {
+  min-width: 0;
+  gap: 0;
+}
+.moduleRow .sliderRow label {
+  position: absolute;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.moduleRow .sliderRow b {
+  margin: auto;
+}
+.moduleRow .sliderReset {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--muted);
+}
+.moduleRow .sliderReset:enabled:hover {
+  color: var(--gold);
+  background: #f2b33d18;
+  border-radius: 4px;
+}
+.moduleRow input[type="range"] {
+  width: 100%;
+}
+.moduleRow select {
+  width: 100%;
+  padding: 7px 4px;
+  font-size: 12px;
+}
+.moduleRow option {
+  color: var(--text);
+}
+.moduleRow button:hover {
+  color: var(--gold);
+}
+.moduleHead {
+  color: var(--muted);
+  margin-top: 6px;
+}
+.moduleChoices {
+  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+}
+.moduleChoices > div {
+  max-width: 240px;
+  background: #151f31;
+  padding: 10px;
+  border: 1px solid #394962;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.moduleChoices button {
+  margin-top: auto;
+  border: 1px solid #a87a31;
+  color: var(--gold);
+  border-radius: 5px;
+  padding: 5px;
+}
+.localPrice {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 55px;
+  text-align: right;
+}
+.localPrice,
+.tariff .ruleRow {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+}
+.tariffRail .tariffTitle {
+  margin-bottom: 7px;
+}
+.localPrice .sliderRow {
+  display: grid;
+  grid-template-columns: minmax(98px, 1fr) 1.3fr 40px;
+}
+.localPrice input[type="range"] {
+  grid-area: 1/2;
+  width: 100%;
+}
+.tariff .ruleRow input {
+  appearance: none;
+  background: #485974;
+  border-radius: 18px;
+  width: 38px;
+  height: 21px;
+  padding: 2px;
+  border: 0;
+}
+.tariff .ruleRow input:checked {
+  background: var(--gold);
+}
+.tariff .ruleRow input:before {
+  content: "";
+  display: block;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: white;
+}
+.tariff .ruleRow input:checked:before {
+  margin-left: auto;
+}
+.researchScroll {
+  overflow: auto;
+}
+.launchResearch th,
+.launchResearch td {
+  text-align: right;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 9px;
+}
+.launchResearch :is(th, td):first-child {
+  text-align: left;
+}
+.launchResearch .chosen {
+  background: #f2b33d12;
+  box-shadow: inset 3px 0 var(--gold);
+}
+@container (max-width:980px) {
+  .tariffForecast,
+  .tariffGrid {
+    grid-template-columns: 1fr;
+  }
+  .tariffMetrics {
+    grid-template-columns: repeat(4, 1fr);
+    border-left: none;
+  }
+  .tariffMetrics > div {
+    padding: 2px 7px;
+    border: 0 !important;
+  }
+  .tariffForecast {
+    gap: 4px;
+  }
+  .tariffMetrics strong {
+    font-size: 16px;
+  }
+}
+@container (max-width:630px) {
+  .nationalMarket {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .nationalMarket > div + div {
+    border: 0;
+    padding-left: 0;
+  }
+  .moduleRow {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .moduleHead {
+    display: none;
+  }
+  .tariffMetrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tariffTerms {
+    grid-template-columns: 1fr;
+  }
+  .tariff section {
+    padding: 10px;
+  }
+  .tariffForecast .chart {
+    height: 108px;
+  }
+  .productBar .viewSwitch {
+    flex-wrap: wrap;
+  }
+}
+.lineContribution {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.lineContribution strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.tariff .lineContribution > span {
+  margin-left: auto;
+}
+.pricingBreakdown {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.pricingBreakdown dt {
+  padding-right: 10px;
+  color: var(--muted);
+}
+.pricingBreakdown dd {
+  margin: 0;
+  text-align: right;
+}
+.pricingBreakdown :nth-last-child(-n + 2) {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  color: var(--gold);
+  font-weight: 600;
+}
+.launchResearch .lineContribution {
+  margin: 10px 0 5px;
+}

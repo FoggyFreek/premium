@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { RivalRates } from "./RivalRates";
+import { useState, type ReactNode } from "react";
 import {
   Area,
   AreaChart,
@@ -10,21 +11,42 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ArrowUpRight } from "lucide-react";
+import {
+  ArrowUpRight,
+  ShieldCheck,
+  MapPin,
+  Plus,
+  X,
+  Layers,
+  BriefcaseMedical,
+  Plane,
+  Luggage,
+  Snowflake,
+  Camera,
+  CarFront,
+} from "lucide-react";
+import {
+  catalogue,
+  moduleOf,
+  schedule,
+  validSchedule,
+  type Module,
+  type ModuleSpec,
+} from "../../engine/coverage";
+import { lineIcons } from "../../components/lineIcons";
 import { Screen } from "../../lib/screens";
 import { Help } from "../../components/Help";
-import { costPressure, overhead, specialist } from "../../engine/growth";
-import { MarketBrief } from "./MarketBrief";
+import { operatingBudget } from "../../engine/review";
+import { catalogueSize, costPressure, specialist } from "../../engine/growth";
 import { opportunity } from "../../engine/underwriting";
-import { lineMeasures } from "../../engine/risk";
-import { useGame, dispatch, go } from "../../stores/game";
-import { money, pct } from "../../lib/format";
+import { lineMeasures, lossShares, perilShares } from "../../engine/risk";
+import { useGame, dispatch, go, reviewClaims } from "../../stores/game";
+import { money, pct, rounded, grouped, decimal } from "../../lib/format";
 import {
   type Product,
   world,
   balance,
   clamp,
-  standard,
   regionFactor,
   snapRegion,
   REGION_MIN,
@@ -33,9 +55,11 @@ import {
   market,
   protection,
 } from "../../engine/model";
-import { Box } from "../../components/Box";
 import { Slider } from "../../components/Slider";
 import { Toggle } from "../../components/Toggle";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("products");
 
 const tip = {
   background: "#101827",
@@ -44,307 +68,763 @@ const tip = {
   color: "white",
 };
 
+function NationalMarket({
+  forecast: f,
+}: {
+  forecast: ReturnType<typeof opportunity>;
+}) {
+  function ring(
+    label: string,
+    count: number,
+    total: number,
+    detail: string,
+    color: string,
+  ) {
+    const percent = total ? (100 * count) / total : 0;
+    const value = !total
+      ? "—"
+      : percent > 0 && percent < 0.01
+        ? "<0.01%"
+        : percent < 1
+          ? grouped(Number(percent.toFixed(2))) + "%"
+          : pct(percent);
+    return (
+      <div role="img" aria-label={`${tr(label)} ${tr(value)}, ${tr(detail)}`}>
+        <div className="marketRing">
+          <svg viewBox="0 0 60 60" aria-hidden="true">
+            <circle cx="30" cy="30" r="27" stroke="var(--line)" />
+            <circle
+              cx="30"
+              cy="30"
+              r="27"
+              stroke={color}
+              pathLength="100"
+              strokeDasharray={`${Math.min(percent, 100)} 100`}
+            />
+          </svg>
+          <b>{tr(value)}</b>
+        </div>
+        <div>
+          <strong>{tr(label)}</strong>
+          <p>{tr(detail)}</p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div
+      className="nationalMarket"
+      role="group"
+      aria-label={tr("National market")}
+    >
+      {ring(
+        "Market share",
+        f.active,
+        f.total,
+        tr("{0} active · {1} insurable", rounded(f.active), rounded(f.total)),
+        "#67d6b7",
+      )}
+      {ring(
+        "Reachable",
+        f.reachable,
+        f.total,
+        tr(
+          "{0} in reach · {1} excluded",
+          rounded(f.reachable),
+          rounded(f.excluded),
+        ),
+        "#79b6ff",
+      )}
+      {ring(
+        "Country demand",
+        f.expectedPolicies,
+        f.expectedQuotes,
+        tr(
+          "{0} sales from {1} quotes",
+          rounded(f.expectedPolicies),
+          rounded(f.expectedQuotes),
+        ),
+        "var(--gold)",
+      )}
+    </div>
+  );
+}
+
+function moduleDefaultLimit(spec: ModuleSpec, parent?: Module) {
+  return spec.kind === "item" && parent
+    ? Math.min(parent.limit, spec.limit)
+    : spec.limit;
+}
+
+function limitRange(
+  line: number,
+  spec: ModuleSpec,
+  severity: number,
+  sigma: number,
+  ...limits: number[]
+) {
+  // Loss share divided by incident share gives the peril's relative mean.
+  // Use roughly P10–P99 of gross damage, with room above high catalogue limits.
+  const mean =
+    (severity * lossShares[line][spec.peril]) / perilShares[line][spec.peril];
+  const damage = (z: number) => mean * Math.exp(z * sigma - sigma ** 2 / 2);
+  const upper = Math.max(damage(2.33), spec.limit * 1.5);
+  const round = 10 ** (Math.floor(Math.log10(upper)) - 1);
+  const tick = Math.max(1, round / 10);
+  const lower = Math.min(damage(-1.28), spec.limit / 2);
+  return {
+    min: Math.min(...limits, Math.max(tick, Math.floor(lower / tick) * tick)),
+    max: Math.max(...limits, Math.ceil(upper / round) * round),
+    step: limits.every((limit) => limit % tick === 0) ? tick : 1,
+  };
+}
+
 export function Editor({ line }: { line: number }) {
   const g = useGame(),
     product = g.products[line],
     avg = market(g, line);
   const specs: Record<string, { min: number; max: number }> = balance.values;
-  const { min: minimum, max: maximum } = specs["rate" + line];
-  const deductibleMax = specs["excess" + line].max;
-  const [x, set] = useState<Product>(() => {
-      const initial = product ?? standard(g.p, line);
-      return {
-        ...initial,
-        base: clamp(Math.round(initial.base), minimum, maximum),
-        excess: clamp(Math.round(initial.excess), 0, deductibleMax),
-        measures: [...(initial.measures ?? [])],
-      };
-    }),
-    [note, notify] = useState("");
-  function update(patch: Partial<Product>) {
-    set({ ...x, ...patch });
+  const { min, max } = specs["rate" + line];
+  const start = schedule(g.p, line);
+  const baseline = product ?? start;
+  const [x, set] = useState(() => ({
+    ...start,
+    ...product,
+    // Older schedules keep their object prices until the player saves this draft.
+    modules: (product?.modules ?? start.modules).map(
+      ({ byObject, ...module }) => module,
+    ),
+    base: clamp(Math.round(baseline.base), min, max),
+  }));
+  const [note, notify] = useState("");
+  const items = catalogue[line];
+  const update = (patch: Partial<Product>) => {
+    set({ ...x, ...patch, modules: patch.modules ?? x.modules });
     notify("");
-  }
-  const validPrice = Number.isFinite(x.base) && x.base >= 1;
-  const severity = g.p["sev" + line],
-    value = protection(g.p, x.cover, x.excess, severity);
-  const forecast = opportunity(g, line, x);
-  const atPrice = (price: number) => ({
-    price,
-    demand: 100 * forecast.demandAt(price),
-  });
-  const draft = validPrice ? atPrice(x.base) : null;
-  // Keep the market benchmark stable and include the exact unsaved quote.
+  };
+  const modify = (m: Module, patch: Partial<Module>) =>
+    update({
+      modules: x.modules.map((v) => (v === m ? { ...m, ...patch } : v)),
+    });
+  const ok =
+    validSchedule(line, x) &&
+    x.excess < g.p["sev" + line] &&
+    x.base >= min &&
+    x.base <= max;
+  const budget = operatingBudget(g);
+  const size = catalogueSize(g, line);
+  const forecast = opportunity(g, line, x),
+    previous = opportunity(g, line, baseline);
   const prices = new Set(
-    Array.from({ length: 41 }, (_, i) => avg * (0.5 + i / 40)),
+    Array.from({ length: 31 }, (_, i) => avg * (0.5 + i / 30)),
   );
-  if (draft) {
-    prices.add(draft.price);
-    prices.add(Math.min(avg * 0.5, draft.price * 0.9));
-    prices.add(Math.max(avg * 1.5, draft.price * 1.1));
+  prices.add(x.base);
+  prices.add(baseline.base);
+  for (const rates of g.rivals) {
+    prices.add(rates[line] * 0.95);
+    prices.add(rates[line] * 1.05);
   }
-  const curve = [...prices].sort((a, b) => a - b).map(atPrice);
-  const ok = validPrice && x.excess >= 0 && x.excess < g.p["sev" + line];
-  return (
-    <div className="stack">
-      <MarketBrief line={line} m={forecast} />
-      <div className="box">
-        <p>Overhead <strong>{money(overhead(g))}/yr</strong>
-          {specialist(g, line) && " · Focused marketing"}
-          <Help label="portfolio outlook">
-            Overhead rises from 25% to 100% of local rates as annual premiums reach {money(5e6)}.
-            The sales boost is full for 1–2 products, half for 3 and zero for 4 or more.
-          </Help>
-        </p>
-        {g.period >= 4 && <p className="amber">
-          Claim costs vs launch · +{costPressure(g,line)}% now
-          {g.period + 1 < g.p.years && <> · +{costPressure(g,line,g.period+1)}% next year</>}
-          <Help label="claim costs">From year six, costs rise 4 percentage points per year up to 60%.
-            Two lines rotate every two years with 30 extra points, rising to 40 in year eleven.</Help>
-        </p>}
+  prices.add(Math.min(avg * 0.5, x.base * 0.9));
+  prices.add(Math.max(avg * 1.5, x.base * 1.1));
+  const curve = [...prices]
+    .sort((a, b) => a - b)
+    .map((price) => ({
+      price,
+      demand: 100 * forecast.demandAt(price),
+      saved: 100 * previous.demandAt(price),
+    }));
+  const draft = curve.find((v) => v.price === x.base)!;
+  const measures = lineMeasures(line),
+    available = measures.filter(
+      (m) => g.unlocked.includes(m.id) || x.measures?.includes(m.id),
+    );
+  const severity = g.p["sev" + line],
+    low = protection(g.p, x.cover, x.excess, severity) < 0.15;
+  const pressure = costPressure(g, line);
+  function metric(
+    label: string,
+    current: number | null,
+    prior: number | null,
+    unit = "count",
+    lower = false,
+    detail?: ReactNode,
+  ) {
+    const delta = current === null || prior === null ? null : current - prior;
+    const show = (v: number) =>
+      unit === "money"
+        ? money(v, true)
+        : unit === "pct"
+          ? pct(v)
+          : grouped(Math.round(v));
+    return (
+      <div>
+        <p>{tr(label)}</p>{" "}
+        <strong>{current === null ? "—" : show(current)}</strong>
+        {delta !== null && Math.abs(delta) > 0.05 && (
+          <b className={delta > 0 !== lower ? "good" : "bad"}>
+            {delta > 0 ? "+" : "−"}
+            {tr(
+              unit === "pct"
+                ? decimal(Math.abs(delta), 1) + " pp"
+                : show(Math.abs(delta)),
+            )}
+          </b>
+        )}
+        {tr(detail)}
       </div>
-      <Box
-        title={
-          world.lines[line] +
-          " · " +
-          (product ? "Active product" : "New product")
-        }
-      >
-        {product && (
-          <p>Changes apply at sale or renewal.</p>
-        )}
-        <Slider
-          title="Annual base premium"
-          unit="€"
-          min={minimum}
-          max={maximum}
-          info="The yearly starting price for one policy, before customer risk factors and discounts. Higher prices generally attract fewer buyers."
-          value={x.base}
-          set={(base) => update({ base })}
-        />
-        <Slider
-          title="Cover"
-          info="The share of an eligible loss your company covers before the deductible. At 80% cover, a €500 loss starts with a €400 payout."
-          min={10}
-          max={100}
-          unit="%"
-          value={Math.round(x.cover * 100)}
-          set={(n) => update({ cover: n / 100 })}
-        />
-        <Slider
-          title="Deductible"
-          unit="€"
-          min={0}
-          max={deductibleMax}
-          info="The amount the customer pays toward each covered claim. A €100 deductible reduces a €400 covered amount to a €300 payout."
-          value={x.excess}
-          set={(excess) => update({ excess })}
-        />
-        <p className={value < 0.15 ? "amber" : ""}>
-          {value < 0.15 ? "Low protection · " : ""}On a {money(severity)} loss, this policy pays {money(Math.max(0, severity * x.cover - x.excess))}.
-          {" "}· Average cover {pct(value * 100)}
-        </p>
-        <div className="options">
-          <Toggle
-            title={"Bundle discount · −" + pct(g.p.bundle * 100) + " for 4+ products"}
-            value={x.bundle}
-            set={(v) => update({ bundle: v })}
-          />
-        </div>
-        <details
-          className="regionPrices"
-          open={!!x.regions?.some((v) => v !== 1)}
-        >
-          <summary>
-            Regional prices ·{" "}
-            {x.regions?.filter((v) => v !== 1).length || "none"} adjusted
-          </summary>
-          <p>
-            Raise or lower the price in one province. Rivals keep their national
-            rates, so demand there follows. The{" "}
-            <button type="button" className="link" onClick={() => go(Screen.Country)}>
-              map
-            </button>{" "}
-            shows local claim costs and how past incidents affect demand for new policies.
-          </p>
-          {world.cities.map((c, i) => (
-            <Slider
-              key={c.name}
-              title={c.label}
-              min={Math.round((REGION_MIN - 1) * 100)}
-              max={Math.round((REGION_MAX - 1) * 100)}
-              step={Math.round(REGION_STEP * 100)}
-              unit="%"
-              value={Math.round((regionFactor(x, i) - 1) * 100)}
-              set={(n) => {
-                const regions = world.cities.map((_, k) => regionFactor(x, k));
-                regions[i] = snapRegion(1 + n / 100);
-                update({ regions });
-              }}
-            />
-          ))}
-        </details>
-        {(() => {
-          // Risk measures stay hidden until an analyst study finds the cause they address.
-          const available = lineMeasures(line).filter(
-            (m) => g.unlocked.includes(m.id) || x.measures?.includes(m.id),
-          );
-          const hidden = lineMeasures(line).length - available.length;
-          return (
-            <details className="measureToggles" open={available.length > 0}>
-              <summary>
-                Risk measures · {x.measures?.length ?? 0} active
-                {hidden ? " · " + hidden + " undiscovered" : ""}
-              </summary>
-              <p>
-                {available.length
-                  ? "Your analysts found these measures. They lower claims but can reduce demand. "
-                  : "No risk measures yet. When claims run high, point your analysts at the area in the "}
-                {available.length ? "Compare their effect in the " : ""}
-                <button type="button" className="link" onClick={() => go(Screen.DataRoom)}>
-                  data room
-                </button>
-                {available.length ? "." : " and ask them to find out why."}
-              </p>
-              {available.length > 0 && (
-                <div className="options">
-                  {available.map((m) => (
-                    <Toggle
-                      key={m.id}
-                      title={m.kind + " · " + m.name + (m.cost ? " · " + money(m.cost) + "/policy/yr" : "")}
-                      info={m.info}
-                      value={!!x.measures?.includes(m.id)}
-                      set={(v) =>
-                        update({
-                          measures: v
-                            ? [...(x.measures ?? []), m.id]
-                            : (x.measures ?? []).filter((id) => id !== m.id),
-                        })
-                      }
-                    />
-                  ))}
-                </div>
-              )}
-            </details>
-          );
-        })()}
-        <p>Claim-free discount · {pct(g.p.noClaim * 100)}
-          <Help label="final price">Location, age, object value and claims history affect each quote.</Help>
-        </p>
-        {!ok && (
-          <p className="bad">
-            Choose a positive premium and a deductible below {money(severity)}.
-          </p>
-        )}
-        <div className="actions">
-          <button
-            className="primary"
-            disabled={!ok}
-            onClick={() => {
-              dispatch({ kind: "product", line, value: x });
-              notify(product ? "Changes saved" : "Product launched");
-            }}
-          >
-            {product ? "Save pricing" : "Launch product"}
-            <ArrowUpRight size={16} />
-          </button>
-          {product && (
-            <button
-              className="danger"
-              onClick={() => {
-                dispatch({ kind: "product", line, value: null });
-                notify("Product retired");
-              }}
-            >
-              Retire · −{g.p.retire} reputation
-            </button>
-          )}
-          {note && <span className="good">{note}</span>}
-        </div>
-      </Box>
-      <Box title="Demand curve">
-        <div className="chart">
-          <ResponsiveContainer>
-            <AreaChart
-              data={curve}
-              margin={{ top: 8, right: 18, bottom: 0, left: 0 }}
-            >
-              <CartesianGrid vertical={false} stroke="#35435a" />
-              <XAxis
-                type="number"
-                domain={["dataMin", "dataMax"]}
-                dataKey="price"
-                tickFormatter={(price) => money(price)}
-              />
-              <YAxis width={47} unit="%" domain={[0, 100]} />
-              <Tooltip
-                contentStyle={tip}
-                labelFormatter={(v) => money(Number(v))}
-                formatter={(v) => [pct(Number(v)), "Demand"]}
-              />
-              <Area
-                type="monotone"
-                dataKey="demand"
-                stroke="#3fc1a5"
-                fill="#3fc1a529"
-                strokeWidth={2}
-                isAnimationActive={false}
-                unit="%"
-              />
-              <ReferenceLine x={avg} stroke="#d4ddea" strokeDasharray="4 4" />
-              {draft && (
+    );
+  }
+  function save() {
+    if (!ok) return;
+    dispatch({ kind: "product", line, value: x });
+    notify(product ? "Changes saved" : "Product launched");
+  }
+  return (
+    <div className="tariff stack">
+      <section className="tariffForecast">
+        <div>
+          <div className="tariffTitle">
+            <h3>{tr("Demand curve")}</h3>
+            <span>
+              <b className="amber">{tr("━ Draft")}</b>　┄{" "}
+              {tr(product ? "On sale" : "Preset")}
+            </span>
+          </div>
+          <div className="chart">
+            <ResponsiveContainer>
+              <AreaChart
+                data={curve}
+                margin={{ top: 34, right: 21, bottom: 0, left: 0 }}
+              >
+                <CartesianGrid vertical={false} stroke="#35435a" />
+                <XAxis
+                  type="number"
+                  domain={["dataMin", "dataMax"]}
+                  dataKey="price"
+                  tickFormatter={(p) => money(p)}
+                />
+                <YAxis width={47} unit="%" domain={[0, 100]} />
+                <Tooltip
+                  contentStyle={tip}
+                  labelFormatter={(v) => money(Number(v))}
+                  formatter={(v, n) => [
+                    pct(Number(v)),
+                    tr(n === "demand" ? "Draft" : "Baseline"),
+                  ]}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="demand"
+                  stroke="#f2b33d"
+                  fill="#f2b33d23"
+                  strokeWidth={2}
+                  isAnimationActive={false}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="saved"
+                  stroke="#a8b4c8"
+                  strokeDasharray="4 4"
+                  fill="transparent"
+                  isAnimationActive={false}
+                />
+                <RivalRates game={g} line={line} />
                 <ReferenceLine
                   x={draft.price}
                   stroke="#f2b33d"
-                  strokeWidth={2}
+                  strokeDasharray="3 4"
                 />
-              )}
-              {draft && (
                 <ReferenceDot
                   className="draft-demand"
                   x={draft.price}
                   y={draft.demand}
-                  r={6}
+                  r={5}
                   fill="#f2b33d"
-                  stroke="#121826"
+                  stroke="#111827"
                   strokeWidth={2}
                 />
-              )}
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="actions">
-          <strong className="amber" aria-live="polite">
-            {draft ? (
-              <>
-                Your price {money(draft.price)} · Estimated demand{" "}
-                {pct(draft.demand)}
-              </>
-            ) : (
-              "Enter a valid premium to preview demand"
-            )}
-          </strong>
-          <span>Market average {money(avg)}</span>
-        </div>
-        {draft && (
-          <p aria-live="polite">
-            Projected annual direct premium{" "}
-            <strong>{money(forecast.expectedPremium, true)}</strong>
-            {forecast.renewalRate !== null && (
-              <> · Expected renewals <strong>{pct(100 * forecast.renewalRate)}</strong></>
-            )}
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+          <p>
+            <b className="amber">
+              {money(x.base)} {tr("· Estimated demand")} {pct(draft.demand)}
+            </b>{" "}
+            {tr("· Market")} {money(avg)}
           </p>
-        )}
-        <p className={draft && draft.price >= avg * 1.5 ? "bad" : ""}>
-          Buyers switch at 50% above market.
-          <Help label="price sensitivity">Reputation matters within 10% of market. Regional prices, surcharges and discounts count at purchase and renewal.</Help>
-        </p>
-        <p>
-          {Math.round(forecast.expectedQuotes).toLocaleString("en-GB")} direct quotes →{" "}
-          <strong>{Math.round(forecast.expectedPolicies).toLocaleString("en-GB")}</strong> policies/yr including renewals
-          {" "}· Veritas {money(g.rivals[0][line])} · Harbour Mutual {money(g.rivals[1][line])}
-        </p>
-      </Box>
+        </div>
+        <div className="tariffMetrics" aria-live="polite">
+          {metric(
+            "Expected policies",
+            forecast.expectedPolicies,
+            previous.expectedPolicies,
+          )}
+          {metric(
+            "Projected annual direct premium",
+            forecast.expectedPremium,
+            previous.expectedPremium,
+            "money",
+          )}
+          {metric(
+            "Est. loss ratio",
+            forecast.lossRatio,
+            previous.lossRatio,
+            "pct",
+            true,
+            <>
+              <p>
+                {money(forecast.expectedLoss, true)} {tr("expected claims")}
+              </p>
+              {pressure > 0 && (
+                <p>
+                  <span className="amber">
+                    {tr("Replacement costs +")}
+                    {pressure}%
+                  </span>
+                </p>
+              )}
+            </>,
+          )}
+          {metric(
+            "Renewals",
+            forecast.renewalRate === null ? null : forecast.renewalRate * 100,
+            previous.renewalRate === null ? null : previous.renewalRate * 100,
+            "pct",
+          )}
+        </div>
+        <NationalMarket forecast={forecast} />
+      </section>
+      <div className="tariffGrid">
+        <div className="tariffColumn">
+          <section>
+            <div className="tariffTitle">
+              <h3>
+                {tr(world.lines[line])} ·{" "}
+                {tr(product ? "Active product" : "New product")}
+              </h3>
+              <div className="actions">
+                {note && <span className="good">{tr(note)}</span>}
+                <button disabled={!ok} className="primary small" onClick={save}>
+                  {tr(product ? "Save pricing" : "Launch product")}{" "}
+                  <ArrowUpRight size={14} />
+                </button>
+              </div>
+            </div>
+            <div className="tariffTerms">
+              <Slider
+                title={tr("Annual base premium")}
+                min={min}
+                max={max}
+                value={x.base}
+                set={(base) => update({ base })}
+                unit="€"
+                info={tr(
+                  "Annual price before optional modules, regional and household adjustments. Claim-free customers automatically receive a {0} discount.",
+                  pct(g.p.noClaim * 100),
+                )}
+              />
+              <Slider
+                title={tr("Cover")}
+                min={10}
+                max={100}
+                value={Math.round(x.cover * 100)}
+                set={(v) => update({ cover: v / 100 })}
+                unit="%"
+                info={tr(
+                  "Reimbursement share of eligible damage before the incident limit and excess.",
+                )}
+              />
+              <Slider
+                title={tr("Deductible")}
+                min={0}
+                max={specs["excess" + line].max}
+                value={x.excess}
+                set={(excess) => update({ excess })}
+                unit="€"
+                info={tr("Excess deducted once after applying limits.")}
+              />
+            </div>
+            <p className="lineContribution">
+              <strong>
+                {tr("Annual contribution")} {money(forecast.contribution, true)}
+              </strong>
+              <Help label={tr("Annual contribution")}>
+                <strong>
+                  {tr(world.lines[line])} {tr("· Annual forecast")}
+                </strong>
+                <dl className="pricingBreakdown">
+                  <dt>{tr("Direct premium")}</dt>
+                  <dd>{money(forecast.expectedPremium)}</dd>
+                  <dt>{tr("Expected claims")}</dt>
+                  <dd>{money(-forecast.expectedLoss || 0)}</dd>
+                  <dt>{tr("Broker commissions and devices")}</dt>
+                  <dd>{money(-forecast.expectedDirectCosts || 0)}</dd>
+                  <dt>{tr("Annual contribution")}</dt>
+                  <dd>{money(forecast.contribution)}</dd>
+                </dl>
+                {tr(
+                  "This product contributes toward company running costs. New business earns gradually through the year.",
+                )}
+              </Help>
+              <span>
+                {tr("Company running costs")} {money(budget.total, true)}
+                {tr("/yr")}
+              </span>
+              <Help label={tr("Company running costs")}>
+                <strong>{tr("Company · Annual budget")}</strong>
+                <dl className="pricingBreakdown">
+                  <dt>{tr("Company payroll")}</dt>
+                  <dd>{money(budget.payroll)}</dd>
+                  <dt>{tr("Rent, overhead and upkeep")}</dt>
+                  <dd>{money(budget.other)}</dd>
+                  <dt>{tr("Company running costs")}</dt>
+                  <dd>{money(budget.total)}</dd>
+                </dl>
+                {tr(
+                  "All products share these costs. Their combined contributions need to cover them, with room for other expenses and shocks.",
+                )}
+              </Help>
+            </p>
+            {!ok && (
+              <p className="bad">
+                {tr(
+                  "Include a main peril. Set positive whole-euro charges and limits above the excess. Upgrades must raise the parent limit. Item limits must fit inside it and still pay after reimbursement and excess.",
+                )}
+              </p>
+            )}
+            {low && (
+              <p className="amber">
+                {tr(
+                  "Low protection · Check reimbursement and deductible against your limits.",
+                )}
+              </p>
+            )}
+            {!draft.demand && (
+              <p className="bad">
+                {tr("Buyers stop at 50% above market after adjustments.")}
+              </p>
+            )}
+          </section>
+          <section>
+            <div className="tariffTitle">
+              <h3>
+                <Layers size={16} /> {tr("Coverage modules")}
+              </h3>
+              <span>{tr("Per incident · before excess")}</span>
+            </div>
+            <div className="moduleRow moduleHead">
+              <span>{tr("Module")}</span>
+              <span>{tr("Cover")}</span>
+              <span>{tr("Limit")}</span>
+              <span>{tr("Extra €/yr")}</span>
+              <span>{tr("Take-up")}</span>
+            </div>
+            {x.modules.map((m) => {
+              const s = items.find((v) => v.id === m.id)!;
+              const parent = x.modules.find((v) => v.id === "p" + s.peril);
+              const saved = product?.modules?.find((v) => v.id === m.id);
+              const defaultLimit = moduleDefaultLimit(s, parent);
+              // Riders cover only part of a peril, so use their own tariff.
+              const annualLoss =
+                s.kind === "main"
+                  ? g.p["freq" + line] * severity * lossShares[line][s.peril]
+                  : 0;
+              const priceMax = Math.max(
+                10 * Math.ceil((3 * Math.max(s.price, annualLoss)) / 10),
+                saved?.price ?? 0,
+              );
+              const Icon =
+                line === 3
+                  ? [BriefcaseMedical, Plane, Luggage][s.peril]
+                  : lineIcons[line];
+              return (
+                <div className="moduleRow" key={m.id}>
+                  <span>
+                    <Icon size={15} />
+                    {tr(s.name)}
+                    <Help label={tr(s.name)}>{tr(s.note)}</Help>
+                  </span>
+                  <select
+                    aria-label={tr("{0} cover", tr(s.name))}
+                    className={m.mode === "included" ? "good" : "amber"}
+                    value={m.mode}
+                    onChange={(e) => {
+                      const mode = e.target.value as Module["mode"];
+                      update({
+                        modules: x.modules.map((v) =>
+                          v === m ||
+                          (mode === "optional" &&
+                            s.kind === "main" &&
+                            items.find((i) => i.id === v.id)?.peril === s.peril)
+                            ? { ...v, mode }
+                            : v,
+                        ),
+                      });
+                    }}
+                  >
+                    <option
+                      disabled={
+                        s.kind !== "main" && parent?.mode === "optional"
+                      }
+                      value="included"
+                    >
+                      {tr("Included")}
+                    </option>
+                    <option value="optional">{tr("Optional")}</option>
+                  </select>
+                  <Slider
+                    title={tr("{0} limit", tr(s.name))}
+                    {...limitRange(
+                      line,
+                      s,
+                      severity,
+                      g.p.sigma,
+                      saved?.limit ?? s.limit,
+                      defaultLimit,
+                      m.limit,
+                    )}
+                    unit="€"
+                    value={m.limit}
+                    resetValue={defaultLimit}
+                    set={(limit) => modify(m, { limit })}
+                  />
+                  {m.mode === "optional" ? (
+                    <Slider
+                      title={tr("{0} extra premium", tr(s.name))}
+                      unit="€"
+                      min={1}
+                      max={priceMax}
+                      value={m.price}
+                      resetValue={s.price}
+                      set={(price) => modify(m, { price })}
+                    />
+                  ) : (
+                    <span>—</span>
+                  )}
+                  <span>
+                    {forecast.expectedPolicies
+                      ? pct(100 * (forecast.uptake[m.id] ?? 0))
+                      : "—"}
+                  </span>
+                  <button
+                    aria-label={tr("Remove {0}", tr(s.name))}
+                    onClick={() =>
+                      update({
+                        modules: x.modules.filter(
+                          (v) =>
+                            v !== m &&
+                            (s.kind !== "main" ||
+                              items.find((i) => i.id === v.id)?.peril !==
+                                s.peril),
+                        ),
+                      })
+                    }
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              );
+            })}
+            <p>
+              {tr(
+                "Changes apply at sale or renewal. Pending applications keep their quote.",
+              )}
+            </p>
+          </section>
+          <section>
+            <h3>{tr("Available modules")}</h3>
+            <div className="moduleChoices">
+              {items
+                .filter((s) => !x.modules.some((m) => m.id === s.id))
+                .map((s) => {
+                  const Icon =
+                    s.id === "winter"
+                      ? Snowflake
+                      : s.id === "hire"
+                        ? CarFront
+                        : s.id === "electronics"
+                          ? Camera
+                          : lineIcons[line];
+                  const parent = x.modules.find((m) => m.id === "p" + s.peril);
+                  const conflict =
+                    (s.id === "electronics" &&
+                      x.modules.some((v) => v.id === "bag-plus")) ||
+                    (s.id === "bag-plus" &&
+                      x.modules.some((v) => v.id === "electronics")) ||
+                    (s.id === "ground" && x.measures?.includes("home-ground"));
+                  const disabled = (s.kind !== "main" && !parent) || conflict;
+                  return (
+                    <div key={s.id}>
+                      <b>
+                        <Icon size={16} />
+                        {tr(s.name)}
+                      </b>
+                      <p>
+                        {tr(
+                          conflict
+                            ? "Conflicting terms"
+                            : disabled
+                              ? "Requires " + items[s.peril].name
+                              : s.note,
+                        )}
+                      </p>
+                      <button
+                        disabled={disabled}
+                        aria-label={tr("Add {0}", tr(s.name))}
+                        onClick={() =>
+                          update({
+                            modules: [
+                              ...x.modules,
+                              {
+                                ...moduleOf(s, "optional"),
+                                limit: moduleDefaultLimit(s, parent),
+                              },
+                            ],
+                          })
+                        }
+                      >
+                        <Plus size={14} /> {tr("Add")}
+                      </button>
+                    </div>
+                  );
+                })}
+            </div>
+            {x.modules.length === items.length && (
+              <p>{tr("All modules added.")}</p>
+            )}
+          </section>
+          <section>
+            <div className="tariffTitle">
+              <h3>{tr("Marketing")}</h3>
+              <button className="link" onClick={() => go(Screen.Underwriting)}>
+                {tr("Underwriting ↗")}
+              </button>
+            </div>
+            <p>
+              {tr(
+                specialist(g, line)
+                  ? "Focused marketing"
+                  : "Standard marketing",
+              )}{" "}
+              · {size} {tr(size === 1 ? "product" : "products")} ·{" "}
+              {forecast.newSize} {tr("new policies per winning quote group.")}
+              {tr(
+                size <= 3 &&
+                  !!g.p.specialistReach &&
+                  " Expanding the catalogue reduces new customer reach per line. Renewals keep their group size.",
+              )}
+            </p>
+            {product && (
+              <button
+                className="danger small"
+                onClick={() => {
+                  dispatch({ kind: "product", line, value: null });
+                  notify("Product retired");
+                }}
+              >
+                {tr("Retire · −")}
+                {g.p.retire} {tr("reputation")}
+              </button>
+            )}
+          </section>
+        </div>
+        <div className="tariffColumn tariffRail">
+          <section>
+            <div className="tariffTitle">
+              <h3>
+                <MapPin size={17} /> {tr("Regional prices")}
+              </h3>
+              <button
+                className="link"
+                onClick={() => update({ regions: undefined })}
+              >
+                {tr("Reset")}
+              </button>
+            </div>
+            <p>
+              {world.cities[forecast.region].name} · {pct(forecast.share * 100)}{" "}
+              {tr("of")}{" "}
+              {tr(forecast.active ? "your book" : "the reachable market")}
+            </p>
+            {world.cities.map((c, i) => (
+              <div className="localPrice" key={i}>
+                <Slider
+                  title={tr(c.label)}
+                  min={Math.round((REGION_MIN - 1) * 100)}
+                  max={Math.round((REGION_MAX - 1) * 100)}
+                  step={REGION_STEP * 100}
+                  value={Math.round((regionFactor(x, i) - 1) * 100)}
+                  unit="%"
+                  set={(v) =>
+                    update({
+                      regions: world.cities.map((_, j) =>
+                        i === j ? snapRegion(1 + v / 100) : regionFactor(x, j),
+                      ),
+                    })
+                  }
+                />
+                <b>{money(x.base * regionFactor(x, i))}</b>
+              </div>
+            ))}
+          </section>
+          <section>
+            <div className="tariffTitle">
+              <h3>
+                <ShieldCheck size={17} /> {tr("Risk measures")}
+              </h3>
+              <span>
+                {x.measures?.length ?? 0} {tr("active ·")}{" "}
+                <button className="link" onClick={() => reviewClaims(line, -1)}>
+                  {tr("Data room ↗")}
+                </button>
+              </span>
+            </div>
+            {available.map((m) => (
+              <Toggle
+                key={m.id}
+                title={tr(m.name)}
+                info={
+                  tr(m.info) +
+                  (m.id === "home-ground" &&
+                  x.modules.some((v) => v.id === "ground")
+                    ? tr(" · Removes the Groundwater module")
+                    : "") +
+                  (m.cost ? " · " + money(m.cost) + tr("/year") : "")
+                }
+                value={x.measures?.includes(m.id) ?? false}
+                set={(v) =>
+                  update({
+                    measures: v
+                      ? [...(x.measures ?? []), m.id]
+                      : x.measures?.filter((i) => i !== m.id),
+                    ...(m.flag && { [m.flag]: v }),
+                    ...(m.id === "home-ground" &&
+                      v && {
+                        modules: x.modules.filter((m) => m.id !== "ground"),
+                      }),
+                  })
+                }
+              />
+            ))}
+            {available.length < measures.length && (
+              <p>
+                {measures.length - available.length}{" "}
+                {tr(
+                  "undiscovered · Study claims in the Data room to unlock measures.",
+                )}
+              </p>
+            )}
+          </section>
+          <section>
+            <h3>{tr("Discounts")}</h3>
+            <Toggle
+              title={tr("Bundle · −{0} for 4+ products", pct(g.p.bundle * 100))}
+              value={x.bundle}
+              set={(bundle) => update({ bundle })}
+            />
+          </section>
+        </div>
+      </div>
     </div>
   );
 }

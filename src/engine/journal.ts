@@ -42,8 +42,7 @@ function describe(a: Action, g?: Game): string {
         (a.plan.start > (g?.day ?? 0) + 1 ? "Schedule " : "Prepare ") +
         initiative[a.plan.key]?.name +
         " · " +
-        a.plan.weeks +
-        " weeks"
+        (initiative[a.plan.key]?.weather ? "3 days" : a.plan.weeks + " weeks")
       );
     case "stopPrevention":
       return (
@@ -81,8 +80,12 @@ function describe(a: Action, g?: Game): string {
     case "rule":
       return "Policy · " + words(a.key) + " → " + a.value;
     case "short":
-      return (a.amount < 0 ? "Cover " : "Short ") + world.sectors[a.sector] +
-        " · €" + Math.abs(a.amount).toLocaleString("en-IE");
+      return (
+        (a.amount < 0 ? "Cover " : "Short ") +
+        world.sectors[a.sector] +
+        " · €" +
+        Math.abs(a.amount).toLocaleString("en-IE")
+      );
     case "trade":
       return (
         (a.amount < 0 ? "Sell " : "Buy ") +
@@ -93,9 +96,8 @@ function describe(a: Action, g?: Game): string {
     case "sprintCapacity":
       return "R&D · Sprint capacity " + a.value + "%";
     case "backlog":
-    case "roadmap":
       return (
-        (a.kind === "backlog" ? "Development backlog · " : "R&D · ") +
+        "Development backlog · " +
         (a.projects.map((id) => projectById(id)?.name ?? id).join(", ") ||
           "No projects")
       );
@@ -132,6 +134,15 @@ function describe(a: Action, g?: Game): string {
       return "Clear automatic response · " + events.cards[a.type].title;
     case "decide":
       return (a.accept ? "Accept" : "Decline") + " application #" + a.id;
+    case "assess":
+      return (
+        "Claim #" +
+        a.id +
+        " · " +
+        a.ruling.reason +
+        " · " +
+        a.ruling.lines.map((f) => f.source).join(", ")
+      );
     case "askClaim": {
       const file = g?.interviews?.find((c) => c.claim.id === a.id);
       const prompt = file?.questions.find((q) => q.id === a.question)?.prompt;

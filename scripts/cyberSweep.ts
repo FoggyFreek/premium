@@ -15,8 +15,6 @@ const plans: Record<string, Opening> = {
 const cityArg = process.argv.slice(2).find((a) => !a.startsWith("--"));
 const stress = process.argv.includes("--stress");
 const control = process.argv.includes("--control");
-const legacy = process.argv.includes("--legacy");
-if (stress && legacy) throw Error("Use either --stress or --legacy");
 for (const city of cityArg ? [Number(cityArg)] : [0, 1, 2, 3])
   for (const seed of [36489, 36975])
     for (const [plan, opening] of Object.entries(plans)) {
@@ -26,7 +24,6 @@ for (const city of cityArg ? [Number(cityArg)] : [0, 1, 2, 3])
         seed,
         "trial",
       );
-      if (legacy) g.cyberStart = 1826;
       let peak = 0,
         costs = 0;
       const incidents: string[] = [];

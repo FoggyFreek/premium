@@ -1,7 +1,7 @@
+import {expectedLoss} from "./coverage";
 import { costPressure } from "./growth";
 import {
   baseFrequency,
-  expectedPayout,
   overdueClaims,
   inHouseReserve,
   type Game,
@@ -59,8 +59,8 @@ export type Review = ReturnType<typeof period> & {
   outstanding: number;
 };
 
-export function impactHistory(quarter: number, rep: number, since = 1) {
-  return { current: period(quarter, rep, since), history: [] as Review[] };
+export function impactHistory(quarter: number, rep: number) {
+  return { current: period(quarter, rep, 1), history: [] as Review[] };
 }
 
 export function closeImpact(g: Game, next: number, sales: Review["sales"]) {
@@ -128,9 +128,9 @@ export function preventionEstimate(
   for (let k = 0; k < local.length; k++) {
     const mean = p["sev" + l] * (1 + costPressure(g, l) / 100) * a.local.severity[k] * x.cover * a.value * (damage[k] ?? 1);
     const loss = (severity: number, share: number) =>
-      (1 - share) * expectedPayout(mean * severity, x.excess, p.sigma) +
+      (1 - share) * expectedLoss(x,l,k,mean * severity,p.sigma) +
       share *
-        expectedPayout(mean * severity * p.severityFraud, x.excess, p.sigma);
+        expectedLoss(x,l,k,mean * severity * p.severityFraud,p.sigma);
     const saved =
       exposure *
       (base *

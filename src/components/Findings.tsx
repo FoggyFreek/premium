@@ -1,5 +1,8 @@
 import { evidenceLabels, type AuditReport } from "../engine/audit";
-import { money, date } from "../lib/format";
+import { money, date, grouped } from "../lib/format";
+import { translator } from "../lib/i18n";
+
+const tr = translator("common");
 
 export function Findings({ report }: { report: AuditReport }) {
   const keys = Object.keys(evidenceLabels) as (keyof typeof evidenceLabels)[];
@@ -9,15 +12,19 @@ export function Findings({ report }: { report: AuditReport }) {
         {date(report.from)} – {date(report.day)}
       </strong>
       {report.final && (
-        <p>Final review · {report.final.insiderDays} insider access days across the campaign · {money(report.final.fine)} fine</p>
+        <p>
+          {tr("Final review ·")} {report.final.insiderDays}{" "}
+          {tr("insider access days across the campaign ·")}{" "}
+          {money(report.final.fine)} {tr("fine")}
+        </p>
       )}
-      {report.outcome === "Clear" && <p>No new violations found.</p>}
+      {report.outcome === "Clear" && <p>{tr("No new violations found.")}</p>}
       {keys.map(
         (key) =>
           report.evidence[key] > 0 && (
             <div key={key}>
-              <span>{evidenceLabels[key]}</span>
-              <b>{report.evidence[key].toLocaleString()}</b>
+              <span>{tr(evidenceLabels[key])}</span>
+              <b>{grouped(report.evidence[key])}</b>
             </div>
           ),
       )}

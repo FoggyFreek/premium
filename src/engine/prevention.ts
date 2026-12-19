@@ -1,10 +1,10 @@
+import { expectedLoss, limitOf } from "./coverage";
 import {
   type Game,
   type Person,
   baseFrequency,
   marketFrequency,
   clamp,
-  expectedPayout,
   world,
   random,
 } from "./model";
@@ -23,6 +23,7 @@ import { bonus } from "./systems";
 import { costPressure } from "./growth";
 import { activeMeasures, perilProfile, segmentShares, PERILS } from "./risk";
 import { seasonOn } from "./seasonality";
+import { alertDays, weatherForecast, type Watch } from "./weather";
 
 // Source matches the Data Room. -1 = any, 0 = direct, positive = partner + 1.
 export type Plan = {
@@ -35,6 +36,8 @@ export type Plan = {
   budget: number;
   start: number;
   cap: number;
+  // Only for three-day alerts. A reservation survives forecast revisions.
+  watch?: number;
 };
 export type Loss = {
   day: number;
@@ -97,7 +100,49 @@ export const capacity = (g: Game) =>
   bonus(g, "campaignSlot");
 export const currentRuns = (g: Game) =>
   g.prevention.filter((r) => r.launched && (!r.finished || r.strength > 0));
-export const endDay = (p: Plan) => p.start + p.weeks * 7 - 1;
+export const campaignDays = (p: Plan) =>
+  initiative[p.key].weather ? alertDays : p.weeks * 7;
+export const endDay = (p: Plan) => p.start + campaignDays(p) - 1;
+export function weatherPlan(
+  g: Game,
+  watch: Watch,
+  area: number,
+  rapid = true,
+  budget = 1,
+): Plan {
+  if (rapid || watch.kind === "heat")
+    return {
+      ...defaultPlan(g, watch.kind + "Alert"),
+      weeks: 0,
+      start: watch.from,
+      area,
+      budget,
+      watch: watch.id,
+    };
+  return {
+    ...defaultPlan(g, watch.kind === "cold" ? "thaw" : "weather"),
+    weeks: 2,
+    area,
+    budget,
+  };
+}
+// In-force cover by province, distinct from the public advertising audience.
+export function weatherExposure(g: Game, kind: Watch["kind"]) {
+  const { targets } = initiative[kind + "Alert"];
+  const rows = world.cities.map(() => {
+    const row: number[] = [];
+    for (const l of Object.keys(targets)) row[+l] = 0;
+    return row;
+  });
+  for (const id of g.book) {
+    const a = g.agents[id],
+      terms = g.contracts[id];
+    if (terms.wait && g.day - a.joined < g.p.waiting) continue;
+    if (targets[a.line]?.some((k) => limitOf(terms, a.line, k) > terms.excess))
+      rows[a.area][a.line] += a.count;
+  }
+  return rows;
+}
 // Public messages cross portfolio boundaries. Changing the sponsor cannot
 // reserve a second broadcast or sidestep fatigue in the same community.
 export const overlaps = (a: Plan, b: Plan) =>
@@ -128,13 +173,16 @@ export function matchesPlan(
 }
 const ramp = (progress: number) => 1 - (1 - clamp(progress)) ** 1.8;
 export const recoveryDays = 52 * 7;
+const restDays = (p: Plan) => (initiative[p.key].weather ? 21 : recoveryDays);
 // A repeat the day after a full run reaches 25% of the same audience.
 // Each past run recovers independently. Count only the delivered part of a
 // cancelled campaign, and project earlier reservations until they launch.
 function exposure(r: Run, start: number): Exposure {
   const { key, line, area, source, segment } = r;
-  const rest = clamp((start - r.end - 1) / recoveryDays);
-  const delivered = r.stopped ? ramp((r.end - r.start + 1) / (r.weeks * 7)) : 1;
+  const rest = clamp((start - r.end - 1) / restDays(r));
+  const delivered = r.stopped
+    ? ramp((r.end - r.start + 1) / campaignDays(r))
+    : 1;
   return {
     key,
     line,
@@ -187,6 +235,8 @@ export function reducedRisk(
 export const projectedReach = (d: number, length: number, half: number) =>
   d <= length ? ramp(d / length) : 0.5 ** ((d - length) / (7 * half));
 export function forecastStrength(r: Run, today: number, day: number) {
+  if (initiative[r.key].weather)
+    return !r.finished && day >= r.start && day <= r.end ? r.peak : 0;
   const power = r.finished
     ? r.strength * 0.5 ** ((day - today) / (7 * r.half))
     : r.peak * projectedReach(day - r.start + 1, r.weeks * 7, r.half);
@@ -196,7 +246,15 @@ export function problem(g: Game, p: Plan) {
   const x = initiative[p.key];
   if (
     !Object.hasOwn(initiative, p.key) ||
-    !durations.includes(p.weeks) ||
+    (x.weather
+      ? p.weeks !== 0 ||
+        p.area < 0 ||
+        p.source !== -1 ||
+        p.segment !== -1 ||
+        p.cap !== 0 ||
+        p.line !== defaultPlan(g, p.key).line ||
+        !Number.isSafeInteger(p.watch)
+      : !durations.includes(p.weeks) || p.watch !== undefined) ||
     ![p.start, p.line, p.area, p.source, p.budget, p.segment, p.cap].every(
       Number.isSafeInteger,
     ) ||
@@ -217,10 +275,44 @@ export function problem(g: Game, p: Plan) {
     (x.segment !== undefined && x.segment !== p.segment)
   )
     return "Choose an eligible audience and dates within the game.";
+  if (x.weather) {
+    if (
+      !g.prevention.some((r) => r === p) &&
+      !weatherForecast(g).some(
+        (w) =>
+          w.id === p.watch &&
+          w.kind === x.weather &&
+          w.areas.includes(p.area) &&
+          w.from === p.start,
+      )
+    )
+      return "Choose a current warning on the country map.";
+    if (
+      g.prevention.some(
+        (r) =>
+          r !== p &&
+          r.watch === p.watch &&
+          r.area === p.area &&
+          (!r.stopped || r.launched),
+      )
+    )
+      return "This province already has an alert for that warning.";
+  }
   const pending = g.prevention.filter(
     (r) => r !== p && !r.finished && r.start <= endDay(p) && r.end >= p.start,
   );
-  if (pending.some((r) => r.key === p.key && overlaps(r, p)))
+  if (
+    pending.some(
+      (r) =>
+        overlaps(r, p) &&
+        (r.key === p.key ||
+          (x.weather &&
+            initiative[r.key].weather &&
+            Object.entries(x.targets).some(([line, ks]) =>
+              ks.some((k) => initiative[r.key].targets[+line]?.includes(k)),
+            ))),
+    )
+  )
     return "This campaign already covers part of that audience on those dates.";
   for (const day of [p.start, ...pending.map((r) => r.start)])
     if (
@@ -239,7 +331,7 @@ export function quotePlan(g: Game, p: Plan) {
 export function catalogueEstimate(g: Game, p: Plan) {
   const { count, total, half, peak } = calculateQuote(
     g,
-    { ...p, cap: Number.MAX_SAFE_INTEGER },
+    initiative[p.key].weather ? p : { ...p, cap: Number.MAX_SAFE_INTEGER },
     true,
   );
   return { count, total, half, peak };
@@ -247,15 +339,15 @@ export function catalogueEstimate(g: Game, p: Plan) {
 
 function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
   const x = initiative[p.key],
-    length = p.weeks * 7,
+    length = campaignDays(p),
     duration = durations.indexOf(p.weeks);
   const previous = g.prevention
     .filter((r) => !r.stopped || r.launched)
     .filter((r) => r.key === p.key && r.start < p.start && overlaps(p, r));
-  const recent = previous.filter((r) => r.end + recoveryDays >= p.start);
+  const recent = previous.filter((r) => r.end + restDays(r) >= p.start);
   const exposures = recent.map((r) => exposure(r, p.start));
   let recovered = recent.reduce(
-    (day, r) => Math.max(day, r.end + recoveryDays + 1),
+    (day, r) => Math.max(day, r.end + restDays(r) + 1),
     p.start,
   );
   // A later booking for the same audience can postpone the first fresh slot.
@@ -272,7 +364,7 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
       .sort((a, b) => a.start - b.start);
     for (const r of booked) {
       if (r.start >= recovered + length) break;
-      recovered = Math.max(recovered, r.end + recoveryDays + 1);
+      recovered = Math.max(recovered, r.end + restDays(r) + 1);
     }
   }
   const allocation: Record<number, number> = {},
@@ -323,7 +415,12 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
     reached += reach * a.count;
     if (reach < 1) repeated += a.count;
     if (costOnly || (!x.freq && !x.sev)) continue;
-    const e = expectation(g.p, a, terms, marketFrequency(g.seed, a.line, g.period)),
+    const e = expectation(
+        g.p,
+        a,
+        terms,
+        marketFrequency(g.seed, a.line, g.period),
+      ),
       base = perilProfile(terms, a.line, a.segment),
       current = perilProfile(terms, a.line, a.segment, g.trends, g.day);
     for (const k of x.targets[a.line]) {
@@ -392,8 +489,11 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
         allocation[+key] *= count / samples;
     }
   }
-  const [fixed, rate] =
-    x.type === 4 && p.area < 0 ? [5000, 250] : prices[x.type];
+  const [fixed, rate] = x.weather
+    ? [350, (0.15 * 7) / alertDays]
+    : x.type === 4 && p.area < 0
+      ? [5000, 250]
+      : prices[x.type];
   const intensity = [0.5, 1, 1.75, 3][p.budget] * g.p.campaignCost;
   const setup = fixed * intensity,
     daily = ((rate * intensity * count) / 7000) * (1 - bonus(g, "outreach"));
@@ -405,7 +505,7 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
     : 0;
   const fatigue = count ? reached / count : 1;
   const scale =
-    [0.45, 0.7, 1, 1.1, 1.15][duration] *
+    (x.weather ? 1 : [0.45, 0.7, 1, 1.1, 1.15][duration]) *
     [0.65, 1, 1.3, 1.55][p.budget] *
     fatigue *
     g.p.campaignReach *
@@ -415,7 +515,7 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
         : 0));
   const half =
     x.half *
-    [0.6, 0.8, 1, 1.2, 1.4][duration] *
+    (x.weather ? 1 : [0.6, 0.8, 1, 1.2, 1.4][duration]) *
     g.p.campaignLife *
     (1 + bonus(g, "memory"));
   const demand =
@@ -426,10 +526,11 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
   let saved = 0;
   for (
     let d = 1;
-    !costOnly && d <= Math.min(365, 1 + g.p.years * 365 - p.start);
+    !costOnly &&
+    d <= Math.min(x.weather ? length : 365, 1 + g.p.years * 365 - p.start);
     d++
   ) {
-    const average = peak * projectedReach(d, length, half);
+    const average = peak * (x.weather ? 1 : projectedReach(d, length, half));
     const rates = seasonOn(p.start + d - 1);
     for (const { line, slot, loss, reach, prior } of pools.values()) {
       const s = average * (reach / fatigue);
@@ -527,7 +628,7 @@ export function recordLoss(g: Game, a: Person, peril: number, amount: number) {
   };
   g.recentLosses.push(l);
   for (const r of g.prevention)
-    if (r.launched && g.day <= r.end + r.weeks * 7)
+    if (r.launched && g.day <= r.end + campaignDays(r))
       observe(r, l, r.finished ? 2 : 1);
 }
 function event(g: Game, r: Run, message: string) {
@@ -537,6 +638,7 @@ function event(g: Game, r: Run, message: string) {
 }
 function finish(g: Game, r: Run) {
   r.finished = true;
+  if (initiative[r.key].weather) r.strength = 0;
   r.allocation = {};
   if (!r.strength) r.members = {};
   if (!r.stopped) {
@@ -655,12 +757,14 @@ export function advancePrevention(g: Game) {
             : response),
       });
       for (const l of g.recentLosses)
-        if (l.day >= r.start - r.weeks * 7) observe(r, l, 0);
+        if (l.day >= r.start - campaignDays(r)) observe(r, l, 0);
       event(g, r, "Started");
     }
     const old = r.strength;
     if (!r.finished) {
-      const progress = ramp((g.day - r.start + 1) / (r.weeks * 7));
+      const progress = x.weather
+        ? 1
+        : ramp((g.day - r.start + 1) / campaignDays(r));
       const grants = r.unit
         ? Math.min(
             Math.floor(r.cap / r.unit),
@@ -772,7 +876,10 @@ export function protection(
         ))
     )
       continue;
-    const reach = (r.strength * ratio * (hazard ? 0.35 : 1)) / 100;
+    // A timely warning is designed for the event itself. General campaigns
+    // retain only part of their usual effect in a catastrophe.
+    const reach =
+      (r.strength * ratio * (hazard && !x.weather ? 0.35 : 1)) / 100;
     const { freq: f, sev: s } = reducedRisk(freq, sev, x, reach);
     if (estimate && a.owner === 0 && matchesPlan(r, a, source, k)) {
       const p = g.p,
@@ -792,9 +899,8 @@ export function protection(
           (terms.frame && l === 2 ? p.frameFraud : 1),
       );
       const paid = (v: number) =>
-        (1 - fraud) * expectedPayout(mean * v, terms.excess, p.sigma) +
-        fraud *
-          expectedPayout(mean * v * p.severityFraud, terms.excess, p.sigma);
+        (1 - fraud) * expectedLoss(terms, l, k, mean * v, p.sigma) +
+        fraud * expectedLoss(terms, l, k, mean * v * p.severityFraud, p.sigma);
       const saved =
         estimate.exposure *
         baseFrequency(p, a, terms) *

@@ -44,6 +44,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes("/src/lib/locales/nl/engine/")) return "nl-simulation";
+          if (id.includes("/src/lib/locales/nl/")) return "nl";
           if (id.includes("/node_modules/")) {
             // Group Pixi's shared map code, leaving its renderer selection
             // free to import WebGL, WebGPU or Canvas on demand.

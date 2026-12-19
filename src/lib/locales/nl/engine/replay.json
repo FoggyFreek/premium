@@ -1,0 +1,4 @@
+{
+  "Invalid day in playtest": "Ongeldige dag in speltest",
+  "Playtest does not match the engine at day {0}": "De speltest wijkt op dag {0} af van de simulatie"
+}

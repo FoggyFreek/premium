@@ -191,6 +191,13 @@
   padding: 10px;
   width: 100%;
   justify-content: flex-start;
+  text-align: left;
+}
+.layers > div button > :is(i, svg) {
+  flex: 0 0 16px;
+}
+.layers > div button > small {
+  white-space: nowrap;
 }
 .layers i {
   height: 16px;

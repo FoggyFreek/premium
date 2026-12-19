@@ -19,6 +19,11 @@ test("professional development explains training on hover or activation", async 
   assert.equal(ui.queryByRole("tooltip"), null);
   assert.ok(ui.getByRole("slider", { name: "Annual training per employee" }));
   assert.match(ui.container.textContent!, /€15,000/);
+  const maintain = ui.getByRole("button", { name: /Maintain skill/ });
+  fireEvent.click(maintain);
+  assert.equal(store.game.rules.training, 15000);
+  assert.equal(maintain.hasAttribute("disabled"), true);
+  assert.match(ui.container.textContent!, /0\.00 \/ year/);
   fireEvent.pointerOver(help, { pointerType: "mouse" });
   const tip = ui.getByRole("tooltip");
   assert.equal(help.getAttribute("aria-describedby"), tip.id);

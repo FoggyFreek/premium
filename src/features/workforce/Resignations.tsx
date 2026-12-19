@@ -1,8 +1,11 @@
 import { X } from "lucide-react";
 import { dispatch } from "../../stores/game";
-import { money, date, pct } from "../../lib/format";
+import { money, date, pct, decimal } from "../../lib/format";
 import { type Game, world } from "../../engine/model";
 import { salary } from "../../engine/markets";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("workforce");
 
 export function Resignations({ g }: { g: Game }) {
   if (g.ending || !g.resignations.length) return null;
@@ -10,7 +13,7 @@ export function Resignations({ g }: { g: Game }) {
   return (
     <section
       className="resignations"
-      aria-label="Resignations"
+      aria-label={tr("Resignations")}
       aria-live="polite"
     >
       {g.teams.map(({ count }, team) => {
@@ -23,38 +26,37 @@ export function Resignations({ g }: { g: Game }) {
           <div className="departure" key={team} data-empty={!count}>
             <div>
               <strong>
-                {name} ·{" "}
-                {notices.length === 1
-                  ? "Employee resigned"
-                  : notices.length + " resignations"}
+                {tr(name)} ·{" "}
+                {tr(
+                  notices.length === 1
+                    ? "Employee resigned"
+                    : notices.length + " resignations",
+                )}
               </strong>
               {" · "}
-              {count ? count + " remaining" : "No staff remaining"}
+              {tr(count ? count + " remaining" : "No staff remaining")}
               <div>
-                {notices.length > 1 && "Oldest vacancy · "}
+                {tr(notices.length > 1 && "Oldest vacancy · ")}
                 {date(day)} ·{" "}
-                {day === g.day ? "Today" : days(g.day - day) + " ago"}
+                {tr(day === g.day ? "Today" : days(g.day - day) + " ago")}
                 {" · "}
-                {tenure === null
-                  ? "Tenure unknown"
-                  : "Left after " + days(tenure)}
+                {tr("Left after")} {tr(days(tenure))}
               </div>
-              <div>{notice.reason ?? "Reason unknown"}</div>
+              <div>{tr(notice.reason)}</div>
               <small>
-                Workload {pct(workload * 100)} · Staff satisfaction{" "}
-                {Math.round(satisfaction)}/100
-                {notice.hrSkill !== undefined &&
-                  " · HR effectiveness " + notice.hrSkill.toFixed(1) + "/5"}
+                {tr("Workload")} {pct(workload * 100)}{" "}
+                {tr("· Staff satisfaction")} {Math.round(satisfaction)}/100
+                {tr(" · HR effectiveness {0}/5", decimal(notice.hrSkill, 1))}
               </small>
             </div>
             <button
               className="primary"
               onClick={() => dispatch({ kind: "staff", team, delta: 1 })}
             >
-              Hire replacement · {money((salary(g.p, team) * 7) / 365)}
+              {tr("Hire replacement ·")} {money((salary(g.p, team) * 7) / 365)}
             </button>
             <button
-              aria-label={"Dismiss resignation for " + name}
+              aria-label={tr("Dismiss resignation for {0}", tr(name))}
               onClick={() =>
                 dispatch({ kind: "dismissResignation", team, day })
               }

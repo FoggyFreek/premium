@@ -17,6 +17,9 @@ import {
 } from "../../engine/campaign";
 import { archiveStatus, launch, useGame } from "../../stores/game";
 import { money } from "../../lib/format";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("company");
 
 const fields = [
   "Starting cash (€)",
@@ -104,28 +107,34 @@ export function SetupForm({ close }: { close: () => void }) {
           setError(
             archiveStatus === "failed"
               ? "Could not archive the previous company. Check local storage and retry."
-              : String(err),
+              : err instanceof Error
+                ? err.message
+                : String(err),
           );
           setBusy(false);
         }
       }}
     >
-      <h2>Found your company</h2>
+      <h2>{tr("Found your company")}</h2>
       <div className="companyFields">
         <label>
-          Company name
+          {tr("Company name")}
           <input
             required
             maxLength={40}
             pattern=".*\S.*"
+            onInvalid={(e) =>
+              e.currentTarget.setCustomValidity(tr("Enter a company name."))
+            }
+            onInput={(e) => e.currentTarget.setCustomValidity("")}
             type="text"
-            placeholder="Valdoria Mutual"
+            placeholder={tr("Valdoria Mutual")}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
         </label>
         <div>
-          <span>Game mode</span>
+          <span>{tr("Game mode")}</span>
           <div className="boardSwitch">
             <button
               type="button"
@@ -133,7 +142,7 @@ export function SetupForm({ close }: { close: () => void }) {
               onClick={() => setCustom(false)}
             >
               <ShieldCheck size={16} />
-              Ranked
+              {tr("Ranked")}
             </button>
             <button
               type="button"
@@ -141,7 +150,7 @@ export function SetupForm({ close }: { close: () => void }) {
               onClick={() => setCustom(true)}
             >
               <FlaskConical size={16} />
-              Sandbox
+              {tr("Sandbox")}
             </button>
           </div>
         </div>
@@ -157,21 +166,33 @@ export function SetupForm({ close }: { close: () => void }) {
                 onClick={() => setYears(n)}
               >
                 <div>
-                  <b>{n}</b> years{years === n && <CheckCircle2 size={17} />}
+                  <b>{n}</b> {tr("years")}
+                  {years === n && <CheckCircle2 size={17} />}
                 </div>
                 <Skyline level={i} />
-                <strong>{challenges[i].title}</strong>
-                <p>{challenges[i].brief}</p>
-                <small>Seed {rankedSeed(n)}</small>
+                <strong>{tr(challenges[i].title)}</strong>
+                <p>{tr(challenges[i].brief)}</p>
+                <small>
+                  {tr("Seed")} {rankedSeed(n)}
+                </small>
               </button>
             ))}
           </div>
           <div className="boardNote">
             <Trophy size={20} />
             <p>
-              <b>Net profit target · {money(challenge.target)}</b>{" "}
-              <Help label="ranked scoring">Scores below target count too. Underwriting profit excludes investments.</Help>
-              <br />Earn premiums every year. Finish with active policies and positive cumulative underwriting profit.
+              <b>
+                {tr("Net profit target ·")} {money(challenge.target)}
+              </b>{" "}
+              <Help label={tr("ranked scoring")}>
+                {tr(
+                  "Scores below target count too. Underwriting profit excludes investments.",
+                )}
+              </Help>
+              <br />
+              {tr(
+                "Earn premiums every year. Finish with active policies and positive cumulative underwriting profit.",
+              )}
             </p>
           </div>
         </>
@@ -180,7 +201,9 @@ export function SetupForm({ close }: { close: () => void }) {
           <div className="boardNote">
             <FlaskConical size={20} />
             <p>
-              Custom rules · Local history only · Enter rates from 0 to 1.
+              {tr(
+                "Custom rules · Local history only · Enter rates from 0 to 1.",
+              )}
             </p>
           </div>
           <div className="boardPresets">
@@ -191,7 +214,7 @@ export function SetupForm({ close }: { close: () => void }) {
                 setSeed(crypto.getRandomValues(new Uint32Array(1))[0] || 1)
               }
             >
-              Random seed
+              {tr("Random seed")}
             </button>
             <button
               type="button"
@@ -202,7 +225,7 @@ export function SetupForm({ close }: { close: () => void }) {
                 setSettings({});
               }}
             >
-              Practice {years}y challenge
+              {tr("Practice {0}y challenge", years)}
             </button>
             {["Standard", ...Object.keys(extremes)].map((k) => (
               <button
@@ -211,13 +234,13 @@ export function SetupForm({ close }: { close: () => void }) {
                 className="secondary"
                 onClick={() => setSettings({ ...extremes[k] })}
               >
-                {k}
+                {tr(k)}
               </button>
             ))}
           </div>
           <div className="boardInputs">
             <label>
-              World seed
+              {tr("World seed")}
               <input
                 type="number"
                 min={1}
@@ -228,7 +251,7 @@ export function SetupForm({ close }: { close: () => void }) {
               />
             </label>
             <label>
-              Years · 1–25
+              {tr("Years · 1–25")}
               <input
                 type="number"
                 min={1}
@@ -241,8 +264,8 @@ export function SetupForm({ close }: { close: () => void }) {
             {sandboxFields.map((k, i) => {
               const { min, max, comment } = balance.values[k];
               return (
-                <label key={k} title={comment}>
-                  {fields[i]}
+                <label key={k} title={tr(comment)}>
+                  {tr(fields[i])}
                   <input
                     type="number"
                     min={min}
@@ -266,13 +289,15 @@ export function SetupForm({ close }: { close: () => void }) {
       )}
       {replace && confirm && (
         <p className="amber" role="alert">
-          This retires {g.campaign?.name} on day {g.day}. Its final state will
-          remain in Company history. You cannot resume it.
+          {tr("This retires")} {g.campaign?.name} {tr("on day")} {g.day}
+          {tr(
+            ". Its final state will remain in Company history. You cannot resume it.",
+          )}
         </p>
       )}
       {error && (
         <p className="bad" role="alert">
-          {error}
+          {tr(error)}
         </p>
       )}
       <div className="boardActions">
@@ -282,14 +307,16 @@ export function SetupForm({ close }: { close: () => void }) {
               ? settings.cash
               : defaults.cash,
           )}{" "}
-          starting capital · {length} years
+          {tr("starting capital ·")} {length} {tr("years")}
         </p>
         <button disabled={busy} className="primary">
-          {busy
-            ? "Saving…"
-            : replace && confirm
-              ? "Retire and continue"
-              : "Choose headquarters"}
+          {tr(
+            busy
+              ? "Saving…"
+              : replace && confirm
+                ? "Retire and continue"
+                : "Choose headquarters",
+          )}
           <ArrowRight size={17} />
         </button>
       </div>

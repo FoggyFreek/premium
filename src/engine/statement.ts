@@ -1,7 +1,6 @@
-import { incurred, type Game, type Person } from "./model";
+import { incurred, type Game } from "./model";
 import { lineResults, type LineYear } from "./performance";
 import { partnerResults } from "./partners";
-import { deviceCost } from "./risk";
 import world from "../config/world.json";
 
 // Cost categories recorded by cost() in engine/actions.ts, grouped for the statement.
@@ -179,7 +178,6 @@ export function statement(g: Game, year?: LineYear) {
     })
     .filter((group) => group.children.length);
 
-  // Saves from before itemisation, or estimated line books, leave a remainder.
   const rest = (rows: Row[], total: number, key: string, label: string) => {
     const gap = total - rows.reduce((s, r) => s + r.value, 0);
     if (material(gap)) rows.push({ key, label, value: gap });
@@ -188,21 +186,7 @@ export function statement(g: Game, year?: LineYear) {
   return {
     premium: rest(premium, totals.premium, "premium.rest", "Not allocated to a product"),
     incurred: rest(claims, totals.incurred, "incurred.rest", "Not allocated to a product"),
-    costs: rest(costs, totals.costs, "costs.rest", "Recorded before itemisation"),
+    costs: rest(costs, totals.costs, "costs.rest", "Unallocated costs"),
     totals,
-    estimated: year ? year.estimated : g.estimatedLines,
   };
-}
-
-// Saves from before itemised costs: rebuild which share of daily fees is not commission.
-export function restoreCosts(g: Game, agents: Person[]) {
-  g.y.items ??= {};
-  if (g.feeSplit) return;
-  let devices = 0;
-  for (const id of g.book) {
-    const a = agents[id];
-    if (a.count && g.contracts[id])
-      devices += a.count * deviceCost(g.contracts[id], a.line, a.segment);
-  }
-  g.feeSplit = { devices: Math.min(devices, g.fees), partners: 0 };
 }

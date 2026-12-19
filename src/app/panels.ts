@@ -17,6 +17,7 @@ import { canAdjust } from "../engine/partners";
 import { interviewDue, type Game } from "../engine/model";
 import { Screen, type ScreenId } from "../lib/screens";
 import { Country } from "../features/map/Country";
+import { weatherForecast } from "../engine/weather";
 import { openAlerts } from "../engine/analytics";
 import { Products } from "../features/products/Products";
 import { Underwriting } from "../features/underwriting/Underwriting";
@@ -39,7 +40,11 @@ type ManagementPanel = {
 };
 
 export const panels: Record<ScreenId, ManagementPanel> = {
-  [Screen.Country]: { icon: MapIcon, component: Country },
+  [Screen.Country]: {
+    icon: MapIcon,
+    component: Country,
+    alerts: (g) => (g.office < 0 || g.ending ? 0 : weatherForecast(g).length),
+  },
   [Screen.Products]: { icon: Tags, component: Products },
   [Screen.Underwriting]: {
     icon: SlidersHorizontal,

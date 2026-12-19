@@ -16,6 +16,8 @@ Before opening an office, use **Country → History** to compare the four provin
 
 Select a province for its leading industries. On the map, compare a settlement with the national rate in **Year** view or with its own past in **Trend** view. Switch on flood plains or storm tracks to see whether proposed policies would concentrate your risk. Towns and villages have local records, but only the four gold capitals can host your headquarters.
 
+After choosing headquarters, open **Country → Weather** to pause and see the next seven days over the current map. Choose a date, warning and province to see how many policies have relevant cover. The forecast follows the company clock even when you browse a historical year. Storm paths narrow as landfall approaches. Storms can miss the country and rivers can recede. Check again before committing a campaign slot.
+
 | Capital | Hiring and operating advantages |
 | --- | --- |
 | Aurel | Base skill 4 across all teams |
@@ -31,7 +33,17 @@ Try Sandbox seed **3698163126**. Inspect the cycling boom and theft figures, the
 
 ### Set terms and prices
 
-**Products & pricing** offers car, motorbike/moped, bike/e-bike, travel, caravan/camper, home buildings, home contents and liability. Compare projected direct premium and renewals as you adjust the base price, cover, excess and bundle discount. A small catalogue gets a marketing advantage. Open **Performance & loyalty** to compare actual results.
+**Products & pricing** offers car, motorbike/moped, bike/e-bike, travel, caravan/camper, home buildings, home contents and liability. Compare projected direct premium and renewals as you adjust the base price, cover, excess and bundle discount. Open **Performance & loyalty** to compare actual results.
+
+**Specialising in one or two products** lets you reach more new customers with each successful direct quote. The extra reach is largest for one line, falls to half with two and a fifth with three, and ends at four. The size of the boost depends on the product. The price and cover still determine whether the customer accepts. Check **Market potential** before expanding. Existing direct customers keep their group size when they renew. Pending offers keep the size quoted.
+
+**Annual contribution** estimates direct premium left after claims, broker commissions and devices over a full quoting cycle. Compare the total across your products with current payroll including training, rent, overhead and IT upkeep. Sales build through the first year. Allow for recruitment, studies and unexpected expenses. More policies can bring a claims backlog. Watch overdue cases and add handlers before late costs build up.
+
+Open **Launch research** before setting a price. Compare each line’s most recent published year with its own three-year mean. An analyst unlocks the change against the preceding three years. Pick a line and a risk to compare provinces in the same units. The last twelve closed months of your own reports, earned premiums and loss ratios appear alongside those figures. The data mart adds peril costs, exposure in policy-years and average reported severity. A handful of claims can distort the averages.
+
+**Included** modules share the base price. **Optional** modules add an annual surcharge only for buyers who choose them. Set one annual surcharge per optional module using the **Extra €/yr** slider. At least one main peril must be included. Upgrades need the corresponding peril. Removing a peril also removes its upgrades. Compare the draft curve, expected take-up and sales with the saved offer before launching. The Data room shows actual premium, estimated losses and payments by module and object since launch.
+
+A claim uses the customer’s purchased cover. Apply exclusions and item sublimits first, then the reimbursement percentage, the incident maximum and one excess. The limit resets for the next incident. A valid claim below the excess can pay zero. Pending applications keep their quoted premium and terms, even after you edit the product.
 
 - Set provincial prices from −30% to +50% in 5% steps in the editor or on the map. The local tariff table compares the location factor used for pricing with the last three years.
 - Direct customers compare your price with the average for Veritas and Harbour Mutual. Regional adjustments, individual surcharges and eligible discounts count. Reputation matters most near the market price and loses its influence at a 10% gap. At 50% above market or more, direct applications and renewals stop.
@@ -50,13 +62,19 @@ In **Claims & fraud**, let handlers process the queue or choose **Pay** or **Inv
 
 Each in-house claim still open after seven days costs €2 per day. After 30 days, daily reputation loss is 0.025 times the square root of the number of such claims, capped at 0.5 points. Clearing the backlog stops the daily loss. A late payment can still carry a service penalty.
 
+### Resolve a coverage dispute
+
+A flagged invoice opens a settlement sheet. Check the incident and the valuation, then cite the records supporting your findings. The handler’s proposal is provisional. Choose the supported amount for each item. Decline an excluded loss separately from reporting intentional deception. A storm survey can cover several addresses. Each property retains its own limit and excess.
+
+Signing pays the undisputed amount. Independent review after 14–21 days corrects any shortfall. A successful Board appeal adds half the shortfall as a fine. A well-supported public payment can earn six reputation points and improve renewals for one year. An overturned public refusal costs ten points and a false public accusation costs twelve, subject to the reputation floor. Bonuses taper above 50. Only avoided overpayments count as savings. Check the quarterly review for a link to the signed file.
+
 ### Interview a claimant
 
-In new games, a large claim can pause time for an interview. These cases are at least 183 days apart across the company. Open **Review claim** or go to **Claims & fraud**. Read the issued cover, the customer’s account and the file note. You have three turns. Ask about the incident and follow up with an independent check. Compare the records carefully. A payment may have been reversed, or the two clocks may be set differently. Save a turn for proof of value if the policy requires it. A valuation can replace a missing receipt.
+In new games, a large claim can pause time for an interview. These cases are at least 183 days apart across the company. Choose **Open country view**, then click the claim pin above the customer’s town. Closing the window keeps your answers and leaves time paused until you decide. Read the issued cover, the customer’s account and the file note. You have three turns. Ask about the incident and follow up with an independent check. Compare the records carefully. A payment may have been reversed, or the two clocks may be set differently. Save a turn for proof of value if the policy requires it. A valuation can replace a missing receipt.
 
-Switch between **Claim form** and **Evidence** to compare what the customer filed with what you’ve learned. Select an illustration to inspect it. Reading or reopening a document uses no turns. Use the record’s labels for exact times, amounts and identifiers. A receipt proves the value of the loss. You still need to connect the incident to this particular customer.
+The **Claim form** gives the customer’s account in their own words. Read the file note below it for context. Each question adds one item to **Evidence**, with the newest first. Compare the customer’s replies with independent records and proof of value. Select an illustration to inspect it. Reviewing evidence uses no turns. Use the record’s labels for exact times, amounts and identifiers. A receipt proves the value of the loss. You still need to connect the incident to this particular customer.
 
-**Grant** pays the claim immediately. **Reject** requires a reason from the file. The money stays reserved for 14–21 days without overdue charges. A wrongly refused customer may appeal to the Valdoria Disputes Board. An overturned decision costs the full payment, a 50% fine and reputation. Even an unchallenged wrongful refusal brings a complaint. Resume time after answering. Reopen earlier interviews from **Interview files** or **Live news**.
+In the separate fraud interview, **Grant** pays the claim immediately. **Reject** requires a reason from the file. The money stays reserved for 14–21 days without overdue charges. A wrongly refused customer may appeal to the Valdoria Disputes Board. An overturned decision costs the full payment, a 50% fine and reputation. Even an unchallenged wrongful refusal brings a complaint. Resume time after answering. Reopen earlier interviews from **Interview files** or **Live news**.
 
 **Active claim decisions** shows how closed files affect this product for 365 days. Changes are in percentage points, subject to normal limits and pricing adjustments.
 
@@ -77,11 +95,13 @@ Winter brings more car collisions and burst pipes. Riding, cycling and caravan l
 
 The [seasonal weights](src/engine/seasonality.ts) shift the timing of ordinary claims while preserving expected annual counts and costs for a stable book with fixed risks. The Data room and prevention planner account for timing. Storms, floods, wildfires and theft waves retain their own effects. Separate incidents can hit multiple policies at once.
 
+Each year brings two cold snaps and two heatwaves. Each lasts four to six days in one or two provinces. During a cold snap ordinary water damage is three times as likely for buildings and contents. Heatwaves quadruple ordinary building fire risk. The rest of the year's ordinary rates adjust to preserve the annual average. A catastrophe takes priority for the same peril.
+
 ## Running the company
 
 **Workforce** covers nine teams. Recruitment costs seven days of salary and severance costs thirty. New hires start at 75% output and ramp up over 15–60 days depending on HR support. Watch workload, sickness, training and satisfaction. HR improves hiring, development and retention. A resignation that empties a team pauses play.
 
-Staffed departments lose one skill point per year, spread evenly over 365 days. Skill stays between 1 and 5. Without HR coaching, €15,000 per employee per year offsets the loss and €30,000 gives a net gain of one point per year below the cap. HR coaching lowers the budget needed to maintain skill. Workforce shows the minimum slider setting at current HR support.
+Staffed departments lose one skill point per year, spread evenly over 365 days. Skill stays between 1 and 5. Without HR coaching, €15,000 per employee per year offsets the loss and €30,000 gives a net gain of one point per year below the cap. HR coaching lowers the budget needed to maintain skill. Choose **Maintain skill** in Workforce to set the minimum training budget at current HR support. Check it again after staffing changes.
 
 Teams starting the day at skill 5 skip paid training and its fee. Skill still declines and HR coaching still applies. Paid training resumes automatically below 5, including after a new hire lowers the average. Annual payroll includes training at the current rate.
 
@@ -139,11 +159,13 @@ See the [partner turnaround](PARTNER_MANAGEMENT.md) and the [ten-year CEO playbo
 
 **Management → Campaigns** runs interventions during your company’s term. Start in the catalogue, from an analyst alert or from a signed partner's portfolio. You can target a partner even if you don't sell that line. Choose the audience, duration, budget, subsidy cap and start date.
 
+**Weather alerts.** In **Country → Weather**, choose **Review campaign** to check dates, reach and price before scheduling. A three-day public alert starts on the first forecast day of the warning. It works at full strength immediately, including during a catastrophe, then ends without fading. A warning can outlast the alert. Each province can receive one alert per warning. Repeating the same message for another warning within 21 days reduces reach. Manage or cancel bookings in **Campaigns**.
+
 **Estimate the benefit.** The planner values avoided claims on today's policies for up to a year from launch or the remaining term. It considers contract terms, seasonality, emerging trends and overlap. Future sales, retention and reputation gains have no separate monetary value in that estimate. Compare projected savings with total costs, then check observed losses in campaign history.
 
 **Check capacity.** Start with two slots. Two analysts and 25,000 policies add a slot. Research can increase capacity and improve targeting, costs and persistence. The game rechecks the book and slots at launch, charges setup once, accrues communication costs daily and pays grants as redeemed. Cancellation stops new spending. Fading campaigns use no slots.
 
-**Choose the audience.** Private interventions build participation among existing policies. Protection ends when a customer leaves the target book. Overlapping measures reduce remaining frequency by up to 40% and severity by up to 35%. For severe events the intervention has 35% of its usual strength. Benefits halve at the displayed interval and expire below 1/128 of peak.
+**Choose the audience.** Private interventions build participation among existing policies. Protection ends when a customer leaves the target book. Overlapping measures reduce remaining frequency by up to 40% and severity by up to 35%. During severe events regular campaigns retain 35% of their usual strength. Their benefits halve at the displayed interval and expire below 1/128 of peak.
 
 **Public awareness** can run before a product launches. Provincial or national ads reach people across insurers, including uninsured households. Benefits follow them if they switch. The portfolio choice controls cost allocation and tracked savings. Advertising cost depends on the target population. Rivals can pass half the expected saving into normal rate quotes.
 

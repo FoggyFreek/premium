@@ -5,12 +5,26 @@ import { ArchivePrint } from "./ArchivePrint";
 import { InvestigationLeads } from "./InvestigationLeads";
 import { EraBriefing, EraLeads, readEra, type Reading } from "./EraBriefing";
 import { world, type Game } from "../../engine/model";
-import { historySeries, investigateEra, type PublicEra } from "../../engine/eraResearch";
+import {
+  historySeries,
+  investigateEra,
+  type PublicEra,
+} from "../../engine/eraResearch";
 import { yearLabel, type Republic } from "../../engine/republic";
 import { interpretations } from "../../engine/eraContext";
 import { dataDown } from "../../engine/systems";
-import { rounded } from "../../lib/format";
-import { known, statLabel, statShort, stats, statUnit, type Stat } from "./statistics";
+import { rounded, decimal } from "../../lib/format";
+import {
+  known,
+  statLabel,
+  statShort,
+  stats,
+  statUnit,
+  type Stat,
+} from "./statistics";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("map");
 
 type Props = {
   rep: Republic;
@@ -25,18 +39,33 @@ type Props = {
   close: () => void;
 };
 
-const format = (stat: Stat, n: number) => (stat === "population" ? rounded(n) : n.toFixed(2));
+const format = (stat: Stat, n: number) =>
+  stat === "population" ? rounded(n) : decimal(n, 2);
 const period = (e: PublicEra) =>
   e.end === e.start + 1
     ? String(yearLabel(e.start))
-    : yearLabel(e.start) + (e.end === null ? "–present" : "–" + yearLabel(e.end - 1));
+    : yearLabel(e.start) +
+      (e.end === null ? "–present" : "–" + yearLabel(e.end - 1));
 
-export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setStat, setPick, close }: Props) {
+export function HistoryArchive({
+  rep,
+  g,
+  eras,
+  t,
+  pub,
+  stat,
+  initialArea,
+  setStat,
+  setPick,
+  close,
+}: Props) {
   const sheet = useRef<HTMLDivElement>(null);
   const reveal = () => {
     if (sheet.current) {
       sheet.current.scrollTop = 0;
-      for (const child of sheet.current.querySelectorAll(".archiveColumns, .archiveFigures"))
+      for (const child of sheet.current.querySelectorAll(
+        ".archiveColumns, .archiveFigures",
+      ))
         child.scrollTop = 0;
     }
     setHover(null);
@@ -53,24 +82,39 @@ export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setSta
   };
   const [area, setArea] = useState(initialArea);
   const [selected, select] = useState<string | null>(null);
-  const [followUp, setFollowUp] = useState<{ era: PublicEra; year: number } | null>(null);
+  const [followUp, setFollowUp] = useState<{
+    era: PublicEra;
+    year: number;
+  } | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const years = pub + Number(g.day > g.period * 365);
   const through = t === pub - 1 ? years - 1 : t;
   const picked = eras.find(
-    (e) => e.name + e.start === selected && e.start <= through && (e.end === null || e.end > t),
+    (e) =>
+      e.name + e.start === selected &&
+      e.start <= through &&
+      (e.end === null || e.end > t),
   );
   const reviewing =
     followUp?.year === t
-      ? eras.find((e) => e.name === followUp.era.name && e.start === followUp.era.start)
+      ? eras.find(
+          (e) => e.name === followUp.era.name && e.start === followUp.era.start,
+        )
       : undefined;
   const matches = (e: PublicEra) => e.families.some((f) => f === stat);
   const active =
     (reviewing && matches(reviewing) && reviewing) ||
     (picked && matches(picked) && picked) ||
-    eras.find((e) => e.start <= through && (e.end === null || e.end > through) && matches(e));
+    eras.find(
+      (e) =>
+        e.start <= through && (e.end === null || e.end > through) && matches(e),
+    );
   const reading =
-    active && stat !== "population" && g.teams[3].count > 0 && !dataDown(g) && interpretations[active.name]
+    active &&
+    stat !== "population" &&
+    g.teams[3].count > 0 &&
+    !dataDown(g) &&
+    interpretations[active.name]
       ? readEra(rep, active, eras, area, stat, t)
       : undefined;
   const series = historySeries(rep, stat, area, pub);
@@ -80,7 +124,12 @@ export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setSta
     setFollowUp(null);
     setPick(year >= pub - 1 ? null : year);
   };
-  const sectors = area < 0 ? [] : Object.entries(rep.economy[t][area].sectors).sort((a, b) => b[1] - a[1]);
+  const sectors =
+    area < 0
+      ? []
+      : Object.entries(rep.economy[t][area].sectors).sort(
+          (a, b) => b[1] - a[1],
+        );
   const openEra = (id: string) => {
     reveal();
     const era = id
@@ -97,7 +146,7 @@ export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setSta
   return (
     <section
       className="historyArchive"
-      aria-label="Valdorian history"
+      aria-label={tr("Valdorian history")}
       onKeyDown={(e) => {
         if (e.key === "Escape") close();
       }}
@@ -107,27 +156,27 @@ export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setSta
           <Landmark size={23} />
         </div>
         <div className="archiveTitle">
-          <small>Republic of Valdoria</small>
-          <h2>National Archives</h2>
+          <small>{tr("Republic of Valdoria")}</small>
+          <h2>{tr("National Archives")}</h2>
         </div>
         <div className="archiveControls">
           <select
-            aria-label="History region"
+            aria-label={tr("History region")}
             value={area}
             onChange={(e) => {
               setArea(Number(e.target.value));
               reveal();
             }}
           >
-            <option value={-1}>National</option>
+            <option value={-1}>{tr("National")}</option>
             {world.cities.map((c, i) => (
               <option key={i} value={i}>
-                {c.label}
+                {tr(c.label)}
               </option>
             ))}
           </select>
           <select
-            aria-label="History statistic"
+            aria-label={tr("History statistic")}
             value={stat}
             onChange={(e) => chooseStat(e.target.value as Stat)}
           >
@@ -135,29 +184,29 @@ export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setSta
               .filter((s) => s.unlock <= g.teams[3].count)
               .map((s) => (
                 <option key={s.id} value={s.id}>
-                  {statLabel(s.id)}
+                  {tr(statLabel(s.id))}
                 </option>
               ))}
           </select>
         </div>
-        <button autoFocus onClick={close} aria-label="Close history">
+        <button autoFocus onClick={close} aria-label={tr("Close history")}>
           <X size={20} />
         </button>
       </div>
       <div className="historyBody">
         <div className="archiveIndex">
           <h3>
-            National eras <span>{eras.length}</span>
+            {tr("National eras")} <span>{eras.length}</span>
           </h3>
           <select
-            aria-label="Choose an era"
+            aria-label={tr("Choose an era")}
             value={active ? active.name + active.start : ""}
             onChange={(e) => openEra(e.target.value)}
           >
-            <option value="">All eras</option>
+            <option value="">{tr("All eras")}</option>
             {eras.map((e) => (
               <option key={e.name + e.start} value={e.name + e.start}>
-                {period(e)} · {e.name}
+                {tr(period(e))} · {tr(e.name)}
               </option>
             ))}
           </select>
@@ -171,8 +220,8 @@ export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setSta
                   aria-pressed={e === active}
                   onClick={() => openEra(e.name + e.start)}
                 >
-                  <span>{period(e)}</span>
-                  <b>{e.name}</b>
+                  <span>{tr(period(e))}</span>
+                  <b>{tr(e.name)}</b>
                   <i>
                     <u
                       style={{
@@ -191,17 +240,28 @@ export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setSta
             <ArchivePrint era={active} />
             <div className="eraCopy">
               <small>
-                {active ? period(active) : yearLabel(through)} <span>◆</span>{" "}
-                {reviewing ? "Follow-up through " + yearLabel(t) : "National record"}
+                {tr(active ? period(active) : yearLabel(through))}{" "}
+                <span>◆</span>{" "}
+                {tr(
+                  reviewing
+                    ? "Follow-up through " + yearLabel(t)
+                    : "National record",
+                )}
               </small>
-              <h3>{active?.name ?? "A year in Valdoria"}</h3>
+              <h3>{tr(active?.name ?? "A year in Valdoria")}</h3>
               <p>
-                {active?.description ??
-                  "Explore the annual figures and local reports, or choose another era."}
+                {tr(
+                  active?.description ??
+                    "Explore the annual figures and local reports, or choose another era.",
+                )}
               </p>
               {active?.families.map((f) => (
-                <button key={f} onClick={() => chooseStat(f)} aria-pressed={stat === f}>
-                  {statShort(f)}
+                <button
+                  key={f}
+                  onClick={() => chooseStat(f)}
+                  aria-pressed={stat === f}
+                >
+                  {tr(statShort(f))}
                 </button>
               ))}
             </div>
@@ -211,17 +271,19 @@ export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setSta
               {reading && <EraBriefing reading={reading} setArea={setArea} />}
               <div className="annualReadout">
                 <small>
-                  {area < 0 ? "National" : world.cities[area].label} figures · {yearLabel(shown)}
+                  {tr(area < 0 ? "National" : world.cities[area].label)}{" "}
+                  {tr("figures ·")} {yearLabel(shown)}
                 </small>
-                {!reading && <h3>{statLabel(stat)}</h3>}
+                {!reading && <h3>{tr(statLabel(stat))}</h3>}
                 <p className="archiveValue">
-                  <strong>{format(stat, series[shown])}</strong> {statUnit(stat)}
+                  <strong>{format(stat, series[shown])}</strong>{" "}
+                  {tr(statUnit(stat))}
                 </p>
               </div>
               <div
                 className="historyPlot"
                 role="group"
-                aria-label="Published annual statistics"
+                aria-label={tr("Published annual statistics")}
                 onPointerLeave={() => setHover(null)}
                 onBlur={() => setHover(null)}
               >
@@ -229,17 +291,29 @@ export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setSta
                   <button
                     key={k}
                     aria-pressed={t === k}
-                    className={active && k >= active.start && k < (active.end ?? pub) ? "inEra" : ""}
+                    className={
+                      active && k >= active.start && k < (active.end ?? pub)
+                        ? "inEra"
+                        : ""
+                    }
                     onPointerEnter={() => setHover(k)}
                     onFocus={() => setHover(k)}
-                    title={yearLabel(k) + " · " + format(stat, v) + " " + statUnit(stat)}
-                    aria-label={yearLabel(k) + " · " + format(stat, v)}
+                    title={
+                      yearLabel(k) +
+                      " · " +
+                      format(stat, v) +
+                      " " +
+                      tr(statUnit(stat))
+                    }
+                    aria-label={tr(yearLabel(k) + " · " + format(stat, v))}
                     onClick={() => {
                       select(null);
                       pickYear(k);
                     }}
                   >
-                    <span style={{ height: Math.max(2, (100 * v) / max) + "%" }} />
+                    <span
+                      style={{ height: Math.max(2, (100 * v) / max) + "%" }}
+                    />
                   </button>
                 ))}
               </div>
@@ -250,16 +324,25 @@ export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setSta
               </div>
               {active && (
                 <div className="eraLegend">
-                  <span>{active.start < pub ? active.name : "Annual figures pending"}</span>
+                  <span>
+                    {tr(
+                      active.start < pub
+                        ? active.name
+                        : "Annual figures pending",
+                    )}
+                  </span>
                   <span>{yearLabel(t)}</span>
                 </div>
               )}
               {!!sectors.length && (
                 <p>
-                  Leading sectors ·{" "}
+                  {tr("Leading sectors ·")}{" "}
                   {sectors
                     .slice(0, 3)
-                    .map(([name, share]) => name + " " + Math.round(share * 100) + "%")
+                    .map(
+                      ([name, share]) =>
+                        tr(name) + " " + Math.round(share * 100) + "%",
+                    )
                     .join(" · ")}
                 </p>
               )}
@@ -298,14 +381,25 @@ export function HistoryArchive({ rep, g, eras, t, pub, stat, initialArea, setSta
                   revisit={(era) => openEra(era.name + era.start)}
                 />
               )}
-              <small>Press clippings · {picked ? period(picked) : "Through " + yearLabel(through)}</small>
-              <h3>In the news</h3>
+              <small>
+                {tr("Press clippings ·")}{" "}
+                {tr(picked ? period(picked) : "Through " + yearLabel(through))}
+              </small>
+              <h3>{tr("In the news")}</h3>
               {(picked || t < pub - 1) && (
                 <button className="historyReset" onClick={() => openEra("")}>
-                  <RotateCcw size={12} /> All eras · latest year
+                  <RotateCcw size={12} /> {tr("All eras · latest year")}
                 </button>
               )}
-              <News rep={rep} g={g} t={t} pub={pub} area={area} eras={eras} picked={picked} />
+              <News
+                rep={rep}
+                g={g}
+                t={t}
+                pub={pub}
+                area={area}
+                eras={eras}
+                picked={picked}
+              />
             </div>
           </div>
         </div>
@@ -328,44 +422,76 @@ function News({
 }) {
   const first = picked?.start ?? 0;
   const last = t === pub - 1 && g.day > g.period * 365 ? pub : t;
-  const inRange = (k: number) => k >= first && k <= last && (!picked?.end || k < picked.end);
+  const inRange = (k: number) =>
+    k >= first && k <= last && (!picked?.end || k < picked.end);
   const local = (i: number) => area < 0 || area === i;
   const entries = [
     ...eras
       .filter((e) => inRange(e.start))
-      .map((e) => ({ t: e.start, title: e.name, label: "National", detail: e.description })),
+      .map((e) => ({
+        t: e.start,
+        title: e.name,
+        label: "National",
+        detail: e.description,
+      })),
     ...rep.regionalEvents
       .filter((e) => local(e.area) && inRange(e.t))
-      .map((e) => ({ t: e.t, title: e.title, label: world.cities[e.area].label, detail: e.detail })),
+      .map((e) => ({
+        t: e.t,
+        title: e.title,
+        label: world.cities[e.area].label,
+        detail: e.detail,
+      })),
     ...rep.hazards
-      .filter((h) => inRange(h.t) && known(h, pub, g.day) && h.sites.some((i) => local(rep.sites[i].area)))
+      .filter(
+        (h) =>
+          inRange(h.t) &&
+          known(h, pub, g.day) &&
+          h.sites.some((i) => local(rep.sites[i].area)),
+      )
       .map((h) => ({
         t: h.t,
         title: h.name,
         label: h.kind === "theft" ? "Crime" : "Weather",
-        detail: [...new Set(h.sites.map((i) => world.cities[rep.sites[i].area].label))].join(" · "),
+        detail: [
+          ...new Set(h.sites.map((i) => world.cities[rep.sites[i].area].label)),
+        ].join(" · "),
       })),
     ...rep.stories
       .filter((s) => local(rep.sites[s.site].area))
       .flatMap((s) => [
         ...(s.t < pub && inRange(s.t)
-          ? [{ t: s.t, title: s.text, label: world.cities[rep.sites[s.site].area].label, detail: "" }]
+          ? [
+              {
+                t: s.t,
+                title: s.text,
+                label: world.cities[rep.sites[s.site].area].label,
+                detail: "",
+              },
+            ]
           : []),
         ...(!s.permanent && s.endText && s.end < pub && inRange(s.end)
-          ? [{ t: s.end, title: s.endText, label: world.cities[rep.sites[s.site].area].label, detail: "" }]
+          ? [
+              {
+                t: s.end,
+                title: s.endText,
+                label: world.cities[rep.sites[s.site].area].label,
+                detail: "",
+              },
+            ]
           : []),
       ]),
   ].sort((a, b) => b.t - a.t);
   return (
     <>
-      {!entries.length && <p>No reports for this selection.</p>}
+      {!entries.length && <p>{tr("No reports for this selection.")}</p>}
       {entries.map((e, i) => (
         <article key={i}>
           <div>
-            <time>{yearLabel(e.t)}</time> {e.label}
+            <time>{yearLabel(e.t)}</time> {tr(e.label)}
           </div>
-          <b>{e.title}</b>
-          {e.detail && <p>{e.detail}</p>}
+          <b>{tr(e.title)}</b>
+          {e.detail && <p>{tr(e.detail)}</p>}
         </article>
       ))}
     </>
@@ -393,7 +519,7 @@ function Investigation({
   const fmt = (n: number) => format(stat, n);
   const heading = (
     <h3>
-      <ChartNoAxesCombined size={17} /> Analyst investigation
+      <ChartNoAxesCombined size={17} /> {tr("Analyst investigation")}
     </h3>
   );
   if (!report)
@@ -401,13 +527,15 @@ function Investigation({
       <div className="eraStudy">
         {heading}
         <p>
-          {!g.teams[3].count
-            ? "Hire an analyst to investigate this series."
-            : dataDown(g)
-              ? "Analysts need the data warehouse back online."
-              : t < 5
-                ? "Select at least six published years for the rolling comparison."
-                : "No analyst available."}
+          {tr(
+            !g.teams[3].count
+              ? "Hire an analyst to investigate this series."
+              : dataDown(g)
+                ? "Analysts need the data warehouse back online."
+                : t < 5
+                  ? "Select at least six published years for the rolling comparison."
+                  : "No analyst available.",
+          )}
         </p>
       </div>
     );
@@ -427,27 +555,36 @@ function Investigation({
       />
       {forecast && (
         <>
-          <h3>Outlook for {yearLabel(t + 1)}</h3>
+          <h3>
+            {tr("Outlook for")} {yearLabel(t + 1)}
+          </h3>
           <p>
-            Central estimate <strong>{fmt(forecast.estimate)}</strong> {statUnit(stat)}. Plan for a low year
-            of {fmt(forecast.low)} or a high year of {fmt(forecast.high)}.
+            {tr("Central estimate")} <strong>{fmt(forecast.estimate)}</strong>{" "}
+            {tr(statUnit(stat))}
+            {tr(". Plan for a low year of")} {fmt(forecast.low)}{" "}
+            {tr("or a high year of")} {fmt(forecast.high)}.
           </p>
           <p>
-            The range uses the 80th percentile of errors across {forecast.trials} past forecasts. New shocks
-            can fall outside it.
+            {tr("The range uses the 80th percentile of errors across")}{" "}
+            {forecast.trials}{" "}
+            {tr("past forecasts. New shocks can fall outside it.")}
           </p>
         </>
       )}
       <small>
-        {!report.experienced
-          ? "Annual links need effective analyst skill 3."
-          : !report.senior
-            ? "Sustained increases are flagged at effective analyst skill 4."
-            : !report.models
-              ? "Research Early-warning models to forecast next year."
-              : !forecast
-                ? "Too few observations or too little variation for an outlook."
-                : "Only figures through " + yearLabel(t) + " enter the forecast."}
+        {tr(
+          !report.experienced
+            ? "Annual links need effective analyst skill 3."
+            : !report.senior
+              ? "Sustained increases are flagged at effective analyst skill 4."
+              : !report.models
+                ? "Research Early-warning models to forecast next year."
+                : !forecast
+                  ? "Too few observations or too little variation for an outlook."
+                  : "Only figures through " +
+                    yearLabel(t) +
+                    " enter the forecast.",
+        )}
       </small>
     </div>
   );

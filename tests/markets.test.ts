@@ -11,7 +11,6 @@ import {
   regularMove,
   reportDays,
   movement,
-  restoreMarkets,
   consultantTeam,
   salary,
 } from "../src/engine/markets";
@@ -137,19 +136,6 @@ test("switching off foresight leaves an ethics and regulator consequence", () =>
   assert.ok(g.ethics < defaults.ethics);
   assert.equal(g.insideUsed, false);
 });
-test("older saves keep their existing holdings when consultants are added", () => {
-  const g = company();
-  Reflect.deleteProperty(g, "marketNews");
-  Reflect.deleteProperty(g.teams, consultantTeam);
-  g.stocks[0].units = 20;
-  for (const s of g.stocks) Reflect.deleteProperty(s, "history");
-  restoreMarkets(g);
-  tick(g);
-  assert.equal(g.teams.length, world.teams.length);
-  assert.equal(g.stocks[0].units, 20);
-  assert.ok(Number.isFinite(g.cash));
-});
-
 test("consultants publish one outlook per 90 days without advancing RNG", () => {
   const g = company();
   act(g, { kind: "staff", team: consultantTeam, delta: 1 });

@@ -1,13 +1,22 @@
 import type { ReactNode } from "react";
+import { translator } from "../lib/i18n";
 
-export function Table({ head, children }: { head: string[]; children: ReactNode }) {
+const tr = translator("common");
+
+export function Table({
+  head,
+  children,
+}: {
+  head: string[];
+  children: ReactNode;
+}) {
   return (
     <div className="table pinnedTable">
       <table>
         <thead>
           <tr>
             {head.map((h) => (
-              <th key={h}>{h}</th>
+              <th key={h}>{tr(h)}</th>
             ))}
           </tr>
         </thead>

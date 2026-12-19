@@ -3,11 +3,16 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import LZ from "lz-string";
 import { act, resolveReview } from "../src/engine/actions";
-import { availableQuestions, refusalReasons } from "../src/engine/interviews";
-import { claimStories } from "../src/config/claimStories";
+import {
+  availableQuestions,
+  refusalReasons,
+  startInterview,
+} from "../src/engine/interviews";
 import { incidents, paperwork } from "../src/config/interviewScenes";
 import { caseJudgement, caseModifier } from "../src/engine/interviewImpact";
-import { makeStory } from "../src/engine/interviewStory";
+import { makeStory, selectCase } from "../src/engine/interviewStory";
+import { bear, casebook } from "../src/config/casebook";
+import { perils } from "../src/engine/risk";
 import { buyer, competition } from "../src/engine/underwriting";
 import { auditChance } from "../src/engine/audit";
 import { bind } from "../src/engine/reinsurance";
@@ -61,6 +66,120 @@ function openCase(seed = 42, fraud = false) {
   assert.equal(s.g.interviews?.length, 1);
   return s;
 }
+
+test("the new cases support both verdicts through either evidence route", () => {
+  const expected = [
+    "Collision",
+    "Theft",
+    "Theft",
+    "Medical",
+    "Collision",
+    "Water",
+    "Burglary",
+    "Property damage",
+  ];
+  assert.deepEqual(
+    casebook.map((c, i) => perils[i][c.peril]),
+    expected,
+  );
+  for (const [index, story] of [...casebook, bear].entries()) {
+    const line = index === 8 ? 0 : index;
+    const peril = index === 8 ? 1 : casebook[line].peril;
+    assert.ok(
+      existsSync(
+        new URL(
+          "../public/claims/" + story.illustration + ".jpg",
+          import.meta.url,
+        ),
+      ),
+    );
+    const files = [false, true].map((fraud) => {
+      const s = setup(41, line);
+      s.a.segment = 2;
+      // Seed 41, day 300 selects the new opening on filing 16 and the bear on 258.
+      s.g.serial = index === 8 ? 257 : 15;
+      reportLoss(s, fraud, peril);
+      const file = s.g.interviews![0];
+      assert.equal(file.illustration, story.illustration);
+      assert.equal(file.statement, story.opening[1]);
+      assert.ok(file.proofNote);
+      assert.doesNotMatch(
+        file.statement,
+        /\b(says|said|reports|insists|receipt|valuation)\b/i,
+      );
+      assert.equal(file.conclusion, story.trail.conclusion[Number(fraud)]);
+      assert.doesNotMatch(JSON.stringify(file.questions), /undefined|\{\w+\}/);
+      const raw = serializeGame(s.g);
+      for (const route of ["timeline", "witness"]) {
+        const g = deserializeGame(
+          route === "timeline" ? raw : "lz:" + LZ.compressToUTF16(raw),
+        );
+        const c = g.interviews![0],
+          id = c.claim.id;
+        assert.equal(c.illustration, story.illustration);
+        for (const question of [route, route + "Check", "proof"])
+          act(g, { kind: "askClaim", id, question });
+        act(g, {
+          kind: "decideClaim",
+          id,
+          verdict: fraud ? "reject" : "grant",
+          citation: route + "Check",
+        });
+        if (fraud) {
+          g.day = c.reviewDay;
+          resolveReview(g);
+        }
+        assert.equal(caseJudgement(c)?.grade, "supported");
+      }
+      return file;
+    });
+    const [honest, fake] = files;
+    assert.equal(honest.statement, fake.statement);
+    assert.equal(honest.discrepancy, fake.discrepancy);
+    assert.deepEqual(
+      honest.questions.map((q) => q.prompt),
+      fake.questions.map((q) => q.prompt),
+    );
+    for (const q of honest.questions) {
+      const other = fake.questions.find((x) => x.id === q.id)!;
+      if (q.id === "timeline" || q.id === "witnessCheck")
+        assert.notEqual(q.answer, other.answer);
+      else assert.deepEqual(q, other);
+    }
+  }
+});
+
+test("the bear is rare, restricted to collision or glass and never repeats", () => {
+  const file = openCase(41).g.interviews![0];
+  const claim = { ...file.claim, line: 0, peril: 0 };
+  for (const peril of [0, 1]) {
+    assert.equal(
+      selectCase([], { ...claim, peril }, 0, () => 0.049),
+      bear,
+    );
+    assert.notEqual(
+      selectCase([], { ...claim, peril }, 0, () => 0.05),
+      bear,
+    );
+    assert.notEqual(
+      selectCase(
+        [{ ...file, claim, illustration: "bear" }],
+        { ...claim, peril },
+        0,
+        () => 0,
+      ),
+      bear,
+    );
+  }
+  assert.equal(
+    selectCase([], { ...claim, peril: 2 }, 0, () => 0),
+    undefined,
+  );
+  assert.equal(
+    selectCase([], { ...claim, line: 4, peril: 1 }, 1, () => 0),
+    undefined,
+  );
+});
 
 test("judgement waits for closure and credits the evidence used for the decision", () => {
   for (const [fraud, reject, questions, citation, expected] of [
@@ -223,7 +342,7 @@ test("all 24 perils offer different stories without giving away the finding at i
 });
 
 test("each product has two independent routes, frozen terms and validated decisions", () => {
-  for (const [line, story] of claimStories.entries()) {
+  for (const [line, story] of casebook.entries()) {
     const s = setup(41, line),
       { g, a } = s;
     reportLoss(s, false, story.peril);
@@ -352,16 +471,13 @@ test("a year-end reversal uses original treaty credit and one prior-year reserve
   assert.equal(g.reports[0].claims, opening);
 });
 
-test("legacy saves, unsupported perils, delegation, retired products and closing days bypass interviews", () => {
+test("unsupported perils, delegation, retired products and closing days bypass interviews", () => {
   const s = setup(41),
     { g, a } = s;
-  const raw = JSON.parse(serializeGame(g));
-  delete raw.interviews;
-  const old = deserializeGame(JSON.stringify(raw));
-  assert.equal(old.interviews, null);
+  const claim = openCase(41).g.interviews![0].claim;
+  assert.equal(startInterview(g, { ...claim, peril: 3 }, claim.amount), false);
   for (const mode of [
     "retired",
-    "peril",
     "delegated",
     "closing",
     "last weeks",
@@ -372,7 +488,6 @@ test("legacy saves, unsupported perils, delegation, retired products and closing
       agent = copy.agents[a.id];
     const x = copy.contracts[a.id];
     if (mode === "retired") copy.products[2] = null;
-    if (mode === "peril") copy.storyStart = Number.MAX_SAFE_INTEGER;
     if (mode === "waiting") {
       agent.joined = 299;
       x.wait = true;
@@ -384,15 +499,15 @@ test("legacy saves, unsupported perils, delegation, retired products and closing
     if (mode === "closing") copy.day = 365;
     if (mode === "last weeks") copy.day = 365 * copy.p.years - 20;
     if (mode === "small") x.cover = 0.1;
-    for (let i = 0; i < 30; i++)
-      reportLoss({ g: copy, a: agent }, false, mode === "peril" ? 1 : 0);
+    for (let i = 0; i < 30; i++) reportLoss({ g: copy, a: agent });
     assert.equal(copy.interviews!.length, 0, mode);
     assert.equal(copy.queue.length + copy.partnerQueue.length, 30);
   }
 });
 
 test("actual filings replay questions, review date and result across saves", () => {
-  const g = create(1),
+  // The first interview on this weather calendar is the clinic case.
+  const g = create(19),
     logs: Playtest["logs"] = [];
   function play(action: Action) {
     logs.push({ day: g.day, kind: "decision", action });
@@ -404,6 +519,7 @@ test("actual filings replay questions, review date and result across saves", () 
   while (!g.interviews!.length && g.day < 360 && !g.ending) tick(g);
   const c = g.interviews![0],
     id = c.claim.id;
+  assert.equal(c.illustration, "clinic");
   play({ kind: "askClaim", id, question: "witness" });
   const restored = deserializeGame(serializeGame(g));
   play({ kind: "askClaim", id, question: "witnessCheck" });
@@ -423,13 +539,8 @@ test("actual filings replay questions, review date and result across saves", () 
     initial: g.initial,
     logs,
     day: g.day,
-    auditStart: 0,
-    impactStart: 0,
-    growthStart: 0,
-    pricingStart: 0,
-    hrStart: 0,
   };
-  for (const company of [restored, replay({ ...run, interviewVersion: 2 })]) {
+  for (const company of [restored, replay(run)]) {
     assert.deepEqual(
       JSON.parse(JSON.stringify(company.interviews)),
       JSON.parse(JSON.stringify(g.interviews)),
@@ -438,7 +549,6 @@ test("actual filings replay questions, review date and result across saves", () 
     assert.equal(company.rng, g.rng);
     assert.equal(company.rep, g.rep);
   }
-  assert.equal(replay(run).interviews, null);
 });
 
 test("evidence affects renewals and automatic detection on the original line for one year", () => {
@@ -533,8 +643,9 @@ test("the receipt explains both amounts only after the proof check, regardless o
   for (const fraud of ["", "Staged claim"]) {
     const file = makeStory([], { ...claim, fraud }, () => 0.4, false);
     const proof = file.questions.find((q) => q.id === "proof")!;
-    assert.match(file.statement, /two amounts.*tax section/);
-    assert.doesNotMatch(file.statement, /subtotal|only once/i);
+    assert.match(file.proofNote, /two amounts.*tax section/);
+    assert.doesNotMatch(file.statement, /receipt|tax/i);
+    assert.doesNotMatch(file.proofNote, /subtotal|only once/i);
     assert.equal(proof.prompt, "Was tax charged twice?");
     assert.match(
       proof.answer,
@@ -585,6 +696,15 @@ test("dossier records match revealed identifiers for both findings on every trai
             makeStory([], { ...claim, line, peril, fraud }, pick, true),
           );
           const [honest, fake] = stories;
+          assert.equal(
+            honest.statement,
+            (index < 0 ? group[peril].primary : group[peril].alternate)[1],
+          );
+          assert.doesNotMatch(
+            honest.statement,
+            /\b(says|said|insists|receipt|valuation)\b/i,
+          );
+          assert.equal(honest.proofNote, fake.proofNote);
           assert.equal(honest.statement, fake.statement);
           assert.equal(honest.serviceCard, fake.serviceCard);
           assert.equal(honest.discrepancy, fake.discrepancy);
@@ -637,16 +757,6 @@ test("dossier records match revealed identifiers for both findings on every trai
       name,
     );
 });
-test("a saved padlock interview still rotates to the alternate opening", () => {
-  const file = openCase(41).g.interviews![0];
-  const claim = { ...file.claim, line: 4, peril: 2 };
-  const previous = { ...file, claim, title: "The numbered padlock" };
-  assert.equal(
-    makeStory([previous], claim, () => 0.8, false).title,
-    "Winter storage",
-  );
-});
-
 test("either interview route identifies the decisive event before the verdict", () => {
   const claim = openCase(41).g.interviews![0].claim;
   for (const [line, peril, trail, clue] of [
@@ -678,6 +788,43 @@ test("either interview route identifies the decisive event before the verdict", 
         );
         for (const id of ["witness", "timelineCheck"])
           assert.match(file.questions.find((q) => q.id === id)!.answer, clue);
+      }
+});
+
+test("both theft routes connect the insured bike to the disputed time or photo", () => {
+  const claim = openCase(41).g.interviews![0].claim;
+  for (const line of [1, 2])
+    for (const fraud of ["", "Staged claim"])
+      for (const roll of [0.2, 0.8]) {
+        const story = casebook[line];
+        const file = makeStory(
+          [],
+          { ...claim, line, peril: story.peril, fraud },
+          () => roll,
+          false,
+          story,
+        );
+        const answer = (id: string) =>
+          file.questions.find((q) => q.id === id)!.answer;
+        for (const [identity, record] of [
+          ["timeline", "timelineCheck"],
+          ["witnessCheck", "witness"],
+        ]) {
+          if (line === 1) {
+            assert.match(file.statement, /see it .* at noon/);
+            assert.match(file.discrepancy, /cover transferred .* at noon/);
+            const bay = answer(identity).match(/B\d/)![0];
+            const time = fraud ? "11:22" : "12:38";
+            assert.ok(answer(record).includes(bay + " at " + time));
+          } else {
+            assert.match(file.discrepancy, /photo shows the insured frame/);
+            const photo = answer(identity).match(/IMG-\d+/)![0];
+            const finding = answer(record)
+              .split(". ")
+              .find((s) => s.includes(photo));
+            assert.match(finding!, fraud ? /cellar/ : /stolen/);
+          }
+        }
       }
 });
 
@@ -726,23 +873,4 @@ test("a correct guess or a missing required valuation earns no lasting bonus", (
     assert.equal(c.result!.effect!.renewal, 0);
     assert.equal(c.result!.effect!.detection, 0);
   }
-});
-test("a version 1 sandbox keeps its open file and switches at a replayable day boundary", () => {
-  const s = setup(41);
-  s.g.storyStart = Number.MAX_SAFE_INTEGER;
-  reportLoss(s);
-  const c = s.g.interviews![0];
-  assert.equal(c.title, "The second frame");
-  const raw = JSON.parse(serializeGame(s.g));
-  delete raw.storyStart;
-  const g = deserializeGame(JSON.stringify(raw));
-  assert.equal(g.storyStart, 301);
-  assert.equal(g.interviews![0].title, c.title);
-  act(g, { kind: "decideClaim", id: c.claim.id, verdict: "grant" });
-  assert.equal(g.interviews![0].result?.effect, undefined);
-  raw.campaign = { mode: "ranked" };
-  assert.equal(
-    deserializeGame(JSON.stringify(raw)).storyStart,
-    Number.MAX_SAFE_INTEGER,
-  );
 });

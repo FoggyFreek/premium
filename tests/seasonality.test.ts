@@ -4,7 +4,6 @@ import { create, standard, world } from "../src/engine/model";
 import {
   accrue,
   M,
-  restoreAnalytics,
   trackBook,
 } from "../src/engine/analytics";
 import { localPerils, damageFactor } from "../src/engine/claims";
@@ -133,7 +132,7 @@ test("overlapping and cross-year hazards keep their full original frequency and 
   }
 });
 
-test("seasonal analyst benchmarks reconcile to annual pricing by filter, segment and peril after migration", () => {
+test("seasonal analyst benchmarks reconcile to annual pricing by filter, segment and peril", () => {
   const g = create(47);
   for (const [line, names] of segments.entries()) {
     for (const segment of names.keys()) {
@@ -144,9 +143,6 @@ test("seasonal analyst benchmarks reconcile to annual pricing by filter, segment
     }
   }
   const original = g.cube;
-  Reflect.deleteProperty(original, "groupRisks");
-  restoreAnalytics(g, g.agents);
-  assert.notEqual(g.cube, original);
   for (g.day = 1; g.day <= 365; g.day++) accrue(g);
   for (const l of world.lines.keys()) {
     const rows = g.month.l[l]!,

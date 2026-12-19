@@ -1,9 +1,13 @@
+import { numberLocale } from "../../lib/i18n";
 import { useState } from "react";
 import { Clock, ChevronUp, ChevronDown } from "lucide-react";
 import { events, type Card } from "../../engine/model";
 import { dispatch, reviewing, reviewRequest, useGame } from "../../stores/game";
-import { money } from "../../lib/format";
+import { money, grouped } from "../../lib/format";
 import { hazardLines } from "../../engine/localRisk";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("news");
 
 export function ResponseOptions({ card }: { card: Card }) {
   const g = useGame();
@@ -38,29 +42,32 @@ export function ResponseOptions({ card }: { card: Card }) {
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
           />
-          Repeat my choice each time, including any cost
+          {tr("Repeat my choice each time, including any cost")}
         </label>
       )}
       {event && (
         <>
           <strong>
-            {exposed?.toLocaleString()} policies exposed · {g.queue.length}{" "}
-            claims in queue
+            {exposed?.toLocaleString(numberLocale())} {tr("policies exposed ·")}{" "}
+            {g.queue.length} {tr("claims in queue")}
           </strong>
           {incident && (
             <p>
-              {incident.claims.toLocaleString()} claims filed together ·{" "}
-              {money(incident.gross)} gross. Event XL groups them under one
-              retention.
+              {grouped(incident.claims)} {tr("claims filed together ·")}{" "}
+              {money(incident.gross)}{" "}
+              {tr("gross. Event XL groups them under one retention.")}
             </p>
           )}
           {event.end > g.day + 1 && (
             <button
               onClick={() => dispatch({ kind: "reinforce", id: card.id })}
             >
-              Add a handler · +{g.p.capacity} cases/day for{" "}
-              {event.end - g.day - 1} days
-              <small>Cost {money(g.p.responseCost * spec.impact, true)}</small>
+              {tr("Add a handler · +")}
+              {g.p.capacity} {tr("cases/day for")} {event.end - g.day - 1}{" "}
+              {tr("days")}
+              <small>
+                {tr("Cost")} {money(g.p.responseCost * spec.impact, true)}
+              </small>
             </button>
           )}
         </>
@@ -75,14 +82,16 @@ export function ResponseOptions({ card }: { card: Card }) {
               dispatch({ kind: "respond", id: card.id, choice, remember })
             }
           >
-            {label}
+            {tr(label)}
             <small>
-              {!spec.emergency && choice === spec.default
-                ? "Default"
-                : cost === 0
-                  ? "No cost"
-                  : (cost > 0 ? "Cost " : "Earn ") +
-                    money(Math.abs(cost), true)}
+              {tr(
+                !spec.emergency && choice === spec.default
+                  ? "Default"
+                  : cost === 0
+                    ? "No cost"
+                    : (cost > 0 ? "Cost " : "Earn ") +
+                      money(Math.abs(cost), true),
+              )}
             </small>
           </button>
         );
@@ -97,7 +106,7 @@ export function StandingResponses() {
   if (!saved.length) return null;
   return (
     <section className="standingResponses">
-      <h3>Routine decisions</h3>
+      <h3>{tr("Routine decisions")}</h3>
       {saved.map(([type, instruction]) => {
         const spec = events.cards[+type];
         const cost =
@@ -107,22 +116,24 @@ export function StandingResponses() {
         return (
           <div key={type}>
             <div>
-              <strong>{spec.title}</strong>
+              <strong>{tr(spec.title)}</strong>
               <p>
-                {spec.options[instruction.choice]} ·{" "}
-                {cost === 0
-                  ? "No cost"
-                  : (cost > 0 ? "Pay " : "Earn ") +
-                    money(Math.abs(cost)) +
-                    " each time"}{" "}
-                · Repeated {instruction.uses}×
+                {tr(spec.options[instruction.choice])} ·{" "}
+                {tr(
+                  cost === 0
+                    ? "No cost"
+                    : (cost > 0 ? "Pay " : "Earn ") +
+                        money(Math.abs(cost)) +
+                        " each time",
+                )}{" "}
+                {tr("· Repeated")} {instruction.uses}×
               </p>
             </div>
             <button
               className="secondary"
               onClick={() => dispatch({ kind: "forgetResponse", type: +type })}
             >
-              Ask next time
+              {tr("Ask next time")}
             </button>
           </div>
         );
@@ -139,26 +150,31 @@ export function RoutineDecision({ card }: { card: Card }) {
     <div className="routineRequest">
       <button
         aria-expanded={open}
-        aria-label={
-          card.title +
-          ", " +
-          days +
-          " days left, " +
-          g.cards.length +
-          " pending"
-        }
-        title={card.title}
+        aria-label={tr(
+          days === 1
+            ? "{0}, {1} day left, {2} pending"
+            : "{0}, {1} days left, {2} pending",
+          tr(card.title),
+          days,
+          g.cards.length,
+        )}
+        title={tr(card.title)}
         onClick={() => reviewRequest(card.id)}
       >
         <Clock size={15} />
-        <span>{card.title}</span>
-        {days}d{open ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+        <span>{tr(card.title)}</span>
+        {days}
+        {tr("d")}
+        {open ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
       </button>
       {open && (
         <div className="decisions">
-          <strong className="amber">Time paused · {days} days left</strong>
-          <h2>{card.title}</h2>
-          <p>{events.cards[card.type].body}</p>
+          <strong className="amber">
+            {tr("Time paused ·")} {days}{" "}
+            {tr(days === 1 ? "day left" : "days left")}
+          </strong>
+          <h2>{tr(card.title)}</h2>
+          <p>{tr(events.cards[card.type].body)}</p>
           <ResponseOptions card={card} />
         </div>
       )}

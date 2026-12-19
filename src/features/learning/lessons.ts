@@ -71,8 +71,8 @@ export const lessons: Record<Topic, Lesson> = {
     steps: [
       [
         "Choose a product line",
-        "On Pricing, pick a line to see its market potential.",
-        ".box.list",
+        "Compare published rates in Launch research, then pick a line using the product menu.",
+        ".pickLine",
       ],
       [
         "Set your terms",
@@ -81,7 +81,7 @@ export const lessons: Record<Topic, Lesson> = {
       ],
       [
         "Launch product",
-        "Check the example payout. Launch when you’re ready to accept applications.",
+        "Check demand and the estimated loss ratio. Launch when you’re ready to accept applications.",
         ".stack .actions .primary",
       ],
     ],
@@ -131,7 +131,7 @@ export const lessons: Record<Topic, Lesson> = {
       [
         "Open the queue",
         "Check the oldest in-house claims first. Overdue cases cost money.",
-        '[aria-label="Claims view"]',
+        '[data-guide="claims"]',
       ],
       [
         "Decide how to settle",

@@ -9,5 +9,7 @@ import "@fontsource/special-elite/latin-400.css";
 import "@fontsource/im-fell-english-sc/latin-400.css";
 import "./app/styles/index.css";
 import { App } from "./app/App";
+import { initializeLanguage } from "./components/LanguageSelect";
 
+initializeLanguage();
 createRoot(document.getElementById("root")!).render(<App />);

@@ -1,0 +1,9 @@
+{
+  "Term ended": "Looptijd verstreken",
+  "Short loss limit reached": "Verlieslimiet shortpositie bereikt",
+  "Margin call": "Margin call",
+  "short covered": "shortpositie gesloten",
+  "{0} · {1} short covered": "{0} · Shortpositie {1} gesloten",
+  "Investment limits · Automatic cover of EUR {0}": "Beleggingslimieten · Shortpositie automatisch gesloten voor EUR {0}",
+  "Investment limits · Automatic sale of EUR {0}": "Beleggingslimieten · Automatische verkoop van EUR {0}"
+}

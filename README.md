@@ -4,6 +4,8 @@ Run an insurance company in Valdoria. Price eight kinds of cover, buy portfolios
 
 PREMIUM is designed primarily for desktop browsers. Mobile layout is a lower priority.
 
+The game opens in Dutch. Choose **English** in company setup or **Spelinstellingen** to switch languages. The browser remembers this preference separately from saved games. See the [localization guide](src/lib/locales/README.md) for the module catalogs and Dutch terminology.
+
 [Playing guide](PLAYING.md) · [Run simulations](#run-simulations) · [Coding guide](AGENTS.md) · [Balance history](BALANCE_CHANGELOG.md)
 
 ## Run locally
@@ -60,6 +62,8 @@ Sharing is optional. The server checks the ranked challenge and aggregate financ
 The reports describe specific seeds and balance versions. Check [balance.json](balance.json) for the current ruleset version. Longer strategy guides are available in [English](PREMIUM%20Strategy%20Guide.pdf) and [Dutch](PREMIUM%20Strategiegids%20NL.pdf).
 
 ## Saves and replay
+
+Save format 8 requires a new company. On first load, the game removes earlier active saves and decision logs from this browser. Finished-company history, achievements and preferences remain available. Replay uses the current simulation rules.
 
 The active company autosaves in this browser and reloads paused. Starting over after opening an office retires that company after confirmation. **Game settings → Company history** lets you review finished, failed and retired companies and export a read-only snapshot. An archived company cannot resume play.
 
@@ -128,7 +132,7 @@ node --import tsx scripts/priceSweep.ts fixed 24 "0,5,10,15,20,25,30,50" managed
 node --import tsx scripts/priceSweep.ts live 24 "0,5,10,15,20,25,30,50" managed
 ```
 
-The [price sweep](scripts/priceSweep.ts) takes market mode, seed count, percentage markups and strategy. It holds starting rates constant for five years. `fixed` freezes rivals and starts with €30M, `legacy` also uses earlier pricing rules, and `live` uses normal capital and repricing. Compare `managed` with `plain`, `lean`, `backlog`, `noFraud` or `overstaffed`. The net column deducts opening cash and unpaid in-house claims from closing capital. Check completion counts in `reports/price-response/` before comparing averages.
+The [price sweep](scripts/priceSweep.ts) takes market mode, seed count, percentage markups and strategy. It holds starting rates constant for five years. `fixed` freezes rivals and starts with €30M and `live` uses normal capital and repricing. Compare `managed` with `plain`, `lean`, `backlog`, `noFraud` or `overstaffed`. The net column deducts opening cash and unpaid in-house claims from closing capital. Check completion counts in `reports/price-response/` before comparing averages.
 
 The original challenge search prints JSON lines. These are larger experiments.
 

@@ -111,7 +111,7 @@ export function checkCareer(
   event: "load" | "action" | "day",
   launchLine?: number,
 ) {
-  const company = g.campaign?.id ?? "legacy-" + g.seed;
+  const company = g.campaign?.id ?? "";
   // The end-of-run dialog takes over from in-play celebrations.
   if (event === "load" || g.ending) notices = [];
   if (company !== career.company) {

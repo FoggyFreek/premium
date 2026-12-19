@@ -56,7 +56,6 @@ export type Outage = {
   end: number;
   helped: boolean;
 };
-export type Delivery = { id: string; ok: boolean; chance: number };
 export function createSystems(seed: number) {
   // A separate random stream keeps markets, claims and customers unchanged by a roadmap.
   const rng = { rng: (seed ^ 0x5bd1e995) >>> 0 || 1 };
@@ -75,15 +74,11 @@ export function createSystems(seed: number) {
     active: null as { id: string; effort: number; work: number; delay: number } | null,
     history: [] as { id: string; day: number; delay: number; effects: string[]; unlocked: string[] }[],
     blocked: "",
-    // A prepaid plan from an older save finishes under its original rules.
-    plan: null as { projects: string[]; effort: number; day: number } | null,
     // Developer-weeks worked this quarter.
     worked: 0,
     // Policy-years held in the archives; old records expire after ten years.
     records: 0,
     done: {} as Record<string, number>,
-    fails: {} as Record<string, number>,
-    last: null as { quarter: number; results: Delivery[]; paid: number } | null,
     disruptions: [] as { day: number; system: number; kind: Outage["kind"] }[],
   };
 }
@@ -93,7 +88,6 @@ export const quarterOf = (day: number) =>
     ? 0
     : Math.floor((day - 1) / 365) * 4 + Math.floor((((day - 1) % 365) * 4) / 365);
 export const quarterLabel = (q: number) => "Q" + ((q % 4) + 1) + " " + (2025 + Math.floor(q / 4));
-// Last day on which the quarter's roadmap is worked on.
 const quarterEnd = (q: number) =>
   Math.floor(q / 4) * 365 + Math.ceil((((q % 4) + 1) * 365) / 4);
 export const daysLeft = (g: Game) => Math.max(0, quarterEnd(g.rd.quarter) - g.day);
@@ -121,7 +115,7 @@ export const focusReady = (g: Game, f: Focus) =>
   ((f.segment < 0 && f.peril < 0) || hasFeature(g, "mart")) &&
   ((!f.multi?.channel && !f.multi?.age && !f.multi?.partner && f.channel < 0 && f.age < 0 && (f.partner ?? -1) < 0) || hasFeature(g, "segments"));
 export const studyDays = (g: Game) =>
-  Math.ceil(studyLength(g.p, skill(g, 3)) * (1 - bonus(g, "study")) * (g.office === 3 && g.day >= g.growthStart ? 0.65 : 1));
+  Math.ceil(studyLength(g.p, skill(g, 3)) * (1 - bonus(g, "study")) * (g.office === 3 ? 0.65 : 1));
 export const partnerWork = (g: Game) => g.offers.filter(o => o.analysis > 0).length;
 export const studySlots = (g: Game) =>
   Math.max(0, g.teams[3].count * (1 + bonus(g, "slots")) - partnerWork(g));
@@ -179,10 +173,9 @@ export const performanceOf = (g: Game, i: number) => clamp(loadOf(g, i) ** -0.5,
 export const outageOf = (g: Game, i: number) => g.rd.systems[i].outage;
 const down = (g: Game, i: number, ...kinds: Outage["kind"][]) =>
   kinds.includes(outageOf(g, i)?.kind as Outage["kind"]);
-// An incident already in progress when an old save is loaded keeps its original effects.
 function architectureIncident(g: Game) {
   const o = outageOf(g, ARCHITECTURE);
-  return o && o.start >= g.cyberStart && g.day < o.end ? o : null;
+  return o && g.day < o.end ? o : null;
 }
 export const networkDown = (g: Game) => architectureIncident(g)?.kind === "workplace";
 export function cyberOutage(g: Game) {
@@ -245,7 +238,7 @@ export const upkeep = (g: Game) =>
   Object.keys(g.rd.done).reduce((s, id) => s + (catalogue.get(id)?.cost ?? 0), 0) *
   g.p.maintenance;
 
-// ---- Team output and legacy quarterly planning ----------------------------
+// ---- Team output --------------------------------------------------------
 export function employeeCapacity(g: Game, team: number) {
   const t = g.teams[team];
   return (
@@ -257,7 +250,7 @@ export function employeeCapacity(g: Game, team: number) {
 
 export const sprintLimits = { min: 10, max: 150 } as const;
 const fullSprintDemand = 0.85;
-const sprintShare = (g: Game) => g.rd.plan ? 1 : g.rd.sprintCapacity / 100;
+const sprintShare = (g: Game) => g.rd.sprintCapacity / 100;
 export const sprintWorkload = (g: Game) =>
   (fullSprintDemand * sprintShare(g)) / employeeCapacity(g, ictTeam);
 
@@ -276,7 +269,7 @@ function fullWeeksPerDay(g: Game) {
   return (
     (t.count *
       g.p.rdWeeks *
-      (g.day >= g.growthStart && g.office === 2 ? 1.2 : 1) *
+      (g.office === 2 ? 1.2 : 1) *
       Math.max(0.2, 1 + g.p.productivity * (t.skill - 3)) *
       (1 - t.sick) *
       efficiency(g, ictTeam)) /
@@ -291,13 +284,11 @@ export function quarterWeeks(g: Game) {
   return g.rd.worked + weeksPerDay(g) * Math.max(0, daysLeft(g) - lost);
 }
 export const weeksOf = (g: Game, x: Project) =>
-  x.weeks * (1 - bonus(g, "effort")) *
-  (g.day < g.backlogStart || g.rd.plan ? Math.max(0.5, 0.75 ** (g.rd.fails[x.id] ?? 0)) : 1);
+  x.weeks * (1 - bonus(g, "effort"));
 export const missing = (g: Game, x: Project) =>
   x.requires.filter((id) => g.rd.done[id] === undefined);
 export const available = (g: Game, x: Project) =>
   g.rd.done[x.id] === undefined && !missing(g, x).length;
-export const MAX_BOOKING = 1.3;
 export function successChance(g: Game, x: Project, booking: number) {
   const t = g.teams[ictTeam];
   if (!t.count) return 0;
@@ -309,53 +300,15 @@ export function successChance(g: Game, x: Project, booking: number) {
     (expert.count ? Math.min(0.1, 0.02 * expert.skill) : -0.08) -
     (0.25 * g.rd.systems[x.system].debt) / 100 +
     bonus(g, "success") +
-    (g.day < g.backlogStart || g.rd.plan ? 0.08 * Math.min(2, g.rd.fails[x.id] ?? 0) : 0) +
     (booking <= 1 ? 0.08 * (1 - booking) : -0.9 * (booking - 1));
   return clamp(n, 0.05, 0.97);
-}
-// Figures for a draft roadmap, also used to check a committed one.
-export function forecast(g: Game, ids: string[]) {
-  const list = ids.map((id) => catalogue.get(id)).filter((x) => !!x),
-    weeks = quarterWeeks(g),
-    effort = list.reduce((s, x) => s + weeksOf(g, x), 0),
-    price = list.reduce((s, x) => s + x.cost, 0),
-    booking = effort ? (weeks ? effort / weeks : Infinity) : 0;
-  return {
-    weeks,
-    effort,
-    price,
-    booking,
-    spare: Math.max(0, weeks - effort),
-    valid:
-      list.length === ids.length &&
-      new Set(ids).size === ids.length &&
-      list.every((x) => available(g, x)) &&
-      booking <= MAX_BOOKING &&
-      (!price || price <= g.cash),
-  };
-}
-export function commit(g: Game, ids: string[]) {
-  if (g.rd.plan || g.day >= g.backlogStart) return;
-  const f = forecast(g, ids);
-  if (!f.valid) return;
-  if (f.price) cost(g, f.price, "projects");
-  g.rd.plan = { projects: [...ids], effort: f.effort, day: g.day };
-  news(
-    g,
-    "Roadmap " +
-      quarterLabel(g.rd.quarter) +
-      " · " +
-      (ids.length
-        ? ids.map((id) => catalogue.get(id)!.name).join(", ")
-        : "Maintenance only"),
-  );
 }
 // ---- Continuous development ----------------------------------------------
 export const setbackWeeks = (x: Project) =>
   x.weeks <= 10 ? 1 : x.weeks <= 24 ? 2 : 3;
 
 export function validBacklog(g: Game, ids: string[]) {
-  if (g.rd.plan || !Array.isArray(ids) || ids.length > catalogue.size)
+  if (!Array.isArray(ids) || ids.length > catalogue.size)
     return false;
   const ready = new Set(Object.keys(g.rd.done));
   if (g.rd.active) ready.add(g.rd.active.id);
@@ -369,7 +322,7 @@ export function validBacklog(g: Game, ids: string[]) {
 }
 
 export function setBacklog(g: Game, ids: string[]) {
-  if (g.day + 1 < g.backlogStart || !validBacklog(g, ids)) return;
+  if (!validBacklog(g, ids)) return;
   // Never mutate arrays referenced by journal entries or telemetry.
   g.rd.backlog = [...ids];
 }
@@ -501,12 +454,7 @@ function deliver(g: Game, x: Project) {
   const { quality, debt } = s;
   s.quality = Math.min(100, s.quality + x.quality);
   s.debt = Math.max(0, s.debt - (x.debt ?? 10));
-  delete g.rd.fails[x.id];
   if (!isSprint(x.id)) g.rd.done[x.id] = g.day;
-  if (g.day < g.backlogStart) {
-    news(g, "R&D · " + x.name + " delivered");
-    return;
-  }
   const effects = gains(
     g,
     x,
@@ -529,54 +477,20 @@ function deliver(g: Game, x: Project) {
 
 // Pending items never contribute to overtime.
 export const ictWork = (g: Game) =>
-  g.rd.plan
-    ? (0.85 * g.rd.plan.effort) / Math.max(0.01, g.p.rdWeeks)
-    : g.rd.active && !cyberOutage(g)
-      ? fullSprintDemand * sprintShare(g) * g.teams[ictTeam].count
-      : 0;
+  g.rd.active && !cyberOutage(g)
+    ? fullSprintDemand * sprintShare(g) * g.teams[ictTeam].count
+    : 0;
 
 // ---- Daily turn ----------------------------------------------------------
 export const PAYDOWN = 3;
-function closeQuarter(g: Game, next: number) {
-  const rd = g.rd,
-    plan = rd.plan,
-    results: Delivery[] = [];
-  if (plan?.projects.length) {
-    const booking = rd.worked > 0 ? plan.effort / rd.worked : Infinity;
-    for (const id of plan.projects) {
-      const x = catalogue.get(id)!,
-        s = rd.systems[x.system],
-        chance = successChance(g, x, booking),
-        ok = random(rd) < chance;
-      results.push({ id, ok, chance });
-      if (ok) {
-        deliver(g, x);
-      } else {
-        s.debt = Math.min(100, s.debt + 5);
-        rd.fails[id] = (rd.fails[id] ?? 0) + 1;
-      }
-      if (!ok) news(g, "R&D · " + x.name + " failed");
-    }
-  }
-  // Weeks left over go to maintenance, worst system first.
-  const paid = maintain(g, rd.worked - (plan?.effort ?? 0));
-  rd.last = { quarter: rd.quarter, results, paid };
-  rd.quarter = next;
-  rd.plan = null;
-  rd.worked = 0;
-}
-
 function maintain(g: Game, spare: number) {
   const rd = g.rd;
-  let paid = 0;
   while (spare > 0) {
     const s = rd.systems.reduce((a, b) => (b.debt > a.debt ? b : a)),
       cut = Math.min(s.debt, PAYDOWN * Math.min(1, spare));
     s.debt -= cut;
-    paid += cut;
     spare--;
   }
-  return paid;
 }
 
 // Chance of a disruption in a full quarter at the current debt and load.
@@ -607,7 +521,7 @@ function incidentKind(g: Game, i: number, roll: number): Outage["kind"] {
   if (i === FRAUD) return "fraud";
   if (i !== ARCHITECTURE) return "data";
   if (roll >= 0.5) return "workplace";
-  return roll < 0.25 || g.day < g.cyberStart ? "breach" : "ransomware";
+  return roll < 0.25 ? "breach" : "ransomware";
 }
 
 export function disrupt(g: Game, i: number, forced?: Outage["kind"]) {
@@ -620,7 +534,7 @@ export function disrupt(g: Game, i: number, forced?: Outage["kind"]) {
   const recovery = (1 - bonus(g, "resilience")) *
     (crew ? 1 / Math.min(1.5, 0.9 + 0.1 * crew) : 1.4);
   let duration = Math.max(2, Math.round((6 + 0.3 * s.debt) * (0.7 + 0.6 * roll) * recovery));
-  if (i === ARCHITECTURE && g.day >= g.cyberStart) {
+  if (i === ARCHITECTURE) {
     const [min, max] = kind === "workplace" ? [3, 10] : kind === "breach" ? [7, 21] : [14, 35];
     const severity = (0.6 * s.debt / 100 + 0.4 * roll) * recovery;
     duration = min + Math.round((max - min) * clamp(severity));
@@ -630,7 +544,7 @@ export function disrupt(g: Game, i: number, forced?: Outage["kind"]) {
   if (rd.disruptions.length > 40) rd.disruptions.shift();
   news(g, outageNews[kind] + (i === ARCHITECTURE && operationsPaused(g)
     ? " · Direct sales and in-house claim payments paused" : ""));
-  if (kind === "workplace" && g.day >= g.cyberStart) reput(g, -1);
+  if (kind === "workplace") reput(g, -1);
   if (kind === "breach" || kind === "ransomware") breach(g, kind);
 }
 // Stolen records cost money and trust at once; affected customers are less likely to renew.
@@ -668,26 +582,16 @@ export const debtGrowth = (g: Game, i: number) =>
 export function develop(g: Game) {
   const rd = g.rd,
     q = quarterOf(g.day);
-  // Pay out accumulated spare work once when migrating an uncommitted quarter.
-  if (q !== rd.quarter || (g.day === g.backlogStart && !rd.plan)) {
-    if (rd.plan || g.day <= g.backlogStart) closeQuarter(g, q);
-    else {
-      rd.quarter = q;
-      rd.worked = 0;
-      rd.last = null;
-    }
+  if (q !== rd.quarter) {
+    rd.quarter = q;
+    rd.worked = 0;
   }
   const work = fullWeeksPerDay(g);
   rd.records += g.policies / 365 - rd.records / 3650;
-  const legacy = !!rd.plan || g.day < g.backlogStart;
   const current = !developmentBlock(g)
     ? (rd.active?.id ?? rd.backlog[0])
     : undefined;
-  const busy = new Set(
-      (rd.plan?.projects ?? (current ? [current] : [])).map(
-        (id) => catalogue.get(id)!.system,
-      ),
-    ),
+  const busy = current ? catalogue.get(current)!.system : undefined,
     calm = 1 - bonus(g, "stability");
   rd.systems.forEach((s, i) => {
     if (s.outage && s.outage.end <= g.day) {
@@ -695,13 +599,12 @@ export function develop(g: Game) {
       news(g, systems[i].name + " · Back to normal");
     }
     // Systems nobody works on go stale; overload speeds it up.
-    if (!busy.has(i))
+    if (busy !== i)
       s.debt = Math.min(100, s.debt + (debtGrowth(g, i) * calm) / QUARTER);
     if (!g.policies || s.outage) return;
     if (random(rd) < 1 - (1 - disruptionRisk(g, i)) ** (1 / QUARTER))
       disrupt(g, i);
   });
   // Idle maintenance has no sprint workload and keeps its normal rate.
-  if (!legacy) advanceBacklog(g, current ? work * sprintShare(g) : work);
-  else if (!cyberOutage(g)) rd.worked += work;
+  advanceBacklog(g, current ? work * sprintShare(g) : work);
 }

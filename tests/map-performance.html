@@ -26,6 +26,11 @@
     if (performance.now() - start > 15000) throw Error(output.textContent = "Atlas failed to initialize");
     await frame();
   }
+  // An active interview opens the atlas focused on its town.
+  document.querySelector('button[title="Fit country"]').click();
+  await frame();
+  const claimPin = document.querySelector(".claimPin");
+  const claim = game.interviews?.[0]?.claim;
   const terrain = document.querySelector(".terrain");
   const pins = [...document.querySelectorAll(".site i")];
   const sites = republic(game.seed).sites;
@@ -46,6 +51,13 @@
     const now = await frame();
     intervals.push(now - last);
     last = now;
+    if (claimPin && claim) {
+      const town = sites[claim.site ?? game.agents[claim.agent].site];
+      const r = claimPin.getBoundingClientRect();
+      const dx = r.x + r.width / 2 - cx - (town.x - 600) * base * zoom;
+      const dy = r.bottom + 19 - cy - (town.y - 400) * base * zoom;
+      error = Math.max(error, Math.hypot(dx, dy));
+    }
     // Sample all settlements against the cursor-centred projection on every frame.
     pins.forEach((pin, j) => {
       const r = pin.getBoundingClientRect();
@@ -56,7 +68,7 @@
   }
   intervals.sort((a, b) => a - b);
   const pass = pins.length === sites.length && error < 1;
-  output.textContent = (pass ? "PASS" : "FAIL") + " · " + pins.length + " markers · max drift " +
+  output.textContent = (pass ? "PASS" : "FAIL") + " · " + (pins.length + Number(!!claimPin)) + " markers · max drift " +
     error.toFixed(2) + " px · median " + intervals[90].toFixed(1) + " ms · p95 " +
     intervals[170].toFixed(1) + " ms · " + width + " × " + height;
 </script>

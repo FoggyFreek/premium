@@ -1,3 +1,7 @@
+import {modulePayment,moduleReport} from "./moduleBook";
+import {assessment,canAssess,lossDetail,sample} from "./assessment";
+import {limitOf} from "./coverage";
+import {activeMeasures,perils} from "./risk";
 import { cost, news, reput, settle } from "./actions";
 import { trackClaim } from "./analytics";
 import { costPressure } from "./growth";
@@ -103,8 +107,16 @@ export function localPerils(g: Game, rep: Republic, a: Person, season = claimSea
     // Keep the entire mapped hazard unchanged. Conflict adds its original
     // excess travel claims independently of the ordinary holiday season.
     const i = a.segment * PERILS + k;
-    const ordinary = event ? 1 : season.rates[line][i] * (scales?.[i] ?? 1);
+    const weather =
+      season.weather[rep.sites[a.site].area]?.[line * PERILS + k] ?? 1;
+    const ordinary = event
+      ? 1
+      : season.rates[line][i] * (scales?.[i] ?? 1) * weather;
     local[k] = localFrequency(a.local.history[k], current[k]) * (ordinary + (shock - 1));
+    // For modular policies generate the physical loss first. Contract
+    // exclusions are then applied once to the actual case facts.
+    if(g.contracts[a.id]?.modules) for(const m of activeMeasures(g.contracts[a.id],line,a.segment))
+      if(m.kind==="Exclusion"&&!m.exclude&&m.peril===perils[line][k]&&m.freq>0) risk.weights[k]/=m.freq;
     risk.weights[k] *= local[k];
     totalWeight += risk.weights[k];
   }
@@ -137,12 +149,15 @@ export function generateClaims(g: Game) {
     Math.max(...national) *
     riskCeiling(g.trends, g.day);
   // Households stand for groups of different size: sample by policy count.
-  const top = Math.max(
+  let top = Math.max(
     batchSize(p),
     ...g.offers.map((o) =>
       o.state === "signed" || o.state === "ended" ? o.count : 0,
     ),
   );
+  // Earlier specialist offers may still have larger groups in force
+  // after expansion, retirement or a change in distribution settings.
+  for (const id of g.book) top = Math.max(top, g.agents[id].count);
   const lambda = (ceiling * top * g.book.length) / 365;
   for (let t = -Math.log(random(g)); t < lambda; t -= Math.log(random(g))) {
     const a = g.agents[g.book[Math.floor(random(g) * g.book.length)]],
@@ -241,8 +256,37 @@ export function fileLoss(
     x.cover *
     a.value *
     (fraud ? p.severityFraud : 1);
-  const amount = Math.round(Math.max(0, covered - x.excess));
-  if (!amount) return;
+  const detail = x.modules
+    ? lossDetail(g, a.id, peril, covered / x.cover)
+    : undefined;
+  const investigateCoverage =
+    detail &&
+    (detail.item ||
+      detail.excluded ||
+      !detail.amount ||
+      sample(g, a.id, peril, 11) >= 0.45 ||
+      (l === 5 && peril === 1));
+  const featured =
+    detail &&
+    investigateCoverage &&
+    !x.settles &&
+    !operationsPaused(g) &&
+    canAssess(g, a.id, peril, detail.gross, id);
+  const amount = featured
+    ? Math.max(
+        0,
+        Math.round(
+          Math.min(Math.round(detail.gross) * x.cover, limitOf(x, l, peril)) -
+            x.excess,
+        ),
+      )
+    : (detail?.amount ?? Math.round(Math.max(0, covered - x.excess)));
+  if (
+    !amount &&
+    !featured &&
+    (!detail || fraud || sample(g, a.id, peril, 3) >= 0.08)
+  )
+    return;
   const impact = g.impact.current;
   impact.reported++;
   impact.gross += amount;
@@ -251,7 +295,7 @@ export function fileLoss(
     impact.hazards[id].gross += amount;
   }
   if (fraud && g.ring && a.area === 1 && random(g) < p.fraudShop) a.shop = 4;
-  a.history++;
+  if (amount && !featured) a.history++;
   a.claims++;
   g.y.claimCount++;
   if (fraud) {
@@ -262,6 +306,31 @@ export function fileLoss(
   recordLoss(g, a, peril, amount);
   trackClaim(g, a, peril, amount, x.partner ?? -1);
   const claim: Claim = {
+    ...(detail && {
+      filed: Math.round(detail.gross),
+      coverageReason: featured
+        ? undefined
+        : detail.excluded
+          ? "Excluded"
+          : !limitOf(x, l, peril, detail.item)
+            ? "Outside cover"
+            : !amount
+              ? "Below excess"
+              : covered > limitOf(x, l, peril, detail.item)
+                ? "Limit reached"
+                : "Covered",
+    }),
+    ...(detail &&
+      l === 5 &&
+      peril === 1 &&
+      id !== undefined && {
+        roof: {
+          limit: limitOf(x, l, peril),
+          cover: x.cover,
+          excess: x.excess,
+          proof: x.proof,
+        },
+      }),
     id: ++g.serial,
     hazard: id,
     agent: a.id,
@@ -287,11 +356,31 @@ export function fileLoss(
     id === undefined || id < 0
       ? g.period
       : Math.floor((hazardDay(republic(g.seed).hazards[id]) - 1) / 365);
+  if (detail) moduleReport(g, a, x, claim, detail.item);
   notifyClaim(g, claim, origin);
-  if (x.settles) partnerClaim(g, claim);
+  if (featured && detail) {
+    g.interviews!.unshift(assessment(g, claim, detail));
+    if (fraud) a.frauds--;
+    news(
+      g,
+      "Claim #" + claim.id + " · Coverage review · " + world.lines[l],
+      claim.id,
+    );
+  } else if (!amount) {
+    claim.paid = 0;
+    modulePayment(g, claim);
+    claim.status = claim.coverageReason!;
+    g.recent.unshift(claim);
+    if (g.recent.length > 80) g.recent.pop();
+    impact.settled++;
+    if (id !== undefined) impact.hazards[id].settled++;
+  } else if (x.settles) partnerClaim(g, claim);
   else if (operationsPaused(g)) g.queue.push(claim);
   else if (instant && amount <= p.instant && claim.score < 50) settle(g, claim);
-  else if (startInterview(g, claim, covered / x.cover)) {
+  else if (
+    !investigateCoverage &&
+    startInterview(g, claim, covered / x.cover)
+  ) {
     // Keep the map's fraud overlay blind until the file closes.
     if (fraud) a.frauds--;
     news(
@@ -329,26 +418,24 @@ export function processClaimQueue(g: Game) {
     0,
     initial - g.queue.length - Math.floor(capacity - relief),
   );
-  if (g.day >= g.pricingStart) {
-    const followUp = overdueClaims(g) * p.lateCaseCost;
-    if (followUp) cost(g, followUp, "followUp");
-    impact.followUp += followUp;
-    const longWaits = overdueClaims(g, longWaitDays);
-    if (longWaits) {
-      const before = g.rep;
-      reput(g, -dailyReputationLoss(longWaits));
-      impact.waitRep += g.rep - before;
-      impact.claimRep += g.rep - before;
-      if (
-        g.day - g.queue[0].day === longWaitDays + 1 &&
-        g.day - (g.lastBacklogNotice ?? 0) >= longWaitDays
-      ) {
-        g.lastBacklogNotice = g.day;
-        news(
-          g,
-          "Claims waiting over " + longWaitDays + " days · Reputation falling",
-        );
-      }
+  const followUp = overdueClaims(g) * p.lateCaseCost;
+  if (followUp) cost(g, followUp, "followUp");
+  impact.followUp += followUp;
+  const longWaits = overdueClaims(g, longWaitDays);
+  if (longWaits) {
+    const before = g.rep;
+    reput(g, -dailyReputationLoss(longWaits));
+    impact.waitRep += g.rep - before;
+    impact.claimRep += g.rep - before;
+    if (
+      g.day - g.queue[0].day === longWaitDays + 1 &&
+      g.day - (g.lastBacklogNotice ?? 0) >= longWaitDays
+    ) {
+      g.lastBacklogNotice = g.day;
+      news(
+        g,
+        "Claims waiting over " + longWaitDays + " days · Reputation falling",
+      );
     }
   }
 }

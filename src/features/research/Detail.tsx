@@ -19,6 +19,9 @@ import {
   type Project,
 } from "../../engine/systems";
 import { name, duration, percent, weeks } from "./labels";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("research");
 
 export type TreeProps = {
   g: Game;
@@ -89,7 +92,7 @@ export function ProjectCard({
   const { id } = x;
   const sprint = isSprint(id);
   const done = rd.done[id] !== undefined;
-  const active = rd.active?.id === id || !!rd.plan?.projects.includes(id);
+  const active = rd.active?.id === id;
   const index = rd.backlog.indexOf(id);
   const next = [...rd.backlog, id];
   const canAdd = validBacklog(g, next);
@@ -107,10 +110,9 @@ export function ProjectCard({
     : canAdd
       ? next
       : rd.backlog;
-  const row =
-    !done && !rd.plan
-      ? developmentSchedule(g, forecast).find((r) => r.id === id)
-      : undefined;
+  const row = !done
+    ? developmentSchedule(g, forecast).find((r) => r.id === id)
+    : undefined;
   const time =
     row && Number.isFinite(row.duration)
       ? duration(row.duration) + (active ? " left" : "")
@@ -147,10 +149,8 @@ export function ProjectCard({
     : active
       ? "In development"
       : index >= 0
-        ? "Queued · #" + (index + 1)
-        : rd.plan
-          ? "Next quarter"
-          : "Needs " + missing.length;
+        ? tr("Queued · #{0}", index + 1)
+        : tr("Needs {0}", missing.length);
   const add = () => {
     show();
     update(next);
@@ -159,7 +159,7 @@ export function ProjectCard({
     <div
       ref={anchor}
       role="group"
-      aria-label={name(id)}
+      aria-label={tr(name(id))}
       className={
         sprint
           ? "rdMaintenance"
@@ -182,15 +182,15 @@ export function ProjectCard({
           id={"project-" + id}
           type="button"
           className="secondary small"
-          aria-label={
+          aria-label={tr(
             (canAdd ? "Add maintenance sprint · " : status + " · ") +
-            systems[x.system].name
-          }
+              systems[x.system].name,
+          )}
           aria-describedby={description}
           aria-disabled={!canAdd}
           onClick={() => canAdd && add()}
         >
-          <Wrench size={13} /> Maintenance sprint{" "}
+          <Wrench size={13} /> {tr("Maintenance sprint")}{" "}
           {canAdd ? <Plus size={14} /> : <Check size={14} />}
         </button>
       ) : (
@@ -206,11 +206,11 @@ export function ProjectCard({
               setExpanded(!expanded);
             }}
           >
-            <b>{x.name}</b>
+            <b>{tr(x.name)}</b>
             {!done && (
               <em>
                 <Clock3 size={12} />
-                {time} · {money(x.cost, true)}
+                {tr(time)} · {money(x.cost, true)}
               </em>
             )}
           </button>
@@ -218,11 +218,11 @@ export function ProjectCard({
             <button
               type="button"
               className="rdAdd"
-              aria-label={"Add to backlog · " + x.name}
+              aria-label={tr("Add to backlog · {0}", tr(x.name))}
               aria-describedby={description}
               onClick={add}
             >
-              <Plus size={14} /> Add to backlog
+              <Plus size={14} /> {tr("Add to backlog")}
             </button>
           ) : (
             <span className="rdStatus">
@@ -233,7 +233,7 @@ export function ProjectCard({
               ) : active ? (
                 <Hammer size={13} />
               ) : null}
-              {status}
+              {tr(status)}
             </span>
           )}
         </>
@@ -246,17 +246,18 @@ export function ProjectCard({
             role="tooltip"
             ref={tip}
           >
-            <h3>{x.name}</h3>
+            <h3>{tr(x.name)}</h3>
             <Benefits g={g} x={x} />
             {missing.length > 0 && (
               <p className="amber">
-                Queue first · {missing.map(name).join(", ")}
+                {tr("Queue first ·")}{" "}
+                {missing.map((id) => tr(name(id))).join(", ")}
               </p>
             )}
             {expanded || sprint ? (
               <Detail g={g} x={x} row={row} canAdd={canAdd} locked={locked} />
             ) : (
-              <p className="rdHint">Select the title for details</p>
+              <p className="rdHint">{tr("Select the title for details")}</p>
             )}
           </div>,
           document.body,
@@ -270,9 +271,14 @@ function Benefits({ g, x }: { g: Game; x: Project }) {
   return (
     <ul>
       {effects.slice(0, -2).map((text) => (
-        <li key={text}>{text}</li>
+        <li key={text}>{tr(text)}</li>
       ))}
-      <li>{effects.slice(-2).join(" · ")}</li>
+      <li>
+        {effects
+          .slice(-2)
+          .map((text) => tr(text))
+          .join(" · ")}
+      </li>
     </ul>
   );
 }
@@ -300,72 +306,86 @@ function Detail({
   const debt = Math.round(rd.systems[x.system].debt);
   return (
     <>
-      <p>{x.info}</p>
+      <p>{tr(x.info)}</p>
       {isSprint(id) && (
         <p>
-          Debt today {debt} → {Math.max(0, debt - x.debt!)} · Repeatable
+          {tr("Debt today")} {debt} → {Math.max(0, debt - x.debt!)}{" "}
+          {tr("· Repeatable")}
         </p>
       )}
       {rd.done[id] !== undefined ? (
-        <p className="good">Delivered {date(rd.done[id])}</p>
-      ) : rd.plan ? (
-        <p>Finish the paid quarter to queue work.</p>
+        <p className="good">
+          {tr("Delivered")} {date(rd.done[id])}
+        </p>
       ) : (
         <>
           <dl>
-            <dt>{active ? "Time left" : "Work time"}</dt>
+            <dt>{tr(active ? "Time left" : "Work time")}</dt>
             <dd>
-              {row && Number.isFinite(row.duration)
-                ? duration(row.duration)
-                : "Hire developers"}
+              {tr(
+                row && Number.isFinite(row.duration)
+                  ? duration(row.duration)
+                  : "Hire developers",
+              )}
             </dd>
             {!locked && row && (
               <>
-                <dt>Delivery from today</dt>
+                <dt>{tr("Delivery from today")}</dt>
                 <dd>
-                  {!rd.active && next && projectById(next)!.cost > g.cash
-                    ? "On hold"
-                    : duration(row.days)}
+                  {tr(
+                    !rd.active && next && projectById(next)!.cost > g.cash
+                      ? "On hold"
+                      : duration(row.days),
+                  )}
                 </dd>
               </>
             )}
-            <dt>{active ? "Paid at start" : "Start fee"}</dt>
+            <dt>{tr(active ? "Paid at start" : "Start fee")}</dt>
             <dd>{money(x.cost)}</dd>
             {!isSprint(id) && (
               <>
-                <dt>Annual upkeep</dt>
+                <dt>{tr("Annual upkeep")}</dt>
                 <dd>{money(impact.upkeep)}</dd>
               </>
             )}
-            <dt>On-time chance</dt>
+            <dt>{tr("On-time chance")}</dt>
             <dd>
-              {active && rd.active?.delay
-                ? "In rework"
-                : row && Number.isFinite(row.duration)
-                  ? percent(successChance(g, x, 1))
-                  : "—"}
+              {tr(
+                active && rd.active?.delay
+                  ? "In rework"
+                  : row && Number.isFinite(row.duration)
+                    ? percent(successChance(g, x, 1))
+                    : "—",
+              )}
             </dd>
           </dl>
-          <p>Failed check · +{setbackWeeks(x)} wk at no extra fee</p>
+          <p>
+            {tr("Failed check · +")}
+            {setbackWeeks(x)} {tr("wk at no extra fee")}
+          </p>
           {impact.capacityValue > 0 && (
             <p>
-              Potential capacity +{money(impact.capacityValue)}/yr · Payroll
-              unchanged
+              {tr("Potential capacity +")}
+              {money(impact.capacityValue)}
+              {tr("/yr · Payroll unchanged")}
             </p>
           )}
           {canAdd &&
             developmentPreview(g, [...rd.backlog, id]).price > g.cash && (
-              <p className="amber">Future fees exceed current cash.</p>
+              <p className="amber">{tr("Future fees exceed current cash.")}</p>
             )}
           {next && margin < 0 && (
             <p className="bad">
-              {money(-margin)} below minimum solvency after {name(next)} starts.
+              {money(-margin)} {tr("below minimum solvency after")}{" "}
+              {tr(name(next))} {tr("starts.")}
             </p>
           )}
         </>
       )}
       {!!unlocks.length && (
-        <p>Unlocks · {unlocks.map((p) => p.name).join(", ")}</p>
+        <p>
+          {tr("Unlocks ·")} {unlocks.map((p) => tr(p.name)).join(", ")}
+        </p>
       )}
     </>
   );

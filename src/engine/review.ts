@@ -1,15 +1,29 @@
 import { world, collectionFee, capital, required, type Game } from "./model";
 import { salary } from "./markets";
+import { overhead } from "./growth";
 import { trainingRate } from "./hr";
 import {
   bonus,
   ictTeam,
   isSprint,
   projectById,
+  upkeep,
 } from "./systems";
 import { commissionOf, resolve, type Services } from "./partners";
 
 import { measureById } from "./risk";
+
+// Compare annual contribution with the cost of running today's company.
+// Keep one-off decisions, claims, devices and commissions out of this total.
+export function operatingBudget(g: Game) {
+  const payroll = g.teams.reduce(
+    (total, team, i) => total + team.count * (salary(g.p, i) + trainingRate(g, i)),
+    0,
+  );
+  const rent = g.office < 0 ? 0 : g.p["office" + g.office] * g.p.rent;
+  const other = rent + upkeep(g) + overhead(g);
+  return { payroll, other, total: payroll + other };
+}
 
 function headroom(g: Game, cashCost: number, extraRequired = 0) {
   return (

@@ -1,3 +1,4 @@
+import { PartnerLogo } from "../../components/Carrier";
 import { ChevronRight } from "lucide-react";
 import { Help } from "../../components/Help";
 import { money, rounded } from "../../lib/format";
@@ -9,30 +10,61 @@ import {
   scorecard,
   type Month,
 } from "../../engine/analytics";
-import { neutral, slots } from "./charts";
+import { slots } from "./charts";
 import { format } from "./format";
 import { Box } from "./Box";
+import { translator } from "../../lib/i18n";
 
-export function Scorecard({ all, from, pick, scope }: { all: Month[]; from: number; pick: (line: number, partner: number) => void; scope: number }) {
+const tr = translator("dataRoom");
+
+export function Scorecard({
+  all,
+  from,
+  pick,
+  scope,
+}: {
+  all: Month[];
+  from: number;
+  pick: (line: number, partner: number) => void;
+  scope: number;
+}) {
   const { rows, total: sum } = scorecard(all, from);
   const f = metricById("frequency").value,
     s = metricById("severity").value,
     l = metricById("loss").value,
     p = metricById("premium").value;
   const line = (r: (typeof rows)[number], isTotal = false) => {
-    const combined = r.v[M.earned] ? (100 * (r.v[M.claimed] + r.costs)) / r.v[M.earned] : null;
+    const combined = r.v[M.earned]
+      ? (100 * (r.v[M.claimed] + r.costs)) / r.v[M.earned]
+      : null;
     const active = r.v[M.active];
-    const picked = !isTotal && (r.partner < 0 ? r.scope === scope : scope === PORTFOLIOS);
+    const picked =
+      !isTotal && (r.partner < 0 ? r.scope === scope : scope === PORTFOLIOS);
     return (
-      <tr key={r.key} className={(isTotal ? "total " : "") + (picked ? "picked" : "")}>
+      <tr
+        key={r.key}
+        className={(isTotal ? "total " : "") + (picked ? "picked" : "")}
+      >
         <td>
           {isTotal ? (
-            <b>{r.label}</b>
+            <b>{tr(r.label)}</b>
           ) : (
-            <button type="button" onClick={() => pick(r.partner >= 0 ? world.partners[r.partner].line : r.scope, r.partner)}>
-              {r.partner >= 0 && <i className="swatch" style={{ background: neutral }} />}
-              {r.partner < 0 && <i className="swatch" style={{ background: slots[r.scope] }} />}
-              {r.label}
+            <button
+              type="button"
+              onClick={() =>
+                pick(
+                  r.partner >= 0 ? world.partners[r.partner].line : r.scope,
+                  r.partner,
+                )
+              }
+            >
+              {r.partner >= 0 && (
+                <PartnerLogo name={world.partners[r.partner].name} size={18} />
+              )}
+              {r.partner < 0 && (
+                <i className="swatch" style={{ background: slots[r.scope] }} />
+              )}
+              {tr(r.label)}
               <ChevronRight size={13} />
             </button>
           )}
@@ -46,27 +78,53 @@ export function Scorecard({ all, from, pick, scope }: { all: Month[]; from: numb
           {r.change === null ? (
             <em>—</em>
           ) : (
-            <span className={r.change > 15 ? "bad" : r.change < -15 ? "good" : ""}>
+            <span
+              className={r.change > 15 ? "bad" : r.change < -15 ? "good" : ""}
+            >
               {r.change > 0 ? "+" : ""}
               {r.change.toFixed(0)}%
             </span>
           )}
         </td>
         <td>{format("money", s(r.v))}</td>
-        <td className={(l(r.v) ?? 0) > 85 ? "bad" : ""}>{format("pct", l(r.v))}</td>
+        <td className={(l(r.v) ?? 0) > 85 ? "bad" : ""}>
+          {format("pct", l(r.v))}
+        </td>
         <td>{money(r.costs)}</td>
-        <td className={combined !== null && combined > 100 ? "bad" : combined !== null ? "good" : ""}>{format("pct", combined)}</td>
+        <td
+          className={
+            combined !== null && combined > 100
+              ? "bad"
+              : combined !== null
+                ? "good"
+                : ""
+          }
+        >
+          {format("pct", combined)}
+        </td>
       </tr>
     );
   };
   return (
-    <Box title="Portfolio scorecard" className="scorecard">
+    <Box title={tr("Portfolio scorecard")} className="scorecard">
       <div className="table pinnedTable">
         <table>
           <thead>
             <tr>
-              {["Product", "In force", "Earned premium", "Avg premium", "Claims", "Claim freq.", "Freq. trend", "Avg claim", "Loss ratio", "Costs", "Combined"].map((h) => (
-                <th key={h}>{h}</th>
+              {[
+                "Product",
+                "In force",
+                "Earned premium",
+                "Avg premium",
+                "Claims",
+                "Claim freq.",
+                "Freq. trend",
+                "Avg claim",
+                "Loss ratio",
+                "Costs",
+                "Combined",
+              ].map((h) => (
+                <th key={h}>{tr(h)}</th>
               ))}
             </tr>
           </thead>
@@ -76,10 +134,16 @@ export function Scorecard({ all, from, pick, scope }: { all: Month[]; from: numb
           </tbody>
         </table>
       </div>
-      {!rows.length && <p>No policies yet in this period.</p>}
+      {!rows.length && <p>{tr("No policies yet in this period.")}</p>}
       <p className="vizNote">
-        Select a row to filter. For object and peril details, select only one product.
-        <Help label="scorecard">Frequency compares the last 3 months with the previous 12. Partner rows count toward product totals. Commission goes to the partner book and other costs follow policy-days.</Help>
+        {tr(
+          "Select a row to filter. For object and peril details, select only one product.",
+        )}
+        <Help label={tr("scorecard")}>
+          {tr(
+            "Frequency compares the last 3 months with the previous 12. Partner rows count toward product totals. Commission goes to the partner book and other costs follow policy-days.",
+          )}
+        </Help>
       </p>
     </Box>
   );

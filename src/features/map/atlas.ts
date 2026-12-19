@@ -11,6 +11,9 @@ import {
 import { type Republic, foreign } from "../../engine/republic";
 import { random } from "../../engine/model";
 
+import { translator } from "../../lib/i18n";
+const tr = translator("map");
+
 export const fills = ["#dba898", "#debb79", "#a9b88e", "#96b2bd"];
 const seed = { rng: 934 };
 const rnd = () => random(seed);
@@ -346,13 +349,13 @@ export function printAtlas(rep: Republic) {
   }
   region("HIGHFOLD", 438, 298, -0.09);
   region("BRENNICK", 699, 279, -0.035, 19);
-  region("AUREL DISTRICT", 627, 527, 0.045, 22);
-  region("SALTMERE COAST", 323, 462, -0.17, 20);
+  region(tr("AUREL DISTRICT"), 627, 527, 0.045, 22);
+  region(tr("SALTMERE COAST"), 323, 462, -0.17, 20);
   region("VORANIA", 115, 275, 0.2, 22);
   c.save();
   c.translate(1023, 466);
   c.rotate(-0.27);
-  label("Argent Sea", 0, 0, 37, "#385960", 5);
+  label(tr("Argent Sea"), 0, 0, 37, "#385960", 5);
   c.restore();
   // Engraved compass and wind lines.
   c.save();
@@ -389,8 +392,8 @@ export function printAtlas(rep: Republic) {
   oval(0, 0, 6, ink);
   oval(0, 0, 4, paper);
   label("N", 0, -57, 19);
-  label("S", 0, 69, 15);
-  label("E", 63, 5, 15);
+  label(tr("S"), 0, 69, 15);
+  label(tr("E"), 63, 5, 15);
   label("W", -63, 5, 15);
   c.restore();
   // Stipple and variation in the paper stock.

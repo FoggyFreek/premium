@@ -10,10 +10,13 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useGame, speed, reviewing, changeSpeed } from "../stores/game";
-import { money, date, pct } from "../lib/format";
+import { money, date, pct, decimal } from "../lib/format";
 import { incurred, combined, ratio, mood } from "../engine/model";
 import type { Section } from "../features/finance/Statement";
 import { lastDay } from "../engine/journal";
+import { translator } from "../lib/i18n";
+
+const tr = translator("app");
 
 export function Header({
   show,
@@ -31,7 +34,7 @@ export function Header({
     <header>
       <div className="brand">
         <img src="/shield.svg" />
-        PREMIUM
+        {tr("PREMIUM")}
       </div>
       <div className="date">
         <CalendarDays />
@@ -41,7 +44,7 @@ export function Header({
         {[0, 1, 2, 4].map((n) => (
           <button
             key={n}
-            title={n ? n + "× speed" : "Pause"}
+            title={tr(n ? n + "× speed" : "Pause")}
             className={(reviewing !== null ? 0 : speed) === n ? "on" : ""}
             onClick={() => changeSpeed(n)}
           >
@@ -51,7 +54,7 @@ export function Header({
       </div>
       <div className="finance" id="financials" popover="auto">
         <small>
-          Financials <em>YTD</em>
+          {tr("Financials")} <em>{tr("YTD")}</em>
         </small>
         {(
           [
@@ -64,10 +67,10 @@ export function Header({
             popoverTarget="financials"
             popoverTargetAction="hide"
             key={key}
-            title={title}
+            title={tr(title)}
             onClick={() => statement(key)}
           >
-            {label}
+            {tr(label)}
             <span className={key === "premium" ? "good" : ""}>
               {money(value, true)}
               <ChevronRight size={13} />
@@ -76,11 +79,11 @@ export function Header({
         ))}
         <div
           className="ratio"
-          title="(Incurred claims + costs) / earned premium"
+          title={tr("(Incurred claims + costs) / earned premium")}
         >
-          Combined ratio{" "}
+          {tr("Combined ratio")}{" "}
           <strong className={cr > 100 ? "bad" : ""}>
-            {y.premium ? pct(cr) : "— %"}
+            {tr(y.premium ? pct(cr) : "— %")}
           </strong>
         </div>
         <div className="meter">
@@ -91,10 +94,10 @@ export function Header({
         <div>
           <Wallet />
           <div>
-            <small>Cash</small>
+            <small>{tr("Cash")}</small>
             <strong>
               {Math.abs(g.cash) >= 1e6
-                ? "€" + (g.cash / 1e6).toFixed(2) + "M"
+                ? tr("€{0}M", decimal(g.cash / 1e6, 2))
                 : money(g.cash, true)}
             </strong>
           </div>
@@ -102,36 +105,40 @@ export function Header({
         <button
           className="financialStat"
           popoverTarget="financials"
-          title="Year-to-date financials and combined ratio"
+          title={tr("Year-to-date financials and combined ratio")}
         >
           <span>
             <small>
-              Combined <ChevronDown size={12} />
+              {tr("Combined")} <ChevronDown size={12} />
             </small>
             <strong className={cr > 100 ? "bad" : ""}>
-              {y.premium ? pct(cr) : "— %"}
+              {tr(y.premium ? pct(cr) : "— %")}
             </strong>
           </span>
         </button>
         <button
           className="solvencyStat"
-          title="View solvency breakdown"
+          title={tr("View solvency breakdown")}
           aria-haspopup="dialog"
           onClick={() => show("Solvency breakdown")}
         >
           <ShieldCheck />
           <span>
-            <small>Solvency</small>
+            <small>{tr("Solvency")}</small>
             <strong className={solv < g.p.warning ? "bad" : "good"}>
-              {Math.round(solv)}%{solv < g.p.warning ? " Low" : ""}
+              {Math.round(solv)}%{tr(solv < g.p.warning ? " Low" : "")}
             </strong>
           </span>
         </button>
         <div>
           <Star />
           <div>
-            <small title="Goodwill above 50 fades monthly. See the quarterly breakdown in Claims & fraud.">
-              Reputation
+            <small
+              title={tr(
+                "Goodwill above 50 fades monthly. See the quarterly breakdown in Claims & fraud.",
+              )}
+            >
+              {tr("Reputation")}
             </small>
             <strong>
               {Math.round(g.rep)}
@@ -142,17 +149,17 @@ export function Header({
         <div>
           <Landmark />
           <div>
-            <small>Regulator</small>
+            <small>{tr("Regulator")}</small>
             <strong className={state === "Calm" ? "good" : "bad"}>
               <i className="dot" />
-              {state}
+              {tr(state)}
             </strong>
           </div>
         </div>
       </div>
       <button
         className="settings"
-        title="Game settings"
+        title={tr("Game settings")}
         onClick={() => show("Game settings")}
       >
         <Settings size={19} />

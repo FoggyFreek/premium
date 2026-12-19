@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { createChartWindow } from "./chartWindow";
 import { act } from "../src/engine/actions";
-import { create } from "../src/engine/model";
-import { serializeGame } from "../src/stores/save";
+import { startCompany } from "../src/engine/campaign";
+import { saveKey, serializeGame } from "../src/stores/save";
 
 test("management panels restore the saved tab and retain their telemetry IDs", async (t) => {
   const window = createChartWindow();
@@ -18,9 +18,9 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
       closePath() {}
     },
   });
-  const company = create(70);
+  const company = startCompany({ mode: "sandbox", name: "Test", years: 5 }, 70, "nav");
   act(company, { kind: "office", city: 0 });
-  window.localStorage.setItem("premium:save:7", serializeGame(company));
+  window.localStorage.setItem(saveKey, serializeGame(company));
   window.sessionStorage.setItem("premium:panel", "10");
   const {
     render,

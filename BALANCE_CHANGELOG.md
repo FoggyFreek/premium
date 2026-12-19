@@ -302,3 +302,41 @@ The Founder check used seed 36489 and the previous five-year settings across fou
 Players can set sprint capacity from 10% to 150%. Active project progress and workload scale together. The original 100% pace remains the default for new games, old saves and replays. The Safe button sets capacity once to target 85% workload or the sandbox overload threshold if lower. Existing payroll, resignation and sick leave rules apply.
 
 Run `node --import tsx --test tests/backlog.test.ts tests/roadmap.test.ts`. On seed 42 with one Saltmere developer, no HR, zero turnover and the Instant settlement chain, 75%, 100% and 150% capacity delivered Ticket system on days 161, 145 and 90. Sick leave on day 180 was 0%, 38% and 38%. Both faster runs sustained overload. On seed 40 with two Saltmere developers and normal turnover, a developer resigned on day 14 at 150% while both stayed through day 60 at 75%. These paired examples check the tradeoff on specific seeds.
+
+## 0.35.0 · Modular products and coverage decisions
+
+Direct product drafts now use three capped perils and optional upgrades, with household selection, regional pricing and an excess per incident. Existing issued terms and pending quotes stay fixed. New or renewed contracts use the revised schedule. Coverage disputes can change claim payments, fines, audit evidence, renewal rates and reputation.
+
+Run `node --import tsx scripts/coverageTrials.ts 32 5`. Across 32 paired seeds, including 3698163126, a seven-line offer with adaptive pricing finished 23 campaigns and earned positive cumulative profit at five years in 10. Optional upgrades raised those counts to 28 and 15. Also changing selected limits yielded 27 finishes and 16 profitable finishes. The pooled combined ratios were 100.52%, 99.94% and 99.48% respectively. The [trial report](COVERAGE_TRIALS.md) includes all ten strategies, failure handling and the information available at launch.
+
+Run `node --import tsx --test tests/coverage.test.ts tests/pricing.test.ts` to check the contract lifecycle and settlement stakes. A public documented payment at reputation 50 earns six points. Overturning an underpayment costs ten, and a false public accusation costs twelve.
+
+## 0.36.0 · Specialist distribution
+
+A company with one, two or three direct products can reach more new customers. The per-line increment is 100%, 50% or 20% of the focused distribution allowance, rounded to whole policies and capped by the population represented per household. Four or more products use the original acquisition size. Policy counts, commissions, claims exposure and staffing needs all scale together. Pending applications and direct renewals keep their original group size. The daily claims sampler accounts for the largest group still in force.
+
+With only Claims, Product & ICT and an analyst staffed, training set at the skill maintenance rate, and the same public-data strategy, profitable five-year finishes rose from 2 to 37 out of 48 for one product and from 13 to 34 for two. Completion fell from 46 to 42 and from 44 to 41 respectively. Growth adds exposure to losses and capital pressure.
+
+Run `node --import tsx scripts/specialistTrials.ts 24 5` and `node --import tsx scripts/specialistTrials.ts 24 5 validation`. The [specialist trial report](SPECIALIST_TRIALS.md) explains the paired comparisons and includes separate product and longer-term checks. The [regression tests](tests/specialist.test.ts) cover quoted sizes, market caps, mixed renewals, payroll, saves and replay.
+
+## 0.37.0 · Weather forecasts and three-day alerts
+
+Two seeded cold snaps and two heatwaves per year concentrate ordinary water and building fire losses into four to six days per spell. The simulation normalizes ordinary weights by site, peril and year, excluding days covered by a catastrophe. Changes to the daily sampling rate can change individual claims and later business even with the same annual expected weights.
+
+Run `node --import tsx scripts/weatherTrials.ts`. For the pre-change baseline, run the same company setup and tick through day 730 without weather actions. Each company starts with defaults except €100 million cash, products, turnover and rdIncident set to zero, an Aurel office, standard lines 4–6 and eight extra claims staff. The storm and flood dates matched across versions.
+
+| Seed | Policies at day 730, old → new | Incurred claims in year 1, old → new | Incurred claims in year 2, old → new |
+| ---- | -----------------------------: | -----------------------------------: | -----------------------------------: |
+| 8    |                13,468 → 13,449 |                  €483,736 → €469,934 |              €2,853,690 → €4,170,352 |
+| 91   |                15,775 → 15,775 |              €1,145,412 → €1,188,670 |              €2,861,650 → €2,794,541 |
+| 501  |                18,375 → 18,375 |              €1,107,588 → €1,174,945 |              €3,964,092 → €4,009,166 |
+
+At standard reach, three-day alerts reduce storm severity by 14% or flood severity by 15%. Frost and heat alerts reduce frequency by 12% and 14% respectively and severity by 8%. Alerts cost €250 plus €0.10 per thousand residents at standard budget before research. They skip the ramp and catastrophe penalty, stop immediately at expiry and recover audience reach over 21 days.
+
+For seed 8, book a standard Aurel campaign on day 711. Storm Kaja arrives on day 718. The three-day alert reduced local building storm severity by 11.92% that day for €405.40. Two weeks of Weather Ready reduced it by 1.20% that day for €593.24. Across the storm's 30 days, all runs reported 95 claims. Gross losses were €5,097,998 without prevention, €5,050,123 with Weather Ready and €5,040,561 with the alert. This single event illustrates timing and response variation. It does not predict average savings.
+
+## 0.38.0 · Three-day weather alert prices
+
+A standard storm, flood, frost or heat alert now costs €350 plus €0.15 per thousand residents before research. The price increase brings a short alert in the largest province close to the cost of a two-week public campaign. Duration, protection, budget multipliers and regular campaign prices are unchanged.
+
+Run `node --import tsx scripts/weatherTrials.ts` with the same seed 8 company and day 711 booking as in 0.37.0. The Aurel alert rose from €405.40 to €583.10. Weather Ready stayed at €593.24. Both versions recorded 95 Storm Kaja claims and €5,040,561 in gross losses with the alert. The reduction in gross losses against no campaign remained €57,437 in this example.

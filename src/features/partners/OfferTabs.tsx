@@ -1,4 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("partners");
 
 const labels = ["Services", "Commission", "Track records"] as const;
 
@@ -16,7 +19,7 @@ export function OfferTabs({
       <div
         className="offerTabs"
         role="tablist"
-        aria-label="Offer details"
+        aria-label={tr("Offer details")}
         onKeyDown={(event) => {
           let next;
           switch (event.key) {
@@ -50,7 +53,7 @@ export function OfferTabs({
             tabIndex={active === index ? 0 : -1}
             onClick={() => setActive(index)}
           >
-            {label}
+            {tr(label)}
           </button>
         ))}
       </div>

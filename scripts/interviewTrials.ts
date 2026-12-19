@@ -13,16 +13,10 @@ import { bot } from "./strategy";
 // Preserve the original phrase-based comparison for 0.27. The new stories
 // require joining records. Use explicit perfect-information controls to
 // isolate the value of verification from the value of the verdict itself.
-const legacy = process.argv.includes("--classic");
 const managed = process.argv.includes("--managed");
 const seeds = managed ? 16 : 8,
   years = managed ? 4 : 2;
-for (const strategy of [
-  "ordinary",
-  "grant",
-  "reject",
-  ...(legacy ? ["review"] : ["correct", "verified"]),
-]) {
+for (const strategy of ["ordinary", "grant", "reject", "correct", "verified"]) {
   let files = 0,
     frauds = 0,
     appeals = 0,
@@ -34,7 +28,6 @@ for (const strategy of [
   let scrutiny = 0;
   for (let seed = 1; seed <= seeds; seed++) {
     const g = create(seed, { ...defaults, years });
-    if (legacy) g.storyStart = Number.MAX_SAFE_INTEGER;
     if (strategy === "ordinary") g.interviews = null;
     if (!managed) {
       act(g, { kind: "office", city: 1 });
@@ -55,18 +48,11 @@ for (const strategy of [
         reject = strategy === "reject";
       if (strategy === "correct" || strategy === "verified")
         reject = !!c.claim.fraud;
-      if (strategy === "review" || strategy === "verified") {
+      if (strategy === "verified") {
         for (const question of ["timeline", "proof", "timelineCheck"]) {
           const q = availableQuestions(c).find((x) => x.id === question)!;
           act(g, { kind: "askClaim", id, question });
-          if (q.after) {
-            citation = question;
-            if (legacy)
-              reject =
-                /already secured|secure storage|bought the vehicle|held the bike|entire booking|booking was cancelled|reimbursed job|owner took|unrelated address/i.test(
-                  q.answer,
-                );
-          }
+          if (q.after) citation = question;
         }
       }
       act(g, {

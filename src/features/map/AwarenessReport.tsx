@@ -1,3 +1,4 @@
+import { decimal, grouped } from "../../lib/format";
 import { awarenessReport } from "../../engine/awareness";
 import { world, type Game } from "../../engine/model";
 import { perils } from "../../engine/risk";
@@ -11,9 +12,12 @@ import {
   yearOf,
   type Republic,
 } from "../../engine/republic";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("map");
 
 const reduction = (v: number) =>
-  v < 0.0001 ? "under 0.01%" : (100 * v).toFixed(2) + "%";
+  v < 0.0001 ? "under 0.01%" : decimal(100 * v, 2) + "%";
 
 export function AwarenessReport({
   g,
@@ -38,8 +42,8 @@ export function AwarenessReport({
     return (
       <details className="publicImpact" key={year}>
         <summary>
-          {scope} awareness · {yearLabel(year)}
-          {pending && " YTD"}
+          {tr(scope)} {tr("awareness ·")} {yearLabel(year)}
+          {tr(pending && " YTD")}
         </summary>
         {!pending &&
           families.map((family, f) => {
@@ -58,31 +62,40 @@ export function AwarenessReport({
             return (
               <p key={family}>
                 <strong>
-                  {info.label} · {(before - after).toLocaleString("en-GB")}{" "}
-                  fewer cases
+                  {tr(info.label)} · {grouped(before - after)}{" "}
+                  {tr("fewer cases")}
                 </strong>
                 <br />
-                {((1000 * after) / units).toFixed(3)} {info.unit} vs{" "}
-                {((1000 * before) / units).toFixed(3)} without ads
+                {decimal((1000 * after) / units, 3)} {tr(info.unit)} {tr("vs")}{" "}
+                {decimal((1000 * before) / units, 3)} {tr("without ads")}
               </p>
             );
           })}
         <p>
-          Estimated average reduction across all residents, including rival
-          customers and uninsured households.
+          {tr(
+            "Estimated average reduction across all residents, including rival customers and uninsured households.",
+          )}
         </p>
         {rows.map((r) => (
           <p key={r.line + "/" + r.peril}>
             <strong>
-              {world.lines[r.line]} · {perils[r.line][r.peril]}
+              {tr(world.lines[r.line])} · {tr(perils[r.line][r.peril])}
             </strong>
             <br />
-            {r.frequency > 0 && <>Frequency down {reduction(r.frequency)}</>}
-            {r.frequency > 0 && r.severity > 0 && " · "}
-            {r.severity > 0 && <>Damage down {reduction(r.severity)}</>}
+            {r.frequency > 0 && (
+              <>
+                {tr("Frequency down")} {tr(reduction(r.frequency))}
+              </>
+            )}
+            {tr(r.frequency > 0 && r.severity > 0 && " · ")}
+            {r.severity > 0 && (
+              <>
+                {tr("Damage down")} {tr(reduction(r.severity))}
+              </>
+            )}
           </p>
         ))}
-        {pending && <p>Incident counts are published at year-end.</p>}
+        {pending && <p>{tr("Incident counts are published at year-end.")}</p>}
       </details>
     );
   });

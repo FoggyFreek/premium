@@ -263,7 +263,7 @@ test("manual sprint pace trades delivery speed for exposure to overload", () => 
   assert.equal(overtime.resignations[0].day, 14);
 });
 
-test("sprint settings survive saves and old games keep the original pace", () => {
+test("sprint settings survive saves", () => {
   const g = company();
   act(g, { kind: "sprintCapacity", value: 130 });
   for (const value of [0, 9, 151, 42.5, NaN])
@@ -273,10 +273,6 @@ test("sprint settings survive saves and old games keep the original pace", () =>
     const restored = deserializeGame(save);
     assert.equal(restored.rd.sprintCapacity, 130);
   }
-  const old = JSON.parse(raw);
-  delete old.rd.sprintCapacity;
-  const restored = deserializeGame(JSON.stringify(old));
-  assert.equal(restored.rd.sprintCapacity, 100);
 });
 
 test("a backlog and its edits replay across year end", () => {
@@ -310,7 +306,7 @@ test("a backlog and its edits replay across year end", () => {
     act(live, entry.action!);
   }
   while (live.day < 450) tick(live);
-  const copy = replay({ seed: g.seed, logs, day: 450, backlogStart: 0 });
+  const copy = replay({ seed: g.seed, logs, day: 450 });
   assert.deepEqual(copy.rd, live.rd);
   assert.equal(copy.cash, live.cash);
   assert.ok(live.rd.done.tickets > 365);

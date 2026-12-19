@@ -25,6 +25,7 @@ export type Judgement = {
 // customer appealed. Nothing about the finding is public during review.
 export function caseJudgement(c: Interview): Judgement | undefined {
   if (!c.result) return;
+  if (c.assessment?.grade)return {grade:c.assessment.grade};
   const checked = c.questions.find((q) => q.after && c.asked.includes(q.id));
   if (!!c.refusal !== !!c.claim.fraud) return { grade: "wrong", checked };
   if (!checked) return { grade: "guess" };
@@ -45,8 +46,7 @@ export function caseEffect(g: Game, c: Interview, fine: number): CaseEffect {
     !!g.interviews?.some(
       (other) =>
         other.result?.effect &&
-        other.refusal &&
-        !other.claim.fraud &&
+        (other.assessment ? other.assessment.penalty : other.refusal && !other.claim.fraud) &&
         g.day - other.result.day < 730,
     );
   return {

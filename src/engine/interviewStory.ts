@@ -1,45 +1,46 @@
 import { incidents, paperwork } from "../config/interviewScenes";
+import { bear, casebook } from "../config/casebook";
 import type { Claim } from "./model";
 import type { Interview, Question } from "./interviews";
 
 const documents = [
   [
-    "I’ve still got a photo of the receipt, but I cut off the bottom where it shows the total.",
+    "The receipt photo cuts off the total.",
     "Can you get a copy of the receipt?",
     "Issuer’s archive",
     "A duplicate receipt matches the amount. The photograph cut off the bottom line.",
     "receipt",
   ],
   [
-    "I sent you the estimate. I’ve looked everywhere for the receipt.",
+    "The file contains an estimate but no receipt.",
     "Can the assessor confirm the amount?",
     "Valuer",
     "The assessor supplies a signed valuation for the amount claimed.",
     "valuation",
   ],
   [
-    "There are two amounts listed in the tax section of my receipt. I’m not sure what they both mean.",
+    "The receipt shows two amounts in the tax section.",
     "Was tax charged twice?",
     "Itemised receipt",
     "The receipt shows a subtotal before tax and a final total including tax. Tax was charged only once.",
     "receipt",
   ],
   [
-    "I wondered why the valuation report hadn’t arrived. Turns out they’d sent it to my old address.",
+    "The valuation report went to the customer’s previous address.",
     "Can you retrieve the valuation report?",
     "Valuer’s office",
     "The redirected letter contains a dated valuation report for the stated sum.",
     "valuation",
   ],
   [
-    "I sent you the quote and the receipt together. I think I got the pages mixed up.",
+    "The file contains a quote and a receipt. Check which amount the customer paid.",
     "Which page shows what you actually paid?",
     "Account copy",
     "Page one is a quote. The receipt on page two confirms the amount paid.",
     "receipt",
   ],
   [
-    "I put my full name on the form, but they only printed my initials on the receipt.",
+    "The receipt shows initials only. The claim gives a full name.",
     "Can we check whose account the receipt belongs to?",
     "Accounts office",
     "The initials match the customer’s account. The receipt total matches the amount claimed.",
@@ -56,8 +57,8 @@ const extras = [
     "My neighbour typed while I was on the phone. I read it through before sending it.",
   ],
   [
-    "Did you photograph any of the documents?",
-    "Just the claim form. The date on that photo is when I took it.",
+    "Did you keep a photo of the claim form?",
+    "Yes, I took one on my phone before I sent it in.",
   ],
   [
     "When did you call us?",
@@ -77,6 +78,44 @@ function clock(minutes: number) {
   );
 }
 
+export function selectCase(
+  history: Interview[],
+  q: Claim,
+  segment: number,
+  pick: (key: number) => number,
+) {
+  // The bear can appear only once per company. Its own roll never
+  // changes the normal rotation or reveals whether the claim is genuine.
+  if (
+    q.line === 0 &&
+    (q.peril === 0 || q.peril === 1) &&
+    pick(35) < 0.05 &&
+    !history.some((c) => c.illustration === bear.illustration)
+  )
+    return bear;
+  const extra = casebook[q.line];
+  if (
+    extra.peril !== q.peril ||
+    (extra.segments && !extra.segments.includes(segment))
+  )
+    return;
+  // Draw without replacement alongside the two original openings.
+  const recent = history
+    .filter(
+      (c) =>
+        c.claim.line === q.line &&
+        c.claim.peril === q.peril &&
+        c.illustration !== bear.illustration &&
+        (!extra.segments || extra.segments.includes(c.segment)),
+    )
+    .slice(0, 2);
+  if (
+    !recent.some((c) => c.illustration === extra.illustration) &&
+    pick(34) < 1 / (3 - recent.length)
+  )
+    return extra;
+}
+
 // A claimant can tell us either half of the story. A follow-up checks the
 // other half independently. Only the relationship between the records depends
 // on the finding. Wording, source names and order use independent keys.
@@ -85,23 +124,26 @@ export function makeStory(
   q: Claim,
   pick: (key: number) => number,
   experienced: boolean,
+  feature?: ReturnType<typeof selectCase>,
 ) {
   const scene = incidents[q.line][q.peril!];
   const last = history.find(
-    (c) => c.claim.line === q.line && c.claim.peril === q.peril,
+    (c) =>
+      c.claim.line === q.line && c.claim.peril === q.peril && !c.illustration,
   );
-  // Older saves can still have the original title of “The broken seal”.
-  const alternate = last
-    ? last.title === scene.primary[0] || last.title === "The numbered padlock"
-    : pick(5) < 0.35;
-  const [title, statement, detail, reply] = alternate
-    ? scene.alternate
-    : scene.primary;
+  const alternate = last ? last.title === scene.primary[0] : pick(5) < 0.35;
+  const [title, statement, detail, reply, context] = feature
+    ? feature.opening
+    : alternate
+      ? scene.alternate
+      : scene.primary;
   // Rotate paperwork questions across the whole company, including specialists.
-  const recent = history.slice(0, 4).map((c) => c.trail);
-  const pool = paperwork.map((_, i) => i).filter((i) => !recent.includes(i));
-  const trail = alternate ? pool[Math.floor(pick(6) * pool.length)] : undefined;
-  const t = trail === undefined ? scene.trail : paperwork[trail];
+  const papers = history.slice(0, 4).map((c) => c.trail);
+  const pool = paperwork.map((_, i) => i).filter((i) => !papers.includes(i));
+  const trail =
+    !feature && alternate ? pool[Math.floor(pick(6) * pool.length)] : undefined;
+  const t =
+    feature?.trail ?? (trail === undefined ? scene.trail : paperwork[trail]);
   const prefix =
     String.fromCharCode(65 + Math.floor(pick(7) * 26)) +
     "-" +
@@ -193,11 +235,13 @@ export function makeStory(
   const route = pick(32) < 0.5 ? t.link : t.trace;
   return {
     title,
+    illustration: feature?.illustration,
     // The superseded number on the submitted form is neither of the
     // current registrations. It cannot identify either bike in the log.
     serviceCard: t.serviceCard ? prefix + "40" : undefined,
-    statement: statement + " " + doc[0],
-    discrepancy: render(t.note),
+    statement,
+    proofNote: doc[0],
+    discrepancy: context ? context + " " + render(t.note) : render(t.note),
     questions,
     lead: experienced
       ? "Try “" +

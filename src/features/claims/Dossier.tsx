@@ -29,6 +29,9 @@ import type { Interview, Question } from "../../engine/interviews";
 import { world } from "../../engine/model";
 import { perils } from "../../engine/risk";
 import { date, scoreMoney } from "../../lib/format";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("claims");
 
 const symbols = {
   car: Car,
@@ -70,18 +73,18 @@ function Picture({
     <>
       <button
         className={"exhibitImage" + (compact ? " compact" : "")}
-        aria-label={"Inspect " + label}
+        aria-label={tr("Inspect {0}", label)}
         onClick={() => viewer.current?.showModal()}
       >
         <img src={src} alt="" />
         <span>
           <ZoomIn size={15} />
-          {!compact && "Inspect"}
+          {tr(!compact && "Inspect")}
         </span>
       </button>
       <dialog
         className="exhibitViewer"
-        aria-label={label}
+        aria-label={tr(label)}
         ref={viewer}
         onClick={(e) => {
           if (e.target === viewer.current) viewer.current.close();
@@ -89,16 +92,16 @@ function Picture({
       >
         <div>
           <div className="documentHeading">
-            {label}
+            {tr(label)}
             <button
-              aria-label="Close image"
+              aria-label={tr("Close image")}
               onClick={() => viewer.current?.close()}
             >
               <X size={20} />
             </button>
           </div>
           <img src={src} alt="" />
-          <p>{caption}</p>
+          <p>{tr(caption)}</p>
         </div>
       </dialog>
     </>
@@ -114,9 +117,9 @@ function RecordSheet({ entries }: { entries: RecordEntry[] }) {
           <div key={value}>
             <dt>
               <Icon size={18} aria-hidden="true" />
-              {value}
+              {tr(value)}
             </dt>
-            <dd>{detail}</dd>
+            <dd>{tr(detail)}</dd>
           </div>
         );
       })}
@@ -126,43 +129,58 @@ function RecordSheet({ entries }: { entries: RecordEntry[] }) {
 
 function Exhibit({ item, file: c }: { item: Question; file: Interview }) {
   const doc = item.attachment;
-  // Older saves retain the exact document text supplied at the time.
   if (!doc)
     return (
       <section className="recordSheet">
-        <div className="documentHeading">{item.source}</div>
-        <p>{item.answer}</p>
+        <div className="documentHeading">{tr(item.source)}</div>
+        <b>{tr(item.prompt)}</b>
+        <p>
+          {item.source === "Customer"
+            ? "“" + tr(item.answer) + "”"
+            : tr(item.answer)}
+        </p>
       </section>
     );
   if (doc.kind === "receipt" || doc.kind === "valuation") {
     const title = doc.kind === "receipt" ? "Receipt" : "Valuation report";
     return (
-      <section className="valueSlip" aria-label="Proof of value">
+      <section className="valueSlip" aria-label={tr("Proof of value")}>
         <Picture
           compact
-          caption={scoreMoney(c.loss) + " · " + item.answer}
+          caption={scoreMoney(c.loss) + " · " + tr(item.answer)}
           image={doc.kind}
-          label={title + " · " + item.source}
+          label={tr(title + " · " + item.source)}
         />
         <div>
-          <div className="documentHeading">{title}</div>
-          <span>{item.source} · Loss before cover</span>
+          <div className="documentHeading">{tr(title)}</div>
+          <span>
+            {tr(item.source)} {tr("· Loss before cover")}
+          </span>
           <b>{scoreMoney(c.loss)}</b>
+          <p>{tr(item.answer)}</p>
         </div>
       </section>
     );
   }
   const image =
-    doc.kind === "identity"
+    c.illustration ??
+    (doc.kind === "identity"
       ? "registry"
       : c.trail === undefined
         ? "scene-" + c.claim.line + "-" + c.claim.peril
-        : "paper-" + c.trail;
+        : "paper-" + c.trail);
   return (
-    <section className="recordSheet" aria-label={item.source}>
+    <section
+      className={
+        c.illustration && doc.kind === "register"
+          ? "recordSheet illustratedRecord"
+          : "recordSheet"
+      }
+      aria-label={tr(item.source)}
+    >
       <div className="documentHeading">
         <ScanLine size={17} aria-hidden="true" />
-        {item.source}
+        {tr(item.source)}
         <span>#{c.claim.id}</span>
       </div>
       {doc.kind === "register" ? (
@@ -170,7 +188,7 @@ function Exhibit({ item, file: c }: { item: Question; file: Interview }) {
           <Picture
             caption={item.answer}
             image={image}
-            label={item.source + " · " + c.title}
+            label={tr(item.source + " · " + c.title)}
           />
           <RecordSheet entries={doc.entries} />
         </>
@@ -181,11 +199,11 @@ function Exhibit({ item, file: c }: { item: Question; file: Interview }) {
               compact
               caption={item.answer}
               image={image}
-              label={item.source}
+              label={tr(item.source)}
             />
             <div>
-              <span>{doc.label}</span>
-              <b>{doc.value}</b>
+              <span>{tr(doc.label)}</span>
+              <b>{tr(doc.value)}</b>
             </div>
           </div>
         )
@@ -194,74 +212,101 @@ function Exhibit({ item, file: c }: { item: Question; file: Interview }) {
   );
 }
 
+export function FileNote({
+  file: c,
+  showProof = false,
+}: {
+  file: Interview;
+  showProof?: boolean;
+}) {
+  const { discrepancy, proofNote } = c;
+  return (
+    <aside className="caseClue" aria-label={tr("File context")}>
+      <b>
+        {tr(
+          c.trail !== undefined
+            ? "Has this loss already been paid?"
+            : c.conclusion
+              ? "File note"
+              : "Discrepancy",
+        )}
+      </b>
+      <p>{tr(discrepancy)}</p>
+      {showProof && proofNote && (
+        <p>
+          <b>{tr("Proof of value")}</b> · {tr(proofNote)}
+        </p>
+      )}
+    </aside>
+  );
+}
+
 export function Dossier({
   file: c,
-  documents,
+  transcript,
   evidence,
   show,
 }: {
   file: Interview;
-  documents: Question[];
+  transcript: Question[];
   evidence: boolean;
   show: (open: boolean) => void;
 }) {
   const q = c.claim;
   return (
-    <section className="claimDossier" aria-label="Claim dossier">
+    <section className="claimDossier" aria-label={tr("Claim dossier")}>
       <div className="dossierTabs">
         <button aria-pressed={!evidence} onClick={() => show(false)}>
           <FileText size={15} />
-          Claim form
+          {tr("Claim form")}
         </button>
         <button aria-pressed={evidence} onClick={() => show(true)}>
           <Paperclip size={15} />
-          Evidence · {documents.length}
+          {tr("Evidence ·")} {transcript.length}
         </button>
       </div>
       {!evidence ? (
-        <section className="claimPaper" aria-label="Submitted claim">
+        <section className="claimPaper" aria-label={tr("Submitted claim")}>
           <div className="documentHeading">
-            <span>Claim #{q.id}</span>
+            <span>
+              {tr("Claim #")}
+              {q.id}
+            </span>
             <span>{date(q.day - 1)}</span>
           </div>
           <h3>
-            {world.lines[q.line]} · {perils[q.line][q.peril!]}
+            {tr(world.lines[q.line])} · {tr(perils[q.line][q.peril!])}
           </h3>
-          <blockquote>“{c.statement}”</blockquote>
-          {c.serviceCard && (
-            <div className="serviceSlip">
-              <Bike size={30} aria-hidden="true" />
-              <div>
-                Frame on claim form<span>Copied from old service card</span>
-              </div>
-              <b>{c.serviceCard}</b>
-            </div>
-          )}
+          <blockquote>“{tr(c.statement)}”</blockquote>
         </section>
       ) : (
-        <div className="claimEvidence">
-          {!documents.length && (
+        <section
+          className="claimEvidence"
+          aria-label={tr("Collected evidence")}
+        >
+          {!transcript.length && (
             <p>
-              No documents collected yet. Ask about the incident to unlock a
-              follow-up, or request proof of value.
+              {tr(
+                "No evidence yet. Customer replies, independent checks and proof of value appear here as you ask questions.",
+              )}
             </p>
           )}
-          {documents.map((item) => (
+          {transcript.toReversed().map((item) => (
             <Exhibit key={item.id} item={item} file={c} />
           ))}
+        </section>
+      )}
+      {!evidence && c.serviceCard && (
+        <div className="serviceSlip">
+          <Bike size={30} aria-hidden="true" />
+          <div>
+            {tr("Frame on claim form")}
+            <span>{tr("Copied from old service card")}</span>
+          </div>
+          <b>{tr(c.serviceCard)}</b>
         </div>
       )}
-      <p className="caseClue">
-        <b>
-          {c.trail !== undefined
-            ? "Has this loss already been paid?"
-            : c.conclusion
-              ? "File note"
-              : "Discrepancy"}
-        </b>
-        <br />
-        {c.discrepancy}
-      </p>
+      {!evidence && <FileNote file={c} showProof />}
     </section>
   );
 }

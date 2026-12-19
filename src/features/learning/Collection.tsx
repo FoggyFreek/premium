@@ -20,6 +20,9 @@ import { useGame } from "../../stores/game";
 import { Medal, Skyline } from "./Art";
 import { label, destination } from "./lessons";
 import type { OpenTopic } from "./Guide";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("learning");
 
 export function Collection({
   open,
@@ -49,14 +52,14 @@ export function Collection({
       <div className="kitDetail">
         <button className="kitLink" onClick={() => select(undefined)}>
           <ArrowLeft size={16} />
-          Collection
+          {tr("Collection")}
         </button>
         <Medal id={selected} size={124} />
         <small>
-          {b.group} · {record ? "Earned" : "Locked"}
+          {tr(b.group)} · {tr(record ? "Earned" : "Locked")}
         </small>
-        <h2>{b.name}</h2>
-        <p>{b.rule}</p>
+        <h2>{tr(b.name)}</h2>
+        <p>{tr(b.rule)}</p>
         {record && (
           <p className="good">
             {record.company} · {date(Math.max(0, record.day - 1))}
@@ -64,13 +67,15 @@ export function Collection({
         )}
         <p className="kitHint">
           <Lightbulb size={19} />
-          {b.hint}
+          {tr(b.hint)}
         </p>
         <button
           className="primary"
           onClick={() => open(locked ? "office" : b.topic)}
         >
-          {locked ? "Choose a capital" : "Explore " + label(b.topic)}
+          {locked
+            ? tr("Choose a capital")
+            : tr("Explore {0}", tr(label(b.topic)))}
           <ArrowRight size={16} />
         </button>
       </div>
@@ -81,24 +86,25 @@ export function Collection({
       <div className="kitBanner">
         <Skyline />
         <div>
-          <small>Career collection · All companies</small>
+          <small>{tr("Career collection · All companies")}</small>
           <h3>
-            {count} of {milestones.length} milestones
+            {count} {tr("of")} {milestones.length} {tr("milestones")}
           </h3>
           <progress
             max={milestones.length}
             value={count}
-            aria-label="Career milestones"
+            aria-label={tr("Career milestones")}
           />
           <p>
             <CloudLightning size={15} />
-            {hard} hard lesson{hard !== 1 ? "s" : ""} · Tracked separately
+            {hard} {tr(hard === 1 ? "hard lesson" : "hard lessons")}{" "}
+            {tr("· Tracked separately")}
           </p>
         </div>
       </div>
       {warning && (
         <p className="bad">
-          Couldn’t save career progress. Check browser storage.
+          {tr("Couldn’t save career progress. Check browser storage.")}
         </p>
       )}
       <div className="kitFilters">
@@ -108,17 +114,17 @@ export function Collection({
             key={name}
             onClick={() => pick(name)}
           >
-            {name}
+            {tr(name)}
           </button>
         ))}
         <select
-          aria-label="Achievement status"
+          aria-label={tr("Achievement status")}
           value={status}
           onChange={(e) => filter(e.target.value)}
         >
-          <option value="All">All statuses</option>
-          <option>Earned</option>
-          <option>Locked</option>
+          <option value="All">{tr("All statuses")}</option>
+          <option value="Earned">{tr("Earned")}</option>
+          <option value="Locked">{tr("Locked")}</option>
         </select>
       </div>
       <div className="kitTiles" key={group + status}>
@@ -128,7 +134,7 @@ export function Collection({
           return (
             <button
               key={id}
-              aria-label={b.name + " · " + (got ? "Earned" : "Locked")}
+              aria-label={tr(b.name + " · " + (got ? "Earned" : "Locked"))}
               className={got ? "kitEarned" : ""}
               onClick={() => select(id)}
             >
@@ -138,17 +144,19 @@ export function Collection({
                 <LockKeyhole size={15} />
               )}
               <Medal id={id} size={76} />
-              <small>{b.group}</small>
-              <h3>{b.name}</h3>
+              <small>{tr(b.group)}</small>
+              <h3>{tr(b.name)}</h3>
               <p>
-                {!got && b.group === "Hard lessons"
-                  ? "Open to reveal this hard lesson."
-                  : b.rule}
+                {tr(
+                  !got && b.group === "Hard lessons"
+                    ? "Open to reveal this hard lesson."
+                    : b.rule,
+                )}
               </p>
             </button>
           );
         })}
-        {!visible.length && <p>No achievements match these filters.</p>}
+        {!visible.length && <p>{tr("No achievements match these filters.")}</p>}
       </div>
     </div>
   );

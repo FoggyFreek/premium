@@ -1,0 +1,155 @@
+import type { Game, Person, Product, Claim } from "./model";
+import {
+  catalogue,
+  extraPrice,
+  settleLoss,
+  moduleEstimate,
+  limitOf,
+} from "./coverage";
+
+export type ModuleRow = {
+  line: number;
+  segment: number;
+  id: string;
+  active: number;
+  annual: number;
+  expected: number;
+  rate: number;
+  days: number;
+  earned: number;
+  reports: number;
+  limited: number;
+  paid: number;
+};
+const key = (a: Person, id: string) => a.line + "/" + a.segment + "/" + id;
+export function moduleBook(g: Game, a: Person, x: Product, n: number) {
+  if (!x.modules) return;
+  // Split the bundled tariff by standard module weights. Optional
+  // surcharges retain their own share of the actual household quote.
+  const specs = catalogue[a.line];
+  const included = x.modules.filter((m) => m.mode === "included");
+  const weight = (id: string) => specs.find((s) => s.id === id)!.price;
+  const total = included.reduce((sum, m) => sum + weight(m.id), 0);
+  for (const m of x.modules) {
+    const row = ((g.moduleRows ??= {})[key(a, m.id)] ??= {
+      line: a.line,
+      segment: a.segment,
+      id: m.id,
+      active: 0,
+      annual: 0,
+      rate: 0,
+      expected: 0,
+      days: 0,
+      earned: 0,
+      reports: 0,
+      limited: 0,
+      paid: 0,
+    });
+    row.active += n;
+    row.rate = row.active ? row.rate + n * moduleEstimate(g.p, x, a, m) : 0;
+    const share =
+      m.mode === "optional" ? m.price : (x.base * weight(m.id)) / total;
+    row.annual = row.active
+      ? row.annual + (n * a.premium * share) / (x.base + extraPrice(x))
+      : 0;
+  }
+}
+export function moduleReport(
+  g: Game,
+  a: Person,
+  x: Product,
+  q: Claim,
+  item?: string,
+) {
+  if (!x.modules || q.peril === undefined) return;
+  const k = q.peril,
+    id = "p" + k;
+  const excluded =
+    q.coverageReason === "Excluded" || q.coverageReason === "Outside cover";
+  q.valuation = {
+    eligible: excluded || q.fraud ? 0 : q.filed!,
+    share: x.cover,
+    limit: limitOf(x, a.line, k, item),
+    excess: x.excess,
+    due: q.fraud ? 0 : q.amount,
+  };
+  if (!x.modules.some((m) => m.id === id)) return;
+  const main = key(a, id);
+  const ext = x.modules.find((m) =>
+    catalogue[a.line].some(
+      (s) => s.id === m.id && s.kind !== "main" && s.peril === k,
+    ),
+  );
+  const base = ext
+    ? settleLoss(
+        { ...x, modules: x.modules.filter((m) => m !== ext) },
+        a.line,
+        k,
+        q.filed!,
+        item,
+      )
+    : q.amount;
+  q.allocation = {
+    main,
+    base,
+    extra:
+      ext &&
+      !excluded &&
+      (ext.id === item ||
+        (ext.id === "electronics" && item === "phone") ||
+        q.amount > base)
+        ? key(a, ext.id)
+        : undefined,
+  };
+  for (const target of [main, q.allocation.extra]) {
+    const row = target && g.moduleRows?.[target];
+    if (!row) continue;
+    row.reports++;
+    if (q.coverageReason === "Limit reached") row.limited++;
+  }
+}
+export function modulePayment(g: Game, q: Claim) {
+  const v = q.valuation;
+  if (v) {
+    const row = ((g.coverageTotals ??= {})[q.line] ??= {
+      reports: 0,
+      reported: 0,
+      eligible: 0,
+      share: 0,
+      capped: 0,
+      excess: 0,
+      due: 0,
+      paid: 0,
+      zero: 0,
+    });
+    row.reports++;
+    row.reported += q.filed!;
+    row.eligible += v.eligible;
+    const insured = Math.max(v.due, Math.round(v.eligible * v.share));
+    row.share += v.eligible - insured;
+    const afterCap = Math.min(insured, Math.round(v.limit));
+    row.capped += Math.max(0, insured - afterCap);
+    row.excess += Math.max(0, afterCap - v.due);
+    row.due += v.due;
+    row.paid += q.paid ?? 0;
+    if (!v.due) row.zero++;
+  }
+  const split = q.allocation;
+  if (!split || !g.moduleRows) return;
+  const paid = q.paid ?? 0;
+  const extra = split.extra && g.moduleRows[split.extra];
+  const portion = extra ? Math.max(0, paid - split.base) : 0;
+  if (extra) extra.paid += portion;
+  g.moduleRows[split.main].paid += paid - portion;
+}
+export type CoverageTotal = {
+  reports: number;
+  reported: number;
+  eligible: number;
+  share: number;
+  capped: number;
+  excess: number;
+  due: number;
+  paid: number;
+  zero: number;
+};

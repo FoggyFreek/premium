@@ -1,7 +1,13 @@
+import { PartnerLogo, rivals } from "../../components/Carrier";
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { world, type Game } from "../../engine/model";
-import { HISTORY, lineFamilies, yearLabel, type Republic } from "../../engine/republic";
+import {
+  HISTORY,
+  lineFamilies,
+  yearLabel,
+  type Republic,
+} from "../../engine/republic";
 import { AwarenessReport } from "./AwarenessReport";
 import {
   type Stat,
@@ -12,6 +18,9 @@ import {
 } from "./statistics";
 import { dots } from "./dots";
 import { rounded } from "../../lib/format";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("map");
 
 export function Legend({
   g,
@@ -36,40 +45,77 @@ export function Legend({
     return () => narrow.removeEventListener("change", resize);
   }, []);
   const unit = mode === "year" ? dots(rep, stat, t).unit : 0;
-  const event = stat !== "population" && rep.regionalEvents.find(e =>
-    e.factors[stat] && e.t === HISTORY + g.period && g.day > 365 * g.period,
-  );
+  const event =
+    stat !== "population" &&
+    rep.regionalEvents.find(
+      (e) =>
+        e.factors[stat] && e.t === HISTORY + g.period && g.day > 365 * g.period,
+    );
   return (
     <div className="legend">
-      <button className="legendTitle" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
-        {collapsed ? "Map key" : statLabel(stat)} · {yearLabel(t)} <ChevronDown size={15} />
+      <button
+        className="legendTitle"
+        aria-expanded={!collapsed}
+        onClick={() => setCollapsed(!collapsed)}
+      >
+        {tr(collapsed ? "Map key" : statLabel(stat))} · {yearLabel(t)}{" "}
+        <ChevronDown size={15} />
       </button>
       {!collapsed && (
         <>
           <AwarenessReport g={g} rep={rep} t={t} />
           {event && (
             <div className="ringNote">
-              <strong>Live · {world.cities[event.area].label} · {yearLabel(event.t)}</strong>
-              <div>{event.title} · {event.detail}</div>
+              <strong>
+                {tr("Live ·")} {tr(world.cities[event.area].label)} ·{" "}
+                {yearLabel(event.t)}
+              </strong>
+              <div>
+                {tr(event.title)} · {tr(event.detail)}
+              </div>
             </div>
           )}
-          {stat === "travelIncident" && <div>Medical and baggage incidents on residents’ trips.</div>}
-          {stat === "travelDisruption" && <div>Cancelled or interrupted trips by residents.</div>}
-          {stat === "waterDamage" && <div>Domestic leaks and burst pipes. Floods are recorded separately.</div>}
+          {stat === "travelIncident" && (
+            <div>
+              {tr("Medical and baggage incidents on residents’ trips.")}
+            </div>
+          )}
+          {stat === "travelDisruption" && (
+            <div>{tr("Cancelled or interrupted trips by residents.")}</div>
+          )}
+          {stat === "waterDamage" && (
+            <div>
+              {tr(
+                "Domestic leaks and burst pipes. Floods are recorded separately.",
+              )}
+            </div>
+          )}
           {stat !== "population" && stat !== "fraud" && (
             <div className="ringNote">
-              <strong>Products</strong> · {world.lines.filter((_, l) => lineFamilies[l].includes(stat)).join(", ")}
+              <strong>{tr("Products")}</strong> ·{" "}
+              {world.lines
+                .filter((_, l) => lineFamilies[l].includes(stat))
+                .map((line) => tr(line))
+                .join(", ")}
             </div>
           )}
           {mode === "year" ? (
             <>
               <div>
-                <b className="dot" /> 1 dot ≈ {rounded(unit)}{" "}
-                {stat === "population" ? "residents" : unit === 1 ? "case" : "cases"}
+                <b className="dot" /> {tr("1 dot ≈")} {rounded(unit)}{" "}
+                {tr(
+                  stat === "population"
+                    ? "residents"
+                    : unit === 1
+                      ? "case"
+                      : "cases",
+                )}
               </div>
               {stat !== "population" && (
                 <>
-                  <div className="ringNote">Ring colour · % of national rate</div>
+                  <div className="ringNote">
+                    {tr("Ring colour · % of national rate")}
+                  </div>
                   <Scale stat={stat} />
                 </>
               )}
@@ -77,23 +123,31 @@ export function Legend({
           ) : (
             <>
               <div className="ringNote">
-                {stat === "population"
-                  ? "Population as % of " + yearLabel(Math.max(0, t - 10))
-                  : Math.min(3, t + 1) + "-year rate as % of " + Math.min(30, t + 1) + "-year local average"}
+                {tr(
+                  stat === "population"
+                    ? "Population as % of " + yearLabel(Math.max(0, t - 10))
+                    : Math.min(3, t + 1) +
+                        "-year rate as % of " +
+                        Math.min(30, t + 1) +
+                        "-year local average",
+                )}
               </div>
               <Scale stat={stat} />
-              <div className="ringNote">Circle size · population</div>
+              <div className="ringNote">{tr("Circle size · population")}</div>
             </>
           )}
           {look.extra.plains && (
             <div>
-              <b className="swatch plain" /> Flood plain
+              <b className="swatch plain" /> {tr("Flood plain")}
             </div>
           )}
           {look.extra.tracks && (
             <div className="hazardKey">
               <span>
-                → Storm direction · {mode === "trend" ? yearLabel(Math.max(0, t - 29)) + "–" : ""}
+                {tr("→ Storm direction ·")}{" "}
+                {tr(
+                  mode === "trend" ? yearLabel(Math.max(0, t - 29)) + "–" : "",
+                )}
                 {yearLabel(t)}
               </span>
             </div>
@@ -101,13 +155,13 @@ export function Legend({
           {look.extra.hazards && (
             <div className="hazardKey">
               <span>
-                <b className="swatch flood" /> Flood
+                <b className="swatch flood" /> {tr("Flood")}
               </span>
               <span>
-                <b className="swatch fire" /> Wildfire
+                <b className="swatch fire" /> {tr("Wildfire")}
               </span>
               <span>
-                <b className="swatch wave" /> Theft wave
+                <b className="swatch wave" /> {tr("Theft wave")}
               </span>
             </div>
           )}
@@ -115,22 +169,19 @@ export function Legend({
             <div className="hazardKey">
               {look.extra.book && (
                 <span>
-                  <b className="swatch own" /> Your policies
+                  <b className="swatch own" /> {tr("Your policies")}
                 </span>
               )}
-              {look.extra.rivals && (
-                <span>
-                  <b className="swatch veritas" /> Veritas
-                </span>
-              )}
-              {look.extra.rivals && (
-                <span>
-                  <b className="swatch harbour" /> Harbour
-                </span>
-              )}
+              {look.extra.rivals &&
+                rivals.map(({ name }) => (
+                  <span key={name}>
+                    <PartnerLogo name={name} size={18} />
+                    {tr(name)}
+                  </span>
+                ))}
               {look.extra.fraudsters && (
                 <span>
-                  <b className="swatch fraud" /> Fraud
+                  <b className="swatch fraud" /> {tr("Fraud")}
                 </span>
               )}
             </div>
@@ -148,7 +199,7 @@ function Scale({ stat }: { stat: Stat }) {
       {diverge.map((c, i) => (
         <span key={c}>
           <b style={{ background: c }} />
-          {bands[i]}
+          {tr(bands[i])}
         </span>
       ))}
     </div>

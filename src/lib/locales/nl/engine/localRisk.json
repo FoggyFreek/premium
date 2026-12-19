@@ -1,0 +1,14 @@
+{
+  "Accident damage": "Ongevalsschade",
+  "Property damage": "Zaakschade",
+  "Pet damage": "Schade door huisdieren",
+  "Theft": "Diefstal",
+  "Burglary": "Inbraak",
+  "Collision": "Aanrijding",
+  "Accident": "Ongeval",
+  "Cancellation": "Annulering",
+  "Fire": "Brand",
+  "Storm": "Storm",
+  "Water": "Waterschade",
+  "Missing exposure for {0} {1}": "Blootstelling ontbreekt voor {0} {1}"
+}

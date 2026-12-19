@@ -5,6 +5,9 @@ import { date } from "../../lib/format";
 import { dataOutage } from "../../engine/systems";
 import { Room } from "./Room";
 import { Box } from "./Box";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("dataRoom");
 
 // Without the data warehouse there is nothing to show until it is back.
 export function DataRoom() {
@@ -12,14 +15,20 @@ export function DataRoom() {
     outage = dataOutage(g);
   if (!outage) return <Room />;
   return (
-    <Box title="The data room is offline">
+    <Box title={tr("The data room is offline")}>
       <div className="locked">
         <TriangleAlert size={18} className="amber" />
         <p>
-          Reports, alerts and studies paused until around {date(outage.end - 1)}. Recording continues.
+          {tr("Reports, alerts and studies paused until around")}{" "}
+          {date(outage.end - 1)}
+          {tr(". Recording continues.")}
         </p>
-        <button type="button" className="secondary small" onClick={() => go(Screen.Research)}>
-          Open research & development
+        <button
+          type="button"
+          className="secondary small"
+          onClick={() => go(Screen.Research)}
+        >
+          {tr("Open research & development")}
         </button>
       </div>
     </Box>

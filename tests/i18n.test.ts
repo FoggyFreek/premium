@@ -1,0 +1,185 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import ts from "typescript";
+import { createElement } from "react";
+import { createChartWindow } from "./chartWindow";
+import { nl } from "../src/lib/locales/nl";
+import { translator, setLanguage, getLanguage } from "../src/lib/i18n";
+import { money, scoreMoney, grouped, pct, date } from "../src/lib/format";
+import { screenNames } from "../src/lib/screens";
+import { achievements } from "../src/lib/achievements";
+import { lessons } from "../src/features/learning/lessons";
+import { world } from "../src/engine/model";
+
+test("Dutch catalogs preserve placeholders and cover the game's static copy", () => {
+  const keys = new Set<string>();
+  const slots = (text: string) => [...new Set(text.match(/\{\w+\}/g))].sort();
+  for (const [module, catalog] of Object.entries(nl)) {
+    for (const [source, target] of Object.entries(catalog)) {
+      assert.ok(target.trim(), module + " " + source);
+      assert.deepEqual(slots(target), slots(source), module + " " + source);
+      keys.add(source);
+    }
+  }
+  const required = [
+    ...Object.values(screenNames),
+    ...world.lines,
+    ...Object.values(achievements).flatMap((b) => [
+      b.name,
+      b.group,
+      b.rule,
+      b.hint,
+    ]),
+    ...Object.values(lessons).flatMap((l) => [
+      l.title,
+      l.intro,
+      ...l.steps.flatMap(([label, hint]) => [label, hint]),
+    ]),
+  ];
+  for (const path of readdirSync("src", {
+    recursive: true,
+    encoding: "utf8",
+  })) {
+    if (!/\.tsx?$/.test(path)) continue;
+    const source = readFileSync("src/" + path, "utf8");
+    const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
+    function collect(value: ts.Expression) {
+      if (ts.isStringLiteralLike(value)) required.push(value.text.trim());
+      else if (ts.isConditionalExpression(value)) {
+        collect(value.whenTrue);
+        collect(value.whenFalse);
+      } else if (
+        ts.isBinaryExpression(value) &&
+        value.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+      )
+        collect(value.right);
+    }
+    function check(node: ts.Node) {
+      if (ts.isJsxText(node) && !path.endsWith("LanguageSelect.tsx")) {
+        const copy = node.text.replaceAll("&nbsp;", "").trim();
+        assert.ok(
+          !/[a-zA-Z]{2}/.test(copy),
+          path + " has unlocalized JSX text " + copy,
+        );
+      }
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "tr" &&
+        node.arguments.length
+      )
+        collect(node.arguments[0]);
+      ts.forEachChild(node, check);
+    }
+    check(file);
+  }
+  assert.deepEqual(
+    [
+      ...new Set(
+        required.filter((key) => /[a-zA-Z]{2}/.test(key) && !keys.has(key)),
+      ),
+    ],
+    [],
+  );
+});
+
+test("Dutch uses local insurance vocabulary, units and nested saved text", (t) => {
+  t.after(() => setLanguage("en"));
+  const insurance = translator("products"),
+    trading = translator("investments");
+  const claims = translator("claims");
+  const company = translator("company");
+  assert.equal(insurance("Cover"), "Cover");
+  setLanguage("nl");
+  assert.equal(insurance("Cover"), "Dekking");
+  assert.equal(trading("Cover"), "Terugkopen");
+  assert.equal(insurance("Combined ratio"), "COR");
+  assert.equal(claims("Claim"), "Claim");
+  assert.equal(company("Headquarters · Aurel"), "Hoofdkantoor · Aurel");
+  assert.equal(company("Buy Bonds · €1,300"), "Obligaties kopen · €1.300");
+  assert.equal(
+    claims("Matching stock. Repair for €1,300."),
+    "Bijpassende dakpannen op voorraad. Herstel voor € 1.300.",
+  );
+  assert.equal(
+    claims("The insured plate was issued a X42 pass."),
+    "Bij het verzekerde kenteken hoort een pas in de kleur X42.",
+  );
+  assert.equal(
+    company("Practice {0}y challenge", 5),
+    "Oefen de uitdaging van 5 jaar",
+  );
+  assert.equal(company("  Test BV  "), "  Test BV  ");
+  assert.equal(company(undefined), undefined);
+  assert.equal(money(25000), "€ 25.000");
+  assert.equal(scoreMoney(1010.25), "€ 1.010,25");
+  assert.equal(pct(93.7), "93,7%");
+  assert.equal(grouped(7654), "7.654");
+  assert.equal(date(365), "01 jan 2026");
+  setLanguage("en");
+  assert.equal(
+    claims("Matching stock. Repair for €1,300."),
+    "Matching stock. Repair for €1,300.",
+  );
+  assert.equal(pct(93.7), "93.7%");
+});
+
+test("company setup remembers the language without changing player input or the save", async (t) => {
+  const window = createChartWindow();
+  t.after(() => {
+    setLanguage("en");
+    window.close();
+  });
+  window.HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  window.HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  const { render, fireEvent, cleanup } = await import("@testing-library/react");
+  const { initializeLanguage } =
+    await import("../src/components/LanguageSelect");
+  const { CampaignCenter } =
+    await import("../src/features/company/CampaignCenter");
+  const { game } = await import("../src/stores/game");
+  const { serializeGame } = await import("../src/stores/save");
+  const { useSyncExternalStore } = await import("react");
+  const { subscribeLanguage } = await import("../src/lib/i18n");
+  function Setup() {
+    useSyncExternalStore(subscribeLanguage, getLanguage);
+    return createElement(CampaignCenter, {
+      initial: "New company",
+      close() {},
+    });
+  }
+  const before = serializeGame(game);
+  initializeLanguage();
+  const ui = render(createElement(Setup));
+  t.after(cleanup);
+  assert.equal(document.documentElement.lang, "nl");
+  fireEvent.change(ui.getByLabelText("Bedrijfsnaam"), {
+    target: { value: "Car" },
+  });
+  fireEvent.change(ui.getByLabelText("Taal"), { target: { value: "en" } });
+  assert.equal(
+    ui.getByRole("heading", { level: 2 }).textContent,
+    "Found your company",
+  );
+  assert.equal(
+    (ui.getByLabelText("Company name") as HTMLInputElement).value,
+    "Car",
+  );
+  assert.equal(document.documentElement.lang, "en");
+  assert.equal(localStorage.getItem("premium:language"), "en");
+  fireEvent.change(ui.getByLabelText("Language"), { target: { value: "nl" } });
+  assert.equal(
+    ui.getByRole("heading", { level: 2 }).textContent,
+    "Richt je bedrijf op",
+  );
+  assert.equal(
+    (ui.getByLabelText("Bedrijfsnaam") as HTMLInputElement).value,
+    "Car",
+  );
+  assert.equal(serializeGame(game), before);
+});

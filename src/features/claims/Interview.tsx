@@ -1,6 +1,10 @@
+import { CarrierText } from "../../components/Carrier";
+import { ModuleTerms } from "../../components/ModuleTerms";
+import { AssessmentFile } from "./AssessmentFile";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  X,
   CircleCheck,
   CircleX,
   Dices,
@@ -21,7 +25,8 @@ import {
   type Judgement,
 } from "../../engine/interviewImpact";
 import { activeMeasures, segments } from "../../engine/risk";
-import { Dossier } from "./Dossier";
+import { Screen } from "../../lib/screens";
+import { Dossier, FileNote } from "./Dossier";
 import {
   availableQuestions,
   boardFine,
@@ -31,14 +36,18 @@ import {
   type Interview,
   type Question,
 } from "../../engine/interviews";
-import { date, money, pct, scoreMoney } from "../../lib/format";
+import { date, money, pct, scoreMoney, grouped } from "../../lib/format";
 import {
   dispatch,
+  go,
   closeInterviewFile,
   interviewFocus,
   reviewInterview,
   useGame,
 } from "../../stores/game";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("claims");
 
 const grades = {
   supported: "Well investigated",
@@ -96,19 +105,19 @@ function Verdict({
     <section
       className={"caseVerdict " + grade}
       role="status"
-      aria-label="Decision review"
+      aria-label={tr("Decision review")}
     >
       <Icon size={28} aria-hidden="true" />
       <div>
         <h3>
-          {grade === "wrong" ? "Incorrect decision" : "Correct decision"} ·{" "}
-          {outcome}
+          {tr(grade === "wrong" ? "Incorrect decision" : "Correct decision")} ·{" "}
+          {tr(outcome)}
         </h3>
         <p>
-          {grade !== "wrong" && <b>{grades[grade]} · </b>}
-          {reason}
+          {grade !== "wrong" && <b>{tr(grades[grade])} · </b>}
+          {tr(reason)}
         </p>
-        {c.conclusion && <p>{c.conclusion}</p>}
+        {c.conclusion && <p>{tr(c.conclusion)}</p>}
       </div>
     </section>
   );
@@ -130,16 +139,17 @@ export function InterviewNotice() {
       {c.result ? <Scale size={20} /> : <FileSearch size={20} />}
       <div>
         <strong>
-          {judgement ? decisionLabel(judgement) : "Claim interview"} · #{q.id}
+          {tr(judgement ? decisionLabel(judgement) : "Claim interview")} · #
+          {q.id}
         </strong>
         <p>
-          {judgement && q.status + " · "}
-          {world.lines[q.line]} · {c.town} · {money(q.amount)}
-          {c.result?.fine ? " · " + money(c.result.fine) + " fine" : ""}
+          {judgement && tr(q.status) + " · "}
+          {tr(world.lines[q.line])} · {tr(c.town)} · {money(q.amount)}
+          {c.result?.fine ? tr(" · {0} fine", money(c.result.fine)) : ""}
         </p>
       </div>
-      <button className="primary" onClick={() => reviewInterview(q.id)}>
-        {c.result ? "Read finding" : "Review claim"} <ArrowRight size={15} />
+      <button className="primary" onClick={() => go(Screen.Country)}>
+        {tr("Open country view")} <ArrowRight size={15} />
       </button>
     </div>
   );
@@ -158,53 +168,68 @@ function CaseStakes({ line, proof }: { line: number; proof: boolean }) {
   );
   return (
     <details className="caseStakes">
-      <summary>How could this decision affect your company?</summary>
+      <summary>{tr("How could this decision affect your company?")}</summary>
       <p>
-        Effects last 365 days after the case closes. Each pair shows your
-        current chance → estimated chance with that effect alone.
+        {tr(
+          "Effects last 365 days after the case closes. Each pair shows your current chance → estimated chance with that effect alone.",
+        )}
       </p>
-      <h4>Customer renewals · {world.lines[line]}</h4>
+      <h4>
+        {tr("Customer renewals ·")} {tr(world.lines[line])}
+      </h4>
       <p>
-        Each customer’s chance of renewing changes, including those insured
-        through partners.
-        {renewals
-          ? " Figures show the average for eligible direct policies at today’s prices."
-          : " No eligible direct policies to estimate today."}
+        {tr(
+          "Each customer’s chance of renewing changes, including those insured through partners.",
+        )}
+        {tr(
+          renewals
+            ? " Figures show the average for eligible direct policies at today’s prices."
+            : " No eligible direct policies to estimate today.",
+        )}
       </p>
       <p>
-        Verify the incident against an independent record
-        {proof && " and collect proof of value"} before paying a genuine claim
-        (+2 percentage points) {renewals && change(renewals[0], renewals[1])}
+        {tr("Verify the incident against an independent record")}
+        {tr(proof && " and collect proof of value")}{" "}
+        {tr("before paying a genuine claim (+2 percentage points)")}{" "}
+        {renewals && change(renewals[0], renewals[1])}
       </p>
       <p>
-        Refuse a genuine claim (−4 percentage points){" "}
+        {tr("Refuse a genuine claim (−4 percentage points)")}{" "}
         {renewals && change(renewals[0], renewals[2])}
       </p>
       <p>
-        If the Board overturns that refusal (−8 percentage points instead){" "}
+        {tr(
+          "If the Board overturns that refusal (−8 percentage points instead)",
+        )}{" "}
         {renewals && change(renewals[0], renewals[3])}
       </p>
-      <h4>Automatic fraud checks · {world.lines[line]}</h4>
+      <h4>
+        {tr("Automatic fraud checks ·")} {tr(world.lines[line])}
+      </h4>
       <p>
-        Chance your team flags a future fraudulent claim on this product.
-        Partners use their own checks.
+        {tr(
+          "Chance your team flags a future fraudulent claim on this product. Partners use their own checks.",
+        )}
       </p>
       <p>
-        Refuse fraud and cite the record you checked (+6 percentage points){" "}
+        {tr(
+          "Refuse fraud and cite the record you checked (+6 percentage points)",
+        )}{" "}
         {change(detect, claimDetection(g, line, detection))}
       </p>
       <p>
-        Pay a fraudulent claim (−6 percentage points){" "}
+        {tr("Pay a fraudulent claim (−6 percentage points)")}{" "}
         {change(detect, claimDetection(g, line, -detection))}
       </p>
-      <h4>Monthly audit chance · Entire company</h4>
+      <h4>{tr("Monthly audit chance · Entire company")}</h4>
       <p>
-        Two wrongful refusals across any products within two years raise the
-        chance of an audit each eligible month by 10 percentage points.{" "}
+        {tr(
+          "Two wrongful refusals across any products within two years raise the chance of an audit each eligible month by 10 percentage points.",
+        )}{" "}
         {repeat ? (
           <>
-            Already in effect at {pct(auditChance(g) * 100)}. Another refusal
-            can extend it.
+            {tr("Already in effect at")} {pct(auditChance(g) * 100)}
+            {tr(". Another refusal can extend it.")}
           </>
         ) : (
           change(auditChance(g), auditChance(g, scrutiny))
@@ -216,19 +241,23 @@ function CaseStakes({ line, proof }: { line: number; proof: boolean }) {
 
 function Effect({ effect: e }: { effect: CaseEffect }) {
   const points = Math.round(100 * (e.renewal || e.detection));
-  if (!points) return <>No renewal or fraud detection bonus earned.</>;
+  if (!points) return <>{tr("No renewal or fraud detection bonus earned.")}</>;
   return (
     <>
-      {e.renewal
-        ? "Customer renewal chance"
-        : "Chance of automatically flagging fraud"}{" "}
+      {tr(
+        e.renewal
+          ? "Customer renewal chance"
+          : "Chance of automatically flagging fraud",
+      )}{" "}
       <b className={points > 0 ? "good" : "bad"}>
         {points > 0 ? "+" : ""}
-        {points} percentage points
+        {points} {tr("percentage points")}
       </b>
-      {e.scrutiny &&
-        " · Repeat wrongful refusal raises monthly company audit risk by 10 percentage points"}{" "}
-      through {date(e.until - 2)}
+      {tr(
+        e.scrutiny &&
+          " · Repeat wrongful refusal raises monthly company audit risk by 10 percentage points",
+      )}{" "}
+      {tr("through")} {date(e.until - 2)}
     </>
   );
 }
@@ -251,56 +280,70 @@ function Finding({
   return (
     <section className="caseFinding">
       <small>
-        {r.fine ? "Valdoria Disputes Board" : "File closed"} · {date(r.day - 1)}
+        {tr(r.fine ? "Valdoria Disputes Board" : "File closed")} ·{" "}
+        {date(r.day - 1)}
       </small>
       <h3>
-        {q.status} · {q.fraud || "Genuine loss"}
+        {tr(q.status)} · {tr(q.fraud || "Genuine loss")}
       </h3>
       {c.refusal && !r.fine && !q.fraud && (
         <p>
-          The customer did not appeal. The refusal still resulted in a
-          complaint.
+          {tr(
+            "The customer did not appeal. The refusal still resulted in a complaint.",
+          )}
         </p>
       )}
       {r.fine > 0 && (
         <p>
-          {c.refusal?.citation === "proof"
-            ? "The customer has now provided the proof your policy requires."
-            : "The independent records resolve the discrepancy in the customer’s favour."}{" "}
-          The Board orders full payment and a fine.
+          {tr(
+            c.refusal?.citation === "proof"
+              ? "The customer has now provided the proof your policy requires."
+              : "The independent records resolve the discrepancy in the customer’s favour.",
+          )}{" "}
+          {tr("The Board orders full payment and a fine.")}
         </p>
       )}
       {c.terms.proof && !q.fraud && !c.asked.includes("proof") && (
         <p>
-          <b>Missing from your file</b> · {proof.answer}
+          <b>{tr("Missing from your file")}</b> · {tr(proof.answer)}
         </p>
       )}
       {c.conclusion && !checked && !c.asked.includes(decisive.after!) && (
         <p>
-          <b>Customer</b> ·{" "}
-          {c.questions.find((x) => x.id === decisive.after)?.answer}
+          <b>{tr("Customer")}</b> ·{" "}
+          {tr(c.questions.find((x) => x.id === decisive.after)?.answer)}
         </p>
       )}
       {!checked && (
         <p>
-          <b>Missed lead · {decisive.source}</b> <Answer item={decisive} />
+          <b>
+            {tr("Missed lead ·")} {tr(decisive.source)}
+          </b>{" "}
+          <Answer item={decisive} />
         </p>
       )}
       {checked && judgement.grade === "uncited" && (
         <p>
-          Choose “{evidenceLabel(c, checked.source)}” when sending the refusal
-          to get credit for that check.
+          {tr(
+            "Choose “{0}” when sending the refusal to get credit for that check.",
+            tr(evidenceLabel(c, checked.source)),
+          )}
         </p>
       )}
       {!checked && c.asked.includes(decisive.after!) && (
         <p>
-          Follow up with “{decisive.prompt}” to check the customer’s answer.
+          {tr(
+            "Follow up with “{0}” to check the customer’s answer.",
+            tr(decisive.prompt),
+          )}
         </p>
       )}
       {!checked && !c.asked.includes(decisive.after!) && (
         <p>
-          Ask “{c.questions.find((x) => x.id === decisive.after)?.prompt}” to
-          unlock this check.
+          {tr(
+            "Ask “{0}” to unlock this check.",
+            tr(c.questions.find((x) => x.id === decisive.after)?.prompt ?? ""),
+          )}
         </p>
       )}
       {r.effect && (
@@ -310,17 +353,29 @@ function Finding({
       )}
       <div className="caseTotals">
         {c.refusal && q.fraud && (
-          <b className="good">Payout prevented {money(q.amount)}</b>
+          <b className="good">
+            {tr("Payout prevented")} {money(q.amount)}
+          </b>
         )}
-        <b>Paid {money(q.paid ?? 0)}</b>
-        {r.recovered > 0 && <span>Recovered {scoreMoney(r.recovered)}</span>}
-        {r.fine > 0 && <b className="bad">Fine {money(r.fine)}</b>}
+        <b>
+          {tr("Paid")} {money(q.paid ?? 0)}
+        </b>
+        {r.recovered > 0 && (
+          <span>
+            {tr("Recovered")} {scoreMoney(r.recovered)}
+          </span>
+        )}
+        {r.fine > 0 && (
+          <b className="bad">
+            {tr("Fine")} {money(r.fine)}
+          </b>
+        )}
         <span>
-          Net outflow {scoreMoney((q.paid ?? 0) + r.fine - r.recovered)}
+          {tr("Net outflow")} {scoreMoney((q.paid ?? 0) + r.fine - r.recovered)}
         </span>
         <span>
-          Reputation {r.reputation > 0 ? "+" : ""}
-          {+r.reputation.toFixed(3)}
+          {tr("Reputation")} {r.reputation > 0 ? "+" : ""}
+          {grouped(+r.reputation.toFixed(3))}
         </span>
       </div>
     </section>
@@ -328,8 +383,9 @@ function Finding({
 }
 
 function Answer({ item }: { item: Question }) {
-  let rest = item.answer;
-  const phrases = item.references?.map((value, index) => {
+  let rest = tr(item.answer);
+  const phrases = item.references?.map((reference, index) => {
+    const value = tr(reference);
     const at = rest.indexOf(value);
     if (at < 0) return null;
     const text = rest.slice(0, at);
@@ -360,10 +416,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
   const transcript = c.asked.map((key) =>
     c.questions.find((item) => item.id === key)!,
   );
-  const documents = transcript.filter(
-    (item) => item.after || item.id === "proof",
-  );
-  const [evidence, showEvidence] = useState(documents.length > 0);
+  const [evidence, showEvidence] = useState(transcript.length > 0);
   const active = !c.refusal && !c.result && !g.ending;
   const judgement = caseJudgement(c);
   const options = refusalReasons(c);
@@ -377,17 +430,19 @@ function InterviewFile({ file: c }: { file: Interview }) {
     <article
       className="caseFile"
       ref={ref}
-      aria-label={"Claim interview #" + id}
+      aria-label={tr("Claim interview #{0}", id)}
     >
       <div className="caseHead">
         <div>
           <small>
-            Claim #{id} · {date(q.day - 1)} · {c.town}
+            {tr(c.illustration === "bear" && "Rare event · ")}
+            {tr("Claim #")}
+            {id} · {date(q.day - 1)} · {tr(c.town)}
           </small>
-          <h2>{c.title}</h2>
+          <h2>{tr(c.title)}</h2>
         </div>
         <div>
-          <small>Claim amount</small>
+          <small>{tr("Claim amount")}</small>
           <h2>{money(q.amount)}</h2>
         </div>
       </div>
@@ -400,42 +455,51 @@ function InterviewFile({ file: c }: { file: Interview }) {
         <div className="caseIntake">
           <Dossier
             file={c}
-            documents={documents}
+            transcript={transcript}
             evidence={evidence}
             show={showEvidence}
           />
           <div className="caseTerms">
-            <small>Issued cover · {world.lines[q.line]}</small>
+            {evidence && <FileNote file={c} />}
+            <small>
+              {tr("Issued cover ·")} {tr(world.lines[q.line])}
+            </small>
             <p>
-              {segments[q.line][c.segment]} ·{" "}
-              {q.partner === undefined
-                ? "Own book"
-                : world.partners[q.partner].name}{" "}
+              {tr(segments[q.line][c.segment])} ·{" "}
+              {q.partner === undefined ? (
+                tr("Own book")
+              ) : (
+                <CarrierText>{world.partners[q.partner].name}</CarrierText>
+              )}{" "}
               {(!c.conclusion || c.result) &&
                 (c.screened
-                  ? " · Risk " + q.score + "/100"
-                  : " · Screening offline")}
+                  ? tr(" · Risk {0}/100", q.score)
+                  : tr(" · Screening offline"))}
             </p>
-            {c.event && <p className="amber">{c.event}</p>}
+            {c.event && <p className="amber">{tr(c.event)}</p>}
             <p>
-              {scoreMoney(c.loss)} × {Math.round(x.cover * 100)}% −{" "}
-              {money(x.excess)} deductible
+              {scoreMoney(c.loss)} × {Math.round(x.cover * 100)}%{" "}
+              {tr(x.modules ? "subject to limits" : "")} − {money(x.excess)}{" "}
+              {tr("deductible")}
             </p>
+            <ModuleTerms x={x} line={q.line} />
             <p>
-              {x.proof
-                ? "Receipt or valuation report required to confirm the amount."
-                : "No proof of value required."}{" "}
-              {x.frame && "Frame registration required."}{" "}
-              {x.wait && "Waiting period served."}
+              {tr(
+                x.proof
+                  ? "Receipt or valuation report required to confirm the amount."
+                  : "No proof of value required.",
+              )}{" "}
+              {tr(x.frame && "Frame registration required.")}{" "}
+              {tr(x.wait && "Waiting period served.")}
             </p>
             <details>
-              <summary>Policy details</summary>
+              <summary>{tr("Policy details")}</summary>
               <p>
-                Customer since {date(Math.max(0, c.joined - 1))} · Current term
-                from {date(Math.max(0, c.renewed - 1))}
+                {tr("Customer since")} {date(Math.max(0, c.joined - 1))}{" "}
+                {tr("· Current term from")} {date(Math.max(0, c.renewed - 1))}
               </p>
               {extra.map((m) => (
-                <p key={m.id}>{m.name}</p>
+                <p key={m.id}>{tr(m.name)}</p>
               ))}
             </details>
             {active && c.conclusion && (
@@ -446,15 +510,19 @@ function InterviewFile({ file: c }: { file: Interview }) {
         <div className="caseDialogue">
           {judgement && <Finding file={c} judgement={judgement} />}
           <small>
-            {active ? "Interview · Time paused" : "Interview record"}
+            {tr(active ? "Interview · Time paused" : "Interview record")}
           </small>
-          <div role="log" aria-label="Interview transcript" aria-live="polite">
+          <div
+            role="log"
+            aria-label={tr("Interview transcript")}
+            aria-live="polite"
+          >
             {transcript.map((item) => {
               return (
                 <div className="caseReply" key={item.id}>
-                  <b>{item.prompt}</b>
+                  <b>{tr(item.prompt)}</b>
                   <p>
-                    <strong>{item.source}</strong> · <Answer item={item} />
+                    <strong>{tr(item.source)}</strong> · <Answer item={item} />
                   </p>
                 </div>
               );
@@ -462,18 +530,25 @@ function InterviewFile({ file: c }: { file: Interview }) {
           </div>
           {active && (
             <>
-              {c.lead && <p className="good">Investigator · {c.lead}</p>}
+              {c.lead && (
+                <p className="good">
+                  {tr("Investigator ·")} {tr(c.lead)}
+                </p>
+              )}
               <p>
                 {remaining ? (
                   <>
-                    Ask a question, then follow up to check the answer against a
-                    record. Each costs one turn. Reopen documents for free.
-                    {x.proof &&
-                      !c.asked.includes("proof") &&
-                      " Save one turn for proof of value if you plan to pay."}
+                    {tr(
+                      "Ask a question, then follow up to check the answer against a record. Each costs one turn. Review answers and records in Evidence for free.",
+                    )}
+                    {tr(
+                      x.proof &&
+                        !c.asked.includes("proof") &&
+                        " Save one turn for proof of value if you plan to pay.",
+                    )}
                   </>
                 ) : (
-                  "Compare the answers with the evidence before deciding."
+                  tr("Compare the answers with the evidence before deciding.")
                 )}
               </p>
               {availableQuestions(c).map((item) => (
@@ -483,17 +558,25 @@ function InterviewFile({ file: c }: { file: Interview }) {
                   disabled={!!choice}
                   onClick={() => {
                     dispatch({ kind: "askClaim", id, question: item.id });
-                    if (item.after || item.id === "proof") showEvidence(true);
+                    showEvidence(true);
                   }}
                 >
                   <span>
-                    {item.after && <small>Follow up · {item.source}</small>}
-                    {item.id === "proof" && (
+                    {item.after && (
                       <small>
-                        {x.proof ? "Required proof of value" : "Proof of value"}
+                        {tr("Follow up ·")} {tr(item.source)}
                       </small>
                     )}
-                    {item.prompt}
+                    {item.id === "proof" && (
+                      <small>
+                        {tr(
+                          x.proof
+                            ? "Required proof of value"
+                            : "Proof of value",
+                        )}
+                      </small>
+                    )}
+                    {tr(item.prompt)}
                   </span>
                   {item.after ? <Search size={16} /> : <ArrowRight size={16} />}
                 </button>
@@ -502,17 +585,18 @@ function InterviewFile({ file: c }: { file: Interview }) {
           )}
           {c.refusal && (
             <p>
-              <b>Your refusal</b> · {c.refusal.reason}
+              <b>{tr("Your refusal")}</b> · {tr(c.refusal.reason)}
             </p>
           )}
           {c.refusal && !c.result && !g.ending && (
             <p>
-              Review window open. The full reserve remains in place for 14–21
-              days. Resume time to continue.
+              {tr(
+                "Review window open. The full reserve remains in place for 14–21 days. Resume time to continue.",
+              )}
             </p>
           )}
           {g.ending && !c.result && (
-            <p>Company closed with this claim outstanding.</p>
+            <p>{tr("Company closed with this claim outstanding.")}</p>
           )}
         </div>
       </div>
@@ -521,35 +605,43 @@ function InterviewFile({ file: c }: { file: Interview }) {
           {choice === "reject" && (
             <>
               <label>
-                Reason for refusal
+                {tr("Reason for refusal")}
                 <select
-                  aria-label="Reason for refusal"
+                  aria-label={tr("Reason for refusal")}
                   value={citation}
                   onChange={(e) => cite(e.target.value)}
                 >
-                  <option value="">Select evidence…</option>
+                  <option value="">{tr("Select evidence…")}</option>
                   {options.map((o) => (
                     <option key={o.id} value={o.id}>
-                      {o.label}
+                      {tr(o.label)}
                     </option>
                   ))}
                 </select>
               </label>
               <p>
-                The customer can appeal within 14–21 days. An overturned refusal
-                costs {money(q.amount)} plus a {money(boardFine(q))} fine and
-                reputation damage.
-                {c.conclusion &&
-                  " A wrongful refusal makes customers on this product less likely to renew for a year."}
+                {tr(
+                  "The customer can appeal within 14–21 days. An overturned refusal costs {0} plus a {1} fine and reputation damage.",
+                  money(q.amount),
+                  money(boardFine(q)),
+                )}
+                {tr(
+                  c.conclusion &&
+                    " A wrongful refusal makes customers on this product less likely to renew for a year.",
+                )}
               </p>
             </>
           )}
           {choice === "grant" && (
             <p>
-              Pay {money(q.amount)} now and close this claim? This decision is
-              final.
-              {c.conclusion &&
-                " Paying a fraudulent claim makes your automatic checks less likely to flag fraud on this product for a year."}
+              {tr(
+                "Pay {0} now and close this claim? This decision is final.",
+                money(q.amount),
+              )}
+              {tr(
+                c.conclusion &&
+                  " Paying a fraudulent claim makes your automatic checks less likely to flag fraud on this product for a year.",
+              )}
             </p>
           )}
           <div className="actions">
@@ -562,7 +654,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
                     cite("");
                   }}
                 >
-                  Back
+                  {tr("Back")}
                 </button>
                 <button
                   className={choice === "grant" ? "primary" : "danger"}
@@ -576,19 +668,19 @@ function InterviewFile({ file: c }: { file: Interview }) {
                     })
                   }
                 >
-                  {choice === "grant" ? "Confirm grant" : "Send refusal"}
+                  {tr(choice === "grant" ? "Confirm grant" : "Send refusal")}
                 </button>
               </>
             ) : (
               <>
                 <b aria-live="polite">
-                  {remaining} of {questionLimit} left
+                  {remaining} {tr("of")} {questionLimit} {tr("left")}
                 </b>
                 <button className="danger" onClick={() => choose("reject")}>
-                  Reject
+                  {tr("Reject")}
                 </button>
                 <button className="primary" onClick={() => choose("grant")}>
-                  Grant {money(q.amount)}
+                  {tr("Grant")} {money(q.amount)}
                 </button>
               </>
             )}
@@ -599,70 +691,92 @@ function InterviewFile({ file: c }: { file: Interview }) {
   );
 }
 
+export function InterviewModal() {
+  const g = useGame();
+  const file = g.interviews?.find((c) => c.claim.id === interviewFocus);
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [file]);
+  if (!file) return null;
+  return (
+    <dialog
+      className="caseModal"
+      ref={ref}
+      aria-label={tr("Claim interview #{0}", file.claim.id)}
+      onCancel={closeInterviewFile}
+    >
+      <button
+        className="caseClose"
+        onClick={closeInterviewFile}
+        aria-label={tr("Close file")}
+      >
+        <X size={18} />
+      </button>
+      {file.assessment ? (
+        <AssessmentFile key={file.claim.id} file={file} />
+      ) : (
+        <InterviewFile key={file.claim.id} file={file} />
+      )}
+    </dialog>
+  );
+}
+
 export function InterviewDesk() {
-  const g = useGame(),
-    files = g.interviews;
+  const g = useGame();
+  const files = g.interviews?.filter((c) => c.result || c.refusal);
   if (!files?.length) return null;
-  const latest = files[0];
-  const file = files.find((c) => c.claim.id === interviewFocus) ?? latest;
-  const due = interviewDue(g);
-  const expanded = due || interviewFocus !== undefined;
   const effects = files.filter(
     (c) =>
-      (!expanded || file !== c) &&
       c.result?.effect &&
       c.result.effect.until > g.day &&
       (c.result.effect.renewal || c.result.effect.detection),
   );
   return (
     <div className="caseDesk">
-      {due && file !== latest && <InterviewNotice />}
-      {(!due || file !== latest) && (
-        <div className="casePicker">
-          <FolderOpen size={18} />
-          <b>Interview files</b>
-          <select
-            aria-label="Interview files"
-            value={file.claim.id}
-            onChange={(e) => reviewInterview(Number(e.target.value))}
-          >
-            {files.map((c) => (
-              <option key={c.claim.id} value={c.claim.id}>
-                #{c.claim.id} · {c.title} ·{" "}
-                {c.result
+      <div className="casePicker">
+        <FolderOpen size={18} />
+        <b>{tr("Interview files")}</b>
+        <select
+          aria-label={tr("Interview files")}
+          value={files[0].claim.id}
+          onChange={(e) => reviewInterview(Number(e.target.value))}
+        >
+          {files.map((c) => (
+            <option key={c.claim.id} value={c.claim.id}>
+              #{c.claim.id} · {tr(c.title)} ·{" "}
+              {tr(
+                c.result
                   ? decisionLabel(caseJudgement(c)!) + " · " + c.claim.status
-                  : c.refusal
-                    ? "Under review"
-                    : "Decision due"}
-              </option>
-            ))}
-          </select>
-          <button
-            className="secondary"
-            aria-expanded={expanded}
-            onClick={() =>
-              expanded ? closeInterviewFile() : reviewInterview(file.claim.id)
-            }
-          >
-            {expanded ? "Close file" : "Open file"}
-          </button>
-        </div>
-      )}
-      {expanded && <InterviewFile key={file.claim.id} file={file} />}
+                  : "Under review",
+              )}
+            </option>
+          ))}
+        </select>
+        <button
+          className="secondary"
+          onClick={() => reviewInterview(files[0].claim.id)}
+        >
+          {tr("Open file")}
+        </button>
+      </div>
       {effects.length > 0 && (
         <div className="caseEffects">
-          <small>Active claim decisions</small>
+          <small>{tr("Active claim decisions")}</small>
           {effects.map((c) => (
             <p key={c.claim.id}>
               <button onClick={() => reviewInterview(c.claim.id)}>
-                #{c.claim.id} · {world.lines[c.claim.line]}
+                #{c.claim.id} · {tr(world.lines[c.claim.line])}
               </button>
               {" · "}
               <Effect effect={c.result!.effect!} />
             </p>
           ))}
           {effects.some((c) => c.result?.effect?.scrutiny) && (
-            <p>Overlapping audit penalties do not stack.</p>
+            <p>{tr("Overlapping audit penalties do not stack.")}</p>
           )}
         </div>
       )}

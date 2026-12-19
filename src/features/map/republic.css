@@ -79,8 +79,6 @@
 .swatch.fire { background: #d9480f; }
 .swatch.wave { border: 2px solid #b3261e; }
 .swatch.own { background: #14806f; }
-.swatch.veritas { background: #6d287f; }
-.swatch.harbour { background: #0b6d8a; }
 .swatch.fraud { background: #9b1424; }
 
 .mapMarkers:not([style]) {
@@ -667,4 +665,37 @@
 .atlas .cartouche,
 .atlas .legend {
   z-index: 2;
+}
+
+.claimPin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, calc(-100% - 19px));
+  transition: none;
+  pointer-events: auto;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  background: #19253a;
+  color: var(--gold);
+  border: 2px solid var(--gold);
+  border-radius: 9px;
+  box-shadow: 0 4px 12px #23160655;
+  font: 700 13px system-ui;
+  white-space: nowrap;
+}
+.claimPin::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 9px);
+  border: 9px solid transparent;
+  border-top: 12px solid var(--gold);
+}
+.claimPin:is(:hover, :focus-visible) {
+  background: #304568;
+  outline: 2px solid white;
 }

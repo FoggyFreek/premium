@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { extend, useTick } from "@pixi/react";
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import { getLanguage } from "../../lib/i18n";
 import { printAtlas } from "./atlas";
 import { game } from "../../stores/game";
 import { random } from "../../engine/model";
@@ -20,7 +21,7 @@ function inkCity(i: number) {
     r = () => random(gen);
   const ink = "#393225";
   for (let row = 0; row < 3; row++) {
-    for (let x = 14 + row * 6; x < 125 - row * 6; ) {
+    for (let x = 14 + row * 6; x < 125 - row * 6;) {
       const w = 5 + r() * 9,
         y = 56 + row * 6,
         h = 5 + r() * 12 + (row === 0 && x > 32 && x < 94 ? 10 : 0);
@@ -47,7 +48,8 @@ function inkCity(i: number) {
         c.fillRect(x, y, w, h);
         c.strokeRect(x, y, w, h);
         c.fillStyle = ink;
-        for (let l = x + 2; l < x + w - 1; l += 3) c.fillRect(l, y + 2, 1.3, h - 4);
+        for (let l = x + 2; l < x + w - 1; l += 3)
+          c.fillRect(l, y + 2, 1.3, h - 4);
       };
       if (i === 0) {
         box(47, 32, 46, 16);
@@ -112,7 +114,11 @@ export function Terrain({
     container = useRef<Container>(null),
     time = useRef(0);
   const icons = useMemo(() => [0, 1, 2, 3].map((i) => inkCity(i)), []);
-  const atlas = useMemo(() => Texture.from(printAtlas(republic(rep.seed))), [rep.seed]);
+  const language = getLanguage();
+  const atlas = useMemo(
+    () => Texture.from(printAtlas(republic(rep.seed))),
+    [rep.seed, language],
+  );
   useEffect(() => () => atlas.destroy(true), [atlas]);
   useEffect(() => () => icons.forEach((t) => t.destroy(true)), [icons]);
   const scale = useRef(0),
@@ -126,7 +132,8 @@ export function Terrain({
       layer = data.current,
       map = container.current;
     const { pending, markers } = camera.current;
-    if (!f || !layer || !map || !markers || (!pending && !scale.current)) return;
+    if (!f || !layer || !map || !markers || (!pending && !scale.current))
+      return;
     if (pending) {
       const { x, y, s, zoom } = pending;
       camera.current.pending = null;
@@ -145,7 +152,9 @@ export function Terrain({
     const s = scale.current;
     if (
       drawn.current !== s &&
-      (s > drawn.current * 1.5 || drawn.current > s * 1.5 || performance.now() >= settleAt.current)
+      (s > drawn.current * 1.5 ||
+        drawn.current > s * 1.5 ||
+        performance.now() >= settleAt.current)
     ) {
       drawData(layer, rep, game, look, s);
       drawn.current = s;
@@ -157,15 +166,24 @@ export function Terrain({
     if (game.office < 0)
       rep.sites.slice(0, 4).forEach((s, i) => {
         const a = (now * 0.6 + i * 0.08) % 1;
-        f.circle(s.x, s.y, 15 + a * 19).stroke({ width: 3 * px * 1.5, color: 0xffe6a1, alpha: 1 - a });
+        f.circle(s.x, s.y, 15 + a * 19).stroke({
+          width: 3 * px * 1.5,
+          color: 0xffe6a1,
+          alpha: 1 - a,
+        });
       });
     // New claims ping their settlement.
     let pings = 0;
     for (const q of game.queue) {
-      if (game.day - q.day >= 2 || q.site === undefined || pings++ > 40) continue;
+      if (game.day - q.day >= 2 || q.site === undefined || pings++ > 40)
+        continue;
       const s = rep.sites[q.site],
         a = (now * 0.8 + q.id * 0.13) % 1;
-      f.circle(s.x, s.y, 4 + a * 14).stroke({ width: 2 * px * 1.4, color: 0xbf301e, alpha: 1 - a });
+      f.circle(s.x, s.y, 4 + a * 14).stroke({
+        width: 2 * px * 1.4,
+        color: 0xbf301e,
+        alpha: 1 - a,
+      });
     }
     for (const e of game.active) {
       if (!e.sites) continue;
@@ -220,9 +238,23 @@ export function Terrain({
   });
   return (
     <pixiContainer ref={container} eventMode="none">
-      <pixiSprite texture={atlas} x={-200} y={-150} width={1600} height={1100} />
+      <pixiSprite
+        texture={atlas}
+        x={-200}
+        y={-150}
+        width={1600}
+        height={1100}
+      />
       {rep.sites.slice(0, 4).map((s, i) => (
-        <pixiSprite key={i} texture={icons[i]} x={s.x - 70} y={s.y - 65} width={140} height={80} alpha={0.75} />
+        <pixiSprite
+          key={i}
+          texture={icons[i]}
+          x={s.x - 70}
+          y={s.y - 65}
+          width={140}
+          height={80}
+          alpha={0.75}
+        />
       ))}
       <pixiGraphics ref={data} draw={() => {}} />
       <pixiGraphics ref={fx} draw={() => {}} />

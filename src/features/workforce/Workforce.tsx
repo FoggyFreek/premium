@@ -2,7 +2,8 @@ import { CircleAlert, Plus, Minus } from "lucide-react";
 import {
   annualSkillLoss,
   hrSupport,
-  maintenanceBudget,
+  maintenanceSetting,
+  trainingStep,
   onboardingDays,
   trainingRate,
   yearlyDevelopment,
@@ -12,12 +13,15 @@ import { officeBenefits } from "../../engine/growth";
 import { efficiency, satisfaction } from "../../engine/systems";
 import { salary } from "../../engine/markets";
 import { useGame, dispatch, rule } from "../../stores/game";
-import { money, pct } from "../../lib/format";
+import { money, pct, decimal } from "../../lib/format";
 import { world } from "../../engine/model";
 import { Summary } from "../../components/Summary";
 import { Box } from "../../components/Box";
 import { Table } from "../../components/Table";
 import { Slider } from "../../components/Slider";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("workforce");
 
 export function Workforce() {
   const g = useGame(),
@@ -30,8 +34,7 @@ export function Workforce() {
   );
   const training = trainees * g.rules.training;
   const net = yearlyDevelopment(g, support) - annualSkillLoss;
-  const step = 1000;
-  const maintain = Math.ceil(maintenanceBudget(g, support) / step) * step;
+  const maintain = maintenanceSetting(g);
   return (
     <>
       <Summary
@@ -44,9 +47,14 @@ export function Workforce() {
           "Staff satisfaction": Math.round(satisfaction(g)) + " / 100",
         }}
       />
-      <Box title="Departments">
-        <p>Hiring · 7 days’ pay <span> · Severance · 30 days’ pay</span>
-          <Help label="staffing">Consultants advise after 30 days on staff. {officeBenefits[g.office]}</Help>
+      <Box title={tr("Departments")}>
+        <p>
+          {tr("Hiring · 7 days’ pay")}{" "}
+          <span> {tr("· Severance · 30 days’ pay")}</span>
+          <Help label={tr("staffing")}>
+            {tr("Consultants advise after 30 days on staff.")}{" "}
+            {tr(officeBenefits[g.office])}
+          </Help>
         </p>
         <Table
           head={[
@@ -62,9 +70,9 @@ export function Workforce() {
           {t.map((x, i) => (
             <tr key={i}>
               <td>
-                {world.teams[i]}
-                <Help label={world.teams[i]}>
-                  {
+                {tr(world.teams[i])}
+                <Help label={tr(world.teams[i])}>
+                  {tr(
                     [
                       "Risk selection",
                       "Settlement speed",
@@ -75,14 +83,14 @@ export function Workforce() {
                       "Each HR employee supports 20 staff. Skill and sick leave affect recruitment, retention, development and onboarding.",
                       "More precise market forecasts",
                       "Adjust sprint capacity in R&D to change development speed and workload. Click Safe there to give the team time to recover.",
-                    ][i]
-                  }
+                    ][i],
+                  )}
                 </Help>
               </td>
               <td>
                 <div className="count">
                   <button
-                    title={"Remove " + world.teams[i]}
+                    title={tr("Remove {0}", tr(world.teams[i]))}
                     disabled={!x.count}
                     onClick={() =>
                       dispatch({ kind: "staff", team: i, delta: -1 })
@@ -92,7 +100,7 @@ export function Workforce() {
                   </button>
                   {x.count}
                   <button
-                    title={"Hire " + world.teams[i]}
+                    title={tr("Hire {0}", tr(world.teams[i]))}
                     onClick={() =>
                       dispatch({ kind: "staff", team: i, delta: 1 })
                     }
@@ -102,16 +110,24 @@ export function Workforce() {
                 </div>
               </td>
               <td>
-                {x.skill < 5 && x.skill >= 4.95 ? "4.9+" : x.skill.toFixed(1)} / 5
+                {x.skill < 5 && x.skill >= 4.95
+                  ? tr("4.9+")
+                  : decimal(x.skill, 1)}{" "}
+                / 5
               </td>
               <td className={x.load > g.p.load ? "bad" : ""}>
-                {!x.count
-                  ? "Unstaffed"
-                  : pct(100 * x.load) + (x.load > g.p.load ? " High" : "")}
+                {tr(
+                  !x.count
+                    ? "Unstaffed"
+                    : pct(100 * x.load) +
+                        (x.load > g.p.load ? tr(" High") : ""),
+                )}
               </td>
               <td
                 className={efficiency(g, i) < 0.9 ? "bad" : ""}
-                title="Output per employee including systems and onboarding"
+                title={tr(
+                  "Output per employee including systems and onboarding",
+                )}
               >
                 {Math.round(100 * efficiency(g, i))}%
               </td>
@@ -122,42 +138,58 @@ export function Workforce() {
         </Table>
       </Box>
       <Box
-        title="Professional development"
+        title={tr("Professional development")}
         helpIcon={CircleAlert}
         help={
           <>
-            <strong>Training</strong>
+            <strong>{tr("Training")}</strong>
             <br />
-            Skill declines by {annualSkillLoss} point per year. HR coaching
-            lowers the training budget needed to offset that loss. Paid training
-            pauses at skill 5 and resumes when skill drops below 5.
+            {tr("Skill declines by")} {annualSkillLoss}{" "}
+            {tr(
+              "point per year. HR coaching lowers the training budget needed to offset that loss. Paid training pauses at skill 5 and resumes when skill drops below 5.",
+            )}
             <br />
             <br />
-            <strong>HR support</strong>
+            <strong>{tr("HR support")}</strong>
             <br />
-            New hires start at 75% output and reach full output in{" "}
-            {Math.ceil(onboardingDays(support))} days.{" "}
-            {support > 0
-              ? `Current HR support adds up to ${support.toFixed(2)} skill for non-HR hires, slows sick leave growth by ${pct(50 * support)} and speeds recovery.`
-              : "HR staff improve starting skill for non-HR hires, shorten onboarding, reduce sick leave and speed recovery."}
+            {tr("New hires start at 75% output and reach full output in")}{" "}
+            {Math.ceil(onboardingDays(support))} {tr("days.")}{" "}
+            {tr(
+              support > 0
+                ? `Current HR support adds up to ${decimal(support, 2)} skill for non-HR hires, slows sick leave growth by ${pct(50 * support)} and speeds recovery.`
+                : "HR staff improve starting skill for non-HR hires, shorten onboarding, reduce sick leave and speed recovery.",
+            )}
           </>
         }
       >
         <Slider
-          title="Annual training per employee"
+          title={tr("Annual training per employee")}
           min={0}
           max={30000}
-          step={step}
+          step={trainingStep}
           value={g.rules.training}
           unit="€"
           set={(n) => rule("training", n)}
         />
+        <button
+          className="secondary small"
+          disabled={g.rules.training === maintain}
+          onClick={() => rule("training", maintain)}
+          title={tr(
+            "Set the annual budget using current HR support. Recheck it when staffing changes.",
+          )}
+        >
+          {tr("Maintain skill ·")} {money(maintain)} {tr("/ year")}
+        </button>
         <p>
-          HR support <strong>{pct(100 * support)}</strong> · Maintain skill at{" "}
-          <strong>{money(maintain)} / year</strong> per employee · Net skill
-          below 5 <strong>{net > 0 ? "+" : ""}{net.toFixed(2)} / year</strong>
-          {" "}· Training today <strong>{money(training / 365)}</strong> for{" "}
-          {trainees} {trainees === 1 ? "employee" : "employees"}
+          {tr("HR support")} <strong>{pct(100 * support)}</strong>{" "}
+          {tr("· Net skill below 5")}{" "}
+          <strong>
+            {net > 0 ? "+" : ""}
+            {decimal(net, 2)} {tr("/ year")}
+          </strong>{" "}
+          {tr("· Training today")} <strong>{money(training / 365)}</strong>{" "}
+          {tr("for")} {trainees} {tr(trainees === 1 ? "employee" : "employees")}
         </p>
       </Box>
     </>

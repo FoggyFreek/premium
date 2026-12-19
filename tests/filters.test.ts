@@ -16,7 +16,6 @@ import {
   focusVec,
   liveMonth,
   newMonth,
-  restoreAnalytics,
   sameFocus,
   timeline,
   total,
@@ -101,36 +100,6 @@ test("all five filters intersect and every split reconciles live and archived da
         total(month, ALL)[metric],
       );
   }
-});
-
-test("old saves retain product totals and start joint history at rollover", () => {
-  const g = portfolio();
-  const active = focusVec(liveMonth(g), { ...blank(), area: 0, channel: 0 })[
-    M.active
-  ];
-  Reflect.deleteProperty(g.cube, "groups");
-  for (const m of [...g.months, g.month]) delete m.groups;
-  restoreAnalytics(g, g.agents);
-  assert.equal(filteredMonth(liveMonth(g), { province: [0] }), null);
-  assert.ok(filteredMonth(g.months[0], { product: [0, 1] }));
-  assert.ok(active > 0);
-  const current = g.month.m;
-  while (g.month.m === current && !g.ending) tick(g);
-  const view = filteredMonth(liveMonth(g), { province: [0], channel: [0] })!;
-  assert.equal(
-    total(view, ALL)[M.active],
-    g.book.reduce((n, id) => {
-      const a = g.agents[id];
-      return (
-        n +
-        (a.area === 0 &&
-        a.channel === 0 &&
-        g.contracts[id].partner === undefined
-          ? a.count
-          : 0)
-      );
-    }, 0),
-  );
 });
 
 test("analysts preserve the selection and only follow significant leads within it", () => {

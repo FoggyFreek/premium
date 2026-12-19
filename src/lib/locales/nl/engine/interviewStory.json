@@ -1,0 +1,11 @@
+{
+  "Customer": "Klant",
+  "Check": "Controle",
+  "receipt": "bon",
+  "valuation": "taxatie",
+  "cheque": "cheque",
+  "detail": "detail",
+  "context": "context",
+  "timeline": "tijdlijn",
+  "Try “{0}” and compare the reply with the independent record.": "Probeer de vraag ‘{0}’ en vergelijk het antwoord met de onafhankelijke bron."
+}

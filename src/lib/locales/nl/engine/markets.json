@@ -1,0 +1,21 @@
+{
+  "Hold": "Aanhouden",
+  "Watch": "Volgen",
+  "Keep cash available for claims. Another purchase would put you below the recommended buffer.": "Houd voldoende geld beschikbaar voor claims. Met nog een aankoop kom je onder de aanbevolen buffer.",
+  "No sector has a strong enough signal to buy. Keep cash on hand.": "Geen enkele sector geeft een duidelijk genoeg koopsignaal. Houd geld achter de hand.",
+  "tomorrow": "morgen",
+  "more": "meer",
+  "day": "dag",
+  "days": "dagen",
+  "over the {0}-day period": "voor de periode van {0} dagen",
+  "Hire a consultant to get {0}-day sector forecasts and trade suggestions.": "Neem een beleggingsadviseur aan voor sectorprognoses en handelsadvies voor de komende {0} dagen.",
+  "Portfolio locked. You can trade again in {0} days.": "Portefeuille geblokkeerd. Over {0} dagen kun je weer handelen.",
+  "{0} no longer looks weak enough to short. Consider covering.": "De vooruitzichten voor {0} zijn te goed geworden om short te blijven. Overweeg je shortpositie te sluiten.",
+  "{0} has the strongest outlook {1}. Consider buying one lot.": "{0} heeft de beste vooruitzichten {1}. Overweeg één pakket te kopen.",
+  "{0} looks weak {1}. Consider reducing your position.": "De vooruitzichten voor {0} zijn zwak {1}. Overweeg je positie te verkleinen.",
+  "{0} looks weak {1}. Review the short cost and margin before trading.": "De vooruitzichten voor {0} zijn zwak {1}. Controleer eerst de kosten en marge van een shortpositie.",
+  "I need {0} days before I can give you a forecast.": "Over {0} dagen kan ik je een prognose geven.",
+  "I need {0} more days before I can give you a forecast.": "Ik heb nog {0} dagen nodig om je een prognose te geven.",
+  "I need 1 more day before I can give you a forecast.": "Ik heb nog één dag nodig om je een prognose te geven.",
+  "Portfolio locked. You can trade again in 1 days.": "Portefeuille geblokkeerd. Morgen kun je weer handelen."
+}

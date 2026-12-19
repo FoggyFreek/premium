@@ -17,6 +17,7 @@ import {
   expire,
   biased,
   batchSize,
+  newBusinessSize,
   type Request,
 } from "./underwriting";
 import { closeImpact, hazardImpact } from "./impact";
@@ -153,7 +154,7 @@ function renew(g: Game, a: Person) {
     a.owner = competitor;
     return;
   }
-  const { adjust, probability } = buyer(g, a, x, market);
+  const { adjust, probability, terms } = buyer(g, a, x, market);
   const chance = probability(x.base) * (!ours && networkDown(g) ? 0.5 : 1);
   if (ours) adjustBook(g, a, -1);
   let issued = false;
@@ -162,9 +163,11 @@ function renew(g: Game, a: Person) {
       id: ++g.desk.serial,
       agent: a.id,
       day: g.day,
-      count: batchSize(p),
-      premium: quote(p, x, a) * adjust,
-      terms: { ...x },
+      // New distribution changes prospect volume, never the number of
+      // existing direct customers renewing on a single anniversary.
+      count: !ours ? newBusinessSize(g, l) : via >= 0 ? batchSize(p) : a.count,
+      premium: quote(p, terms, a) * adjust,
+      terms: terms.modules ? structuredClone(terms) : { ...terms },
       claims: a.prior + a.history,
       verified: a.verified || a.caught > 0,
       reason: "",
@@ -244,15 +247,15 @@ function workforce(g: Game) {
         0,
         0.65,
       );
-    const training = trainingRate(g, i, g.day);
+    const training = trainingRate(g, i);
     const payroll = t.count * (salary(p, i) + training);
     t.skill = nextSkill(g, t.skill, support, training);
     wages += payroll;
     items["salary" + i] = payroll / 365;
-    const hrSkill = g.day >= g.hrStart ? 5 * support : skill(g, hrTeam);
+    const hrSkill = 5 * support;
     const overload = t.over ? p.overload : 1;
     // Adding HR must not reroll departures in investment and ICT.
-    const roll = i === hrTeam && g.day >= g.hrStart
+    const roll = i === hrTeam
       ? random({ rng: streamSeed(g, 13, i) })
       : random(g);
     if (
@@ -273,7 +276,7 @@ function workforce(g: Game) {
       g.resignations.push({
         team: i,
         day: g.day,
-        tenure: hired == null ? null : g.day - hired,
+        tenure: g.day - hired,
         workload: t.load,
         satisfaction: satisfaction(g),
         hrSkill,
@@ -532,7 +535,7 @@ function studies(g: Game) {
 }
 function monthly(g: Game) {
   const { p, rules: r } = g;
-  if (g.day >= g.impactStart && g.rep > 50) {
+  if (g.rep > 50) {
     const before = g.rep;
     // Campaign credit already decays on its own schedule.
     const temporary = g.prevention.reduce((sum, r) => sum + r.credit, 0);
@@ -655,10 +658,8 @@ function endYear(g: Game) {
     costs: g.y.costs,
     items: g.y.items,
     premium: g.y.premium,
-    estimated: g.estimatedLines,
   });
   g.lines = rolloverLines(g.lines);
-  g.estimatedLines = false;
   g.period++;
   statistics(g, countryStatistics(g));
   for (const a of g.agents) a.priorDays = a.priorEarned = 0;
@@ -704,7 +705,7 @@ function beginDay(g: Game, dayOfYear: number) {
     const event = rep.regionalEvents.find(e => e.t === t);
     if (event)
       news(g, world.cities[event.area].label + " · " + event.title + " · " + event.detail);
-    if (day >= g.growthStart && g.period >= 5) {
+    if (g.period >= 5) {
       const rates = world.lines.map((_, l) => costPressure(g, l));
       const highest = Math.max(...rates);
       const high = world.lines.filter((_, l) => rates[l] === highest);
@@ -723,7 +724,7 @@ function beginDay(g: Game, dayOfYear: number) {
     if (g.reinsurance.years[g.period])
       news(g, "Annual reinsurance active · See Reinsurance for limits");
   }
-  if (day >= g.growthStart && day === 30)
+  if (day === 30)
     news(
       g,
       "Data room · An analyst can review your largest active product for proof of purchase",
@@ -805,7 +806,7 @@ function repriceRivals(g: Game) {
         // A small carrier cannot pull the whole market up by raising its
         // asking price. A 5% market share restores the full rival response.
         influence =
-          g.day >= g.pricingStart && tariff > base
+          tariff > base
             ? clamp(g.policies / (0.05 * p.population))
             : 1,
         target = influence === 1 ? tariff : base + (tariff - base) * influence;
@@ -844,6 +845,12 @@ function renewPolicies(g: Game, dayOfYear: number) {
 }
 
 function accruePremiums(g: Game) {
+  for(const key in g.moduleRows){
+    const row=g.moduleRows[key];
+    row.days+=row.active;
+    row.expected+=row.rate/365;
+    row.earned+=row.annual/365;
+  }
   for (const l of g.lines) {
     l.earned += l.annual / 365;
     l.policyDays += l.active;

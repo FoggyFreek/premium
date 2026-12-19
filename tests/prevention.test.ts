@@ -136,7 +136,10 @@ const close = (a: number, b: number) =>
 
 test("70 initiatives cover every peril, including whole products and across products", () => {
   assert.equal(initiatives.length, 70);
-  assert.equal(Object.keys(initiative).length, initiatives.length);
+  assert.deepEqual(
+    Object.values(initiative).filter((x) => !x.weather),
+    initiatives,
+  );
   const g = company();
   advance(g, 365);
   for (const [l, ks] of perils.entries()) {

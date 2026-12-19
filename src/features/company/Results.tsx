@@ -10,11 +10,14 @@ import {
   type Result,
 } from "../../engine/campaign";
 import { archivedRows, useGame } from "../../stores/game";
-import { money, pct, scoreMoney } from "../../lib/format";
+import { money, pct, scoreMoney, grouped } from "../../lib/format";
 import { report } from "../../engine/tick";
 import { snapshot } from "../../stores/archive";
 import { CompanyTimeline } from "./CompanyTimeline";
 import { GlobalBoard } from "./SharedScores";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("company");
 
 function Details({
   row: r,
@@ -47,7 +50,7 @@ function Details({
       ? pct((100 * (r.claims + r.costs)) / r.premium)
       : "—",
     "Market share": pct((100 * r.policies) / g.p.population),
-    "Active policies": r.policies.toLocaleString(),
+    "Active policies": grouped(r.policies),
     Employees: g.teams.reduce((s, t) => s + t.count, 0),
     "Projects delivered": Object.keys(g.rd.done).length,
     "Measures unlocked": g.unlocked.length,
@@ -76,35 +79,36 @@ function Details({
     <div className="companyDetail">
       <button onClick={back}>
         <ArrowLeft size={16} />
-        Back to results
+        {tr("Back to results")}
       </button>
       <h2>{r.name}</h2>
       <p>
-        {r.ending} · {r.mode} · {r.years} years · Day {r.day} ·{" "}
-        {world.cities[r.office]?.name} · Seed {r.seed} · v{r.version}
+        {tr(r.ending)} · {tr(r.mode)} · {r.years} {tr("years · Day")} {r.day} ·{" "}
+        {world.cities[r.office]?.name} {tr("· Seed")} {r.seed} {tr("· v")}
+        {r.version}
       </p>
       <strong className={r.profit < 0 ? "bad" : "good"}>
-        {scoreMoney(r.profit)} cumulative net profit
+        {scoreMoney(r.profit)} {tr("cumulative net profit")}
       </strong>
       <dl>
         {Object.entries(entries).map(([k, v]) => (
           <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
+            <dt>{tr(k)}</dt>
+            <dd>{tr(v)}</dd>
           </div>
         ))}
       </dl>
-      <h3>Portfolio</h3>
+      <h3>{tr("Portfolio")}</h3>
       <p>
         {g.lines
           .flatMap((l, i) =>
-            l.active ? [world.lines[i] + " " + l.active.toLocaleString()] : [],
+            l.active ? [tr(world.lines[i]) + " " + grouped(l.active)] : [],
           )
-          .join(" · ") || "No active policies"}
+          .join(" · ") || tr("No active policies")}
       </p>
-      <h3>Company timeline</h3>
+      <h3>{tr("Company timeline")}</h3>
       <CompanyTimeline game={g} />
-      <h3>Financial history</h3>
+      <h3>{tr("Financial history")}</h3>
       <div className="table">
         <table>
           <thead>
@@ -117,7 +121,7 @@ function Details({
                 "Profit",
                 "Solvency",
               ].map((v) => (
-                <th key={v}>{v}</th>
+                <th key={v}>{tr(v)}</th>
               ))}
             </tr>
           </thead>
@@ -125,12 +129,12 @@ function Details({
             {periods.map((y, i) => (
               <tr key={i}>
                 <td>
-                  Year {y.year}
-                  {i >= g.period ? " (partial)" : ""}
+                  {tr("Year")} {y.year}
+                  {tr(i >= g.period ? " (partial)" : "")}
                 </td>
                 <td>{money(y.premium)}</td>
                 <td>{money(y.claims)}</td>
-                <td>{y.combined === null ? "—" : pct(y.combined)}</td>
+                <td>{tr(y.combined === null ? "—" : pct(y.combined))}</td>
                 <td>{money(y.profit)}</td>
                 <td>{pct(y.solvency)}</td>
               </tr>
@@ -140,7 +144,7 @@ function Details({
       </div>
       <button className="secondary" onClick={download}>
         <Download size={16} />
-        Export full company state
+        {tr("Export full company state")}
       </button>
     </div>
   );
@@ -174,21 +178,23 @@ export function Results({ history }: { history: boolean }) {
   return (
     <div className="companyResults">
       <h2>
-        {history ? "Company history" : "Leaderboards"}
-        <Help label={history ? "company history" : "leaderboards"}>
-          {history
-            ? "Open a completed, failed or retired company on this device to inspect its final state."
-            : "Global shows scores players have shared. Local includes every qualifying finish on this device. Scores rank by cumulative net profit for each duration and balance version."}
+        {tr(history ? "Company history" : "Leaderboards")}
+        <Help label={tr(history ? "company history" : "leaderboards")}>
+          {tr(
+            history
+              ? "Open a completed, failed or retired company on this device to inspect its final state."
+              : "Global shows scores players have shared. Local includes every qualifying finish on this device. Scores rank by cumulative net profit for each duration and balance version.",
+          )}
         </Help>
       </h2>
       {!history && (
         <div className="boardActions">
           <div className="boardSwitch">
             <button aria-pressed={global} onClick={() => setGlobal(true)}>
-              Global
+              {tr("Global")}
             </button>
             <button aria-pressed={!global} onClick={() => setGlobal(false)}>
-              Local
+              {tr("Local")}
             </button>
           </div>
           <div className="boardSwitch">
@@ -198,12 +204,12 @@ export function Results({ history }: { history: boolean }) {
                 aria-pressed={years === n}
                 onClick={() => setYears(n)}
               >
-                {n} years
+                {n} {tr("years")}
               </button>
             ))}
           </div>
           <select
-            aria-label="Balance version"
+            aria-label={tr("Balance version")}
             value={version}
             onChange={(e) => setVersion(e.target.value)}
           >
@@ -215,7 +221,7 @@ export function Results({ history }: { history: boolean }) {
               ]),
             ].map((v) => (
               <option key={v} value={v}>
-                Balance {v}
+                {tr("Balance")} {tr(v)}
               </option>
             ))}
           </select>
@@ -223,7 +229,7 @@ export function Results({ history }: { history: boolean }) {
       )}
       {!history && version === balance.version && (
         <p className="boardTarget">
-          Seed {rankedSeed(years)} · Challenge target{" "}
+          {tr("Seed")} {rankedSeed(years)} {tr("· Challenge target")}{" "}
           {money(challenges.find((c) => c.years === years)!.target)}
         </p>
       )}
@@ -238,20 +244,21 @@ export function Results({ history }: { history: boolean }) {
         />
       ) : error ? (
         <p role="alert" className="bad">
-          {error}
+          {tr(error)}
         </p>
       ) : !list ? (
-        <p>Loading results…</p>
+        <p>{tr("Loading results…")}</p>
       ) : list.length === 0 ? (
         <div className="boardBlank">
           <Trophy />
-          <h3>{history ? "No archived companies yet" : "No scores yet"}</h3>
+          <h3>{tr(history ? "No archived companies yet" : "No scores yet")}</h3>
           <p>
             {history
-              ? "Your first result will appear when the company closes."
-              : "Complete a " +
-                years +
-                "-year ranked campaign with profitable underwriting and active policies to set the first score."}
+              ? tr("Your first result will appear when the company closes.")
+              : tr(
+                  "Complete a {0}-year ranked campaign with profitable underwriting and active policies to set the first score.",
+                  years,
+                )}
           </p>
         </div>
       ) : (
@@ -271,14 +278,15 @@ export function Results({ history }: { history: boolean }) {
             <span>
               <strong>{r.name}</strong>
               <em>
-                {world.cities[r.office]?.name} · Seed {r.seed} · {r.years}y ·{" "}
-                {r.mode}
+                {world.cities[r.office]?.name} {tr("· Seed")} {r.seed} ·{" "}
+                {r.years}
+                {tr("y ·")} {tr(r.mode)}
               </em>
             </span>
             <span>
-              {r.ending}
+              {tr(r.ending)}
               <em>
-                Day {r.day} · {r.policies.toLocaleString()} policies
+                {tr("Day")} {r.day} · {grouped(r.policies)} {tr("policies")}
               </em>
             </span>
             <strong className={r.profit < 0 ? "bad" : "good"}>

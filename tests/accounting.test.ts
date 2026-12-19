@@ -8,7 +8,6 @@ import { dailyReputationLoss, longWaitDays, overdueClaims } from "../src/engine/
 import {
   lineResults,
   policyYear,
-  restoreAccounting,
 } from "../src/engine/performance";
 
 function start() {
@@ -120,22 +119,6 @@ test("policy and product ledgers reconcile after renewals, lapses, partner books
     if (r.earned) close(r.combined!, (100 * (r.incurred + r.costs)) / r.earned);
   });
 });
-test("save migration reconstructs open reserves once without double counting", () => {
-  const g = start();
-  advance(g, 200);
-  const expected = incurred(g.y);
-  assert.ok(expected > 0);
-  Reflect.deleteProperty(g, "contracts");
-  restoreAccounting(g, g.agents);
-  restoreAccounting(g, g.agents);
-  assert.equal(incurred(g.y), expected);
-  assert.equal(g.estimatedLines, true);
-  assert.deepEqual(
-    g.contracts[g.book[0]],
-    g.products[g.agents[g.book[0]].line],
-  );
-});
-
 test("only direct claims still open past the deadline incur daily follow-up costs", () => {
   const g = create(7);
   act(g, { kind: "office", city: 1 });

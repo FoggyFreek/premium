@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Gauge } from "lucide-react";
 import { money, pct } from "../../lib/format";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("finance");
 
 function Skyline() {
   return (
@@ -62,13 +65,13 @@ export function CombinedRatio({ ratio }: { ratio: number | null }) {
   return (
     <div>
       <Gauge />
-      Combined ratio
+      {tr("Combined ratio")}
       <strong
         className={
           ratio == null || ratio === 100 ? "" : ratio < 100 ? "good" : "bad"
         }
       >
-        {ratio == null ? "—" : pct(ratio)}
+        {tr(ratio == null ? "—" : pct(ratio))}
       </strong>
     </div>
   );
@@ -98,25 +101,25 @@ export function ReportCover({
     <>
       <div className="annualPicker">
         <button
-          aria-label="Previous year"
+          aria-label={tr("Previous year")}
           disabled={!index}
           onClick={() => select(index - 1)}
         >
           <ChevronLeft size={17} />
         </button>
         <select
-          aria-label="Report year"
+          aria-label={tr("Report year")}
           value={index}
           onChange={(e) => select(+e.target.value)}
         >
           {periods.map((label, i) => (
             <option key={i} value={i}>
-              {label}
+              {tr(label)}
             </option>
           ))}
         </select>
         <button
-          aria-label="Next year"
+          aria-label={tr("Next year")}
           disabled={index === last}
           onClick={() => select(index + 1)}
         >
@@ -127,7 +130,7 @@ export function ReportCover({
         <Skyline />
 
         <div className="annualHeadline">
-          <small>{period}</small>
+          <small>{tr(period)}</small>
           <div>{label}</div>
           <strong className={result < 0 ? "bad" : ""}>{money(result)}</strong>
           {note}

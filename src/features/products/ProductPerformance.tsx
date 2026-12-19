@@ -1,3 +1,4 @@
+import { CarrierText } from "../../components/Carrier";
 import { Fragment, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
@@ -8,7 +9,10 @@ import {
 import { partnerResults } from "../../engine/partners";
 import { world } from "../../engine/model";
 import { useGame } from "../../stores/game";
-import { money, pct, date, grouped } from "../../lib/format";
+import { money, pct, date, grouped, decimal } from "../../lib/format";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("products");
 
 type Row = ReturnType<typeof lineResults>[number];
 function Ratio({ row }: { row: Pick<Row, "combined"> }) {
@@ -16,18 +20,20 @@ function Ratio({ row }: { row: Pick<Row, "combined"> }) {
   return (
     <span className={row.combined > 100 ? "bad" : "good"}>
       {pct(row.combined)} ·{" "}
-      {row.combined > 100
-        ? "Loss"
-        : row.combined === 100
-          ? "Break-even"
-          : "Profit"}
+      {tr(
+        row.combined > 100
+          ? "Loss"
+          : row.combined === 100
+            ? "Break-even"
+            : "Profit",
+      )}
     </span>
   );
 }
 function duration(days: number) {
   return days < 365
-    ? Math.floor(days) + " days"
-    : (days / 365).toFixed(1) + " years";
+    ? tr(Math.floor(days) === 1 ? "1 day" : "{0} days", Math.floor(days))
+    : tr("{0} years", decimal(days / 365, 1));
 }
 
 export function ProductPerformance({
@@ -55,7 +61,6 @@ export function ProductPerformance({
   const canFilter = visible.some(Boolean) && !visible.every(Boolean);
   const selected =
     all || !canFilter || visible[line] ? line : visible.indexOf(true);
-  const estimated = snapshot?.estimated ?? g.estimatedLines;
   // Partner portfolios are part of their line; they show as sub-rows, not extra totals.
   const partners = partnerResults(g, snapshot?.year).filter(
     (r) => r.earned > 0 || r.claims > 0 || r.active > 0,
@@ -70,12 +75,16 @@ export function ProductPerformance({
     claims: sum((r) => r.claims ?? 0),
     claimed: sum((r) => r.claimed ?? 0),
   };
-  const totalCombined = underwritingRatio(totals.earned, totals.incurred, totals.costs);
+  const totalCombined = underwritingRatio(
+    totals.earned,
+    totals.incurred,
+    totals.costs,
+  );
   return (
     <div className="stack">
       <section className="box productBook">
         <div className="marketHeading">
-          <h3>Product performance</h3>
+          <h3>{tr("Product performance")}</h3>
           <div className="actions">
             {canFilter && (
               <label>
@@ -84,23 +93,23 @@ export function ProductPerformance({
                   checked={all}
                   onChange={(e) => setAll(e.target.checked)}
                 />
-                Show all products
+                {tr("Show all products")}
               </label>
             )}
             <select
-              aria-label="Reporting period"
+              aria-label={tr("Reporting period")}
               value={year}
               onChange={(e) => setYear(+e.target.value)}
             >
               <option value={0}>
-                {2025 + Math.floor(g.day / 365)} · Year to date
+                {2025 + Math.floor(g.day / 365)} {tr("· Year to date")}
               </option>
               {g.lineHistory
                 .slice()
                 .reverse()
                 .map((y) => (
                   <option key={y.year} value={y.year}>
-                    {2024 + y.year} · Full year
+                    {2024 + y.year} {tr("· Full year")}
                   </option>
                 ))}
             </select>
@@ -124,7 +133,7 @@ export function ProductPerformance({
                   "Result",
                   "Renewal rate",
                 ].map((h) => (
-                  <th key={h}>{h}</th>
+                  <th key={h}>{tr(h)}</th>
                 ))}
               </tr>
             </thead>
@@ -138,78 +147,106 @@ export function ProductPerformance({
                   r.active > 0;
                 return (
                   <Fragment key={i}>
-                  <tr className={selected === i ? "picked" : ""}>
-                    <td>
-                      <button
-                        aria-pressed={i === selected}
-                        onClick={() => pick(i)}
-                      >
-                        {world.lines[i]}
-                        <ChevronRight size={14} />
-                      </button>
-                      {!snapshot && !g.products[i] && (
-                        <p>
-                          {partners.some((p) => world.partners[p.i].line === i && p.active > 0)
-                            ? "Through partners only"
-                            : displayed
-                              ? "Retired"
-                              : "Off sale"}
-                        </p>
-                      )}
-                    </td>
-                    <td>{grouped(r.active)}</td>
-                    {[r.earned, r.paid, r.incurred, r.costs].map((n, j) => (
-                      <td key={j}>{displayed ? money(n) : "—"}</td>
-                    ))}
-                    <td>{r.claims === undefined ? "—" : grouped(r.claims)}</td>
-                    <td>
-                      {r.frequency === null ? "—" : r.frequency.toFixed(1) + "%"}
-                    </td>
-                    <td>{r.severity === null ? "—" : money(r.severity)}</td>
-                    <td>
-                      <Ratio row={r} />
-                    </td>
-                    <td>{displayed ? money(r.result) : "—"}</td>
-                    <td>
-                      {r.retention === null ? "—" : pct(r.retention)}
-                      {r.eligible > 0 && (
-                        <p>
-                          {grouped(r.renewals)} of {grouped(r.eligible)}
-                        </p>
-                      )}
-                    </td>
-                  </tr>
-                  {partners
-                    .filter((p) => world.partners[p.i].line === i)
-                    .map((p) => (
-                      <tr key={"p" + p.i} className="partnerRow">
-                        <td>
-                          {world.partners[p.i].name}
-                          <p>Partner book · {world.partners[p.i].product}</p>
-                        </td>
-                        <td>{grouped(Math.round(p.active))}</td>
-                        <td>{money(p.earned)}</td>
-                        <td>—</td>
-                        <td title="Reported value of claims">{money(p.claimed)}</td>
-                        <td title="Commission plus a policy-day share of other costs">
-                          {money(p.costs)}
-                        </td>
-                        <td>{grouped(Math.round(p.claims))}</td>
-                        <td>{p.frequency === null ? "—" : p.frequency.toFixed(1) + "%"}</td>
-                        <td>{p.severity === null ? "—" : money(p.severity)}</td>
-                        <td>
-                          <Ratio row={p} />
-                        </td>
-                        <td>{money(p.result)}</td>
-                        <td>—</td>
-                      </tr>
-                    ))}
+                    <tr className={selected === i ? "picked" : ""}>
+                      <td>
+                        <button
+                          aria-pressed={i === selected}
+                          onClick={() => pick(i)}
+                        >
+                          {tr(world.lines[i])}
+                          <ChevronRight size={14} />
+                        </button>
+                        {!snapshot && !g.products[i] && (
+                          <p>
+                            {tr(
+                              partners.some(
+                                (p) =>
+                                  world.partners[p.i].line === i &&
+                                  p.active > 0,
+                              )
+                                ? "Through partners only"
+                                : displayed
+                                  ? "Retired"
+                                  : "Off sale",
+                            )}
+                          </p>
+                        )}
+                      </td>
+                      <td>{grouped(r.active)}</td>
+                      {[r.earned, r.paid, r.incurred, r.costs].map((n, j) => (
+                        <td key={j}>{displayed ? money(n) : "—"}</td>
+                      ))}
+                      <td>
+                        {r.claims === undefined ? "—" : grouped(r.claims)}
+                      </td>
+                      <td>
+                        {r.frequency === null
+                          ? "—"
+                          : decimal(r.frequency, 1) + "%"}
+                      </td>
+                      <td>{r.severity === null ? "—" : money(r.severity)}</td>
+                      <td>
+                        <Ratio row={r} />
+                      </td>
+                      <td>{displayed ? money(r.result) : "—"}</td>
+                      <td>
+                        {r.retention === null ? "—" : pct(r.retention)}
+                        {r.eligible > 0 && (
+                          <p>
+                            {grouped(r.renewals)} {tr("of")}{" "}
+                            {grouped(r.eligible)}
+                          </p>
+                        )}
+                      </td>
+                    </tr>
+                    {partners
+                      .filter((p) => world.partners[p.i].line === i)
+                      .map((p) => (
+                        <tr key={"p" + p.i} className="partnerRow">
+                          <td>
+                            <CarrierText>
+                              {world.partners[p.i].name}
+                            </CarrierText>
+                            <p>
+                              {tr("Partner book ·")}{" "}
+                              {tr(world.partners[p.i].product)}
+                            </p>
+                          </td>
+                          <td>{grouped(Math.round(p.active))}</td>
+                          <td>{money(p.earned)}</td>
+                          <td>—</td>
+                          <td title={tr("Reported value of claims")}>
+                            {money(p.claimed)}
+                          </td>
+                          <td
+                            title={tr(
+                              "Commission plus a policy-day share of other costs",
+                            )}
+                          >
+                            {money(p.costs)}
+                          </td>
+                          <td>{grouped(Math.round(p.claims))}</td>
+                          <td>
+                            {p.frequency === null
+                              ? "—"
+                              : decimal(p.frequency, 1) + "%"}
+                          </td>
+                          <td>
+                            {p.severity === null ? "—" : money(p.severity)}
+                          </td>
+                          <td>
+                            <Ratio row={p} />
+                          </td>
+                          <td>{money(p.result)}</td>
+                          <td>—</td>
+                        </tr>
+                      ))}
                   </Fragment>
                 );
               })}
               <tr className="totalRow">
                 <td>
-                  <b>Total</b>
+                  <b>{tr("Total")}</b>
                 </td>
                 <td>{grouped(totals.active)}</td>
                 <td>{money(totals.earned)}</td>
@@ -218,7 +255,9 @@ export function ProductPerformance({
                 <td>{money(totals.costs)}</td>
                 <td>{grouped(totals.claims)}</td>
                 <td>—</td>
-                <td>{totals.claims ? money(totals.claimed / totals.claims) : "—"}</td>
+                <td>
+                  {totals.claims ? money(totals.claimed / totals.claims) : "—"}
+                </td>
                 <td>
                   <Ratio row={{ combined: totalCombined }} />
                 </td>
@@ -229,17 +268,23 @@ export function ProductPerformance({
           </table>
         </div>
         <details className="gameNotes">
-          <summary>Performance metrics</summary>
-          <p>Frequency counts claims per 100 policy-years. Average claim uses reported values. Active policies are counted at period end. Renewal rate counts policies retained when due.</p>
-          <p>Incurred claims include payments and changes in outstanding claims. Combined ratio divides incurred claims plus costs by earned premium. Below 100% means an underwriting profit.</p>
-          <p>Partner books count toward their product line and carry their own commission and targeted campaign costs. Shared costs follow insured policy-days. Investment income is excluded.</p>
-        </details>
-        {estimated && (
-          <p className="amber">
-            Legacy data · Earlier terms and lapses may be missing. Archived
-            years use paid claims where reserves were unavailable.
+          <summary>{tr("Performance metrics")}</summary>
+          <p>
+            {tr(
+              "Frequency counts claims per 100 policy-years. Average claim uses reported values. Active policies are counted at period end. Renewal rate counts policies retained when due.",
+            )}
           </p>
-        )}
+          <p>
+            {tr(
+              "Incurred claims include payments and changes in outstanding claims. Combined ratio divides incurred claims plus costs by earned premium. Below 100% means an underwriting profit.",
+            )}
+          </p>
+          <p>
+            {tr(
+              "Partner books count toward their product line and carry their own commission and targeted campaign costs. Shared costs follow insured policy-days. Investment income is excluded.",
+            )}
+          </p>
+        </details>
       </section>
       <Loyalty line={selected} key={selected} />
     </div>
@@ -258,28 +303,30 @@ function Loyalty({ line }: { line: number }) {
   const start = current * size;
   return (
     <section className="box productBook">
-      <h3>{world.lines[line]} · Customer loyalty today</h3>
+      <h3>
+        {tr(world.lines[line])} {tr("· Customer loyalty today")}
+      </h3>
       {!t.count ? (
-        <p>No active policies · Select another product.</p>
+        <p>{tr("No active policies · Select another product.")}</p>
       ) : (
         <>
           <div className="loyalty">
             <div>
-              <small>Active policies</small>
+              <small>{tr("Active policies")}</small>
               <strong>{grouped(t.count)}</strong>
             </div>
             <div>
-              <small>Average age of policy</small>
+              <small>{tr("Average age of policy")}</small>
               <strong>{duration(t.average)}</strong>
             </div>
             <div>
-              <small>Held for 1+ years</small>
+              <small>{tr("Held for 1+ years")}</small>
               <strong>
                 {grouped(t.loyal)} · {pct((100 * t.loyal) / t.count)}
               </strong>
             </div>
             <div>
-              <small>Oldest policy</small>
+              <small>{tr("Oldest policy")}</small>
               <strong>{duration(t.members[0].age)}</strong>
             </div>
           </div>
@@ -287,7 +334,7 @@ function Loyalty({ line }: { line: number }) {
             {["Under 1 year", "1 to <3 years", "3 to <5 years", "5+ years"].map(
               (label, i) => (
                 <div key={label}>
-                  <span>{label}</span>
+                  <span>{tr(label)}</span>
                   <div>
                     <i
                       style={{ width: (100 * t.buckets[i]) / t.count + "%" }}
@@ -298,7 +345,11 @@ function Loyalty({ line }: { line: number }) {
               ),
             )}
           </div>
-          <p>Tenure resets after a lapse. Rows group matching policy terms.</p>
+          <p>
+            {tr(
+              "Tenure resets after a lapse. Rows group matching policy terms.",
+            )}
+          </p>
           <div className="table">
             <table>
               <thead>
@@ -311,7 +362,7 @@ function Loyalty({ line }: { line: number }) {
                     "Renewals",
                     "Annual price each",
                   ].map((h) => (
-                    <th key={h}>{h}</th>
+                    <th key={h}>{tr(h)}</th>
                   ))}
                 </tr>
               </thead>
@@ -331,18 +382,18 @@ function Loyalty({ line }: { line: number }) {
           </div>
           <div className="regFooter">
             <span>
-              {start + 1}–{Math.min(start + size, t.members.length)} of{" "}
-              {grouped(t.members.length)} groups · Oldest first
+              {start + 1}–{Math.min(start + size, t.members.length)} {tr("of")}{" "}
+              {grouped(t.members.length)} {tr("groups · Oldest first")}
             </span>
             <button
-              aria-label="Previous policy groups"
+              aria-label={tr("Previous policy groups")}
               disabled={!current}
               onClick={() => move(current - 1)}
             >
               <ChevronLeft size={16} />
             </button>
             <button
-              aria-label="Next policy groups"
+              aria-label={tr("Next policy groups")}
               disabled={start + size >= t.members.length}
               onClick={() => move(current + 1)}
             >

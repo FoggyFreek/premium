@@ -49,8 +49,29 @@
   color: var(--gold);
   border-color: currentColor;
 }
-.companyNav button[aria-label="Close"] {
+.languageSelect {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+}
+.companyNav .languageSelect {
+  display: inline-flex;
   margin-left: auto;
+}
+.languageSelect select,
+.companyHub .languageSelect select {
+  color: var(--text);
+  background: #101827;
+  border: 1px solid #40516a;
+  border-radius: 7px;
+  padding: 6px;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .companyNav {
+    flex-wrap: wrap;
+  }
 }
 .companyBody {
   padding: 28px 34px 32px;

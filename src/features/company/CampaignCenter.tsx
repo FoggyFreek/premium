@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Building2, Trophy, Archive, X } from "lucide-react";
 import { archiveStatus, retryArchive, useGame } from "../../stores/game";
 import { sections } from "./sections";
+import { LanguageSelect } from "../../components/LanguageSelect";
 import { SetupForm } from "./SetupForm";
 import { Results } from "./Results";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("company");
 
 const icons = [Building2, Trophy, Archive];
 
@@ -27,14 +31,14 @@ export function CampaignCenter({
     <dialog
       ref={ref}
       className="companyHub"
-      aria-label="Campaigns"
+      aria-label={tr("Campaigns")}
       onCancel={(e) => {
         e.preventDefault();
         if (dismiss) close();
       }}
     >
       <div className="companyNav">
-        <img src="/shield.svg" alt="Premium" />
+        <img src="/shield.svg" alt="PREMIUM" />
         {sections.map((key, i) => {
           const Icon = icons[i];
           return (
@@ -44,12 +48,13 @@ export function CampaignCenter({
               onClick={() => setTab(key)}
             >
               <Icon size={16} />
-              {key}
+              {tr(key)}
             </button>
           );
         })}
+        <LanguageSelect />
         {dismiss && (
-          <button aria-label="Close" onClick={close}>
+          <button aria-label={tr("Close")} onClick={close}>
             <X size={18} />
           </button>
         )}
@@ -57,8 +62,10 @@ export function CampaignCenter({
       <div className="companyBody">
         {archiveStatus === "failed" && (
           <p className="bad">
-            The final archive could not be saved. Free browser storage and{" "}
-            <button onClick={retryArchive}>retry</button>.
+            {tr(
+              "The final archive could not be saved. Free browser storage and",
+            )}{" "}
+            <button onClick={retryArchive}>{tr("retry")}</button>.
           </p>
         )}
         <div hidden={tab !== sections[0]}>

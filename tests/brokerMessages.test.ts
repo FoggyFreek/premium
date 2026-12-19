@@ -80,7 +80,7 @@ test("Iris refers only to active Saltmere flooding and leaves the simulation unc
   assert.notEqual(brokerMessage(g, 2).topic, "current");
 });
 
-test("expired offers are remembered across saves without inventing legacy outcomes", () => {
+test("expired offers are remembered across saves", () => {
   const g = create(23);
   for (let round = 1; round <= 2; round++) {
     g.day = g.offers[0].arrives + Math.round(g.p.offerValid);
@@ -96,10 +96,4 @@ test("expired offers are remembered across saves without inventing legacy outcom
     assert.deepEqual(restored.offers[0].previous, g.offers[0].previous);
     assert.deepEqual(brokerMessage(restored, 0), brokerMessage(g, 0));
   }
-  const old = JSON.parse(raw);
-  delete old.offers[0].previous;
-  assert.equal(
-    brokerMessage(deserializeGame(JSON.stringify(old)), 0).topic,
-    "returning",
-  );
 });

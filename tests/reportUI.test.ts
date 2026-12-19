@@ -5,7 +5,7 @@ import { JSDOM } from "jsdom";
 import { create } from "../src/engine/model";
 import { report } from "../src/engine/tick";
 
-test("reports navigate closed years and the live ledger, including legacy claims", async (t) => {
+test("reports navigate closed years and the live ledger", async (t) => {
   const { window } = new JSDOM("<body></body>", { url: "http://localhost/" });
   Object.assign(globalThis, {
     window,
@@ -26,14 +26,14 @@ test("reports navigate closed years and the live ledger, including legacy claims
   assert.ok(ui.getByText("Annual report due 31 Dec 2025"));
   assert.ok(ui.getByText("—"));
   game.reports.push(
-    { ...report(game), paid: undefined, profit: 1000 },
+    { ...report(game), profit: 1000 },
     { ...report(game), year: 2, profit: 1500 },
   );
   game.period = 2;
   ui.rerender(createElement(AnnualReports, { game }));
   assert.ok(ui.getByText("+" + money(500)));
   fireEvent.click(ui.getByLabelText("Previous year"));
-  assert.ok(ui.getByText("Claims paid (legacy)"));
+  assert.ok(ui.getByText("Claims incurred"));
   fireEvent.change(ui.getByLabelText("Report year"), {
     target: { value: "2" },
   });
@@ -45,19 +45,18 @@ test("reports navigate closed years and the live ledger, including legacy claims
     premium: 1000,
     costs: 250,
     items: {},
-    estimated: false,
   });
   game.y.premium = 500;
   game.y.costs = 100;
   ui.rerender(createElement(Statement, { focus: "costs" }));
-  assert.ok(ui.getByText("Recorded before itemisation"));
+  assert.ok(ui.getByText("Unallocated costs"));
   fireEvent.click(ui.getByText("Collapse all"));
-  assert.ok(!ui.queryByText("Recorded before itemisation"));
+  assert.ok(!ui.queryByText("Unallocated costs"));
   fireEvent.click(ui.getByLabelText("Previous year"));
   assert.ok(ui.getByText("2026 · Full year", { selector: "small" }));
   assert.ok(ui.getAllByText("25.0%").length >= 2);
   fireEvent.click(ui.getByText("Expand all"));
-  assert.ok(ui.getByText("Recorded before itemisation"));
+  assert.ok(ui.getByText("Unallocated costs"));
   fireEvent.click(ui.getByLabelText("Next year"));
   assert.ok(ui.getAllByText("20.0%").length >= 2);
 });

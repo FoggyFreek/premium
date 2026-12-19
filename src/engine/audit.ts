@@ -26,11 +26,10 @@ export type AuditReport = {
   final?: { insiderDays: number; fine: number };
   outcome: "Clear" | "Warning" | "Licence revoked";
 };
-export function createAudit(seed: number, start = 0) {
+export function createAudit(seed: number) {
   return {
     rng: (seed ^ 0x4a73b912) >>> 0 || 1,
-    start,
-    from: start + 1,
+    from: 1,
     evidence: empty(),
     reports: [] as AuditReport[],
     pending: false,
@@ -57,7 +56,7 @@ export const insiderFineRate = 0.01;
 
 export function inspectRecords(g: Game, final?: AuditReport["final"]) {
   const file = g.audit;
-  if (g.ending || g.day <= file.start) return;
+  if (g.ending || g.day <= 0) return;
   const last = file.reports.at(-1);
   if (!final && last && g.day - last.day < (g.p.escalate * 365) / 12) return;
   if (!final && random(file) >= auditChance(g)) return;

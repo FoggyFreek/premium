@@ -3,7 +3,10 @@ import { Screen } from "../../lib/screens";
 import { world } from "../../engine/model";
 import { biased, type opportunity } from "../../engine/underwriting";
 import { useGame, go } from "../../stores/game";
-import { city, pct, grouped } from "../../lib/format";
+import { city, pct, grouped, decimal } from "../../lib/format";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("products");
 
 const riskNotes = [
   "Collision claims rise in Brennick. Watch for suspicious repair bills.",
@@ -16,7 +19,13 @@ const riskNotes = [
   "Large claims can outweigh many small premiums. Watch object values.",
 ];
 
-export function MarketBrief({ line, m }: { line: number; m: ReturnType<typeof opportunity> }) {
+export function MarketBrief({
+  line,
+  m,
+}: {
+  line: number;
+  m: ReturnType<typeof opportunity>;
+}) {
   const g = useGame(),
     r = g.rules;
   const conduct =
@@ -26,20 +35,24 @@ export function MarketBrief({ line, m }: { line: number; m: ReturnType<typeof op
   return (
     <section className="box brief">
       <div className="briefHeader">
-        <h3>{world.lines[line]} · Market potential</h3>
+        <h3>
+          {tr(world.lines[line])} {tr("· Market potential")}
+        </h3>
         <button className="secondary" onClick={() => go(Screen.Underwriting)}>
-          Underwriting <ArrowUpRight size={14} />
+          {tr("Underwriting")} <ArrowUpRight size={14} />
         </button>
       </div>
       <div className="briefNumbers">
         <div>
-          Insurable objects<strong>{grouped(m.total)}</strong>
+          {tr("Insurable objects")}
+          <strong>{grouped(m.total)}</strong>
         </div>
         <div>
-          Within reach<strong>{grouped(m.reachable)}</strong>
+          {tr("Within reach")}
+          <strong>{grouped(m.reachable)}</strong>
         </div>
         <div>
-          Est. loss ratio
+          {tr("Est. loss ratio")}
           <strong
             className={
               m.lossRatio === null
@@ -56,46 +69,56 @@ export function MarketBrief({ line, m }: { line: number; m: ReturnType<typeof op
         </div>
       </div>
       {m.awareness && (
-        <p>Projected claims include public awareness ads and their fading effect over the next policy year.</p>
+        <p>
+          {tr(
+            "Projected claims include public awareness ads and their fading effect over the next policy year.",
+          )}
+        </p>
       )}
       <details>
         <summary>
-          <MapPin size={14} /> {m.active ? "Book" : "Market"} concentration ·{" "}
-          {city(m.region)} {pct(m.share * 100)} <span>Risk details</span>
+          <MapPin size={14} />{" "}
+          {tr(m.active ? "Book concentration ·" : "Market concentration ·")}{" "}
+          {city(m.region)} {pct(m.share * 100)}{" "}
+          <span>{tr("Risk details")}</span>
         </summary>
         <div className="riskBreakdown">
           {m.shares.map((share, i) => (
             <div key={i}>
-              <span>{world.cities[i].label}</span>
+              <span>{tr(world.cities[i].label)}</span>
               <meter min={0} max={1} value={share} />
               <b>{pct(share * 100)}</b>
             </div>
           ))}
         </div>
         <p>
-          {riskNotes[line]}{" "}
-          {m.share > 0.5 ? "Over half your exposure is in one province." : ""}
+          {tr(riskNotes[line])}{" "}
+          {tr(
+            m.share > 0.5 ? "Over half your exposure is in one province." : "",
+          )}
         </p>
         <p>
           <b className={conduct ? "bad" : "good"}>
-            Reputation · {conduct ? "Exposed" : "Routine"}
+            {tr("Reputation ·")} {tr(conduct ? "Exposed" : "Routine")}
           </b>{" "}
-          {conduct
-            ? "Your treatment or exclusion rules invite complaints and scrutiny."
-            : "Keep decisions consistent and settle valid claims promptly."}{" "}
-          {grouped(m.excluded)} reachable objects currently fail your rules.
+          {tr(
+            conduct
+              ? "Your treatment or exclusion rules invite complaints and scrutiny."
+              : "Keep decisions consistent and settle valid claims promptly.",
+          )}{" "}
+          {grouped(m.excluded)}{" "}
+          {tr("reachable objects currently fail your rules.")}
         </p>
         <p>
-          One object or cover per eligible household, scaled to the national
-          population. Reach counts the groups your network can quote, including
-          renewals. Actual demand is lower.
+          {tr(
+            "One object or cover per eligible household, scaled to the national population. Reach counts the groups your network can quote, including renewals. Actual demand is lower.",
+          )}
         </p>
         <p>
-          The draft projects {(100 * m.frequency).toFixed(1)} claim events per 100
-          policy-years. The loss ratio compares expected payouts with premium
-          before expenses, weighted by likely buyers and renewals. It assumes
-          current fraud checks and approval of referrals. Partner terms, shocks
-          and emerging trends are excluded.
+          {tr("The draft projects")} {decimal(100 * m.frequency, 1)}{" "}
+          {tr(
+            "claim events per 100 policy-years. The loss ratio compares expected payouts with premium before expenses, weighted by likely buyers and renewals. It assumes current fraud checks and approval of referrals. Partner terms, shocks and emerging trends are excluded.",
+          )}
         </p>
       </details>
     </section>

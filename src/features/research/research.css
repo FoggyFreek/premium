@@ -586,10 +586,6 @@
     padding-inline: 10px;
   }
 }
-.rdLegacy {
-  padding: 16px 20px;
-  border-top: 1px solid var(--line);
-}
 .rdRow[draggable] {
   cursor: grab;
 }

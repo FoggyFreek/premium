@@ -138,15 +138,14 @@ function secondOffer(seed: number) {
   };
 }
 
-export function createOffers(seed: number, p: Params, agents: Person[], classic = false) {
+export function createOffers(seed: number, p: Params, agents: Person[]) {
   const rng = { rng: (seed ^ 0x2f6b1c3d) >>> 0 || 1 };
   const second = secondOffer(seed);
   const arrivals = world.partners.map((_, i) =>
-    classic || i === 0 ? 1 + Math.round(i * p.offerDays)
+    i === 0 ? 1
       : second.day + Math.round((i - 1) * p.offerDays),
   );
-  if (!classic)
-    [arrivals[1], arrivals[second.id]] = [arrivals[second.id], arrivals[1]];
+  [arrivals[1], arrivals[second.id]] = [arrivals[second.id], arrivals[1]];
   return world.partners.map((_, i) =>
     createOffer(
       rng,
@@ -275,7 +274,7 @@ export function publishOffer(g: Game, i: number) {
   if (o.reputation != null || o.state !== "pending") return;
   o.reputation = g.rep;
   const trust = (g.rep - 50) / 50;
-  const bonus = !g.classicOffers && trust > 0;
+  const bonus = trust > 0;
   const tariff = 1 + (bonus ? 0.2 : 0.12) * trust;
   const factor = partnerIndex(g.day) * tariff;
   o.price = Math.round(o.price * (1 - (bonus ? 0.5 : 0.35) * trust));
@@ -295,7 +294,7 @@ export function refreshOffers(g: Game) {
     );
     // Only the opening pair is close together. Give LexAid the slot before
     // the second partner on subsequent rotations.
-    const anchor = !g.classicOffers && o.arrives === 1
+    const anchor = o.arrives === 1
       ? secondOffer(g.seed).day - Math.round(g.p.offerDays)
       : o.arrives;
     if (

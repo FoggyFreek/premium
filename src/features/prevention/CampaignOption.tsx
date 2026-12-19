@@ -1,6 +1,6 @@
 import { Layers, ArrowRight, Clock3 } from "lucide-react";
 import { useGame } from "../../stores/game";
-import { money } from "../../lib/format";
+import { money, grouped } from "../../lib/format";
 import type { Initiative } from "../../engine/initiatives";
 import { familyInfo } from "../../engine/republic";
 import {
@@ -11,6 +11,9 @@ import {
 import { lineIcons } from "../../components/lineIcons";
 import { Category } from "./Category";
 import { target, effects } from "./labels";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("prevention");
 
 export function CampaignOption({
   x,
@@ -32,15 +35,18 @@ export function CampaignOption({
         <Category type={x.type} />
         <span className="pvHalf">
           <Clock3 size={14} />
-          {Number(estimate.half.toFixed(1))} wk half-life
+          {grouped(Number(estimate.half.toFixed(1)))} {tr("wk half-life")}
         </span>
       </div>
-      <h2>{x.name}</h2>
+      <h2>{tr(x.name)}</h2>
       <b className="pvProduct">
         <Product size={16} />
         {target(x, plan.line)}
       </b>
-      <p>{x.statistic && <strong>{familyInfo[x.statistic].label} · </strong>}{x.info}</p>
+      <p>
+        {x.statistic && <strong>{tr(familyInfo[x.statistic].label)} · </strong>}
+        {tr(x.info)}
+      </p>
       <b className="pvImpact">
         {estimate.count
           ? effects(
@@ -48,18 +54,18 @@ export function CampaignOption({
               estimate.peak,
               x.rep * estimate.peak * Math.min(1, estimate.count / 1000),
             )
-          : "Potential · " + effects(x)}
+          : tr("Potential · ") + effects(x)}
       </b>
       <div className="pvRow pvOptionFoot">
         {estimate.count ? (
           <span>
-            Est. cost <strong>{money(estimate.total)}</strong>
+            {tr("Est. cost")} <strong>{money(estimate.total)}</strong>
           </span>
         ) : (
-          <span>No eligible policies</span>
+          <span>{tr("No eligible policies")}</span>
         )}
         <button className="secondary" onClick={() => edit(plan)}>
-          Plan campaign <ArrowRight size={14} />
+          {tr("Plan campaign")} <ArrowRight size={14} />
         </button>
       </div>
     </article>

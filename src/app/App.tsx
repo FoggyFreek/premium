@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { CarrierText } from "../components/Carrier";
+import { getLanguage, subscribeLanguage, translator } from "../lib/i18n";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Radio, History, Building2, BookOpen } from "lucide-react";
 import { Artwork } from "../features/learning/Art";
 import { Guide, AwardNotice, useGuide } from "../features/learning/Guide";
@@ -12,10 +14,10 @@ import {
   changeSpeed,
   editionDue,
 } from "../stores/game";
-import { city } from "../lib/format";
+import { city, grouped } from "../lib/format";
 import { Screen, screenNames } from "../lib/screens";
 import { DailyPaper } from "../features/news/DailyPaper";
-import { InterviewNotice } from "../features/claims/Interview";
+import { InterviewNotice, InterviewModal } from "../features/claims/Interview";
 import { AuditNotice } from "../features/audit/AuditNotice";
 import { RoutineDecision } from "../features/news/Decisions";
 import type { Section } from "../features/finance/Statement";
@@ -27,7 +29,10 @@ import { Sidebar } from "./Sidebar";
 import { Resignations } from "../features/workforce/Resignations";
 import { Dialog } from "./Dialog";
 
+const tr = translator("app");
+
 export function App() {
+  useSyncExternalStore(subscribeLanguage, getLanguage);
   const g = useGame(),
     [dialog, setDialog] = useState(g.campaign ? "" : "New company"),
     [focus, setFocus] = useState<Section>(),
@@ -88,7 +93,7 @@ export function App() {
       />
       <Sidebar show={show} />
       <div className="gameWorkspace">
-        {screen !== Screen.Claims && <InterviewNotice />}
+        {screen === Screen.Country ? <InterviewModal /> : <InterviewNotice />}
         <Resignations g={g} />
         <div className="kitWorkspace">
           <main
@@ -105,17 +110,18 @@ export function App() {
             ) : (
               <div className="page" key={screen}>
                 <div className="pageHeading">
-                  <h1>{heading ?? screenNames[screen]}</h1>
+                  <h1>{tr(heading ?? screenNames[screen])}</h1>
                   <span>
-                    <Building2 size={16} /> {city(g.office)} HQ ·{" "}
-                    {g.policies.toLocaleString()} policies
+                    <Building2 size={16} /> {city(g.office)} {tr("HQ ·")}{" "}
+                    {grouped(g.policies)}{" "}
+                    {tr(g.policies === 1 ? "policy" : "policies")}
                   </span>
                   {!guide.topic && (
                     <button
                       className="kitToggle"
                       onClick={() => guide.open(byScreen[screen])}
                     >
-                      <BookOpen size={15} /> Show guide
+                      <BookOpen size={15} /> {tr("Show guide")}
                     </button>
                   )}
                 </div>
@@ -124,7 +130,7 @@ export function App() {
             )}
             {g.ending && (
               <button className="end" onClick={() => show("New company")}>
-                {g.ending} · Start new game
+                {tr(g.ending)} {tr("· Start new game")}
               </button>
             )}
           </main>
@@ -147,17 +153,19 @@ export function App() {
       <footer>
         <button onClick={() => show("News archive")}>
           <Radio size={18} />
-          Live news
+          {tr("Live news")}
         </button>
         <div className="feed" aria-live="polite">
           {g.news.map((n, i) => (
-            <span key={i} title={n}>{n}</span>
+            <span key={i} title={tr(n)}>
+              <CarrierText>{tr(n)}</CarrierText>
+            </span>
           ))}
         </div>
         {!g.ending && g.cards.length > 0 && !editionDue(g) && (
           <RoutineDecision key={g.cards[0].id} card={g.cards[0]} />
         )}
-        <button title="News archive" onClick={() => show("News archive")}>
+        <button title={tr("News archive")} onClick={() => show("News archive")}>
           <History size={17} />
         </button>
       </footer>

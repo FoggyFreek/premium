@@ -1,7 +1,8 @@
+import { PartnerLogo } from "../../components/Carrier";
 import { useState } from "react";
 import { ShieldCheck, Users, ArrowRight, CalendarDays, X } from "lucide-react";
 import { useGame, dispatch } from "../../stores/game";
-import { money, date, grouped } from "../../lib/format";
+import { money, date, grouped, decimal } from "../../lib/format";
 import { world } from "../../engine/model";
 import { segments } from "../../engine/risk";
 import { bonus } from "../../engine/systems";
@@ -25,6 +26,9 @@ import { Category } from "./Category";
 import { target, tone, effects, reachPercent } from "./labels";
 import { Stat } from "./Stat";
 import { BenefitCurve } from "./BenefitCurve";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("prevention");
 
 function Choices({
   name,
@@ -39,7 +43,7 @@ function Choices({
 }) {
   return (
     <fieldset className="pvChoices">
-      <legend>{name}</legend>
+      <legend>{tr(name)}</legend>
       <div>
         {options.map(([id, label]) => (
           <label key={id}>
@@ -49,7 +53,7 @@ function Choices({
               checked={value === id}
               onChange={() => change(id)}
             />
-            {label}
+            {tr(label)}
           </label>
         ))}
       </div>
@@ -84,13 +88,17 @@ export function Planner({
     value: number,
     choices: [number, string][],
     change: (n: number) => void,
+    partner?: string,
   ) => (
     <label>
-      {label}
+      <span>
+        {partner && <PartnerLogo name={partner} size={18} />}
+        {tr(label)}
+      </span>
       <select value={value} onChange={(e) => change(Number(e.target.value))}>
         {choices.map(([id, text]) => (
           <option key={id} value={id}>
-            {text}
+            {tr(text)}
           </option>
         ))}
       </select>
@@ -108,7 +116,7 @@ export function Planner({
   );
   const timing = [0, 2, 4, 8, 12, 16, 26, 39, 52].map(
     (w) =>
-      [w ? g.day + 1 + w * 7 : 0, w ? "In " + w + " weeks" : "Next day"] as [
+      [w ? g.day + 1 + w * 7 : 0, w ? tr("In {0} weeks", w) : "Next day"] as [
         number,
         string,
       ],
@@ -126,15 +134,15 @@ export function Planner({
       <section className="box">
         <div className="pvRow">
           <small>
-            {types[x.type]} ·{" "}
-            {x.id === "week" ? "Public event" : "New campaign"}
+            {tr(types[x.type])} ·{" "}
+            {tr(x.id === "week" ? "Public event" : "New campaign")}
           </small>
-          <button aria-label="Close planner" onClick={close}>
+          <button aria-label={tr("Close planner")} onClick={close}>
             <X size={18} />
           </button>
         </div>
         <label>
-          Initiative
+          {tr("Initiative")}
           <select
             value={p.key}
             onChange={(e) => {
@@ -158,12 +166,12 @@ export function Planner({
           >
             {initiatives.map((i) => (
               <option key={i.id} value={i.id}>
-                {i.name}
+                {tr(i.name)}
               </option>
             ))}
           </select>
         </label>
-        <p>{x.info}</p>
+        <p>{tr(x.info)}</p>
         <div className="pvFields">
           {option(
             "Product",
@@ -189,6 +197,7 @@ export function Planner({
               ),
             ],
             (source) => update({ source }),
+            world.partners[p.source - 1]?.name,
           )}
           {option(
             "Geography",
@@ -216,7 +225,7 @@ export function Planner({
           <Choices
             name="Duration"
             value={p.weeks}
-            options={durations.map((w) => [w, w + " weeks"])}
+            options={durations.map((w) => [w, tr("{0} weeks", w)])}
             change={(weeks) => update({ weeks })}
           />
           <Choices
@@ -226,7 +235,7 @@ export function Planner({
             change={(budget) => update({ budget })}
           />
           <label>
-            Start
+            {tr("Start")}
             <select
               value={start > g.day ? start : 0}
               onChange={(e) => setStart(+e.target.value)}
@@ -236,14 +245,14 @@ export function Planner({
               )}
               {timing.map(([d, label], i) => (
                 <option key={i} value={d}>
-                  {label} · {date(d ? d - 1 : g.day)}
+                  {tr(label)} · {date(d ? d - 1 : g.day)}
                 </option>
               ))}
             </select>
           </label>
           {x.unit > 0 && (
             <label>
-              Subsidy limit (€)
+              {tr("Subsidy limit (€)")}
               <input
                 type="number"
                 min={0}
@@ -259,24 +268,24 @@ export function Planner({
         </div>
         <p>
           <CalendarDays size={14} /> {date(p.start - 1)} – {date(endDay(p) - 1)}{" "}
-          · {capacity(g)} slots available in total
+          · {capacity(g)} {tr("slots available in total")}
         </p>
         <p className="pvNote">
-          Preparation is charged on the first day. Distribution and grants
-          accrue daily. Scheduled campaigns recheck eligibility, costs and
-          available cash at launch.
+          {tr(
+            "Preparation is charged on the first day. Distribution and grants accrue daily. Scheduled campaigns recheck eligibility, costs and available cash at launch.",
+          )}
         </p>
       </section>
       <section className="box pvQuote">
         <div className="pvRow">
-          <small>Forecast</small>
+          <small>{tr("Forecast")}</small>
           <Category type={x.type} />
         </div>
         <h2>{target(x, p.line)}</h2>
         <div className="pvFinancial">
           <Stat name="Estimated cost" value={money(q.total)} />
           <Stat
-            name={"Savings · " + Math.max(forecastDays, 0) + " days"}
+            name={tr("Savings · {0} days", Math.max(forecastDays, 0))}
             value={money(q.saved)}
           />
           <Stat
@@ -289,25 +298,27 @@ export function Planner({
           {x.type === 0 && (
             <span>
               <Users size={15} />
-              {grouped(q.count)} residents in scope
+              {grouped(q.count)} {tr("residents in scope")}
             </span>
           )}
           <span>
             <ShieldCheck size={15} />
-            {grouped(q.policies)} eligible policies
+            {grouped(q.policies)} {tr("eligible policies")}
           </span>
         </div>
         {x.type === 0 && (
           <p className="pvNote">
-            Public ads reach residents even before product launch. Costs depend
-            on population. Savings count only your selected portfolio.
+            {tr(
+              "Public ads reach residents even before product launch. Costs depend on population. Savings count only your selected portfolio.",
+            )}
           </p>
         )}
         <b className="pvImpact">
           {effects(x, q.peak, x.rep * q.peak * Math.min(1, q.count / 1000))}
         </b>
         <p>
-          Peak estimate · {q.half.toFixed(1)} week half-life · response ±
+          {tr("Peak estimate ·")} {decimal(q.half, 1)}{" "}
+          {tr("week half-life · response ±")}
           {bonus(g, "forecast") ? 10 : 20}%
         </p>
         {q.peak > 0 && forecastDays >= 364 && (
@@ -316,14 +327,15 @@ export function Planner({
         {q.repeated > 0 && (
           <div className="pvFatigue" role="status">
             <strong>
-              Audience fatigue · {reachPercent(q.fatigue)} of normal reach
+              {tr("Audience fatigue ·")} {reachPercent(q.fatigue)}{" "}
+              {tr("of normal reach")}
             </strong>
             <p>
-              {grouped(q.repeated)} of {grouped(q.count)}{" "}
-              {x.type === 0 ? "residents" : "policies"} overlap with earlier
-              runs. An immediate repeat retains 25% of normal reach for that
-              group. Penalties stack and fade daily over 52 weeks. Setup and
-              distribution still cost the same.
+              {grouped(q.repeated)} {tr("of")} {grouped(q.count)}{" "}
+              {tr(x.type === 0 ? "residents" : "policies")}{" "}
+              {tr(
+                "overlap with earlier runs. An immediate repeat retains 25% of normal reach for that group. Penalties stack and fade daily over 52 weeks. Setup and distribution still cost the same.",
+              )}
             </p>
             {canWait ? (
               <button
@@ -331,64 +343,71 @@ export function Planner({
                 className="secondary small"
                 onClick={() => setStart(q.recovered)}
               >
-                Preview full reach · {date(q.recovered - 1)}
+                {tr("Preview full reach ·")} {date(q.recovered - 1)}
               </button>
             ) : (
               <p>
-                There isn’t enough time for a full recovery and a run of this
-                length. Try another audience.
+                {tr(
+                  "There isn’t enough time for a full recovery and a run of this length. Try another audience.",
+                )}
               </p>
             )}
           </div>
         )}
         {overlap && (
           <p className="amber">
-            Overlapping benefits may lower incremental savings. Frequency and
-            severity reductions are capped at 40% and 35%.
+            {tr(
+              "Overlapping benefits may lower incremental savings. Frequency and severity reductions are capped at 40% and 35%.",
+            )}
           </p>
         )}
         <dl>
-          <dt>Modelled annual losses in scope</dt>
+          <dt>{tr("Modelled annual losses in scope")}</dt>
           <dd>{money(q.annualLoss)}</dd>
-          <dt>Preparation</dt>
+          <dt>{tr("Preparation")}</dt>
           <dd>{money(q.setup)}</dd>
           <dt>
-            {x.type === 0 ? "Public ads per week" : "Distribution per week"}
+            {tr(x.type === 0 ? "Public ads per week" : "Distribution per week")}
           </dt>
           <dd>{money(q.daily * 7)}</dd>
           {q.unit > 0 && (
             <>
-              <dt>Expected grants</dt>
+              <dt>{tr("Expected grants")}</dt>
               <dd>
                 {grouped(q.participants)} × {money(q.unit)}
               </dd>
-              <dt>Participation</dt>
+              <dt>{tr("Participation")}</dt>
               <dd>
-                {q.count ? ((100 * q.participants) / q.count).toFixed(1) : 0}%
+                {q.count ? decimal((100 * q.participants) / q.count, 1) : 0}%
               </dd>
-              <dt>Maximum total</dt>
+              <dt>{tr("Maximum total")}</dt>
               <dd>{money(costs)}</dd>
             </>
           )}
         </dl>
         <p className="pvNote">
-          {x.type === 0 &&
-            "The same protection applies to rival customers, uninsured residents and new customers while the effect lasts. See Country → Map key for population estimates. "}
-          Assumes today’s book stays insured. Includes current overlapping
-          campaigns. Excludes future shocks and the value of reputation,
-          acquisition and retention.
+          {tr(
+            x.type === 0 &&
+              "The same protection applies to rival customers, uninsured residents and new customers while the effect lasts. See Country → Map key for population estimates. ",
+          )}
+          {tr(
+            "Assumes today’s book stays insured. Includes current overlapping campaigns. Excludes future shocks and the value of reputation, acquisition and retention.",
+          )}
         </p>
       </section>
       <div className="pvLaunch">
         {q.error ? (
           <p className="amber" role="status">
-            {q.error}
+            {tr(q.error)}
           </p>
         ) : costs > g.cash ? (
-          <p className="amber">Maximum spending exceeds available cash.</p>
+          <p className="amber">
+            {tr("Maximum spending exceeds available cash.")}
+          </p>
         ) : (
           <p>
-            Estimated cost <strong>{money(q.total)}</strong> · Net{" "}
+            {tr("Estimated cost")} <strong>{money(q.total)}</strong>{" "}
+            {tr("· Net")}{" "}
             <strong className={tone(q.saved - q.total)}>
               {money(q.saved - q.total)}
             </strong>
@@ -403,11 +422,13 @@ export function Planner({
               launched();
             }}
           >
-            {p.start === g.day + 1 ? "Launch campaign" : "Schedule campaign"}{" "}
+            {tr(
+              p.start === g.day + 1 ? "Launch campaign" : "Schedule campaign",
+            )}{" "}
             <ArrowRight size={16} />
           </button>
           <button className="secondary" onClick={close}>
-            Cancel
+            {tr("Cancel")}
           </button>
         </div>
       </div>

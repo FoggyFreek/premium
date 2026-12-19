@@ -1,5 +1,6 @@
+import { carrierMottos, PartnerLogo } from "../../components/Carrier";
 import { useEffect, useRef } from "react";
-import { date, money } from "../../lib/format";
+import { date, money, grouped } from "../../lib/format";
 import {
   closeOpportunity,
   newsDue,
@@ -13,6 +14,9 @@ import { ResponseOptions } from "./Decisions";
 import { events, world } from "../../engine/model";
 import { projectById, systems } from "../../engine/systems";
 import { brokerMessage } from "./brokerMessages";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("news");
 
 function Opportunity({ id }: { id: number }) {
   const g = useGame();
@@ -22,26 +26,34 @@ function Opportunity({ id }: { id: number }) {
   return (
     <>
       <div className="edition">
-        <b>New opportunity</b>
+        <b>{tr("New opportunity")}</b>
         <time>{date(g.day)}</time>
       </div>
       <article>
-        <h2 id="opportunity-title">{product}</h2>
-        <p>“{message}”</p>
-        <strong>
-          {contact} · {name}
-        </strong>
+        <h2 id="opportunity-title">{tr(product)}</h2>
+        <p>“{tr(message)}”</p>
+        <div className="offerSignature">
+          {carrierMottos[name] && <PartnerLogo name={name} size={40} />}
+          <div>
+            <strong>
+              {contact} · {name}
+            </strong>
+            {carrierMottos[name] && <em>{tr(carrierMottos[name])}</em>}
+          </div>
+        </div>
       </article>
       <p>
-        {offer.policies.toLocaleString()} policies · {money(offer.premium)}{" "}
-        opening premium
+        {grouped(offer.policies)} {tr("policies ·")} {money(offer.premium)}{" "}
+        {tr("opening premium")}
         <br />
-        Available in Partners &amp; offers through{" "}
+        {tr("Available in Partners & offers through")}{" "}
         {date(offer.arrives + Math.round(g.p.offerValid) - 1)}.
       </p>
       <div className="paperActions">
-        <button onClick={() => closeOpportunity()}>Dismiss</button>
-        <button onClick={() => closeOpportunity(true)}>View offer</button>
+        <button onClick={() => closeOpportunity()}>{tr("Dismiss")}</button>
+        <button onClick={() => closeOpportunity(true)}>
+          {tr("View offer")}
+        </button>
       </div>
     </>
   );
@@ -77,10 +89,10 @@ export function DailyPaper() {
         <Opportunity id={opportunity} />
       ) : (
         <>
-          <div id="paper-title">The Daily Paper</div>
+          <div id="paper-title">{tr("The Daily Paper")}</div>
           <div className="edition">
-            <span>Valdoria</span>
-            <b>Breaking news</b>
+            <span>{tr("Valdoria")}</span>
+            <b>{tr("Breaking news")}</b>
             <time>{date(g.day)}</time>
           </div>
           {g.rd.history
@@ -89,24 +101,30 @@ export function DailyPaper() {
               const x = projectById(item.id)!;
               return (
                 <article className="paperDelivery" key={item.id}>
-                  <strong>R&D · {systems[x.system].name}</strong>
-                  <h2>{x.name} delivered</h2>
+                  <strong>
+                    {tr("R&D ·")} {tr(systems[x.system].name)}
+                  </strong>
+                  <h2>
+                    {tr(x.name)} {tr("delivered")}
+                  </h2>
                   <ul>
                     {item.effects.map((effect) => (
-                      <li key={effect}>{effect}</li>
+                      <li key={effect}>{tr(effect)}</li>
                     ))}
                   </ul>
                   {!!item.unlocked.length && (
                     <p>
-                      <b>New projects unlocked</b>
+                      <b>{tr("New projects unlocked")}</b>
                       <br />
-                      {item.unlocked.join(" · ")}
+                      {tr(item.unlocked.join(" · "))}
                     </p>
                   )}
                   <div className="paperGain">
-                    {g.rd.backlog.length
-                      ? "Next in line · " + projectById(g.rd.backlog[0])!.name
-                      : "Backlog empty · Returning to routine maintenance"}
+                    {tr(
+                      g.rd.backlog.length
+                        ? "Next in line · " + projectById(g.rd.backlog[0])!.name
+                        : "Backlog empty · Returning to routine maintenance",
+                    )}
                   </div>
                 </article>
               );
@@ -115,10 +133,10 @@ export function DailyPaper() {
             .filter((item) => item.day === g.day && item.article)
             .map((item, index) => (
               <article key={index}>
-                <h2>{item.title}</h2>
+                <h2>{tr(item.title)}</h2>
                 <details className="gameNotes">
-                  <summary>Read story</summary>
-                  <p>{item.article}</p>
+                  <summary>{tr("Read story")}</summary>
+                  <p>{tr(item.article)}</p>
                 </details>
                 <div className="quotes">
                   {item.moves &&
@@ -127,13 +145,13 @@ export function DailyPaper() {
                         key={move}
                         className={move.includes("+") ? "rise" : "fall"}
                       >
-                        {move}
+                        {tr(move)}
                       </span>
                     ))}
                 </div>
                 {item.gain !== 0 && (
                   <div className="paperGain">
-                    Impact on your holdings{" "}
+                    {tr("Impact on your holdings")}{" "}
                     <b>
                       {item.gain > 0 ? "+" : ""}
                       {money(item.gain)}
@@ -145,20 +163,29 @@ export function DailyPaper() {
           {current ? (
             <section className="emergency" key={current.id} aria-live="polite">
               <strong>
-                Time paused · {pending.length} emergency{" "}
-                {pending.length === 1 ? "response" : "responses"} required
+                {tr("Time paused ·")}{" "}
+                {tr(
+                  pending.length === 1
+                    ? "{0} emergency response required"
+                    : "{0} emergency responses required",
+                  pending.length,
+                )}
               </strong>
-              <h2>{current.title}</h2>
-              <p>{events.cards[current.type].body}</p>
+              <h2>{tr(current.title)}</h2>
+              <p>{tr(events.cards[current.type].body)}</p>
               <ResponseOptions card={current} />
             </section>
           ) : (
             <div className="paperActions">
               {speed > 0 && (
-                <button onClick={() => dismissPaper(true)}>Stay paused</button>
+                <button onClick={() => dismissPaper(true)}>
+                  {tr("Stay paused")}
+                </button>
               )}
               <button onClick={() => dismissPaper()}>
-                {speed > 0 ? "Continue at " + speed + "×" : "Close edition"}
+                {speed > 0
+                  ? tr("Continue at {0}×", speed)
+                  : tr("Close edition")}
               </button>
             </div>
           )}

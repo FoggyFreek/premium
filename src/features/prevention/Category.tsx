@@ -6,6 +6,9 @@ import {
   Megaphone,
 } from "lucide-react";
 import { types } from "../../engine/initiatives";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("prevention");
 
 const categoryIcons = [Megaphone, GraduationCap, Coins, ShieldCheck, Users];
 
@@ -14,7 +17,7 @@ export function Category({ type }: { type: number }) {
   return (
     <span className="pvCategory" data-type={type}>
       <Icon size={15} />
-      {types[type]}
+      {tr(types[type])}
     </span>
   );
 }

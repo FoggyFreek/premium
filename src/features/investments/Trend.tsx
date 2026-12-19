@@ -1,14 +1,19 @@
+import { decimal } from "../../lib/format";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { movement } from "../../engine/markets";
 import type { Game } from "../../engine/model";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("investments");
 
 export function signed(n: number) {
-  return (n > 0 ? "+" : "") + n.toFixed(2) + "%";
+  return (n > 0 ? "+" : "") + decimal(n, 2) + "%";
 }
 
 export function Trend({ stock }: { stock: Game["stocks"][number] }) {
   const change = movement(stock);
-  if (change === null) return <span className="trend">Awaiting close</span>;
+  if (change === null)
+    return <span className="trend">{tr("Awaiting close")}</span>;
   const prices = [...stock.history, stock.price];
   const low = Math.min(...prices),
     range = Math.max(...prices) - low;
@@ -33,7 +38,8 @@ export function Trend({ stock }: { stock: Game["stocks"][number] }) {
         />
       </svg>
       <div>
-        <Icon size={14} /> {change > 0 ? "Up" : change < 0 ? "Down" : "Flat"}
+        <Icon size={14} />{" "}
+        {tr(change > 0 ? "Up" : change < 0 ? "Down" : "Flat")}
         <br />
         {signed(change)}
       </div>

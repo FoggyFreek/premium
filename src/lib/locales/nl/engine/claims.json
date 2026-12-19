@@ -1,0 +1,16 @@
+{
+  "Excluded": "Uitgesloten",
+  "Outside cover": "Buiten de dekking",
+  "Below excess": "Onder het eigen risico",
+  "Limit reached": "Limiet bereikt",
+  "Covered": "Gedekt",
+  "Pending": "Openstaand",
+  "flood": "overstroming",
+  "storm": "storm",
+  "theft": "diefstal",
+  "ended": "beëindigd",
+  "instant": "direct",
+  "Claim #{0} · Coverage review · {1}": "Claim #{0} · Dekkingsbeoordeling · {1}",
+  "Claim #{0} · Interview requested · {1}": "Claim #{0} · Gesprek aangevraagd · {1}",
+  "Claims waiting over {0} days · Reputation falling": "Claims wachten langer dan {0} dagen · Reputatie daalt"
+}

@@ -219,3 +219,14 @@
   background: #24211b;
   color: #faf3e2;
 }
+
+.offerSignature {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.offerSignature em {
+  display: block;
+  margin-top: 2px;
+  font: italic 15px Georgia, serif;
+}

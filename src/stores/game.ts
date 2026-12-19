@@ -13,16 +13,20 @@ import {
   defaults,
   interviewDue,
 } from "../engine/model";
-import { deserializeGame, serializeGame } from "./save";
+import { deserializeGame, serializeGame, saveKey, logKey, saveVersion } from "./save";
 import { checkCareer } from "./career";
 import { paperDue } from "../engine/marketNews";
 import { act } from "../engine/actions";
 import { tick, report } from "../engine/tick";
 
-// Start fresh when seeded regional risks change. Keep earlier saves and logs separate.
-const saveKey = "premium:save:7",
-  logKey = "premium:log:7";
 function load() {
+  // Retire only obsolete active companies and their logs. Archives and preferences are independent.
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i);
+    const match = key?.match(/^premium:(?:save|log)(?::(\d+))?$/);
+    if (key && match && Number(match[1] ?? 0) < saveVersion)
+      localStorage.removeItem(key);
+  }
   const raw = localStorage.getItem(saveKey);
   if (raw) {
     try {
@@ -31,6 +35,8 @@ function load() {
       console.warn("Unable to restore save");
     }
   }
+  localStorage.removeItem(logKey);
+  sessionStorage.removeItem("premium:panel");
   return create(1 + Math.floor(Math.random() * 999999));
 }
 export let game = load();
@@ -48,16 +54,6 @@ let revision = 0,
   logs: Record<string, unknown>[] = JSON.parse(
     localStorage.getItem(logKey) || "[]",
   );
-if (!game.journal) {
-  for (const entry of logs)
-    if (
-      entry.kind === "decision" &&
-      entry.action &&
-      typeof entry.day === "number" &&
-      entry.day <= game.day
-    )
-      logDecision(game, entry.action as Action, entry.day);
-}
 const cardTimes = new Map<number, number>(
   game.cards.map((c) => [c.id, Date.now()]),
 );
@@ -91,18 +87,6 @@ export function telemetry() {
     day: game.day,
     screen,
     initial: game.initial,
-    auditStart: game.audit.start,
-    growthStart: game.growthStart,
-    hrStart: game.hrStart,
-    trainingCapStart: game.trainingCapStart,
-    skillDecayStart: game.skillDecayStart,
-    pricingStart: game.pricingStart,
-    impactStart: game.impactStart,
-    cyberStart: game.cyberStart,
-    backlogStart: game.backlogStart,
-    classicOffers: game.classicOffers,
-    interviewVersion: game.interviews ? 2 : 0,
-    storyStart: game.storyStart,
     impact: game.impact,
     reinsurance: game.reinsurance,
     audits: game.audit.reports,
@@ -118,7 +102,7 @@ export function telemetry() {
   });
 }
 let writing = Promise.resolve();
-// Keep old JSON saves readable. Long campaigns can exceed localStorage's
+// Long campaigns can exceed localStorage's
 // quota. Compress off the UI thread, flushing synchronously on page exit.
 let compressor: Worker | undefined;
 let saveRevision = 0;
@@ -188,7 +172,7 @@ export function closeInterviewFile() {
 export function reviewInterview(id: number) {
   interviewFocus = id;
   changeSpeed(0);
-  go(Screen.Claims);
+  go(Screen.Country);
 }
 export function reviewClaims(line: number, area: number) {
   claimsFocus = { line, area };
@@ -203,7 +187,7 @@ export function openPrevention(plan: Plan) {
   go(Screen.Campaigns);
 }
 export function go(id: ScreenId) {
-  if (id !== Screen.Claims) interviewFocus = undefined;
+  if (id !== Screen.Country) interviewFocus = undefined;
   if (id !== Screen.Partners) partnerFocus = -1;
   if (id !== Screen.DataRoom) claimsFocus = undefined;
   if (id !== Screen.Products) productFocus = 0;
@@ -272,7 +256,7 @@ export function dispatch(a: Action) {
   const launchLine = a.kind === "product" && !game.products[a.line] ? a.line : undefined;
   act(game, a);
   checkCareer(game, "action", launchLine);
-  if (a.kind === "decideClaim") interviewFocus = a.id;
+  if (a.kind === "decideClaim" || a.kind==="assess") interviewFocus = a.id;
   if (a.kind === "office") speed = 1;
   update();
   scheduleSave();
@@ -427,7 +411,7 @@ window.setInterval(() => {
     const interview = interviewDue(game) || (file?.refusal && file.result?.day === game.day);
     if (interview) {
       speed = 0;
-      interviewFocus = file?.claim.id;
+      interviewFocus = undefined;
     }
     const breaking = interview || empty || game.audit.pending || editionDue(game);
     if (!game.ending && (game.day % 5 === 0 || breaking || departure)) scheduleSave();

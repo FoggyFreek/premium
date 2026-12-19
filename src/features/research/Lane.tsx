@@ -6,7 +6,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { dispatch } from "../../stores/game";
-import { money, date, rounded } from "../../lib/format";
+import { money, date, rounded, decimal } from "../../lib/format";
 import { ProjectCard, type TreeProps } from "./Detail";
 import {
   debtGrowth,
@@ -26,6 +26,9 @@ import {
   type Project,
 } from "../../engine/systems";
 import { percent } from "./labels";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("research");
 
 function Bar({ value, tone }: { value: number; tone: string }) {
   return (
@@ -100,44 +103,52 @@ export function Lane({ i, ...tree }: TreeProps & { i: number }) {
           <div className="rdHeading">
             <h3>
               <SystemIcon size={18} aria-hidden="true" />
-              {s.name}
+              {tr(s.name)}
             </h3>
             <span className={offline ? "bad" : "good"}>
-              {offline ? "Offline" : "Online"}
+              {tr(offline ? "Offline" : "Online")}
             </span>
           </div>
-          <p>{s.role}</p>
+          <p>{tr(s.role)}</p>
         </div>
-        <div title="Delivered projects raise quality. Higher quality handles more data.">
-          <small>Quality</small>
+        <div
+          title={tr(
+            "Delivered projects raise quality. Higher quality handles more data.",
+          )}
+        >
+          <small>{tr("Quality")}</small>
           <strong>{Math.round(state.quality)}</strong>
           <Bar value={state.quality / 100} tone="teal" />
         </div>
         <div
-          title={
-            rounded(volume(g)) +
-            " records in policies and archives. Above 100% the system slows down."
-          }
+          title={tr(
+            "{0} records in policies and archives. Above 100% the system slows down.",
+            rounded(volume(g)),
+          )}
         >
-          <small>Data load</small>
+          <small>{tr("Data load")}</small>
           <strong className={load > 1 ? "bad" : ""}>{percent(load)}</strong>
           <Bar value={load} tone={tone(load, 0.8, 1)} />
         </div>
         <div
-          title={
-            "Without work on this system: +" +
-            debtGrowth(g, i).toFixed(1) +
-            " a quarter"
-          }
+          title={tr(
+            "Without work on this system: +{0} a quarter",
+            decimal(debtGrowth(g, i), 1),
+          )}
         >
-          <small>Tech debt</small>
+          <small>{tr("Tech debt")}</small>
           <strong className={state.debt > 50 ? "bad" : ""}>
             {Math.round(state.debt)}
           </strong>
           <Bar value={state.debt / 100} tone={tone(state.debt, 25, 50)} />
         </div>
-        <div title={s.failure + ". Chance per quarter."}>
-          <small>Disruption</small>
+        <div
+          title={tr(
+            "{0}. Chance per quarter.",
+            tr(s.failure).replace(/\.$/, ""),
+          )}
+        >
+          <small>{tr("Disruption")}</small>
           <strong className={risk > 0.15 ? "bad" : ""}>{percent(risk)}</strong>
           <Bar value={risk} tone={tone(risk, 0.06, 0.15)} />
         </div>
@@ -147,26 +158,26 @@ export function Lane({ i, ...tree }: TreeProps & { i: number }) {
         <div className="rdOutage" role="status">
           <TriangleAlert size={16} />
           <span>
-            <b>{outageTitle(state.outage.kind)}.</b>{" "}
+            <b>{tr(outageTitle(state.outage.kind))}.</b>{" "}
             {i === ARCHITECTURE && cyber && (
               <>
                 {operationsPaused(g) &&
                   (cyber.kind === "breach" ? (
                     <>
-                      Direct sales and in-house settlements resume{" "}
+                      {tr("Direct sales and in-house settlements resume")}{" "}
                       {date(operationsResume(g) - 1)}.{" "}
                     </>
                   ) : (
-                    "Direct sales and in-house settlements are on hold. "
+                    tr("Direct sales and in-house settlements are on hold. ")
                   ))}
-                Development, fraud checks and studies are paused.{" "}
+                {tr("Development, fraud checks and studies are paused.")}{" "}
               </>
             )}
-            Back to normal around {date(state.outage.end - 1)}.
-            {!state.outage.helped && " Specialists halve the time left."}
+            {tr("Back to normal around")} {date(state.outage.end - 1)}.
+            {tr(!state.outage.helped && " Specialists halve the time left.")}
           </span>
           {state.outage.helped ? (
-            <em>Specialists are on site</em>
+            <em>{tr("Specialists are on site")}</em>
           ) : (
             <button
               type="button"
@@ -174,7 +185,7 @@ export function Lane({ i, ...tree }: TreeProps & { i: number }) {
               disabled={g.cash < helpCost(g)}
               onClick={() => dispatch({ kind: "hotfix", system: i })}
             >
-              Call specialists · {money(helpCost(g), true)}
+              {tr("Call specialists ·")} {money(helpCost(g), true)}
             </button>
           )}
         </div>

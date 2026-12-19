@@ -3,7 +3,7 @@ import { CircleUserRound, Eye } from "lucide-react";
 import { Screen } from "../../lib/screens";
 import { Help } from "../../components/Help";
 import { useGame, dispatch, go } from "../../stores/game";
-import { money, pct } from "../../lib/format";
+import { money, pct, decimal } from "../../lib/format";
 import {
   marketAdvice,
   reportDays,
@@ -43,6 +43,9 @@ import {
 import { openingTrend } from "../../engine/marketNews";
 import { Trend, signed } from "./Trend";
 import { ShortTicket } from "./ShortTicket";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("investments");
 
 function ExposureCard({
   label,
@@ -59,8 +62,8 @@ function ExposureCard({
   return (
     <div className="marketKpi">
       <div className="kpiLabel">
-        <small>{label}</small>
-        <Help label={label.toLowerCase()}>{help}</Help>
+        <small>{tr(label)}</small>
+        <Help label={tr(label.toLowerCase())}>{tr(help)}</Help>
       </div>
       <div>
         <strong>{money(amount, true)}</strong>{" "}
@@ -77,7 +80,7 @@ function ConsultantMessage({ text }: { text: string }) {
   return (
     <span className="consultantMessage">
       <CircleUserRound size={18} aria-hidden="true" />
-      <span>“{text}”</span>
+      <span>“{tr(text)}”</span>
     </span>
   );
 }
@@ -106,33 +109,35 @@ export function MarketDesk() {
     <>
       <section className="box marketDesk marketResearch">
         <div className="marketHeading">
-          <h3>Investment strategy</h3>
+          <h3>{tr("Investment strategy")}</h3>
           <button
             className="secondary small"
             onClick={() => go(Screen.Workforce)}
           >
-            {team.count ? "Manage consultants" : "Hire consultants"} ↗
+            {tr(team.count ? "Manage consultants" : "Hire consultants")} ↗
           </button>
         </div>
         <div
           className="strategyChoices"
           role="group"
-          aria-label="Investment strategy"
+          aria-label={tr("Investment strategy")}
         >
           <button aria-pressed={!insider} onClick={() => choose(0)}>
             <span>
-              <strong>Good · Consultant research</strong>
+              <strong>{tr("Good · Consultant research")}</strong>
               <p>
-                {team.count
-                  ? team.count +
-                    " on staff · Skill " +
-                    team.skill.toFixed(1) +
-                    "/5 · " +
-                    money(team.count * salary(g.p, consultantTeam), true) +
-                    " per year"
-                  : "Hire in Workforce for " +
-                    money(salary(g.p, consultantTeam), true) +
-                    " per year each."}
+                {tr(
+                  team.count
+                    ? team.count +
+                        " on staff · Skill " +
+                        decimal(team.skill, 1) +
+                        "/5 · " +
+                        money(team.count * salary(g.p, consultantTeam), true) +
+                        " per year"
+                    : "Hire in Workforce for " +
+                        money(salary(g.p, consultantTeam), true) +
+                        " per year each.",
+                )}
               </p>
               {!insider && trainingLeft > 0 && (
                 <ConsultantMessage text={advice} />
@@ -142,11 +147,11 @@ export function MarketDesk() {
           <button aria-pressed={insider} onClick={() => choose(1)}>
             <Eye size={19} />
             <span>
-              <strong>Evil · Trade with foresight</strong>
+              <strong>{tr("Evil · Trade with foresight")}</strong>
               <p>
-                Illegal. Final audit fine of {100 * insiderFineRate}% of capital
-                per day, up to 30%. Licence revoked at {insiderLicenceLimit}{" "}
-                days.
+                {tr("Illegal. Final audit fine of")} {100 * insiderFineRate}
+                {tr("% of capital per day, up to 30%. Licence revoked at")}{" "}
+                {insiderLicenceLimit} {tr("days.")}
               </p>
             </span>
           </button>
@@ -154,26 +159,29 @@ export function MarketDesk() {
         <div className="advice">
           {!locked &&
             (quality > 0 || insider) &&
-            (insider ? advice : <ConsultantMessage text={advice} />)}
+            (insider ? tr(advice) : <ConsultantMessage text={advice} />)}
         </div>
         <p>
           {(insider || quality > 0) && (
             <>
-              {insider
-                ? "Tomorrow’s move · +" +
-                  pct(100 * g.p.insiderGain) +
-                  " annualised on holdings"
-                : `${reportDays}-day outlook · Next report in ${daysLeft}d`}
-              <Help label="forecast accuracy">
-                More consultants and higher skill narrow forecast errors.
-                Unexpected events can still move prices.
+              {tr(
+                insider
+                  ? "Tomorrow’s move · +" +
+                      pct(100 * g.p.insiderGain) +
+                      " annualised on holdings"
+                  : `${reportDays}-day outlook · Next report in ${daysLeft}d`,
+              )}
+              <Help label={tr("forecast accuracy")}>
+                {tr(
+                  "More consultants and higher skill narrow forecast errors. Unexpected events can still move prices.",
+                )}
               </Help>
             </>
           )}
           {insiderDays(g) > 0 && (
             <strong className="bad">
-              Insider access on {insiderDays(g)} days. Switching off leaves the
-              evidence on file.
+              {tr("Insider access on")} {insiderDays(g)}{" "}
+              {tr("days. Switching off leaves the evidence on file.")}
             </strong>
           )}
         </p>
@@ -181,12 +189,11 @@ export function MarketDesk() {
       <section className="box marketDesk">
         <div className="marketHeading">
           <h3>
-            Sector markets
-            <Help label="market trends">
-              Trends start at the beginning of the chart. News shows immediate
-              price moves and can shift returns for months. Forecasts use
-              current conditions, with uncertainty in percentage points.
-              Reputation effects apply per 10% allocation.
+            {tr("Sector markets")}
+            <Help label={tr("market trends")}>
+              {tr(
+                "Trends start at the beginning of the chart. News shows immediate price moves and can shift returns for months. Forecasts use current conditions, with uncertainty in percentage points. Reputation effects apply per 10% allocation.",
+              )}
             </Help>
           </h3>
           <button
@@ -195,114 +202,138 @@ export function MarketDesk() {
             aria-pressed={details}
             onClick={() => setDetails(!details)}
           >
-            {details ? "Hide" : "Show"} risk details
+            {tr(details ? "Hide" : "Show")} {tr("risk details")}
           </button>
         </div>
         {details && g.day < 730 && (
           <p>
-            <strong>{world.sectors[leader]}</strong> · Early demand boost fades
-            over time.
+            <strong>{tr(world.sectors[leader])}</strong>{" "}
+            {tr("· Early demand boost fades over time.")}
           </p>
         )}
         <div
           className="marketKpis"
           role="group"
-          aria-label="Investment limits and fees"
+          aria-label={tr("Investment limits and fees")}
         >
           <ExposureCard
-            label="Equity exposure"
+            label={tr("Equity exposure")}
             amount={equities(g) + exposure}
             limit={equityLimit(g)}
-            help={`Longs and shorts together can use up to ${pct(100 * equityCap)} of capital. Each long sector is limited to ${pct(100 * sectorCap)}, each short to ${pct(100 * shortSectorCap)}. Total shorts are limited to ${pct(100 * shortCap)}.`}
+            help={tr(
+              `Longs and shorts together can use up to ${pct(100 * equityCap)} of capital. Each long sector is limited to ${pct(100 * sectorCap)}, each short to ${pct(100 * shortSectorCap)}. Total shorts are limited to ${pct(100 * shortCap)}.`,
+            )}
           />
           <ExposureCard
-            label="Bonds"
+            label={tr("Bonds")}
             amount={bonds(g)}
             limit={Math.max(0, capital(g) * bondCap)}
-            help={`Bonds can use up to ${pct(100 * bondCap)} of capital. Max leaves enough cash to cover required capital after fees. Bonds cannot be shorted.`}
+            help={tr(
+              `Bonds can use up to ${pct(100 * bondCap)} of capital. Max leaves enough cash to cover required capital after fees. Bonds cannot be shorted.`,
+            )}
           />
           <div className="marketKpi">
             <div className="kpiLabel">
-              <small>Trading fee</small>
-              <Help label="trading fee">
-                Each {money(lot)} lot costs {money(lot * tradeFee)} to trade.
-                Automatic sales and covers also incur fees. Short borrowing is
-                charged separately.
+              <small>{tr("Trading fee")}</small>
+              <Help label={tr("trading fee")}>
+                {tr("Each")} {money(lot)} {tr("lot costs")}{" "}
+                {money(lot * tradeFee)}{" "}
+                {tr(
+                  "to trade. Automatic sales and covers also incur fees. Short borrowing is charged separately.",
+                )}
               </Help>
             </div>
             <div>
-              <strong>{pct(100 * tradeFee)}</strong> <span>each way</span>
+              <strong>{pct(100 * tradeFee)}</strong>{" "}
+              <span>{tr("each way")}</span>
             </div>
           </div>
         </div>
         {details && (
           <p>
-            Required {money(required(g))} including{" "}
-            {money(investmentReserve(g))} investment risk. Each {money(lot)}{" "}
-            adds {money(lot * equityWeight(g))} for equities,{" "}
-            {money(lot * bondWeight)} for bonds or {money(lot * shortMargin)}{" "}
-            for shorts.
+            {tr("Required")} {money(required(g))} {tr("including")}{" "}
+            {money(investmentReserve(g))} {tr("investment risk. Each")}{" "}
+            {money(lot)} {tr("adds")} {money(lot * equityWeight(g))}{" "}
+            {tr("for equities,")} {money(lot * bondWeight)} {tr("for bonds or")}{" "}
+            {money(lot * shortMargin)} {tr("for shorts.")}
           </p>
         )}
         {book.fees > 0 && (
           <div className="shortSummary">
-            <strong>Shorts {money(exposure, true)}</strong>
-            <span>Margin {money(exposure * shortMargin, true)}</span>
+            <strong>
+              {tr("Shorts")} {money(exposure, true)}
+            </strong>
             <span>
-              Net on all shorts{" "}
+              {tr("Margin")} {money(exposure * shortMargin, true)}
+            </span>
+            <span>
+              {tr("Net on all shorts")}{" "}
               <b className={net < 0 ? "bad" : "good"}>{money(net)}</b>
-              <Help label="short result">
-                Price moves {money(book.gross)} less {money(book.fees)} trading
-                fees and {money(book.borrow)} borrowing costs. Includes closed
-                shorts. Forced covers {book.calls}.
+              <Help label={tr("short result")}>
+                {tr("Price moves")} {money(book.gross)} {tr("less")}{" "}
+                {money(book.fees)} {tr("trading fees and")} {money(book.borrow)}{" "}
+                {tr("borrowing costs. Includes closed shorts. Forced covers")}{" "}
+                {book.calls}.
               </Help>
             </span>
             {shortWatchActive(g) && (
-              <strong className="amber">Regulator watching</strong>
+              <strong className="amber">{tr("Regulator watching")}</strong>
             )}
           </div>
         )}
         {g.campaign?.mode === "ranked" && (
           <p className="marketLock">
-            <span className="lotHint">{money(lot, true)} per lot · </span>
+            <span className="lotHint">
+              {money(lot, true)} {tr("per lot ·")}{" "}
+            </span>
             <strong>
-              {locked
-                ? "Trading resumes in " + locked + " days"
-                : g.allocation.traded === g.day
-                  ? "Finish your orders today"
-                  : "Ranked allocation"}
+              {tr(
+                locked
+                  ? "Trading resumes in " + locked + " days"
+                  : g.allocation.traded === g.day
+                    ? "Finish your orders today"
+                    : "Ranked allocation",
+              )}
             </strong>{" "}
             ·{" "}
-            {locked
-              ? "Orders locked, including exits."
-              : "Trade today, then wait " + allocationDays + " days."}
-            <Help label="ranked trading">
-              Holdings above limits are trimmed every {allocationDays} days from
-              your last trade and at the finish. Shorts can be closed
-              automatically during the lock and always close at the finish.
-              {g.allocation.trimmed >= 1 &&
-                " Automatic sales so far total " +
-                  money(g.allocation.trimmed) +
-                  "."}
+            {tr(
+              locked
+                ? "Orders locked, including exits."
+                : "Trade today, then wait " + allocationDays + " days.",
+            )}
+            <Help label={tr("ranked trading")}>
+              {tr("Holdings above limits are trimmed every")} {allocationDays}{" "}
+              {tr(
+                "days from your last trade and at the finish. Shorts can be closed automatically during the lock and always close at the finish.",
+              )}
+              {tr(
+                g.allocation.trimmed >= 1 &&
+                  " Automatic sales so far total " +
+                    money(g.allocation.trimmed) +
+                    ".",
+              )}
             </Help>
           </p>
         )}
         {headlines.length > 0 && (
           <div className="advice marketHeadlines">
             <strong>
-              Day {headlines[0].day} · {headlines[0].title}
+              {tr("Day")} {headlines[0].day} · {tr(headlines[0].title)}
             </strong>
-            <span>{headlines[0].moves}</span>
+            <span>{tr(headlines[0].moves)}</span>
             {headlines.length > 1 && (
               <details>
-                <summary>Earlier market news ({headlines.length - 1})</summary>
+                <summary>
+                  {tr("Earlier market news (")}
+                  {headlines.length - 1})
+                </summary>
                 {headlines.slice(1).map((item, index) => (
                   <p key={index}>
                     <strong>
-                      Day {item.day} · {item.title}
+                      {tr("Day")} {item.day} · {tr(item.title)}
                     </strong>
                     <br />
-                    {item.moves}
+                    {tr(item.moves)}
                   </p>
                 ))}
               </details>
@@ -326,7 +357,7 @@ export function MarketDesk() {
                   "Position",
                   "Trade " + money(lot, true),
                 ].map((h) => (
-                  <th key={h}>{h}</th>
+                  <th key={h}>{tr(h)}</th>
                 ))}
               </tr>
             </thead>
@@ -348,35 +379,40 @@ export function MarketDesk() {
                   <Fragment key={i}>
                     <tr className={open ? "selectedMarket" : ""}>
                       <td>
-                        <strong>{name}</strong>
+                        <strong>{tr(name)}</strong>
                         {g.day < 730 && leader === i && !details && (
-                          <Help label="early demand boost">
-                            Extra early demand lifts the expected return for
-                            this sector and fades over time.
+                          <Help label={tr("early demand boost")}>
+                            {tr(
+                              "Extra early demand lifts the expected return for this sector and fades over time.",
+                            )}
                           </Help>
                         )}
                       </td>
-                      <td>€{s.price.toFixed(2)}</td>
+                      <td>{tr("€{0}", decimal(s.price, 2))}</td>
                       <td className="marketTrend">
                         <Trend stock={s} />
                       </td>
                       {forecast && (
                         <td className="marketForecast">
                           <>
-                            <strong className="amber">{forecast.action}</strong>
+                            <strong className="amber">
+                              {tr(forecast.action)}
+                            </strong>
                             <p>
                               {signed(100 * forecast.estimate)}
-                              {!insider &&
-                                " ±" +
-                                  (100 * forecast.uncertainty).toFixed(2) +
-                                  " pp"}
+                              {tr(
+                                !insider &&
+                                  " ±" +
+                                    decimal(100 * forecast.uncertainty, 2) +
+                                    " pp",
+                              )}
                             </p>
                           </>
                         </td>
                       )}
                       {details && (
                         <>
-                          <td data-label="Expected / yr">
+                          <td data-label={tr("Expected / yr")}>
                             {pct(
                               100 *
                                 (g.p["return" + i] +
@@ -384,10 +420,10 @@ export function MarketDesk() {
                                   impulse[i]),
                             )}
                           </td>
-                          <td data-label="Volatility">
+                          <td data-label={tr("Volatility")}>
                             {pct(100 * g.p["vol" + i])}
                           </td>
-                          <td data-label="Rep / yr">
+                          <td data-label={tr("Rep / yr")}>
                             {g.p["image" + i] > 0 ? "+" : ""}
                             {g.p["image" + i]}
                           </td>
@@ -397,10 +433,10 @@ export function MarketDesk() {
                         {position ? (
                           <>
                             <strong className="amber">
-                              Short {money(held, true)}
+                              {tr("Short")} {money(held, true)}
                             </strong>
                             <p className={pnl < 0 ? "bad" : "good"}>
-                              {money(pnl)} before fees
+                              {money(pnl)} {tr("before fees")}
                             </p>
                           </>
                         ) : value ? (
@@ -413,7 +449,7 @@ export function MarketDesk() {
                         <div
                           className="actions"
                           role="group"
-                          aria-label={name + " orders"}
+                          aria-label={tr(name + " orders")}
                         >
                           {!position && (
                             <>
@@ -422,15 +458,15 @@ export function MarketDesk() {
                                 disabled={limit < lot}
                                 onClick={() => order(i, lot)}
                               >
-                                Buy
+                                {tr("Buy")}
                               </button>
                               <button
                                 className="secondary"
                                 disabled={limit < 0.01}
-                                title={"Buy up to " + money(limit)}
+                                title={tr("Buy up to " + money(limit))}
                                 onClick={() => order(i, limit)}
                               >
-                                Max
+                                {tr("Max")}
                               </button>
                             </>
                           )}
@@ -441,11 +477,13 @@ export function MarketDesk() {
                               aria-expanded={open}
                               onClick={() => setTicket(open ? null : i)}
                             >
-                              {position
-                                ? locked
-                                  ? "Details"
-                                  : "Manage"
-                                : "Short"}
+                              {tr(
+                                position
+                                  ? locked
+                                    ? "Details"
+                                    : "Manage"
+                                  : "Short",
+                              )}
                             </button>
                           )}
                           {(position || value > 0) && (
@@ -461,7 +499,7 @@ export function MarketDesk() {
                                   )
                                 }
                               >
-                                {position ? "Cover" : "Sell"}
+                                {tr(position ? "Cover" : "Sell")}
                               </button>
                               <button
                                 className="secondary"
@@ -470,7 +508,7 @@ export function MarketDesk() {
                                   order(i, -(held || value), !!position)
                                 }
                               >
-                                Exit
+                                {tr("Exit")}
                               </button>
                             </>
                           )}

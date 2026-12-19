@@ -11,11 +11,10 @@ import {
 import { Help } from "../../components/Help";
 import { developmentPreview } from "../../engine/review";
 import { dispatch } from "../../stores/game";
-import { date, money } from "../../lib/format";
+import { date, money, decimal } from "../../lib/format";
 import type { Game } from "../../engine/model";
 import {
   cyberOutage,
-  daysLeft,
   developmentBlock,
   developmentSchedule,
   ictTeam,
@@ -31,6 +30,9 @@ import {
   weeksPerDay,
 } from "../../engine/systems";
 import { name, duration, percent } from "./labels";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("research");
 
 type Props = {
   g: Game;
@@ -51,8 +53,8 @@ function Control({
 }) {
   return (
     <button
-      aria-label={label}
-      title={label}
+      aria-label={tr(label)}
+      title={tr(label)}
       disabled={disabled}
       onClick={action}
     >
@@ -70,11 +72,13 @@ function SprintControls({ g }: { g: Game }) {
   return (
     <div className="rdSprint">
       <div className="rdPace">
-        <label htmlFor="sprint-capacity">Sprint capacity</label>
-        <Help label="sprint capacity" descriptionId="sprint-help">
-          Above 100% the team works overtime. The teal marker targets{" "}
-          {percent(sprintTarget(g))} workload. Click Safe to apply it once. Your
-          pace carries over to the next project. Payroll stays the same.
+        <label htmlFor="sprint-capacity">{tr("Sprint capacity")}</label>
+        <Help label={tr("sprint capacity")} descriptionId="sprint-help">
+          {tr("Above 100% the team works overtime. The teal marker targets")}{" "}
+          {percent(sprintTarget(g))}{" "}
+          {tr(
+            "workload. Click Safe to apply it once. Your pace carries over to the next project. Payroll stays the same.",
+          )}
         </Help>
         <div className="rdRange">
           <input
@@ -83,7 +87,7 @@ function SprintControls({ g }: { g: Game }) {
             min={min}
             max={max}
             value={g.rd.sprintCapacity}
-            aria-valuetext={g.rd.sprintCapacity + "%"}
+            aria-valuetext={tr(g.rd.sprintCapacity + "%")}
             aria-describedby="sprint-help"
             onChange={(e) => set(+e.target.value)}
           />
@@ -100,23 +104,24 @@ function SprintControls({ g }: { g: Game }) {
         disabled={safe === null}
         onClick={() => safe !== null && set(safe)}
       >
-        Safe {safe !== null ? safe + "%" : "—"}
+        {tr("Safe")} {tr(safe !== null ? safe + "%" : "—")}
       </button>
       <div className="rdSprintStats">
         <span>
-          Sprint load{" "}
+          {tr("Sprint load")}{" "}
           <b className={load > g.p.load ? "bad" : ""}>
             {team.count ? percent(load) : "—"}
           </b>
-          <Help label="sprint load">
-            Projected workload during a sprint. Above {percent(g.p.load)},
-            developers are more likely to resign. After {g.p.weeks} weeks of
-            overload, sick leave rises at weekly checks. Reduce capacity to let
-            the team recover.
+          <Help label={tr("sprint load")}>
+            {tr(
+              "Projected workload during a sprint. Above {0}, developers are more likely to resign. After {1} weeks of overload, sick leave rises at weekly checks. Reduce capacity to let the team recover.",
+              percent(g.p.load),
+              g.p.weeks,
+            )}
           </Help>
         </span>
         <span>
-          Sick leave <b>{team.count ? percent(team.sick) : "—"}</b>
+          {tr("Sick leave")} <b>{team.count ? percent(team.sick) : "—"}</b>
         </span>
       </div>
     </div>
@@ -129,25 +134,32 @@ function Active({ g, pick }: Pick<Props, "g" | "pick">) {
   const next = projectById(backlog[0]);
   const outage = cyberOutage(g);
   const message = outage
-    ? "Development resumes " + date(outage.end) + "."
+    ? tr("Development resumes {0}.", date(outage.end))
     : !g.teams[ictTeam].count
       ? "Hire a developer to continue. Progress and queue order are saved."
       : block === "cash"
-        ? money(next!.cost - g.cash) +
-          " short. Move another project up or wait for cash. Routine maintenance continues."
+        ? tr(
+            "{0} short. Move another project up or wait for cash. Routine maintenance continues.",
+            money(next!.cost - g.cash),
+          )
         : "";
   if (!active)
     return (
       <div className="rdNow">
         <small className={message ? "amber" : "good"}>
-          {message ? "Waiting" : next ? "Ready to start" : "Maintenance"}
+          {tr(message ? "Waiting" : next ? "Ready to start" : "Maintenance")}
         </small>
-        <h2>{next ? name(next.id) : "Routine maintenance"}</h2>
+        <h2>{tr(next ? name(next.id) : "Routine maintenance")}</h2>
         <p>
-          {message ||
-            (next
-              ? money(next.cost) + " will be charged on the next working day."
-              : "The team reduces the highest technical debt first. Choose a maintenance sprint below to target one system.")}
+          {tr(
+            message ||
+              (next
+                ? tr(
+                    "{0} will be charged on the next working day.",
+                    money(next.cost),
+                  )
+                : "The team reduces the highest technical debt first. Choose a maintenance sprint below to target one system."),
+          )}
         </p>
       </div>
     );
@@ -160,40 +172,51 @@ function Active({ g, pick }: Pick<Props, "g" | "pick">) {
     <div className="rdNow">
       <div className="rdBetween">
         <small className={message || active.delay ? "amber" : "good"}>
-          {message
-            ? "Work on hold"
-            : active.delay
-              ? "Failed check · rework"
-              : "In development"}
+          {tr(
+            message
+              ? "Work on hold"
+              : active.delay
+                ? "Failed check · rework"
+                : "In development",
+          )}
         </small>
-        <span>{money(x.cost, true)} paid</span>
+        <span>
+          {money(x.cost, true)} {tr("paid")}
+        </span>
       </div>
       <button className="rdActiveName" onClick={() => pick(x.id)}>
-        <h2>{name(x.id)}</h2>
+        <h2>{tr(name(x.id))}</h2>
       </button>
       <div className="rdBetween">
         <b>
-          {Number.isFinite(days) ? duration(days) + " left" : "Progress saved"}
+          {tr(
+            Number.isFinite(days) ? duration(days) + " left" : "Progress saved",
+          )}
         </b>
-        <span>{Number.isFinite(days) && date(g.day + days)}</span>
+        <span>{tr(Number.isFinite(days) && date(g.day + days))}</span>
       </div>
       <div
         className="rdTrack"
         role="progressbar"
-        aria-label={active.delay ? "Rework progress" : "Development progress"}
+        aria-label={tr(
+          active.delay ? "Rework progress" : "Development progress",
+        )}
         aria-valuenow={Math.round(100 * progress)}
       >
         <div style={{ width: percent(progress) }} />
       </div>
-      {message && <p className="amber">{message}</p>}
+      {message && <p className="amber">{tr(message)}</p>}
       {active.delay ? (
         <p className="amber">
-          +{setbackWeeks(x)} wk setback · No additional fee
+          +{setbackWeeks(x)} {tr("wk setback · No additional fee")}
         </p>
       ) : (
         <p>
-          {percent(progress)} complete
-          {!message && " · " + percent(successChance(g, x, 1)) + " on time"}
+          {percent(progress)} {tr("complete")}
+          {tr(
+            !message &&
+              " · " + tr("{0} on time", percent(successChance(g, x, 1))),
+          )}
         </p>
       )}
     </div>
@@ -222,17 +245,25 @@ function Queue({ g, pick, update }: Props) {
   return (
     <div className="rdNext">
       <div className="rdRow rdCaptions">
-        <small>Backlog ({ids.length})</small>
-        <small>Work time</small>
-        <small>Delivery</small>
-        <small>Start fee</small>
-        <small>Edit</small>
+        <small>
+          {tr("Backlog (")}
+          {ids.length})
+        </small>
+        <small>{tr("Work time")}</small>
+        <small>{tr("Delivery")}</small>
+        <small>{tr("Start fee")}</small>
+        <small>{tr("Edit")}</small>
       </div>
-      <div className="rdPending" aria-label="Development backlog" role="list">
+      <div
+        className="rdPending"
+        aria-label={tr("Development backlog")}
+        role="list"
+      >
         {!rows.length && (
           <p>
-            Choose a project or sprint below. Work starts automatically when the
-            team is free.
+            {tr(
+              "Choose a project or sprint below. Work starts automatically when the team is free.",
+            )}
           </p>
         )}
         {rows.map(({ id, duration: time, days }, i) => {
@@ -243,7 +274,7 @@ function Queue({ g, pick, update }: Props) {
           const needs = ids.find((key) =>
             projectById(key)!.requires.includes(id),
           );
-          const hint = needs ? "Remove " + name(needs) + " first" : "";
+          const hint = needs ? tr("Remove {0} first", tr(name(needs))) : "";
           const target = moving && moving.to === i && moving.from !== i;
           const allowed = target && validBacklog(g, move(ids, moving.from, i));
           return (
@@ -291,13 +322,13 @@ function Queue({ g, pick, update }: Props) {
             >
               <button
                 className="rdRowName"
-                title={"Drag to reorder · " + title}
+                title={tr("Drag to reorder · {0}", tr(title))}
                 onClick={() => pick(id)}
               >
                 <GripVertical size={15} />
                 <em>{i + 1}</em>
                 <i />
-                {title}
+                {tr(title)}
               </button>
               <span>{duration(time)}</span>
               <b
@@ -307,7 +338,7 @@ function Queue({ g, pick, update }: Props) {
                     : undefined
                 }
               >
-                {held ? "On hold" : duration(days)}
+                {tr(held ? "On hold" : duration(days))}
               </b>
               <span className={!i && held ? "amber" : ""}>
                 {money(x.cost, true)}
@@ -315,19 +346,19 @@ function Queue({ g, pick, update }: Props) {
               <div className="rdEdits">
                 <Control
                   icon={ArrowUp}
-                  label={"Move " + title + " up"}
+                  label={tr("Move {0} up", tr(title))}
                   disabled={!i || !validBacklog(g, up)}
                   action={() => update(up)}
                 />
                 <Control
                   icon={ArrowDown}
-                  label={"Move " + title + " down"}
+                  label={tr("Move {0} down", tr(title))}
                   disabled={i === ids.length - 1 || !validBacklog(g, down)}
                   action={() => update(down)}
                 />
                 <Control
                   icon={X}
-                  label={hint || "Remove " + title}
+                  label={hint || tr("Remove {0}", tr(title))}
                   disabled={!!needs}
                   action={() => update(ids.filter((key) => key !== id))}
                 />
@@ -338,12 +369,14 @@ function Queue({ g, pick, update }: Props) {
       </div>
       <div className="rdBetween rdQueueNote">
         {moving && !validBacklog(g, move(ids, moving.from, moving.to)) ? (
-          <b className="amber">Keep prerequisites before dependent projects.</b>
+          <b className="amber">
+            {tr("Keep prerequisites before dependent projects.")}
+          </b>
         ) : (
-          <span>Delivery from today · Fees charged at start</span>
+          <span>{tr("Delivery from today · Fees charged at start")}</span>
         )}
         <b className={price > g.cash ? "amber" : ""}>
-          Future fees · {money(price)}
+          {tr("Future fees ·")} {money(price)}
         </b>
       </div>
     </div>
@@ -361,20 +394,20 @@ export function Plan(props: Props) {
         <div className="rdPlanHead">
           <div>
             <h3>
-              Development backlog
-              <Help label="development backlog">
-                Projects start automatically. Drag waiting projects to reorder
-                them or use the arrows. Keep prerequisites first. Estimates
-                assume today's capacity, sufficient cash and no new setbacks.
+              {tr("Development backlog")}
+              <Help label={tr("development backlog")}>
+                {tr(
+                  "Projects start automatically. Drag waiting projects to reorder them or use the arrows. Keep prerequisites first. Estimates assume today's capacity, sufficient cash and no new setbacks.",
+                )}
               </Help>
             </h3>
           </div>
           <div className="rdTeam">
-            <small>Developers</small>
+            <small>{tr("Developers")}</small>
             <div className="count">
               <Control
                 icon={Minus}
-                label="Remove a developer"
+                label={tr("Remove a developer")}
                 disabled={!team.count}
                 action={() =>
                   dispatch({ kind: "staff", team: ictTeam, delta: -1 })
@@ -383,7 +416,7 @@ export function Plan(props: Props) {
               {team.count}
               <Control
                 icon={Plus}
-                label="Hire a developer"
+                label={tr("Hire a developer")}
                 action={() =>
                   dispatch({ kind: "staff", team: ictTeam, delta: 1 })
                 }
@@ -391,43 +424,37 @@ export function Plan(props: Props) {
             </div>
           </div>
           <div>
-            <small>Skill</small>
-            <strong>{team.count ? team.skill.toFixed(1) : "—"}</strong>
+            <small>{tr("Skill")}</small>
+            <strong>{team.count ? decimal(team.skill, 1) : "—"}</strong>
           </div>
           <div
-            title={
-              "Effective developer-weeks per week · Staff satisfaction " +
-              Math.round(satisfaction(g))
-            }
+            title={tr(
+              "Effective developer-weeks per week · Staff satisfaction {0}",
+              Math.round(satisfaction(g)),
+            )}
           >
-            <small>Velocity</small>
+            <small>{tr("Velocity")}</small>
             <strong>
-              {(cyberOutage(g) ? 0 : 7 * weeksPerDay(g)).toFixed(2)}{" "}
-              <em>dev-wk / wk</em>
+              {decimal(cyberOutage(g) ? 0 : 7 * weeksPerDay(g), 2)}{" "}
+              <em>{tr("dev-wk / wk")}</em>
             </strong>
           </div>
-          <div title="Current weekly pay includes training until the team reaches skill 5">
-            <small>Team payroll</small>
+          <div
+            title={tr(
+              "Current weekly pay includes training until the team reaches skill 5",
+            )}
+          >
+            <small>{tr("Team payroll")}</small>
             <strong>
-              {money(developmentPreview(g, []).payroll)} <em>/ wk</em>
+              {money(developmentPreview(g, []).payroll)} <em>{tr("/ wk")}</em>
             </strong>
           </div>
         </div>
-        {!rd.plan && <SprintControls g={g} />}
-        {rd.plan ? (
-          <div className="rdLegacy">
-            <b>Existing quarter · Already paid</b>
-            <p>
-              {rd.plan.projects.map(name).join(", ") || "Maintenance"}. The
-              backlog opens after this quarter ({daysLeft(g) + 1} days).
-            </p>
-          </div>
-        ) : (
-          <div className="rdBoard">
-            <Active g={g} pick={pick} />
-            <Queue {...props} />
-          </div>
-        )}
+        <SprintControls g={g} />
+        <div className="rdBoard">
+          <Active g={g} pick={pick} />
+          <Queue {...props} />
+        </div>
       </section>
       {last && (
         <div className="rdResults">
@@ -436,8 +463,8 @@ export function Plan(props: Props) {
             onClick={() => pick(last.id)}
             className={last.delay ? "amber" : "good"}
           >
-            {name(last.id)}{" "}
-            {last.delay ? "set back " + last.delay + " wk" : "delivered"}
+            {tr(name(last.id))}{" "}
+            {tr(last.delay ? tr("set back {0} wk", last.delay) : "delivered")}
           </button>
         </div>
       )}

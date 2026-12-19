@@ -1,6 +1,11 @@
 import { hazardLines, hazardPeril } from "./localRisk";
 import { hazardDay, type Hazard, type Republic } from "./republic";
 import { perils, segments, PERILS } from "./risk";
+import {
+  temperatureSpells,
+  temperatureLift,
+  temperaturePerils,
+} from "./temperature";
 
 // Relative frequency weights for Valdoria, January through December. Day 1
 // is January 1. Normalise after holiday adjustments, using actual day counts.
@@ -76,6 +81,24 @@ export const hazardDuration = (p: Settings, h: Hazard) =>
 // the remaining ordinary days. Overlaps count once, even across New Year.
 function ordinaryYear(rep: Republic, p: Settings, start: number) {
   const blocked = new Map<number, Set<number>>();
+  const weather = Array.from({ length: 365 }, () => [] as number[][]);
+  const exposed = new Set<number>();
+  for (const spell of temperatureSpells(rep)) {
+    if (spell.end < start || spell.start >= start + 365) continue;
+    for (const area of spell.areas)
+      for (const [line, k] of temperaturePerils[spell.kind]) {
+        for (
+          let day = Math.max(start, spell.start);
+          day <= Math.min(start + 364, spell.end);
+          day++
+        )
+          (weather[day - start][area] ??= [])[line * PERILS + k] =
+            temperatureLift[spell.kind];
+        for (const s of rep.sites)
+          if (s.area === area)
+            exposed.add((s.id * lines.length + line) * PERILS + k);
+      }
+  }
   for (const h of rep.hazards) {
     const first = hazardDay(h);
     if (first < 1 || first >= start + 365) continue;
@@ -83,10 +106,12 @@ function ordinaryYear(rep: Republic, p: Settings, start: number) {
     if (end <= 0) continue;
     for (const line of hazardLines(h.kind)) {
       const k = hazardPeril(h.kind, line);
-      if (curves[line].every((c, i) => i % PERILS !== k || c === flat))
-        continue;
+      const uniform = curves[line].every(
+        (c, i) => i % PERILS !== k || c === flat,
+      );
       for (const site of h.sites) {
         const key = (site * lines.length + line) * PERILS + k;
+        if (uniform && !exposed.has(key)) continue;
         const days = blocked.get(key) ?? new Set<number>();
         for (let d = Math.max(0, first - start); d < end; d++) days.add(d);
         blocked.set(key, days);
@@ -95,7 +120,8 @@ function ordinaryYear(rep: Republic, p: Settings, start: number) {
   }
   const scales: number[][][] = [];
   let peak = 1;
-  for (const [key, days] of blocked) {
+  for (const key of new Set([...blocked.keys(), ...exposed])) {
+    const days = blocked.get(key) ?? new Set<number>();
     const k = key % PERILS,
       line = Math.floor(key / PERILS) % lines.length;
     const site = Math.floor(key / PERILS / lines.length);
@@ -104,6 +130,11 @@ function ordinaryYear(rep: Republic, p: Settings, start: number) {
       if (i % PERILS !== k || days.size === 365) return;
       let sum = 365;
       for (const d of days) sum -= curve[d];
+      if (exposed.has(key))
+        for (let d = 0; d < 365; d++) {
+          const lift = weather[d][rep.sites[site].area]?.[line * PERILS + k];
+          if (lift && !days.has(d)) sum += curve[d] * (lift - 1);
+        }
       row[i] = (365 - days.size) / sum;
       peak = Math.max(peak, row[i]);
     });
@@ -114,6 +145,7 @@ function ordinaryYear(rep: Republic, p: Settings, start: number) {
     fire: p.fireDays,
     storm: p.stormDays,
     scales,
+    weather,
     peak,
   };
 }
@@ -133,6 +165,14 @@ export function claimSeason(rep: Republic, p: Settings, day: number) {
     years.set(rep, year);
   }
   const rates = seasonOn(day);
-  const peak = Math.max(...rates.map((row) => Math.max(...row))) * year.peak;
-  return { rates, scales: year.scales, peak };
+  const weather = year.weather[day - start] ?? [];
+  let peak = Math.max(...rates.map((row) => Math.max(...row)));
+  for (const row of weather)
+    if (row)
+      row.forEach((lift, index) => {
+        const line = Math.floor(index / PERILS);
+        for (let i = index % PERILS; i < rates[line].length; i += PERILS)
+          peak = Math.max(peak, rates[line][i] * lift);
+      });
+  return { rates, scales: year.scales, weather, peak: peak * year.peak };
 }

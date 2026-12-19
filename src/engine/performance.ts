@@ -34,29 +34,7 @@ export type LineYear = {
   costs: number;
   items?: Record<string, number>;
   premium: number;
-  estimated: boolean;
 };
-
-// Restore the current book without rerunning decisions from an older engine.
-export function restoreLines(g: Game, agents: Person[]) {
-  g.lineHistory ??= [];
-  if (g.lines) return;
-  g.lines = lineLedger();
-  g.estimatedLines = g.day % 365 > 0;
-  const start = g.day - (g.day % 365);
-  for (const a of agents) {
-    const b = g.lines[a.line];
-    if (a.lossYear === Math.floor(g.day / 365)) b.paid += a.ytdPaid;
-    if (!a.count) continue;
-    b.active += a.count;
-    b.annual += a.count * a.premium;
-    b.policyDays += a.count * Math.min(g.day - start, g.day - a.joined + 1);
-    b.earned +=
-      (a.count * a.premium * Math.min(g.day - start, g.day - a.renewed + 1)) /
-        365 +
-      (a.renewed > start ? a.priorEarned : 0);
-  }
-}
 
 export function underwritingRatio(earned: number, losses: number, costs = 0) {
   return earned > 0 ? (100 * (losses + costs)) / earned : null;
@@ -85,27 +63,6 @@ export function policyYear(g: Game, a: Person, through = g.day) {
     paid,
     incurred: paid + (current ? a.ytdReserve : 0),
   };
-}
-
-export function restoreAccounting(g: Game, agents: Person[]) {
-  if (g.contracts) return;
-  g.period = Math.floor(g.day / 365);
-  g.contracts = {};
-  g.y.reserveChange = 0;
-  for (const l of g.lines) l.reserveChange = 0;
-  for (const snapshot of g.lineHistory) snapshot.estimated = true;
-  const start = g.period * 365;
-  if (g.day > start) g.estimatedLines = true;
-  for (const a of agents) {
-    a.ytdReserve = 0;
-    a.priorDays = 0;
-    if (a.count) g.contracts[a.id] = { ...g.products[a.line]! };
-    if (a.count && a.renewed > start && a.priorEarned)
-      a.priorDays = a.count * (a.renewed - start - 1);
-    else a.priorEarned = 0;
-  }
-  for (const q of g.queue)
-    if (q.day > start) changeReserve(g, agents[q.agent], q.amount);
 }
 
 export function costPerDay(g: Game, year?: LineYear) {

@@ -1,4 +1,7 @@
 import type { Family } from "./republic";
+import type { WeatherKind } from "./weather";
+import { temperaturePerils } from "./temperature";
+import { hazardLines, hazardPeril } from "./localRisk";
 
 // Stable keys are used in saves and decision replays. Effects are relative percentage reductions
 // at standard reach, except rep (company reputation points).
@@ -26,6 +29,7 @@ export type Initiative = {
   acquisition?: number;
   complaints?: number;
   statistic?: Family;
+  weather?: WeatherKind;
 };
 const catalogue: Initiative[] = [];
 function add(
@@ -921,7 +925,56 @@ add(
   0,
   { statistic: "travelDisruption" },
 );
-export const initiatives = catalogue;
+// Alerts can only be booked from a published watch. Keep them out of the
+// regular catalogue, suggestions and the existing response stream indices.
+export const initiatives = catalogue.slice();
+function alert(
+  kind: WeatherKind,
+  name: string,
+  info: string,
+  freq: number,
+  sev: number,
+) {
+  const targets: Initiative["targets"] = {};
+  if (kind === "cold" || kind === "heat") {
+    for (const [line, k] of temperaturePerils[kind]) targets[line] = [k];
+  } else {
+    for (const line of hazardLines(kind))
+      targets[line] = [hazardPeril(kind, line)];
+  }
+  add(-1, kind + "Alert", name, 0, -1, freq, sev, 0, info, 0, {
+    weather: kind,
+    targets,
+  });
+}
+alert(
+  "storm",
+  "Storm alert",
+  "Secure roof fittings, garden furniture and caravan awnings.",
+  0,
+  14,
+);
+alert(
+  "flood",
+  "Flood alert",
+  "Move valuables upstairs and tow caravans to higher ground.",
+  0,
+  15,
+);
+alert(
+  "cold",
+  "Frost alert",
+  "Insulate exposed pipes and check empty homes for leaks.",
+  12,
+  8,
+);
+alert(
+  "heat",
+  "Fire safety alert",
+  "Clear dry debris and keep heat sources away from sheds.",
+  14,
+  8,
+);
 export const initiative = Object.fromEntries(catalogue.map((x) => [x.id, x]));
 export const durations = [2, 4, 8, 12, 16];
 export const budgets = ["Modest", "Standard", "Extensive", "Maximum"];

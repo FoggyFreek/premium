@@ -1,67 +1,84 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { LaunchResearch } from "./LaunchResearch";
 import { ProductPerformance } from "./ProductPerformance";
 import { lineResults } from "../../engine/performance";
 import { productFocus, useGame } from "../../stores/game";
-import { money, pct } from "../../lib/format";
+import { money, pct, grouped } from "../../lib/format";
 import { world } from "../../engine/model";
 import { lineIcons } from "../../components/lineIcons";
 import { Editor } from "./Editor";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("products");
 
 export function Products() {
   const g = useGame(),
     [line, pick] = useState(productFocus),
-    [performance, view] = useState(false);
+    [viewName, view] = useState("Pricing");
+  const performance = viewName === "Performance & loyalty";
   const rows = lineResults(g);
   return (
     <>
-      <div className="viewSwitch productViews" role="group" aria-label="Product view">
-        <button
-          aria-pressed={!performance}
-          onClick={() => view(false)}
-        >
-          Pricing
-        </button>
-        <button
-          aria-pressed={performance}
-          onClick={() => view(true)}
-        >
-          Performance & loyalty
-        </button>
-      </div>
-      {performance && <ProductPerformance line={line} pick={pick} />}
-      <div hidden={performance}>
-        <div className="split narrow">
-          <section className="box list">
-            <h3>Product lines</h3>
+      <div className="productBar">
+        <details className="pickLine">
+          <summary>{tr(world.lines[line])} ▾</summary>
+          <div className="box list">
             {world.lines.map((l, i) => {
               const Icon = lineIcons[i],
                 x = g.products[i];
               return (
                 <button
                   key={l}
-                  aria-pressed={line === i}
-                  onClick={() => pick(i)}
+                  aria-label={tr(l)}
+                  aria-pressed={i === line}
+                  onClick={(e) => {
+                    pick(i);
+                    e.currentTarget.closest("details")!.open = false;
+                  }}
                 >
-                  <Icon size={18} />
+                  <Icon size={16} />
                   <span>
-                    {l}
+                    {tr(l)}
                     {x && (
                       <p className="lineStats">
-                        {rows[i].active.toLocaleString()} active ·{" "}
+                        {grouped(rows[i].active)} {tr("active ·")}{" "}
                         {rows[i].combined === null
-                          ? "No premium yet"
-                          : pct(rows[i].combined!) + " combined"}
+                          ? "—"
+                          : pct(rows[i].combined!)}{" "}
+                        {tr("combined")}
                       </p>
                     )}
                   </span>
-                  {x ? <b>{money(x.base)}</b> : <Plus size={15} />}
+                  <b>{x ? money(x.base) : "+"}</b>
                 </button>
               );
             })}
-          </section>
-          <Editor line={line} key={line} />
+          </div>
+        </details>
+        <div
+          className="viewSwitch"
+          role="group"
+          aria-label={tr("Product view")}
+        >
+          {["Pricing", "Launch research", "Performance & loyalty"].map(
+            (label) => (
+              <button
+                key={label}
+                aria-pressed={viewName === label}
+                onClick={() => view(label)}
+              >
+                {tr(label)}
+              </button>
+            ),
+          )}
         </div>
+      </div>
+      {performance && <ProductPerformance line={line} pick={pick} />}
+      {viewName === "Launch research" && (
+        <LaunchResearch line={line} pick={pick} edit={() => view("Pricing")} />
+      )}
+      <div hidden={viewName !== "Pricing"}>
+        <Editor line={line} key={line} />
       </div>
     </>
   );

@@ -1,3 +1,4 @@
+import { CarrierText } from "../../components/Carrier";
 import { useState, type ReactNode } from "react";
 import {
   ChevronRight,
@@ -12,6 +13,9 @@ import { ReportCover, CombinedRatio } from "./ReportCover";
 import { statement, type Row } from "../../engine/statement";
 import { useGame } from "../../stores/game";
 import { money, pct } from "../../lib/format";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("finance");
 
 export type Section = "premium" | "incurred" | "costs";
 
@@ -104,9 +108,9 @@ export function Statement({ focus }: { focus?: Section }) {
               <i />
             )}
             <span>
-              {depth === 0 && <b>{sign}</b>}
-              {r.label}
-              {r.note && <em> · {r.note}</em>}
+              {depth === 0 && <b>{tr(sign)}</b>}
+              <CarrierText>{tr(r.label)}</CarrierText>
+              {r.note && <em> · {tr(r.note)}</em>}
             </span>
           </div>
         </th>
@@ -140,16 +144,20 @@ export function Statement({ focus }: { focus?: Section }) {
         index={index}
         select={(i) => setYear(periods[i]?.year ?? 0)}
         period={labels[index]}
-        label={underwriting < 0 ? "Underwriting loss" : "Underwriting result"}
+        label={tr(
+          underwriting < 0 ? "Underwriting loss" : "Underwriting result",
+        )}
         result={underwriting}
       >
         <div>
           <FileMinus />
-          Loss ratio<strong>{share(t.incurred)}</strong>
+          {tr("Loss ratio")}
+          <strong>{share(t.incurred)}</strong>
         </div>
         <div>
           <Receipt />
-          Expense ratio<strong>{share(t.costs)}</strong>
+          {tr("Expense ratio")}
+          <strong>{share(t.costs)}</strong>
         </div>
         <CombinedRatio
           ratio={
@@ -160,7 +168,7 @@ export function Statement({ focus }: { focus?: Section }) {
       <div className="statementBar">
         <h3>
           <ChartColumn size={19} />
-          Income statement
+          {tr("Income statement")}
         </h3>
         <button
           className="secondary"
@@ -168,7 +176,7 @@ export function Statement({ focus }: { focus?: Section }) {
           onClick={() => setOpen(new Set(all))}
         >
           <ChevronsUpDown size={15} />
-          Expand all
+          {tr("Expand all")}
         </button>
         <button
           className="secondary"
@@ -176,16 +184,16 @@ export function Statement({ focus }: { focus?: Section }) {
           onClick={() => setOpen(new Set())}
         >
           <ChevronsDownUp size={15} />
-          Collapse all
+          {tr("Collapse all")}
         </button>
       </div>
       <div className="statementLedger">
         <table>
           <thead>
             <tr>
-              <th scope="col">Line item</th>
-              <th scope="col">Amount</th>
-              <th scope="col">% of premium</th>
+              <th scope="col">{tr("Line item")}</th>
+              <th scope="col">{tr("Amount")}</th>
+              <th scope="col">{tr("% of premium")}</th>
             </tr>
           </thead>
           <tbody>
@@ -193,7 +201,7 @@ export function Statement({ focus }: { focus?: Section }) {
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row">Underwriting result</th>
+              <th scope="row">{tr("Underwriting result")}</th>
               <td className={underwriting < 0 ? "bad" : "good"}>
                 {money(underwriting)}
               </td>
@@ -202,12 +210,12 @@ export function Statement({ focus }: { focus?: Section }) {
             {t.investments !== null && (
               <>
                 <tr className="minor">
-                  <th scope="row">+ Investment result</th>
+                  <th scope="row">{tr("+ Investment result")}</th>
                   <td>{money(t.investments)}</td>
                   <td />
                 </tr>
                 <tr>
-                  <th scope="row">Net result</th>
+                  <th scope="row">{tr("Net result")}</th>
                   <td
                     className={
                       underwriting + t.investments < 0 ? "bad" : "good"
@@ -223,10 +231,12 @@ export function Statement({ focus }: { focus?: Section }) {
         </table>
       </div>
       <p className="hint">
-        Incurred claims = payments + reserve change
-        <Help label="claim accounting">Settled or refused claims can reduce reserves. Reinsurance premiums increase costs and reimbursements reduce them. Product claims stay gross.</Help>
-        {s.estimated &&
-          " Product figures for this year are partly estimated from an older save."}
+        {tr("Incurred claims = payments + reserve change")}
+        <Help label={tr("claim accounting")}>
+          {tr(
+            "Settled or refused claims can reduce reserves. Reinsurance premiums increase costs and reimbursements reduce them. Product claims stay gross.",
+          )}
+        </Help>
       </p>
     </div>
   );

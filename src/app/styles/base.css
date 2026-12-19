@@ -111,3 +111,13 @@ em {
 .amber {
   color: var(--gold);
 }
+
+.carrierLogo {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.carrierLogo[width="18"] {
+  margin-right: 4px;
+  vertical-align: -4px;
+}

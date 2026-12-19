@@ -80,7 +80,6 @@ function run(seed: number, markup: number, mode: string, strategy: string) {
     seed,
     mode === "live" ? defaults : { ...defaults, reprice: 99999, cash: 30e6 },
   );
-  if (mode === "legacy") g.pricingStart = 1826;
   act(g, { kind: "office", city: 1 });
   world.lines.forEach((_, line) => {
     const value = standard(g.p, line);
@@ -91,8 +90,7 @@ function run(seed: number, markup: number, mode: string, strategy: string) {
   while (g.day < 1825 && !g.ending) {
     operate(g, strategy);
     tick(g);
-    if (g.day >= g.pricingStart)
-      reputationPenalty += dailyReputationLoss(overdueClaims(g, longWaitDays));
+    reputationPenalty += dailyReputationLoss(overdueClaims(g, longWaitDays));
   }
   const last = g.reports.at(-1)!;
   const lines = g.lineHistory.at(-1)?.lines ?? [];
@@ -124,8 +122,8 @@ function run(seed: number, markup: number, mode: string, strategy: string) {
   };
 }
 const mode = process.argv[2] ?? "fixed";
-if (!["legacy", "fixed", "live"].includes(mode))
-  throw Error("Choose legacy, fixed or live");
+if (!["fixed", "live"].includes(mode))
+  throw Error("Choose fixed or live");
 const count = Number(process.argv[3] ?? 16);
 const rates = process.argv[4]?.split(",").map(Number) ?? [
   0, 5, 10, 13, 15, 18, 20, 23, 25, 30, 35, 40, 45, 50,

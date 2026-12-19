@@ -1,3 +1,6 @@
+import {moduleBook,modulePayment} from "./moduleBook";
+import {defaultRuling,evaluate,validRuling,portion,solution,type Ruling} from "./assessment";
+import {validSchedule} from "./coverage";
 import { schedule, stop, customerEffect } from "./prevention";
 import { lastDay } from "./journal";
 import { caseEffect } from "./interviewImpact";
@@ -55,7 +58,6 @@ import {
 } from "./analytics";
 import { deviceCost, flagMeasure, measureById } from "./risk";
 import {
-  commit,
   setBacklog,
   sprintLimits,
   dataDown,
@@ -85,7 +87,7 @@ export const news = (g: Game, message: string, interview?: number) => {
 };
 export const reput = (g: Game, delta: number) => {
   // Only gains taper. Good service at 90 earns a fifth of the credit at 50.
-  if (g.day >= g.impactStart && delta > 0 && g.rep > 50)
+  if (delta > 0 && g.rep > 50)
     delta *= clamp(
       (g.p.reputationMax - g.rep) / Math.max(1, g.p.reputationMax - 50),
     );
@@ -125,6 +127,7 @@ export function adjustBook(
     delete g.contracts[a.id];
   }
   const n = sign * a.count;
+  if(held?.modules)moduleBook(g,a,held,n);
   trackBook(g, a, n, held);
   g.fees += n * devices;
   g.feeSplit.devices += n * devices;
@@ -220,7 +223,7 @@ function recordService(g: Game, q: Claim, flag: boolean) {
   const { p } = g,
     age = g.day - q.day,
     a = g.agents[q.agent];
-  if (age <= p.rush && (!flag || g.day < g.impactStart)) {
+  if (age <= p.rush && !flag) {
     reput(g, p.fast);
     a.service = p.serviceFast;
   }
@@ -302,6 +305,7 @@ function recordEventSettlement(
 }
 
 function recordSettlement(g: Game, q: Claim, flag: boolean, repChange: number) {
+  modulePayment(g,q);
   const impact = g.impact.current,
     age = g.day - q.day,
     paid = q.paid ?? 0;
@@ -362,21 +366,192 @@ function closeInterview(g: Game, c: Interview) {
     );
 }
 
+// Coverage reviews pay the undisputed portion immediately. Keep the
+// unspent reserve on the frozen file until the independent review.
+function signAssessment(g: Game, c: Interview, r: Ruling) {
+  if (!validRuling(c, r)) return;
+  const d = c.assessment!,
+    q = c.claim;
+  Object.assign(d, evaluate(c, r), { signed: structuredClone(r) });
+  for (const [i, loss] of [q, ...(d.linked ?? [])].entries()) {
+    const paid = d.linked ? portion(c.terms, d, r, i) : d.initial!;
+    loss.released = paid;
+    changeReserve(g, g.agents[loss.agent], -paid);
+    if (paid) payClaim(g, { ...loss, amount: paid }, false, null, "overturned");
+    loss.paid = paid;
+    loss.status = "Under review";
+  }
+  c.refusal = { citation: r.source, reason: r.reason };
+}
+
+function reviewAssessment(g: Game, c: Interview) {
+  const q = c.claim,
+    d = c.assessment!,
+    r = d.signed!,
+    a = g.agents[q.agent],
+    before = g.rep;
+  const due = d.due!,
+    paid = d.initial!;
+  let recovered = 0,
+    short = 0,
+    total = 0;
+  const answer = solution(d);
+  for (const [i, loss] of [q, ...(d.linked ?? [])].entries()) {
+    const owed = d.linked ? portion(c.terms, d, answer, i) : due;
+    if (loss.valuation) {
+      const eligible =
+        d.reason !== "pay"
+          ? 0
+          : d.linked
+            ? d.lines[i].options[d.lines[i].answer].value
+            : d.lines.reduce((n, row) => n + row.options[row.answer].value, 0);
+      loss.valuation = {
+        eligible,
+        share: c.terms.cover,
+        limit: d.limit,
+        excess: c.terms.excess,
+        due: owed,
+      };
+    }
+    const sent = loss.released!,
+      correction = Math.max(0, owed - sent);
+    short += correction;
+    changeReserve(g, g.agents[loss.agent], -(loss.amount - sent));
+    if (correction)
+      payClaim(g, { ...loss, amount: correction }, false, null, "overturned");
+    loss.paid = sent + correction;
+    total += loss.paid;
+    recovered += recoverClaim(g, { ...loss, paid: owed });
+    if (i > 0) {
+      loss.status = correction
+        ? "Payment corrected"
+        : sent > owed
+          ? "Overpaid"
+          : "Storm review";
+      recordSettlement(g, loss, false, 0);
+    }
+  }
+  d.total = total;
+  d.corrected = short;
+  d.before = before;
+  const penalty = short > 0 || (r.reason === "fraud" && !q.fraud);
+  const fine = c.appeal ? Math.round(short / 2) : 0;
+  const supported = d.grade === "supported";
+  if (d.linked && short) d.grade = "wrong";
+  if (due) a.history++;
+  if (q.fraud) a.frauds++;
+  if (fine) cost(g, fine, "fines");
+  let rep = 0,
+    renewal = 0,
+    detection = 0;
+  if (penalty) {
+    g.complaints++;
+    g.audit.evidence.refused++;
+    a.service = -0.5;
+    const accuse = r.reason === "fraud" && !q.fraud;
+    rep = accuse
+      ? d.public
+        ? -12
+        : -8
+      : fine
+        ? d.public
+          ? -10
+          : -6
+        : d.public
+          ? -6
+          : -3;
+    renewal = accuse || fine ? -0.08 : -0.04;
+    q.status = accuse
+      ? "False accusation"
+      : fine
+        ? "Refusal overturned"
+        : "Payment corrected";
+  } else if (paid > due) {
+    rep = d.public ? -3 : 0;
+    if (q.fraud) detection = -0.06;
+    q.status = "Overpaid";
+  } else if (!supported) {
+    rep = d.public ? -2 : 0;
+    q.status = "Unsupported decision";
+  } else if (q.fraud) {
+    rep = d.public ? 4 : 1;
+    detection = 0.06;
+    a.caught++;
+    q.status = "Fraud caught";
+  } else if (!due) {
+    rep = d.public ? 4 : 0;
+    q.status = "No payment due";
+  } else {
+    rep = d.public ? 6 : 1;
+    renewal = 0.02;
+    q.status = "Verified payment";
+    a.service = g.p.serviceFast;
+  }
+  reput(g, rep);
+  d.after = g.rep;
+  d.penalty = penalty;
+  d.saved = Math.max(0, d.prior - total);
+  const scrutiny =
+    penalty &&
+    !!g.interviews?.some(
+      (other) =>
+        other !== c &&
+        other.result &&
+        g.day - other.result.day < 730 &&
+        (other.assessment
+          ? other.assessment.penalty
+          : other.refusal && !other.claim.fraud),
+    );
+
+  c.result = {
+    day: g.day,
+    fine,
+    recovered,
+    reputation: g.rep - before,
+    effect: { renewal, detection, scrutiny, until: g.day + 365 },
+  };
+  recordSettlement(g, q, false, c.result.reputation);
+  news(
+    g,
+    "Claim #" +
+      q.id +
+      " · " +
+      q.status +
+      " · €" +
+      d.saved +
+      " saved · €" +
+      fine +
+      " fine · Reputation " +
+      before.toFixed(1) +
+      " → " +
+      g.rep.toFixed(1),
+    q.id,
+  );
+}
+
 export function resolveReview(g: Game) {
   const c = openInterview(g);
-  if (c?.refusal && g.day >= c.reviewDay && !operationsPaused(g)) closeInterview(g, c);
+  if (c?.refusal && g.day >= c.reviewDay && !operationsPaused(g)) {
+    if (c.assessment) reviewAssessment(g, c);
+    else closeInterview(g, c);
+  }
 }
 
 function interviewAction(
   g: Game,
-  a: Extract<Action, { kind: "askClaim" | "decideClaim" }>,
+  a: Extract<Action, { kind: "askClaim" | "decideClaim" | "assess" }>,
 ) {
   const c = openInterview(g);
   if (!c || c.claim.id !== a.id || c.refusal || operationsPaused(g)) return;
   if (a.kind === "askClaim") {
     if (availableQuestions(c).some((q) => q.id === a.question))
       c.asked.push(a.question);
-  } else if (a.verdict === "grant") closeInterview(g, c);
+  } else if (c.assessment) {
+    if (a.kind === "assess") signAssessment(g, c, a.ruling);
+    else if (a.verdict === "grant")
+      signAssessment(g, c, defaultRuling(c.assessment));
+  } else if (a.kind === "assess") return;
+  else if (a.verdict === "grant") closeInterview(g, c);
   else if (a.verdict === "reject") {
     const reason = refusalReasons(c).find((r) => r.id === a.citation);
     if (reason) c.refusal = { citation: reason.id, reason: reason.label };
@@ -443,14 +618,9 @@ function tuneBalance(g: Game, a: ActionOf<"tune">) {
   if (spec && Number.isFinite(a.value))
     p[a.key] = clamp(a.value, spec.min, spec.max);
   if (g.office < 0)
-    Object.assign(g, create(g.seed, p, g.classicOffers), {
+    Object.assign(g, create(g.seed, p), {
       campaign: g.campaign,
       interviews: g.interviews,
-      storyStart: g.storyStart,
-      cyberStart: g.cyberStart,
-      backlogStart: g.backlogStart,
-      trainingCapStart: g.trainingCapStart,
-      skillDecayStart: g.skillDecayStart,
     });
 }
 
@@ -490,6 +660,11 @@ function retireProduct(g: Game, line: number) {
 function updateProduct(g: Game, a: ActionOf<"product">) {
   const { line } = a;
   let { value } = a;
+  if (!Number.isInteger(line) || !world.lines[line]) return;
+  if (value?.modules !== undefined) {
+    if (!validSchedule(line, value) || value.excess >= g.p["sev" + line]) return;
+    value = structuredClone(value);
+  }
   if (!value && g.products[line]) retireProduct(g, line);
   if (!value) g.book.forEach((id, slot) => (g.agents[id].slot = slot));
   let status = "Retired";
@@ -585,7 +760,7 @@ function changeStaff(g: Game, a: ActionOf<"staff">) {
   t.count += change;
   if (change > 0) {
     t.hired.push(...Array(change).fill(g.day));
-    t.onboarding.push(...Array(change).fill(g.day >= g.hrStart ? 1 : 0));
+    t.onboarding.push(...Array(change).fill(1));
     // Hiring through Workforce also fills outstanding vacancies, oldest first.
     let remaining = change;
     g.resignations = g.resignations.filter((notice) => {
@@ -776,7 +951,6 @@ export function act(g: Game, a: Action) {
       return;
     case "sprintCapacity":
       if (
-        !g.rd.plan &&
         Number.isInteger(a.value) &&
         a.value >= sprintLimits.min &&
         a.value <= sprintLimits.max
@@ -785,9 +959,6 @@ export function act(g: Game, a: Action) {
       break;
     case "backlog":
       setBacklog(g, a.projects);
-      break;
-    case "roadmap":
-      commit(g, a.projects);
       break;
     case "hotfix":
       hotfix(g, a.system);
@@ -805,6 +976,7 @@ export function act(g: Game, a: Action) {
       return reinforceEvent(g, a);
     case "decide":
       return decideRequest(g, a);
+    case "assess":
     case "askClaim":
     case "decideClaim":
       return interviewAction(g, a);

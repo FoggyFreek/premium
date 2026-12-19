@@ -7,7 +7,7 @@ export const staffPerHR = 20;
 // workload. Avoid calling efficiency here: it includes onboarding.
 export function hrSupport(g: Game, extraStaff = 0) {
   const hr = g.teams[hrTeam];
-  if (!hr.count || g.day < g.hrStart) return 0;
+  if (!hr.count) return 0;
   const staff = g.teams.reduce((n, t) => n + t.count, extraStaff);
   return (
     Math.min(1, (staffPerHR * hr.count) / staff) *
@@ -31,6 +31,11 @@ export const maintenanceBudget = (g: Game, support = hrSupport(g)) =>
   ((annualSkillLoss - coaching(support)) * g.p.training) /
   trainingMultiplier(support);
 
+// Use the smallest whole slider step that offsets skill loss.
+export const trainingStep = 1000;
+export const maintenanceSetting = (g: Game) =>
+  Math.ceil(maintenanceBudget(g) / trainingStep) * trainingStep;
+
 export function nextSkill(
   g: Game,
   skill: number,
@@ -38,7 +43,6 @@ export function nextSkill(
   training: number,
 ) {
   const gain = yearlyDevelopment(g, support, training);
-  if (g.day < g.skillDecayStart) return Math.min(5, skill + gain / 365);
   const next = Math.max(1, Math.min(5, skill + (gain - annualSkillLoss) / 365));
   // Daily fractions can otherwise leave a whole year's progress just shy of a skill threshold.
   const whole = Math.round(next);
@@ -46,14 +50,14 @@ export function nextSkill(
 }
 
 // Skill is shared by the department. Bill only days that start below the cap.
-export const trainingRate = (g: Game, team: number, day = g.day + 1) =>
-  day < g.trainingCapStart || g.teams[team].skill < 5 ? g.rules.training : 0;
+export const trainingRate = (g: Game, team: number) =>
+  g.teams[team].skill < 5 ? g.rules.training : 0;
 
 export const onboardingDays = (support: number) => 60 - 45 * support;
 
 export function onboardingOutput(g: Game, team: number) {
   const t = g.teams[team];
-  if (g.day < g.hrStart || !t.count) return 1;
+  if (!t.count) return 1;
   const remaining = t.onboarding.reduce((sum, n) => sum + n, 0);
   return 1 - (0.25 * remaining) / t.count;
 }

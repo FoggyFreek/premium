@@ -1,7 +1,8 @@
+import {expectedLoss, extraPrice, protectionShare, selectTerms} from "./coverage";
 import { customerEffect } from "./prevention";
 import { caseModifier } from "./interviewImpact";
 import { awarenessForecast } from "./awareness";
-import { costPressure, specialist } from "./growth";
+import { catalogueSize, costPressure, specialist } from "./growth";
 import {
   type Game,
   type Person,
@@ -17,13 +18,12 @@ import {
   protection,
   regionFactor,
   claimDetection,
-  expectedPayout,
   quote,
   world,
   random,
 } from "./model";
 import { directReach } from "./partners";
-import { excluded, perilProfile, demandFactor } from "./risk";
+import { deviceCost, excluded, perilProfile, demandFactor } from "./risk";
 import { bonus as research, fraudFactors } from "./systems";
 
 export type Request = {
@@ -54,6 +54,19 @@ export const batchSize = (p: Params) =>
     1,
     Math.min(Math.floor(p.population / p.samples), Math.round(p.reach)),
   );
+// Additional customers per winning sample at the default reach of seven.
+// Niche channels can be concentrated more than mass-market distribution.
+// These are balance parameters in world.lines order, independent of price,
+// current losses and seed. Never exceed the population represented by a row.
+const focusedReach = [7, 42, 49, 42, 56, 11, 13, 12];
+export function newBusinessSize(g: Game, line: number) {
+  const p = g.p, base = batchSize(p);
+  const size = catalogueSize(g, line);
+  const focus = size === 1 ? 1 : size === 2 ? 0.5 : size === 3 ? 0.2 : 0;
+  const extra = Math.round(base * focusedReach[line] / 7 * focus * (p.specialistReach ?? 0));
+  return Math.min(Math.max(1, Math.floor(p.population / p.samples)), base + extra);
+}
+
 export const reviewDays = 7;
 export const filters = [
   ["fraudRecord", "Confirmed fraud"],
@@ -168,11 +181,13 @@ export function buyer(
   const { p, rules: r } = g,
     l = a.line,
     ours = a.owner === 0;
+  x = selectTerms(p,x,a);
+  const extras=extraPrice(x);
   const adjust =
     (r.loyal && a.years >= 2 ? 1 + p.surcharge : 1) *
     (r.bias && a.age > 55 ? p.biasPrice : 1);
   const value =
-    protection(p, x.cover, x.excess, p["sev" + l] * a.value) *
+    (x.modules ? protectionShare(p,x,a) : protection(p, x.cover, x.excess, p["sev" + l] * a.value)) *
     demandFactor(x, l, a.segment);
   const bonus =
     value *
@@ -188,23 +203,20 @@ export function buyer(
   const current = a.owner > 0 ? g.rivals[a.owner - 1][l] : 0;
   const incumbent =
     market.rival * market.tolerance < current ? market.rival : current;
-  const competitive = g.day >= g.pricingStart;
-  const bundle = competitive && x.bundle && a.owns.filter(Boolean).length > 3;
+  const bundle = x.bundle && a.owns.filter(Boolean).length > 3;
   const factor = regionFactor(x, a.area) * adjust * (bundle ? 1 - p.bundle : 1);
-  const reputation = competitive ? 50 : rep;
+  const reputation = 50;
   // Keep the baseline take-up of an established insurer. Reputation now
   // influences close comparisons instead of adding sales at every price.
-  const propensity = buying[l].propensity + (competitive ? 0.07 : 0);
+  const propensity = buying[l].propensity + 0.07;
   // Current buying conditions affect new business in both the editor and
   // live quoting. Existing customers already have cover to renew.
   const demand = ours ? 1 : a.local.demand * marketDemand(g, a);
   function probability(price: number, renewalChange = 0) {
-    const offered = price * factor;
+    const offered = (price + extras) * factor;
     // Apply the price penalty to the final probability so loyalty and service
     // can't keep an uncompetitive quote alive. Both rivals quote the same risk.
-    const { perceived, willing } = competitive
-      ? comparePrice(p, offered, market.average, rep)
-      : { perceived: offered, willing: 1 };
+    const { perceived, willing } = comparePrice(p, offered, market.average, rep);
     if (!willing) return 0;
     const relative = Math.pow(
       perceived / market.average,
@@ -233,6 +245,7 @@ export function buyer(
   );
   return {
     adjust,
+    terms:x,
     probability: lift
       ? (price: number, change = 0) => clamp(probability(price, change) * (1 + lift))
       : probability,
@@ -274,7 +287,7 @@ export function salesOutlook(g: Game) {
     for (let i = (d - 1) % 365; i < g.agents.length; i += 365) {
       const a = g.agents[i], l = a.line, x = g.products[l];
       if (!x || !a.owns[l] || screen(a, g.rules, a.owner === 0).mode === 2) continue;
-      const reach = batchSize(g.p) * directReach(g, a) * (a.owner < 0 ? g.p.populationGrowth : 1);
+      const reach = (a.count || newBusinessSize(g, l)) * directReach(g, a) * (a.owner < 0 ? g.p.populationGrowth : 1);
       if (!reach) continue;
       const take = (product: Product, rep: number, service: number) =>
         reach * buyer(g, a, product, markets[l], rep, service).probability(x.base);
@@ -305,6 +318,8 @@ export function opportunity(g: Game, line: number, x: Product) {
   const detected = claimDetection(g, line),
     { deter } = fraudFactors(g);
   const draftPrice = x.base;
+  const newSize = newBusinessSize(g, line);
+  const uptake:Record<string,number>={};
   const audience: { reach: number; probability: (price: number) => number }[] =
     [];
   let quotes = 0,
@@ -315,6 +330,7 @@ export function opportunity(g: Game, line: number, x: Product) {
     eligible = 0,
     loss = 0,
     premium = 0,
+    directCosts = 0,
     blocked = 0,
     active = 0,
     events = 0;
@@ -324,29 +340,31 @@ export function opportunity(g: Game, line: number, x: Product) {
     if (a.line !== line) continue;
     book[a.area] += a.count;
     active += a.count;
-    regions[a.area]++;
-    eligible++;
+    const count = a.count || newSize;
+    regions[a.area] += count;
+    eligible += count;
     if (
       screen(a, g.rules, !!a.count).mode === 2 ||
       excluded(x, line, a.segment)
     ) {
-      blocked++;
+      blocked += count;
       continue;
     }
     // Only a fraction of uninsured households seek quotes. Assume manual
     // referrals are accepted and keep separately priced partner books out.
-    const reach = directReach(g, a) * (a.owner < 0 ? p.populationGrowth : 1);
+    const reach = count * directReach(g, a) * (a.owner < 0 ? p.populationGrowth : 1);
     if (!reach) continue;
-    const { probability, adjust } = buyer(g, a, x, market);
+    const { probability, adjust,terms } = buyer(g, a, x, market);
     audience.push({ reach, probability });
     quotes += reach;
     const take = reach * probability(x.base);
     if (a.owner === 0) {
-      renewing += reach * a.count;
-      retained += take * a.count;
+      renewing += reach;
+      retained += take;
     }
     if (!take) continue;
     expected += take;
+    for (const m of terms.modules??[]) uptake[m.id]=(uptake[m.id]??0)+take;
     // Object type and risk measures; emerging trends stay hidden from the estimate.
     const risk = perilProfile(x, line, a.segment);
     const waiting = x.wait
@@ -372,28 +390,36 @@ export function opportunity(g: Game, line: number, x: Product) {
       events += rate;
       loss +=
         rate *
-        ((1 - fraud) * expectedPayout(severity, x.excess, p.sigma) +
+        ((1 - fraud) * expectedLoss(terms,line,k,severity,p.sigma) +
           fraud *
             (1 - detected) *
-            expectedPayout(severity * p.severityFraud, x.excess, p.sigma));
+            expectedLoss(terms,line,k,severity * p.severityFraud,p.sigma));
     });
-    premium += take * quote(p, x, a) * adjust;
+    const billed = take * quote(p, terms, a) * adjust;
+    premium += billed;
+    directCosts += (a.channel ? billed * p.commission : 0) +
+      take * deviceCost(terms, line, a.segment);
   }
   const shares = active ? book : regions;
   const peak = Math.max(...shares);
   return {
     total: Math.round((owners * p.population) / g.agents.length),
-    reachable: eligible * batchSize(p),
-    excluded: blocked * batchSize(p),
+    newSize,
+    reachable: eligible,
+    excluded: blocked,
     active,
     region: shares.indexOf(peak),
     share: peak / (active || eligible || 1),
     shares: shares.map((n) => n / (active || eligible || 1)),
     lossRatio: premium > 0 ? (100 * loss) / premium : null,
     awareness: !!ads,
-    expectedQuotes: quotes * batchSize(p),
-    expectedPolicies: expected * batchSize(p),
-    expectedPremium: premium * batchSize(p),
+    expectedQuotes: quotes,
+    expectedPolicies: expected,
+    expectedPremium: premium,
+    expectedLoss: loss,
+    expectedDirectCosts: directCosts,
+    contribution: premium - loss - directCosts,
+    uptake:Object.fromEntries(Object.entries(uptake).map(([id,n])=>[id,n/expected])),
     renewalRate: renewing ? retained / renewing : null,
     frequency: expected ? events / expected : 0,
     demandAt(price: number) {

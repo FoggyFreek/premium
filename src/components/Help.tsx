@@ -7,6 +7,9 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { translator } from "../lib/i18n";
+
+const tr = translator("common");
 
 export function Help({
   label,
@@ -74,7 +77,7 @@ export function Help({
         ref={trigger}
         type="button"
         className="gameHelp"
-        aria-label={"About " + label}
+        aria-label={tr("About {0}", label)}
         aria-expanded={!!mode}
         aria-describedby={mode ? id : undefined}
         onPointerEnter={(e) => {

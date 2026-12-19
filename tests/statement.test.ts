@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { create, standard, incurred, world, type Game } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
-import { statement, restoreCosts, type Row } from "../src/engine/statement";
+import { statement, type Row } from "../src/engine/statement";
 
 function company() {
   const g = create(7);
@@ -53,7 +53,6 @@ test("statement itemises premium, incurred and costs without a remainder", () =>
   assert.ok(Math.abs(sum(commission.children!) - commission.value) < 0.05);
   assert.ok(distribution.children!.some((r) => r.key === "costs.acquisition"));
 });
-
 test("closed years keep their own breakdown", () => {
   const g = company();
   advance(g, 400);
@@ -63,21 +62,4 @@ test("closed years keep their own breakdown", () => {
   close(s.totals.incurred, g.reports[0].claims, "report incurred");
   reconciles(s);
   assert.ok(!s.costs.some((r) => r.key === "costs.rest"));
-});
-
-test("saves from before itemisation show the unexplained remainder", () => {
-  const g = company();
-  advance(g, 120);
-  const fees = g.fees;
-  Reflect.deleteProperty(g.y, "items");
-  Reflect.deleteProperty(g, "feeSplit");
-  restoreCosts(g, g.agents);
-  assert.ok(g.feeSplit.devices <= fees);
-  const before = statement(g).costs;
-  assert.equal(before.length, 1);
-  assert.equal(before[0].key, "costs.rest");
-  advance(g, 121);
-  const after = statement(g);
-  reconciles(after);
-  assert.ok(after.costs.some((r) => r.label === "Staff"));
 });

@@ -1,9 +1,8 @@
+import {expectedLoss} from "./coverage";
 import { filterDims, groupKey, matches, packGroups, unpackKey, visitGroups, type Filters, type Groups } from "./cohorts";
 import {
   baseFrequency,
   marketFrequency,
-  expectedPayout,
-  exceed,
   type Game,
   type Person,
   type Product,
@@ -20,9 +19,7 @@ import {
   PERILS,
   lineMeasures,
   covers,
-  createTrends,
   perilProfile,
-  flagMeasure,
 } from "./risk";
 
 // Monthly data cube for the data room.
@@ -134,13 +131,13 @@ export function expectation(p: Params, a: Person, x: Product, national = 1) {
       inflated = mean * p.severityFraud;
     claims.push(
       rate *
-        ((1 - fraud) * exceed(mean, x.excess, p.sigma) +
-          fraud * exceed(inflated, x.excess, p.sigma)),
+        ((1 - fraud) * expectedLoss(x,a.line,k,mean,p.sigma,true) +
+          fraud * expectedLoss(x,a.line,k,inflated,p.sigma,true)),
     );
     cost.push(
       rate *
-        ((1 - fraud) * expectedPayout(mean, x.excess, p.sigma) +
-          fraud * expectedPayout(inflated, x.excess, p.sigma)),
+        ((1 - fraud) * expectedLoss(x,a.line,k,mean,p.sigma) +
+          fraud * expectedLoss(x,a.line,k,inflated,p.sigma)),
     );
   });
   return { claims, cost };
@@ -323,42 +320,6 @@ export function closeMonth(g: Game, next: number) {
 }
 export const liveMonth = (g: Game) => snapshot(g, g.month, true);
 export const timeline = (g: Game) => [...g.months, liveMonth(g)];
-
-// Older saves have no monthly history: rebuild the in-force cube and start recording now.
-export function restoreAnalytics(g: Game, agents: Person[]) {
-  g.trends ??= createTrends(g.seed, g.initial ?? g.p);
-  g.months ??= [];
-  g.month ??= newMonth(monthOf(g.day));
-  g.flagged ??= [];
-  g.measureLog ??= [];
-  g.studies ??= [];
-  g.insights ??= 0;
-  // Product switches from earlier versions become unlocked measures.
-  if (!g.unlocked) {
-    g.unlocked = [];
-    g.products.forEach((x, line) => {
-      if (!x) return;
-      const ids = new Set(x.measures ?? []);
-      for (const flag of ["proof", "wait", "frame"] as const) {
-        const m = flagMeasure(line, flag);
-        if (m && x[flag]) ids.add(m.id);
-      }
-      x.measures = [...ids];
-      g.unlocked.push(...ids);
-    });
-  }
-  for (const m of g.month.k)
-    if (m) while (m.length < KROWS) m.push(Array(SEGMENTS * PERILS).fill(0));
-  for (const m of g.month.l)
-    if (m) while (m.length < METRICS) m.push(Array(CELLS).fill(0));
-  // Older saves priced every peril with a single frequency. Rebuild only
-  // the in-force forecast so renewals subtract the same amounts we added.
-  if (g.cube?.localPerils && g.cube.groups && g.cube.groupRisks) return;
-  // A pre-upgrade month has no intersections. Leave it unavailable until rollover.
-  g.cube = newCube();
-  for (const a of agents)
-    if (a.count) trackBook(g, a, a.count, g.contracts[a.id]);
-}
 
 // ---- Aggregation ---------------------------------------------------------
 export type Dim =
@@ -679,7 +640,7 @@ export const blank = (line = ALL): Focus => ({
   age: -1,
   partner: -1,
 });
-// Keep single selections compatible with existing studies and save files.
+// Store a single selection directly on the study.
 const focusFields = { product: "line", province: "area", channel: "channel", age: "age", partner: "partner" } as const;
 export function focusFilters(f: Focus): Filters {
   const filters = { ...f.multi };

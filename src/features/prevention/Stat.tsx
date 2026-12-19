@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("prevention");
 
 export function Stat({
   name,
@@ -18,7 +21,7 @@ export function Stat({
     <div>
       <small>
         {Icon && <Icon size={15} />}
-        {name}
+        {tr(name)}
       </small>
       <strong className={color}>{value}</strong>
       {children}

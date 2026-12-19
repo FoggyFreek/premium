@@ -1,4 +1,7 @@
 import { projectedReach } from "../../engine/prevention";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("prevention");
 
 export function BenefitCurve({ weeks, half }: { weeks: number; half: number }) {
   const width = 320,
@@ -14,13 +17,11 @@ export function BenefitCurve({ weeks, half }: { weeks: number; half: number }) {
       <svg
         viewBox="0 -5 320 72"
         role="img"
-        aria-label={
-          "Expected reach peaks after " +
-          weeks +
-          " weeks. " +
-          Math.round(100 * projectedReach(364, days, half)) +
-          "% of peak remains at week 52."
-        }
+        aria-label={tr(
+          "Expected reach peaks after {0} weeks. {1}% of peak remains at week 52.",
+          weeks,
+          Math.round(100 * projectedReach(364, days, half)),
+        )}
       >
         <path
           d="M0 16H320 M0 32H320 M0 48H320 M0 64H320 M80 0V64 M160 0V64 M240 0V64"
@@ -52,10 +53,12 @@ export function BenefitCurve({ weeks, half }: { weeks: number; half: number }) {
         <circle cx={peak} cy="0" r="4" fill="var(--gold)" stroke="var(--bg)" />
       </svg>
       <div className="pvRow">
-        <small className="amber">Peak · week {weeks}</small>
+        <small className="amber">
+          {tr("Peak · week")} {weeks}
+        </small>
         <small>
-          {Math.round(100 * projectedReach(364, days, half))}% of peak at week
-          52
+          {Math.round(100 * projectedReach(364, days, half))}
+          {tr("% of peak at week 52")}
         </small>
       </div>
     </div>

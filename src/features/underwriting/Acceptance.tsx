@@ -1,3 +1,5 @@
+import { CarrierText } from "../../components/Carrier";
+import { ModuleTerms } from "../../components/ModuleTerms";
 import { useState } from "react";
 import { Clock3, Inbox } from "lucide-react";
 import { Help } from "../../components/Help";
@@ -7,7 +9,9 @@ import { filters, flags, reviewDays } from "../../engine/underwriting";
 import { acceptanceHelp } from "./ruleHelp";
 import { useGame, dispatch } from "../../stores/game";
 import { city, money, pct, grouped } from "../../lib/format";
+import { translator } from "../../lib/i18n";
 
+const tr = translator("underwriting");
 
 export function Acceptance() {
   const g = useGame(),
@@ -25,24 +29,42 @@ export function Acceptance() {
   return (
     <div className="split intake">
       <section className="box">
-        <h3>Acceptance rules<Help label="acceptance rules">For future requests, Decline takes priority. Review holds new applications for your decision. They expire after {reviewDays} days. All other requests, including renewals, pass automatically.</Help></h3>
+        <h3>
+          {tr("Acceptance rules")}
+          <Help label={tr("acceptance rules")}>
+            {tr(
+              "For future requests, Decline takes priority. Review holds new applications for your decision. They expire after",
+            )}{" "}
+            {reviewDays}{" "}
+            {tr(
+              "days. All other requests, including renewals, pass automatically.",
+            )}
+          </Help>
+        </h3>
         {filters.map(([key, title]) => (
           <div className="option uwRule" key={key}>
-            <span>{title}<Help label={title}>{help[key]}</Help></span>
-            <div className="uwChoices" role="radiogroup" aria-label={title}>
+            <span>
+              {tr(title)}
+              <Help label={tr(title)}>{tr(help[key])}</Help>
+            </span>
+            <div className="uwChoices" role="radiogroup" aria-label={tr(title)}>
               {["Accept", "Review", "Decline"].map((choice, value) => (
                 <label key={choice}>
-                  <input type="radio" name={key} value={value}
+                  <input
+                    type="radio"
+                    name={key}
+                    value={value}
                     checked={(r[key] || 0) === value}
-                    onChange={() => change(key, value)} />
-                  {choice}
+                    onChange={() => change(key, value)}
+                  />
+                  {tr(choice)}
                 </label>
               ))}
             </div>
           </div>
         ))}
         <label className="option">
-          <span>Review all other new requests</span>
+          <span>{tr("Review all other new requests")}</span>
           <input
             type="checkbox"
             checked={!!r.reviewAll}
@@ -52,23 +74,37 @@ export function Acceptance() {
       </section>
       <section className="box">
         <div className="briefHeader">
-          <h3>Applications<Help label="application totals">Totals count policies, including renewals, since tracking began. Your decision applies to every customer in the request.</Help></h3>
+          <h3>
+            {tr("Applications")}
+            <Help label={tr("application totals")}>
+              {tr(
+                "Totals count policies, including renewals, since tracking began. Your decision applies to every customer in the request.",
+              )}
+            </Help>
+          </h3>
           <b className={urgent ? "bad" : d.pending.length ? "amber" : ""}>
-            {d.pending.length} pending
+            {d.pending.length} {tr("pending")}
           </b>
         </div>
         <div className="briefNumbers">
           <div>
-            Accepted<strong className="good">{grouped(d.accepted)}</strong>
+            {tr("Accepted")}
+            <strong className="good">{grouped(d.accepted)}</strong>
           </div>
           <div>
-            Declined<strong>{grouped(d.declined)}</strong>
+            {tr("Declined")}
+            <strong>{grouped(d.declined)}</strong>
           </div>
           <div>
-            Expired<strong>{grouped(d.expired)}</strong>
+            {tr("Expired")}
+            <strong>{grouped(d.expired)}</strong>
           </div>
         </div>
-        <div className="viewSwitch" role="group" aria-label="Underwriting view">
+        <div
+          className="viewSwitch"
+          role="group"
+          aria-label={tr("Underwriting view")}
+        >
           {[false, true].map((h) => (
             <button
               key={String(h)}
@@ -78,25 +114,32 @@ export function Acceptance() {
                 setPage(0);
               }}
             >
-              {h ? "Recent decisions" : "Review queue"}
+              {tr(h ? "Recent decisions" : "Review queue")}
             </button>
           ))}
         </div>
         {urgent > 0 && (
-          <p className="uwUrgent"><Clock3 size={16} />{urgent} {urgent === 1 ? "quote expires" : "quotes expire"} within two days</p>
+          <p className="uwUrgent">
+            <Clock3 size={16} />
+            {urgent} {tr(urgent === 1 ? "quote expires" : "quotes expire")}{" "}
+            {tr("within two days")}
+          </p>
         )}
         {!list.length && (
           <p className="uwEmpty">
             <Inbox size={26} />
-            {history
-              ? "No decisions yet."
-              : "Queue empty. Set a rule to Review to inspect matching applications here."}
+            {tr(
+              history
+                ? "No decisions yet."
+                : "Queue empty. Set a rule to Review to inspect matching applications here.",
+            )}
           </p>
         )}
         {!history && !!list.length && (
           <p>
-            Quotes expire after seven days. Approval starts cover next day,
-            prorated until the original renewal date.
+            {tr(
+              "Quotes expire after seven days. Approval starts cover next day, prorated until the original renewal date.",
+            )}
           </p>
         )}
         {list.slice(start, start + 5).map((q) => {
@@ -105,57 +148,80 @@ export function Acceptance() {
             .filter((_, i) => flags(a)[i])
             .map((f) => f[1]);
           return (
-            <article className={!history && daysLeft(q.day) <= 2 ? "application expiring" : "application"} key={q.id}>
+            <article
+              className={
+                !history && daysLeft(q.day) <= 2
+                  ? "application expiring"
+                  : "application"
+              }
+              key={q.id}
+            >
               <div className="briefHeader">
                 <strong>
-                  {world.lines[a.line]} · #{a.id + 1}
+                  {tr(world.lines[a.line])} · #{a.id + 1}
                 </strong>
                 <b>
-                  {q.count} × {money(q.premium)}/yr
+                  {q.count} × {money(q.premium)}
+                  {tr("/yr")}
                 </b>
               </div>
               <p>
-                {city(a.area)} · Age {a.age} · {Math.round(a.value * 100)}% of
-                typical value
+                {city(a.area)} {tr("· Age")} {a.age} ·{" "}
+                {Math.round(a.value * 100)}
+                {tr("% of typical value")}
               </p>
               <p>
-                {q.claims} prior claims · {a.missed} missed payments ·{" "}
-                {q.verified ? "Confirmed fraud" : "No confirmed fraud"}
+                {q.claims} {tr("prior claims ·")} {a.missed}{" "}
+                {tr("missed payments ·")}{" "}
+                {tr(q.verified ? "Confirmed fraud" : "No confirmed fraud")}
               </p>
               <p>
-                {pct(q.terms.cover * 100)} cover · {money(q.terms.excess)}{" "}
-                deductible
+                {pct(q.terms.cover * 100)} {tr("cover ·")}{" "}
+                {money(q.terms.excess)} {tr("deductible")}
                 {q.terms.partner !== undefined && (
                   <b className="via">
                     {" "}
-                    · {world.partners[q.terms.partner].name} book
+                    ·{" "}
+                    <CarrierText>
+                      {world.partners[q.terms.partner].name}
+                    </CarrierText>{" "}
+                    {tr("book")}
                   </b>
                 )}
               </p>
+              <ModuleTerms x={q.terms} line={a.line} />
               {history ? (
                 <p>
                   <b className={q.decision === "Accepted" ? "good" : "amber"}>
-                    {q.decision}
+                    {tr(q.decision)}
                   </b>{" "}
-                  · {q.reason}
+                  · {tr(q.reason)}
                 </p>
               ) : (
                 <>
                   <p className="uwDeadline">
-                    {signals.join(" · ") || "Standard"}
-                    <b><Clock3 size={14} />{daysLeft(q.day)} {daysLeft(q.day) === 1 ? "day" : "days"} left</b>
+                    {tr(signals.join(" · ") || "Standard")}
+                    <b>
+                      <Clock3 size={14} />
+                      {daysLeft(q.day)}{" "}
+                      {tr(daysLeft(q.day) === 1 ? "day" : "days")} {tr("left")}
+                    </b>
                   </p>
                   <div className="actions">
                     {[true, false].map((accept) => (
                       <button
                         key={String(accept)}
-                        disabled={accept && (g.suspended > g.day || (!q.renewal && operationsPaused(g)))}
+                        disabled={
+                          accept &&
+                          (g.suspended > g.day ||
+                            (!q.renewal && operationsPaused(g)))
+                        }
                         className={accept ? "primary" : "danger"}
                         onClick={() =>
                           dispatch({ kind: "decide", id: q.id, accept })
                         }
                       >
-                        {accept ? "Accept" : "Decline"}
+                        {tr(accept ? "Accept" : "Decline")}
                       </button>
                     ))}
                   </div>
@@ -171,15 +237,16 @@ export function Acceptance() {
               disabled={!start}
               onClick={() => setPage(start / 5 - 1)}
             >
-              Previous
+              {tr("Previous")}
             </button>
-            {start + 1}–{Math.min(list.length, start + 5)} of {list.length}
+            {start + 1}–{Math.min(list.length, start + 5)} {tr("of")}{" "}
+            {list.length}
             <button
               className="secondary"
               disabled={start + 5 >= list.length}
               onClick={() => setPage(start / 5 + 1)}
             >
-              Next
+              {tr("Next")}
             </button>
           </div>
         )}

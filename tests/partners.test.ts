@@ -45,8 +45,8 @@ const book = (g: Game, i: number) =>
   g.book.filter((id) => g.contracts[id].partner === i);
 
 test("two seeded opening offers give way to one offer every four months", () => {
-  const schedule = (seed: number, classic = false) => {
-    const g = classic ? create(seed, { ...defaults, offerDays: 60 }, true) : create(seed);
+  const schedule = (seed: number) => {
+    const g = create(seed);
     const second = g.offers.findIndex((o) => o.arrives > 1 && o.arrives <= 31);
     const arrivals: number[] = [];
     for (g.day = 1; g.day <= 5 * 365; g.day++) {
@@ -54,36 +54,21 @@ test("two seeded opening offers give way to one offer every four months", () => 
       refreshOffers(g);
       for (const o of g.offers) if (o.arrives === g.day) arrivals.push(g.day);
     }
-    if (classic) {
-      assert.equal(arrivals.length, 30);
-      return;
-    }
     assert.equal(arrivals.filter((day) => day <= 31).length, 2);
     assert.equal(arrivals.length, 17);
     for (let i = 2; i < arrivals.length; i++)
       assert.equal(arrivals[i] - arrivals[i - 1], 120);
     return { second, arrivals };
   };
-  schedule(23, true);
-  schedule(24, true);
   assert.deepEqual(schedule(23), schedule(23));
   assert.notEqual(schedule(23)?.second, schedule(24)?.second);
 });
 
 test("saved companies and telemetry retain their original offer rules", () => {
   const run = { seed: 23, day: 0, logs: [], initial: { ...defaults, offerDays: 60 } };
-  const old = replay(run);
-  assert.deepEqual(old.offers.map((o) => o.arrives), [1, 61, 121, 181, 241, 301]);
-  const data = JSON.parse(serializeGame(old));
-  delete data.classicOffers;
-  const restored = deserializeGame(JSON.stringify(data));
-  restored.rep = 100;
-  restored.day = 1;
-  const premium = restored.offers[0].premium;
-  publishOffer(restored, 0);
-  assert.equal(restored.offers[0].premium, premium * 1.12);
-  const fresh = create(23);
-  const copy = replay({ ...run, initial: fresh.initial, classicOffers: false });
+  const fresh = create(run.seed, run.initial);
+  const copy = replay(run);
+  assert.deepEqual(deserializeGame(serializeGame(fresh)).offers, fresh.offers);
   assert.deepEqual(copy.offers, fresh.offers);
 });
 

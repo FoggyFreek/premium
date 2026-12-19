@@ -3,6 +3,9 @@ import { RefreshCw, Trophy } from "lucide-react";
 import type { Result } from "../../engine/campaign";
 import { scoreMoney } from "../../lib/format";
 import { submission, type Board } from "../../lib/scores";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("company");
 
 const nicknameKey = "premium:nickname";
 const sharedKey = (id: string) => "premium:shared:" + id;
@@ -65,7 +68,7 @@ export function ShareScore({
   if (shared)
     return (
       <p role="status" className="good">
-        Score shared on the global leaderboard.
+        {tr("Score shared on the global leaderboard.")}
       </p>
     );
   return (
@@ -77,23 +80,24 @@ export function ShareScore({
       }}
     >
       <p>
-        Anyone with the game link can see your nickname, company and profit.
-        Each run can be shared once.
+        {tr(
+          "Anyone with the game link can see your nickname, company and profit. Each run can be shared once.",
+        )}
       </p>
       <input
-        aria-label="Nickname"
-        placeholder="Nickname"
+        aria-label={tr("Nickname")}
+        placeholder={tr("Nickname")}
         value={name}
         maxLength={24}
         disabled={busy}
         onChange={(event) => setName(event.target.value)}
       />
       <button className="primary" disabled={!name.trim() || busy}>
-        {busy ? "Sharing…" : "Share score"}
+        {tr(busy ? "Sharing…" : "Share score")}
       </button>
       {error && (
         <p role="alert" className="bad">
-          {error}
+          {tr(error)}
         </p>
       )}
     </form>
@@ -158,26 +162,28 @@ export function GlobalBoard({
   return (
     <>
       <div className="globalCaption">
-        <strong>Top 100 · Net profit</strong>
+        <strong>{tr("Top 100 · Net profit")}</strong>
         <button className="secondary" disabled={loading} onClick={reload}>
           <RefreshCw size={14} />
-          {loading ? "Loading…" : "Refresh"}
+          {tr(loading ? "Loading…" : "Refresh")}
         </button>
       </div>
       {error && (
         <p role="alert" className="bad">
-          Global scores are unavailable. You can still view local results.
+          {tr(
+            "Global scores are unavailable. You can still view local results.",
+          )}
         </p>
       )}
       {message && (
         <p role="status" className="good">
-          {message}
+          {message} · {tr("Score shared")}
         </p>
       )}
       {board && selected && (
         <div className="scorePanel">
           <label>
-            Share a local result
+            {tr("Share a local result")}
             <select
               value={selected.id}
               onChange={(event) => select(event.target.value)}
@@ -193,7 +199,7 @@ export function GlobalBoard({
             row={selected}
             key={selected.id}
             onShared={() => {
-              setMessage(selected.name + " · Score shared");
+              setMessage(selected.name);
               reload();
             }}
           />
@@ -202,11 +208,13 @@ export function GlobalBoard({
       {board?.scores.length === 0 && (
         <div className="boardBlank">
           <Trophy />
-          <h3>No scores shared yet</h3>
+          <h3>{tr("No scores shared yet")}</h3>
           {current && !selected && (
             <p>
-              Finish a qualifying {years}-year ranked campaign to share your
-              score.
+              {tr(
+                "Finish a qualifying {0}-year ranked campaign to share your score.",
+                years,
+              )}
             </p>
           )}
         </div>
@@ -223,7 +231,7 @@ export function GlobalBoard({
             <strong>
               <bdi>{s.nickname}</bdi>
             </strong>
-            {mine.has(s.id) && <em>You</em>}
+            {mine.has(s.id) && <em>{tr("You")}</em>}
           </span>
           <span>
             <bdi>{s.company}</bdi>

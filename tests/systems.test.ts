@@ -5,7 +5,6 @@ import { replay, type Playtest } from "../src/engine/replay";
 import LZ from "lz-string";
 import { deserializeGame, serializeGame } from "../src/stores/save";
 import {
-  baseDetection,
   claimDetection,
   inHouseReserve,
   create,
@@ -21,7 +20,6 @@ import {
   FRAUD,
   POLICY,
   WAREHOUSE,
-  available,
   attrition,
   disrupt,
   disruptionRisk,
@@ -30,19 +28,15 @@ import {
   dataDown,
   efficiency,
   focusReady,
-  forecast,
   gains,
-  hasFeature,
   ictTeam,
   loadOf,
   performanceOf,
   projects,
   quarterOf,
-  quarterWeeks,
   satisfaction,
   successChance,
   projectById,
-  upkeep,
 } from "../src/engine/systems";
 
 test("research details describe every configured project effect", () => {
@@ -99,58 +93,7 @@ test("quarters follow the 365-day year", () => {
   assert.equal(starts.length, 7);
 });
 
-test("old prepaid roadmaps finish once before switching to the backlog", () => {
-  const g = company();
-  g.backlogStart = Number.MAX_SAFE_INTEGER;
-  act(g, { kind: "roadmap", projects: ["mart"] });
-  advance(g, 20);
-  const old = JSON.parse(serializeGame(g));
-  delete old.backlogStart;
-  for (const key of ["active", "backlog", "history", "blocked"])
-    delete old.rd[key];
-  const restored = deserializeGame(JSON.stringify(old));
-  assert.deepEqual(restored.rd.plan, g.rd.plan);
-  for (const run of [g, restored]) advance(run, 73);
-  assert.deepEqual(restored.rd.last, g.rd.last);
-  assert.equal(restored.y.items.projects, 45000);
-  assert.equal(restored.rd.plan, null);
-  act(restored, { kind: "backlog", projects: ["rules"] });
-  tick(restored);
-  assert.equal(restored.rd.active?.id, "rules");
-  assert.equal(restored.y.items.projects, 95000);
-});
-
-test("a legacy roadmap must fit the team, the budget and the progression graph", () => {
-  const g = company();
-  g.backlogStart = Number.MAX_SAFE_INTEGER;
-  const reject = (ids: string[]) => {
-    const cash = g.cash;
-    act(g, { kind: "roadmap", projects: ids });
-    assert.equal(g.rd.plan, null, ids.join());
-    assert.equal(g.cash, cash);
-  };
-  reject(["databank"]);
-  reject(["rules", "databank"]);
-  reject(["mart", "mart"]);
-  reject(["unknown"]);
-  reject(["rules", "mart", "mfa", "stp", "tickets"]);
-  const cash = g.cash;
-  g.cash = 1000;
-  reject(["mart"]);
-  g.cash = cash;
-  act(g, { kind: "staff", team: ictTeam, delta: -2 });
-  assert.equal(quarterWeeks(g), 0);
-  reject(["mart"]);
-  act(g, { kind: "staff", team: ictTeam, delta: 2 });
-  const afterStaff = g.cash;
-  assert.ok(afterStaff < cash);
-  act(g, { kind: "roadmap", projects: ["mart"] });
-  assert.deepEqual(g.rd.plan!.projects, ["mart"]);
-  assert.equal(afterStaff - g.cash, projectById("mart")!.cost);
-  assert.equal(g.y.items.projects, projectById("mart")!.cost);
-});
-
-test("success depends on team size, skill, experts, debt and earlier attempts", () => {
+test("success depends on team size, skill, experts and debt", () => {
   const g = company(),
     x = projectById("rules")!,
     base = successChance(g, x, 1);
@@ -165,39 +108,6 @@ test("success depends on team size, skill, experts, debt and earlier attempts", 
   g.teams[2].count = experts;
   g.rd.systems[FRAUD].debt = 90;
   assert.ok(successChance(g, x, 1) < base, "debt");
-  g.rd.systems[FRAUD].debt = 10;
-  g.backlogStart = Number.MAX_SAFE_INTEGER;
-  g.rd.fails.rules = 1;
-  assert.ok(successChance(g, x, 1) > base, "lessons learned");
-});
-
-test("legacy delivered projects improve systems and failures add debt", () => {
-  const g = company(7, 3);
-  g.backlogStart = Number.MAX_SAFE_INTEGER;
-  g.p.rdSuccess = 5;
-  act(g, { kind: "roadmap", projects: ["rules", "mart"] });
-  const quality = g.rd.systems[FRAUD].quality,
-    detected = baseDetection(g),
-    paid = upkeep(g);
-  assert.equal(hasFeature(g, "mart"), false);
-  while (g.rd.quarter === 0) tick(g);
-  assert.ok(g.rd.last!.results.every((r) => r.ok));
-  assert.equal(g.rd.systems[FRAUD].quality, quality + projectById("rules")!.quality);
-  assert.ok(baseDetection(g) > detected);
-  assert.ok(upkeep(g) > paid);
-  assert.ok(hasFeature(g, "mart"));
-  assert.ok(available(g, projectById("databank")!));
-  assert.ok(!available(g, projectById("rules")!));
-  g.p.rdSuccess = -5;
-  act(g, { kind: "roadmap", projects: ["mfa"] });
-  g.rd.rng = 99;
-  const effort = forecast(g, ["mfa"]).effort,
-    cash = g.rd.systems[ARCHITECTURE].quality;
-  while (g.rd.quarter === 1) tick(g);
-  if (g.rd.last!.results[0].ok) return;
-  assert.equal(g.rd.fails.mfa, 1);
-  assert.equal(g.rd.systems[ARCHITECTURE].quality, cash);
-  assert.ok(forecast(g, ["mfa"]).effort < effort || effort === 0);
 });
 
 test("neglect builds technical debt and raises the disruption risk; maintenance pays it off", () => {
@@ -358,20 +268,6 @@ test("network failure degrades capacity but keeps claims and quotes open", () =>
   assert.ok(efficiency(g, 1) > 0 && efficiency(g, 1) <= speed / 2);
 });
 
-test("old saves keep active breach terms and switch on the next incident", () => {
-  const g = company();
-  g.cyberStart = 100;
-  disrupt(g, ARCHITECTURE, "breach");
-  const raw = JSON.parse(serializeGame(g));
-  delete raw.cyberStart;
-  const restored = deserializeGame(JSON.stringify(raw));
-  tick(restored);
-  assert.ok(!intakeDown(restored));
-  advance(restored, restored.rd.systems[ARCHITECTURE].outage!.end - restored.day);
-  disrupt(restored, ARCHITECTURE, "breach");
-  assert.ok(intakeDown(restored));
-});
-
 test("seeded cyber incidents replay across a year boundary", () => {
   const g = create(36489);
   const logs: Playtest["logs"] = [
@@ -385,7 +281,7 @@ test("seeded cyber incidents replay across a year boundary", () => {
   for (const entry of logs) act(g, entry.action!);
   advance(g, 1100);
   assert.ok(g.rd.disruptions.some((d) => d.kind === "ransomware"));
-  const copy = replay({ seed: g.seed, day: g.day, logs, cyberStart: 0 });
+  const copy = replay({ seed: g.seed, day: g.day, logs });
   assert.deepEqual(copy.rd.disruptions, g.rd.disruptions);
   assert.equal(copy.cash, g.cash);
   assert.equal(inHouseReserve(copy), inHouseReserve(g));

@@ -19,8 +19,6 @@ import {
   studyLength,
   test as check,
   impact,
-  newCube,
-  restoreAnalytics,
   scorecard,
   type Dim,
 } from "../src/engine/analytics";
@@ -165,6 +163,8 @@ test("analysts trace an e-bike theft wave to its root cause, which unlocks the l
   act(g, { kind: "product", line: 2, value: standard(g.p, 2) });
   act(g, { kind: "staff", team: 1, delta: 2 });
   act(g, { kind: "staff", team: 3, delta: 1 });
+  // Hold the original sample at 15 policies to isolate the theft wave.
+  g.p.specialistReach = 0;
   g.p.reach = 15;
   // The claims data mart opens studies below product level; keep systems out of the way.
   g.rd.done.mart = 0;
@@ -256,21 +256,4 @@ test("excluding speed pedelecs removes them at renewal", () => {
     ),
   );
   assert.ok(timeline(g).some((m) => (m.l[2]?.[M.lapsed][11 + speed] ?? 0) > 0));
-});
-
-test("save migration rebuilds the in-force cube", () => {
-  const g = start(12);
-  advance(g, 150);
-  const cube = structuredClone(g.cube);
-  Reflect.deleteProperty(g, "cube");
-  Reflect.deleteProperty(g, "months");
-  restoreAnalytics(g, g.agents);
-  assert.deepEqual(g.months, []);
-  g.cube.active.forEach((row, l) =>
-    row.forEach((v, c) => assert.equal(v, cube.active[l][c])),
-  );
-  g.cube.annual.forEach((row, l) =>
-    row.forEach((v, c) => close(v, cube.annual[l][c], 1e-6)),
-  );
-  assert.ok(newCube().active.length === world.lines.length);
 });

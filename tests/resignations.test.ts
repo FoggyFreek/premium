@@ -4,9 +4,10 @@ import { createElement } from "react";
 import { createChartWindow } from "./chartWindow";
 import { act } from "../src/engine/actions";
 import { create, defaults } from "../src/engine/model";
+import { startCompany } from "../src/engine/campaign";
 import { resignationReason, tick } from "../src/engine/tick";
 import { salary } from "../src/engine/markets";
-import { deserializeGame, serializeGame } from "../src/stores/save";
+import { deserializeGame, saveKey, serializeGame } from "../src/stores/save";
 
 function company() {
   const g = create(70, { ...defaults, samples: 500, turnover: 0 });
@@ -67,16 +68,6 @@ test("resignations use hire dates, survive saves and clear one at a time", () =>
   assert.deepEqual(restored.teams[1].hired, [12]);
 });
 
-test("staff carried over from old saves have unknown tenure", () => {
-  const old = JSON.parse(serializeGame(company()));
-  delete old.resignations;
-  delete old.teams[1].hired;
-  const g = deserializeGame(JSON.stringify(old));
-  g.p.turnover = 10000;
-  tick(g);
-  assert.equal(g.resignations[0].tenure, null);
-});
-
 test("fast forward stops only on the last resignation and replacement stays paused", async (t) => {
   const window = createChartWindow();
   t.after(() => window.close());
@@ -89,8 +80,9 @@ test("fast forward stops only on the last resignation and replacement stays paus
   const g = company();
   act(g, { kind: "staff", team: 1, delta: 1 });
   g.p.turnover = 10000;
+  g.campaign = startCompany({ mode: "sandbox", name: "Test", years: g.p.years }, g.seed, "staff").campaign;
   g.marketNews.headlines = [];
-  window.localStorage.setItem("premium:save:7", serializeGame(g));
+  window.localStorage.setItem(saveKey, serializeGame(g));
   window.sessionStorage.setItem("premium:panel", "4");
   let advance!: () => void;
   const interval = window.setInterval;

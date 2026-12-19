@@ -14,9 +14,18 @@ import {
   diverge,
   bin,
 } from "./statistics";
-import { rounded } from "../../lib/format";
+import { rounded, decimal } from "../../lib/format";
+import { translator } from "../../lib/i18n";
 
-export function Reading({ rep, site, stat, t, mode }: Pick<Look, "stat" | "t" | "mode"> & { rep: Republic; site: Site }) {
+const tr = translator("map");
+
+export function Reading({
+  rep,
+  site,
+  stat,
+  t,
+  mode,
+}: Pick<Look, "stat" | "t" | "mode"> & { rep: Republic; site: Site }) {
   const trend = mode === "trend";
   const ratio = trend
     ? trendOf(rep, stat, site.id, t)
@@ -32,28 +41,37 @@ export function Reading({ rep, site, stat, t, mode }: Pick<Look, "stat" | "t" | 
     <>
       <span>
         <b>
-          {statShort(stat)} · {yearLabel(t)}
+          {tr(statShort(stat))} · {yearLabel(t)}
         </b>{" "}
         ·{" "}
-        {stat === "population"
-          ? rounded(rep.popAt(site.id, t)) + " residents"
-          : rounded(rep.counts[familyIndex[stat]][site.id][t]) + " cases"}
+        {tr(
+          stat === "population"
+            ? rounded(rep.popAt(site.id, t)) + " residents"
+            : rounded(rep.counts[familyIndex[stat]][site.id][t]) + " cases",
+        )}
       </span>
       {stat !== "population" && (
         <span>
-          {value(rep, stat, site.id, t).toFixed(1)} {statUnit(stat)}
+          {decimal(value(rep, stat, site.id, t), 1)} {tr(statUnit(stat))}
         </span>
       )}
       {(trend || stat !== "population") && (
         <span>
-          <i className="rateChip" style={{ background: diverge[bin(ratio, stat)] }} />
-          {trend && stat !== "population" && Math.min(3, t + 1) + "-yr rate · "}
+          <i
+            className="rateChip"
+            style={{ background: diverge[bin(ratio, stat)] }}
+          />
+          {tr(
+            trend &&
+              stat !== "population" &&
+              Math.min(3, t + 1) + "-yr rate · ",
+          )}
           {Number.isFinite(ratio) ? (
             <>
-              <b>{(ratio * 100).toFixed(0)}%</b> of {reference}
+              <b>{tr((ratio * 100).toFixed(0))}%</b> {tr("of")} {tr(reference)}
             </>
           ) : (
-            "No comparison available"
+            tr("No comparison available")
           )}
         </span>
       )}

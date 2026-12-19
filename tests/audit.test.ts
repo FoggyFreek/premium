@@ -101,7 +101,7 @@ test("closing audit counts earlier insider findings even with no new evidence", 
   assert.equal(g.reports[0].ending,"Licence revoked");
 });
 
-test("only new telemetry enables the independent monthly audit stream", () => {
+test("replay reproduces the independent monthly audit stream", () => {
   const initial = { ...defaults, investigate: 10 };
   const run = {
     seed: 77,
@@ -115,9 +115,7 @@ test("only new telemetry enables the independent monthly audit stream", () => {
       },
     ],
   };
-  const legacy = replay(run);
-  const updated = replay({ ...run, auditStart: 0 });
-  assert.equal(legacy.audit.reports.length, 0);
-  assert.equal(updated.audit.reports.length, 1);
-  assert.equal(legacy.rng, updated.rng);
+  const copy = replay(run);
+  assert.equal(copy.audit.reports.length, 1);
+  assert.deepEqual(copy.audit, replay(run).audit);
 });

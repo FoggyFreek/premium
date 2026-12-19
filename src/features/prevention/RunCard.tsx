@@ -1,11 +1,19 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useGame, dispatch } from "../../stores/game";
-import { money, date, grouped } from "../../lib/format";
+import { money, date, grouped, decimal } from "../../lib/format";
 import { initiative, budgets } from "../../engine/initiatives";
-import { defaultPlan, type Plan, type Run } from "../../engine/prevention";
+import {
+  campaignDays,
+  defaultPlan,
+  type Plan,
+  type Run,
+} from "../../engine/prevention";
 import { target, audience, reachPercent, effects } from "./labels";
 import { Stat } from "./Stat";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("prevention");
 
 export function RunCard({
   r,
@@ -29,6 +37,7 @@ export function RunCard({
           ? "Fading"
           : "Completed";
   const days = r.launched ? r.end - r.start + 1 : 0;
+  const duration = campaignDays(r);
   const remaining = Math.max(0, r.end - g.day);
   const grantRemaining =
     r.launched && r.unit
@@ -39,34 +48,44 @@ export function RunCard({
       <div className="pvRow">
         <div>
           <small>{target(x, r.line)}</small>
-          <h2>{x.name}</h2>
+          <h2>{tr(x.name)}</h2>
         </div>
-        <b className="pvTag">{status}</b>
+        <b className="pvTag">{tr(status)}</b>
       </div>
       <p>
-        {audience(r)} · {budgets[r.budget]} · {r.weeks} weeks
+        {audience(r)} · {tr(budgets[r.budget])} ·{" "}
+        {x.weather ? tr("{0} days", duration) : tr("{0} weeks", r.weeks)}
       </p>
       {r.fatigue !== undefined && r.fatigue < 1 && (
         <small className="amber">
-          Repeat exposure · {reachPercent(r.fatigue)} of normal reach
+          {tr("Repeat exposure ·")} {reachPercent(r.fatigue)}{" "}
+          {tr("of normal reach")}
         </small>
       )}
       <p>
         {date(r.start - 1)}
         {r.launched || !r.stopped ? " – " + date(r.end - 1) : ""} ·{" "}
         {x.type === 0 && r.policies !== undefined
-          ? grouped(r.count) +
-            " residents · " +
-            grouped(r.policies) +
-            " policies at launch"
-          : grouped(r.count) + " policies"}
+          ? tr(
+              "{0} residents · {1} policies at launch",
+              grouped(r.count),
+              grouped(r.policies),
+            )
+          : tr(r.count === 1 ? "{0} policy" : "{0} policies", grouped(r.count))}
       </p>
       {!r.finished && r.launched && (
         <>
-          <progress max={r.weeks * 7} value={g.day - r.start + 1} />
+          <progress max={duration} value={g.day - r.start + 1} />
           <p>
-            Week {Math.ceil((g.day - r.start + 1) / 7)} of {r.weeks} ·{" "}
-            {money(remaining * r.daily + grantRemaining * r.unit)} remaining
+            {x.weather
+              ? tr("Day {0} of {1}", g.day - r.start + 1, duration)
+              : tr(
+                  "Week {0} of {1}",
+                  Math.ceil((g.day - r.start + 1) / 7),
+                  r.weeks,
+                )}{" "}
+            · {money(remaining * r.daily + grantRemaining * r.unit)}{" "}
+            {tr("remaining")}
           </p>
         </>
       )}
@@ -74,46 +93,56 @@ export function RunCard({
         <b className="pvImpact">
           {r.launched
             ? effects(x, r.strength, r.credit)
-            : "Expected peak · " +
+            : tr("Expected peak · ") +
               effects(x, r.peak, x.rep * r.peak * Math.min(1, r.count / 1000))}
         </b>
       )}
       {r.launched && (
         <>
           <p>
-            {money(r.spent)} spent
-            {r.unit > 0
-              ? " · " +
-                grouped(r.grants) +
-                " grants · " +
-                money(r.cap - r.grants * r.unit) +
-                " unused"
-              : ""}{" "}
-            · {r.half.toFixed(1)} week half-life
+            {money(r.spent)} {tr("spent")}
+            {r.unit > 0 &&
+              " · " +
+                tr(
+                  r.grants === 1
+                    ? "{0} grant · {1} unused"
+                    : "{0} grants · {1} unused",
+                  grouped(r.grants),
+                  money(r.cap - r.grants * r.unit),
+                )}{" "}
+            ·{" "}
+            {x.weather
+              ? tr("No effect after the alert ends")
+              : tr("{0} week half-life", decimal(r.half, 1))}
           </p>
           <details>
             <summary>
-              {money(r.saved)} estimated savings · {money(r.saved - r.spent)}{" "}
-              net
+              {money(r.saved)} {tr("estimated savings ·")}{" "}
+              {money(r.saved - r.spent)} {tr("net")}
             </summary>
             <p>
-              Reported claims in the selected audience. Book size and events can
-              change. Estimates use the same sampled risks with and without
-              prevention.
+              {tr(
+                "Reported claims in the selected audience. Book size and events can change. Estimates use the same sampled risks with and without prevention.",
+              )}
             </p>
             <div className="pvStats">
               {r.observed.map((v, i) => {
                 const span = [
-                  Math.min(r.weeks * 7, r.start - 1),
+                  Math.min(duration, r.start - 1),
                   Math.min(days, g.day - r.start + 1),
-                  Math.min(r.weeks * 7, Math.max(0, g.day - r.end)),
+                  Math.min(duration, Math.max(0, g.day - r.end)),
                 ][i];
                 return (
                   <Stat
                     key={i}
-                    name={
-                      ["Before", "During", "After"][i] + " · " + span + " days"
-                    }
+                    name={tr(
+                      [
+                        "Before · {0} days",
+                        "During · {0} days",
+                        "After · {0} days",
+                      ][i],
+                      span,
+                    )}
                     value={
                       span
                         ? grouped(v.claims) + " / " + money(v.gross, true)
@@ -134,22 +163,28 @@ export function RunCard({
               className="danger small"
               onClick={() => dispatch({ kind: "stopPrevention", id: r.id })}
             >
-              Confirm cancellation
+              {tr("Confirm cancellation")}
             </button>
             <button
               className="secondary small"
               onClick={() => setConfirm(false)}
             >
-              Keep
+              {tr("Keep")}
             </button>
-            <small>Past costs stay paid. Benefits fade.</small>
+            <small>
+              {tr(
+                x.weather
+                  ? "Past costs stay paid. Protection stops immediately."
+                  : "Past costs stay paid. Benefits fade.",
+              )}
+            </small>
           </div>
         ) : (
           <button className="link" onClick={() => setConfirm(true)}>
-            Cancel campaign
+            {tr("Cancel campaign")}
           </button>
         ))}
-      {r.finished && !g.ending && (
+      {r.finished && !g.ending && !x.weather && (
         <button
           className="secondary small"
           onClick={() =>
@@ -165,7 +200,7 @@ export function RunCard({
             })
           }
         >
-          Plan follow-up <ArrowRight size={14} />
+          {tr("Plan follow-up")} <ArrowRight size={14} />
         </button>
       )}
     </article>

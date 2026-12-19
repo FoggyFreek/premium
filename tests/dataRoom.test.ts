@@ -1,3 +1,4 @@
+import { saveKey } from "../src/stores/save";
 import LZ from "lz-string";
 import test, { after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -90,7 +91,7 @@ test("quota fallback saves a readable game including the monthly groups", () => 
   };
   try {
     window.dispatchEvent(new window.Event("pagehide"));
-    const raw = storage.getItem("premium:save:7")!;
+    const raw = storage.getItem(saveKey)!;
     assert.ok(raw.startsWith("lz:"));
     const restored = JSON.parse(LZ.decompressFromUTF16(raw.slice(3)));
     assert.equal(restored.day, game.day);

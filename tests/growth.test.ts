@@ -23,7 +23,6 @@ import {
 } from "../src/engine/review";
 import { ictTeam, quarterWeeks, studyDays } from "../src/engine/systems";
 import { bind } from "../src/engine/reinsurance";
-import { replay } from "../src/engine/replay";
 import { blank } from "../src/engine/analytics";
 
 const opening = (city = 1) => {
@@ -100,15 +99,8 @@ test("costs rotate in two-year cycles after year five and preserve the random st
   assert.equal(g.rng, rng);
 });
 
-test("legacy exports keep their overhead rules and the introductory review cannot start early", () => {
+test("the introductory review cannot start early", () => {
   const g = opening();
-  const old = replay({
-    seed: g.seed,
-    initial: g.initial,
-    day: 1,
-    logs: [{ day: 0, kind: "decision", action: { kind: "office", city: 1 } }],
-  });
-  assert.equal(old.y.items.overhead, g.p.overhead / 365);
   act(g, { kind: "staff", team: 3, delta: 1 });
   act(g, { kind: "product", line: 0, value: standard(g.p, 0) });
   for (let i = 0; i < 29; i++) tick(g);

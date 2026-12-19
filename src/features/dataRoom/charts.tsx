@@ -1,3 +1,5 @@
+import { decimal, grouped } from "../../lib/format";
+import { CarrierText } from "../../components/Carrier";
 import {
   Bar,
   BarChart,
@@ -12,6 +14,9 @@ import {
 } from "recharts";
 import type { Metric } from "../../engine/analytics";
 import { format } from "./format";
+import { translator } from "../../lib/i18n";
+
+const tr = translator("dataRoom");
 
 // Categorical slots validated against the panel surface (#1c2436), dark mode.
 export const slots = [
@@ -30,8 +35,18 @@ const colour = (slot: number) => (slot < 0 ? neutral : slots[slot]);
 function tick(unit: Metric["unit"], n: number) {
   const a = Math.abs(n);
   const short =
-    a >= 1e6 ? (n / 1e6).toFixed(1) + "M" : a >= 1e4 ? Math.round(n / 1e3) + "k" : a >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(Math.round(n * 10) / 10);
-  return unit === "money" ? "€" + short : unit === "pct" || unit === "freq" ? short + "%" : short;
+    a >= 1e6
+      ? decimal(n / 1e6, 1) + "M"
+      : a >= 1e4
+        ? Math.round(n / 1e3) + "k"
+        : a >= 1e3
+          ? decimal(n / 1e3, 1) + "k"
+          : grouped(Math.round(n * 10) / 10);
+  return unit === "money"
+    ? "€" + short
+    : unit === "pct" || unit === "freq"
+      ? short + "%"
+      : short;
 }
 const axis = { stroke: "#4a566c", tick: { fill: "#a8b4c8", fontSize: 11 } };
 
@@ -40,7 +55,13 @@ type TipProps = {
   label?: unknown;
   payload?: ReadonlyArray<{ name?: unknown; value?: unknown; color?: string }>;
 };
-function Tip({ active, payload, label, unit, sum }: TipProps & { unit: Metric["unit"]; sum: boolean }) {
+function Tip({
+  active,
+  payload,
+  label,
+  unit,
+  sum,
+}: TipProps & { unit: Metric["unit"]; sum: boolean }) {
   if (!active || !payload?.length) return null;
   const rows = payload.filter((p) => p.value !== null && p.value !== undefined);
   const totalValue = rows.reduce((s, p) => s + Number(p.value), 0);
@@ -56,7 +77,7 @@ function Tip({ active, payload, label, unit, sum }: TipProps & { unit: Metric["u
       ))}
       {sum && rows.length > 1 && (
         <div className="tipTotal">
-          <span>Total</span>
+          <span>{tr("Total")}</span>
           <strong>{format(unit, totalValue)}</strong>
         </div>
       )}
@@ -85,7 +106,7 @@ export function Legend({
           onClick={() => toggle?.(b.key)}
         >
           <i style={{ background: colour(b.slot) }} />
-          {b.label}
+          <CarrierText>{tr(b.label)}</CarrierText>
         </button>
       ))}
     </div>
@@ -104,7 +125,7 @@ function Markers({ list }: { list: { x: string; names: string[] }[] }) {
           label={{
             value:
               r.names.length > 1
-                ? r.names.length + " changes"
+                ? tr("{0} changes", r.names.length)
                 : r.names[0].length > 34
                   ? r.names[0].slice(0, 33) + "…"
                   : r.names[0],
@@ -142,11 +163,23 @@ export function TrendChart({
   const common = (
     <>
       <CartesianGrid vertical={false} stroke="#2b3549" />
-      <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={18} />
+      <XAxis
+        tickFormatter={(value) => String(value)}
+        dataKey="label"
+        {...axis}
+        interval="preserveStartEnd"
+        minTickGap={18}
+      />
       <YAxis {...axis} width={58} tickFormatter={(n) => tick(metric.unit, n)} />
       <Tooltip
-        cursor={metric.stack ? { fill: "#ffffff10" } : { stroke: "#a8b4c8", strokeWidth: 1 }}
-        content={(p) => <Tip {...(p as TipProps)} unit={metric.unit} sum={metric.stack} />}
+        cursor={
+          metric.stack
+            ? { fill: "#ffffff10" }
+            : { stroke: "#a8b4c8", strokeWidth: 1 }
+        }
+        content={(p) => (
+          <Tip {...(p as TipProps)} unit={metric.unit} sum={metric.stack} />
+        )}
       />
       <Markers list={marks} />
     </>
@@ -155,7 +188,11 @@ export function TrendChart({
     <div className="vizChart" style={{ height }}>
       <ResponsiveContainer>
         {metric.stack ? (
-          <BarChart data={data} margin={{ top: 14, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
+          <BarChart
+            data={data}
+            margin={{ top: 14, right: 8, left: 0, bottom: 0 }}
+            barCategoryGap="18%"
+          >
             {common}
             {visible.map((s, i) => (
               <Bar
@@ -175,7 +212,10 @@ export function TrendChart({
             ))}
           </BarChart>
         ) : (
-          <LineChart data={data} margin={{ top: 14, right: 12, left: 0, bottom: 0 }}>
+          <LineChart
+            data={data}
+            margin={{ top: 14, right: 12, left: 0, bottom: 0 }}
+          >
             {common}
             {visible.map((s) => (
               <Line

@@ -3,8 +3,16 @@ import type { Filters } from "../../engine/cohorts";
 import type { Game } from "../../engine/model";
 import { monthLabel, monthOf, type Month } from "../../engine/analytics";
 import { measureById } from "../../engine/risk";
+import { translator } from "../../lib/i18n";
 
-export function markers(g: Game, line: number, months: Month[], filters: Filters = {}) {
+const tr = translator("dataRoom");
+
+export function markers(
+  g: Game,
+  line: number,
+  months: Month[],
+  filters: Filters = {},
+) {
   const shown = new Set(months.map((m) => m.m));
   const byMonth = new Map<number, string[]>();
   for (const e of g.measureLog) {
@@ -12,7 +20,10 @@ export function markers(g: Game, line: number, months: Month[], filters: Filters
     const m = monthOf(Math.max(1, e.day));
     if (!shown.has(m)) continue;
     const name = measureById.get(e.id)?.name ?? e.id;
-    byMonth.set(m, [...(byMonth.get(m) ?? []), (e.on ? "+ " : "− ") + name]);
+    byMonth.set(m, [
+      ...(byMonth.get(m) ?? []),
+      (e.on ? "+ " : "− ") + tr(name),
+    ]);
   }
   for (const r of g.prevention) {
     const x = initiative[r.key];
@@ -43,7 +54,7 @@ export function markers(g: Game, line: number, months: Month[], filters: Filters
       if (shown.has(m))
         byMonth.set(m, [
           ...(byMonth.get(m) ?? []),
-          (day === r.start ? "Start " : "End ") + x.name,
+          tr(day === r.start ? "Start " : "End ") + tr(x.name),
         ]);
     }
   }

@@ -10,14 +10,21 @@ import {
 } from "../src/engine/model";
 import { opportunity } from "../src/engine/underwriting";
 import { auditChance } from "../src/engine/audit";
+import { Screen } from "../src/lib/screens";
 import { pct } from "../src/lib/format";
 import { fileLoss } from "../src/engine/claims";
 import { act, resolveReview } from "../src/engine/actions";
-import { serializeGame } from "../src/stores/save";
+import { saveKey, serializeGame } from "../src/stores/save";
 
 test("the interview pauses fast play, hides the finding, and links the Board response", async (t) => {
   const window = createChartWindow();
   t.after(() => window.close());
+  window.HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  window.HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
   const g = create(41, { ...defaults, samples: 500, sigma: 0 });
   act(g, { kind: "office", city: 0 });
   g.day = 300;
@@ -40,7 +47,7 @@ test("the interview pauses fast play, hides the finding, and links the Board res
     1,
     false,
   );
-  window.localStorage.setItem("premium:save:7", serializeGame(g));
+  window.localStorage.setItem(saveKey, serializeGame(g));
   const {
     render,
     cleanup,
@@ -49,15 +56,34 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   } = await import("@testing-library/react");
   t.after(cleanup);
   const store = await import("../src/stores/game");
-  const { InterviewNotice, InterviewDesk } =
+  const { InterviewNotice, InterviewDesk, InterviewModal } =
     await import("../src/features/claims/Interview");
   store.changeSpeed(4);
   assert.equal(store.speed, 0);
+  store.go(Screen.Claims);
   const ui = render(createElement(InterviewNotice));
   const click = (name: RegExp) =>
     fireEvent.click(ui.getByRole("button", { name }));
+  const { ClaimPin } = await import("../src/features/map/ClaimPin");
+  const { republic } = await import("../src/engine/republic");
+  const site = republic(g.seed).sites[a.site];
+  click(/Open country view/);
+  assert.equal(store.screen, Screen.Country);
+  assert.equal(store.interviewFocus, undefined);
+  const map = () =>
+    createElement(
+      "div",
+      null,
+      createElement(ClaimPin, { site, file: store.game.interviews![0] }),
+      createElement(InterviewModal),
+    );
+  ui.rerender(map());
+  assert.equal(ui.queryByRole("dialog"), null);
   click(/Review claim/);
-  ui.rerender(createElement(InterviewDesk));
+  assert.ok(ui.getByRole("dialog"));
+  click(/Close file/);
+  assert.equal(ui.queryByRole("dialog"), null);
+  click(/Review claim/);
   const dossier = () => ui.getByRole("region", { name: "Claim dossier" });
   const judgement = () => ui.queryByRole("status", { name: "Decision review" });
   assert.equal(judgement(), null);
@@ -77,17 +103,33 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   assert.ok(stakes.textContent!.includes(change(detection, detection + 0.06)));
   assert.ok(stakes.textContent!.includes(change(audit, audit + 0.1)));
   assert.match(dossier().textContent!, /copied the frame number.*claim form/i);
+  const form = () => ui.getByRole("region", { name: "Submitted claim" });
+  const evidence = () => ui.getByRole("region", { name: "Collected evidence" });
+  assert.match(form().textContent!, /I locked my bike/);
+  assert.doesNotMatch(
+    form().textContent!,
+    /G-640|service card|receipt|estimate|workshop/i,
+  );
+  assert.match(dossier().textContent!, /estimate but no receipt/i);
   assert.match(dossier().textContent!, /G-640/);
   assert.doesNotMatch(dossier().textContent!, /G-618|G-681|Station log/);
   assert.equal(dossier().querySelector("img"), null);
   click(/Evidence · 0/i);
-  assert.match(dossier().textContent!, /no documents/i);
+  assert.match(evidence().textContent!, /no evidence/i);
   click(/Claim form/i);
   assert.doesNotMatch(
     ui.container.textContent!,
     /Paid · Genuine loss|Valdoria Disputes Board|camera shows|Risk \d+|replacement frame is the one/i,
   );
   click(/Which frame did the workshop/);
+  assert.match(evidence().textContent!, /Customer.*G-618/s);
+  assert.doesNotMatch(evidence().textContent!, /Station log|G-681/);
+  click(/Claim form/i);
+  assert.doesNotMatch(form().textContent!, /G-618/);
+  click(/Evidence · 1/i);
+  click(/Close file/);
+  click(/Review claim/);
+  assert.match(ui.container.textContent!, /2 of 3 left/);
   assert.doesNotMatch(dossier().textContent!, /G-681|checked out/i);
   click(/Check the gate scans/);
   assert.match(dossier().textContent!, /Station log/);
@@ -101,7 +143,8 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   assert.equal(ui.getByRole("log").querySelector("mark")?.textContent, "G-618");
   click(/Claim form/i);
   assert.doesNotMatch(dossier().textContent!, /G-681/);
-  click(/Evidence · 1/i);
+  click(/Evidence · 2/i);
+  assert.match(evidence().textContent!, /Customer.*G-618/s);
   assert.match(ui.container.textContent!, /1 of 3 left/);
   assert.match(ui.container.textContent!, /camera shows/);
   assert.doesNotMatch(
@@ -121,7 +164,7 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   assert.match(ui.container.textContent!, /Review window open/);
   assert.doesNotMatch(ui.container.textContent!, /Genuine loss|Disputes Board/);
   const log = JSON.parse(store.telemetry());
-  assert.equal(log.interviewVersion, 2);
+  assert.deepEqual(log.initial, g.initial);
   assert.deepEqual(
     log.logs
       .filter((e: { kind: string }) => e.kind === "decision")
@@ -142,9 +185,11 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   assert.match(ui.container.textContent!, /replacement frame is the one/i);
   assert.match(ui.container.textContent!, /-8 percentage points/);
   click(/Close file/);
+  ui.rerender(createElement(InterviewDesk));
   assert.match(ui.container.textContent!, /Active claim decisions/);
   assert.equal(ui.queryByRole("article"), null);
   click(/Open file/);
+  ui.rerender(map());
   assert.ok(ui.getByRole("article"));
   assert.match(judgement()!.textContent!, /Incorrect decision/);
   ui.rerender(createElement(InterviewNotice));
@@ -166,8 +211,15 @@ test("the interview pauses fast play, hides the finding, and links the Board res
     ],
   ] as const) {
     Object.assign(store.game, structuredClone(g));
-    ui.rerender(createElement(InterviewDesk));
+    ui.rerender(map());
     for (const prompt of questions) click(prompt);
+    if (questions.length === 3) {
+      assert.ok(ui.getByRole("button", { name: /Evidence · 3/ }));
+      assert.match(
+        evidence().textContent!,
+        /valuation report.*Station log.*Customer/is,
+      );
+    }
     click(/Grant €/);
     assert.equal(judgement(), null);
     click(/Confirm grant/);

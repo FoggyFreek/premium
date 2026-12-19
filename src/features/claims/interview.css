@@ -268,6 +268,23 @@
 .exhibitImage.compact img {
   height: 70px;
 }
+.illustratedRecord {
+  display: grid;
+  grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+}
+.illustratedRecord > .documentHeading {
+  grid-column: 1 / -1;
+}
+.illustratedRecord .exhibitImage img {
+  height: auto;
+  aspect-ratio: 1;
+}
+.illustratedRecord .dossierEntries > div {
+  grid-template-columns: 1fr;
+  gap: 3px;
+}
 .exhibitImage span {
   position: absolute;
   display: flex;
@@ -322,8 +339,40 @@
 .caseClue b {
   color: var(--gold);
 }
+.caseClue p + p {
+  margin-top: 8px;
+}
+.claimEvidence p {
+  margin-top: 4px;
+}
 .caseTerms {
   margin-top: 17px;
+}
+.caseTerms .caseClue {
+  margin: 0 0 12px;
+}
+@media (min-width: 941px) and (max-height: 850px) {
+  .caseCompare .claimEvidence {
+    gap: 7px;
+    line-height: 1.35;
+  }
+  .caseCompare .recordSheet,
+  .caseCompare .valueSlip {
+    padding: 7px 10px;
+  }
+  .caseCompare .recordSheet .documentHeading {
+    padding-bottom: 4px;
+    margin-bottom: 5px;
+  }
+  .caseCompare .illustratedRecord {
+    grid-template-columns: 29% 1fr;
+  }
+  .caseCompare .caseDialogue {
+    padding-bottom: 10px;
+  }
+  .caseCompare .caseTerms {
+    padding-top: 10px;
+  }
 }
 .caseTerms summary {
   cursor: pointer;
@@ -502,4 +551,63 @@
     max-height: 55dvh;
     overflow: auto;
   }
+}
+
+.caseModal {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  width: min(1120px, 92vw);
+  max-height: 88vh;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  overscroll-behavior: contain;
+}
+.caseModal::backdrop {
+  background: #030a1699;
+}
+.caseModal .caseHead {
+  padding-right: 60px;
+}
+.caseClose {
+  float: right;
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+  margin: 12px 12px -48px 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #35445c;
+  color: white;
+}
+
+.assessment :is(.caseIntake, .caseDialogue) > * + * {
+  margin-top: 11px;
+}
+.assessment .caseIntake button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+}
+.assessment .finding {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 7px;
+  margin: 6px 0;
+}
+.assessment select,
+.assessment p {
+  font-size: 13px;
+}
+.assessment .caseOutcome p {
+  margin: 6px 0;
+}
+.assessment .caseDialogue .primary {
+  width: 100%;
 }

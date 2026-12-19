@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { create, standard } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
-import { expectation, restoreAnalytics } from "../src/engine/analytics";
+import { expectation } from "../src/engine/analytics";
 import { hazardPeril, localFrequency } from "../src/engine/localRisk";
 import { HISTORY, hazardDay, republic } from "../src/engine/republic";
 import { perils, perilShares } from "../src/engine/risk";
@@ -108,8 +108,4 @@ test("the live loop applies local costs to amounts, and local demand to new sale
   const sales = (g: typeof base) =>
     g.agents.reduce((n, a) => n + (a.area === 0 ? a.count : 0), 0);
   assert(sales(base) > sales(noDemand));
-  const forecast = base.cube.expCost[0][0];
-  Reflect.deleteProperty(base.cube, "localPerils");
-  restoreAnalytics(base, base.agents);
-  assert(Math.abs(base.cube.expCost[0][0] - forecast) < 1e-6);
 });

@@ -1,7 +1,8 @@
+import { grouped } from "../../lib/format";
 import { insiderFineRate, insiderLicenceLimit } from "../../engine/audit";
 import type { Params } from "../../engine/model";
 
-const percent = (rate: number) => Number((rate * 100).toFixed(2)) + "%";
+const percent = (rate: number) => grouped(Number((rate * 100).toFixed(2))) + "%";
 const days = (n: number) => n + (n === 1 ? " day" : " days");
 
 export function acceptanceHelp(p: Params) {
