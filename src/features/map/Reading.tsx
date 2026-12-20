@@ -9,6 +9,7 @@ import {
   trendOf,
   value,
   nationalValue,
+  statLabel,
   statShort,
   statUnit,
   diverge,
@@ -25,13 +26,62 @@ export function Reading({
   stat,
   t,
   mode,
-}: Pick<Look, "stat" | "t" | "mode"> & { rep: Republic; site: Site }) {
+  tooltip,
+}: Pick<Look, "stat" | "t" | "mode"> & {
+  rep: Republic;
+  site: Site;
+  tooltip?: boolean;
+}) {
   const trend = mode === "trend";
   const ratio = trend
     ? trendOf(rep, stat, site.id, t)
     : stat === "population"
       ? NaN
       : value(rep, stat, site.id, t) / nationalValue(rep, stat, t);
+  if (tooltip) {
+    return (
+      <dl className="siteTipStats">
+        <dt>{tr("Population")}</dt>
+        <dd>{rounded(rep.popAt(site.id, t))}</dd>
+        {stat !== "population" && (
+          <>
+            <dt>{tr(statLabel(stat))}</dt>
+            <dd>{rounded(rep.counts[familyIndex[stat]][site.id][t])}</dd>
+            <dt>{tr(statUnit(stat))}</dt>
+            <dd>{decimal(value(rep, stat, site.id, t), 1)}</dd>
+          </>
+        )}
+        {(trend || stat !== "population") && (
+          <>
+            <dt>
+              {!trend
+                ? tr("Compared with national rate")
+                : stat === "population"
+                  ? tr("Compared with {0}", yearLabel(Math.max(0, t - 10)))
+                  : tr(
+                      "{0}-year rate vs. {1}-year local average",
+                      Math.min(t + 1, 3),
+                      Math.min(t + 1, 30),
+                    )}
+            </dt>
+            <dd>
+              {Number.isFinite(ratio) ? (
+                <>
+                  <i
+                    className="rateChip"
+                    style={{ background: diverge[bin(ratio, stat)] }}
+                  />
+                  {rounded(ratio * 100)}%
+                </>
+              ) : (
+                <span aria-label={tr("No comparison available")}>—</span>
+              )}
+            </dd>
+          </>
+        )}
+      </dl>
+    );
+  }
   const reference = !trend
     ? "national rate"
     : stat === "population"

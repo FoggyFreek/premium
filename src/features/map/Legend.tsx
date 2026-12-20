@@ -1,6 +1,6 @@
 import { PartnerLogo, rivals } from "../../components/Carrier";
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChartNoAxesColumnIncreasing, ChevronDown } from "lucide-react";
 import { world, type Game } from "../../engine/model";
 import {
   HISTORY,
@@ -16,7 +16,7 @@ import {
   thresholds,
   diverge,
 } from "./statistics";
-import { dots } from "./dots";
+import { densityRamp } from "./heatmap";
 import { rounded } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
@@ -29,6 +29,7 @@ export function Legend({
   t,
   rep,
   look,
+  policyMax,
 }: {
   g: Game;
   stat: Stat;
@@ -36,6 +37,7 @@ export function Legend({
   t: number;
   rep: Republic;
   look: Look;
+  policyMax?: number;
 }) {
   const [collapsed, setCollapsed] = useState(() => window.innerWidth <= 1100);
   useEffect(() => {
@@ -44,7 +46,6 @@ export function Legend({
     narrow.addEventListener("change", resize);
     return () => narrow.removeEventListener("change", resize);
   }, []);
-  const unit = mode === "year" ? dots(rep, stat, t).unit : 0;
   const event =
     stat !== "population" &&
     rep.regionalEvents.find(
@@ -99,28 +100,31 @@ export function Legend({
                 .join(", ")}
             </div>
           )}
-          {mode === "year" ? (
-            <>
-              <div>
-                <b className="dot" /> {tr("1 dot ≈")} {rounded(unit)}{" "}
+          {(stat === "population" || mode === "year") && (
+            <div className="densityKey">
+              <strong>
                 {tr(
                   stat === "population"
-                    ? "residents"
-                    : unit === 1
-                      ? "case"
-                      : "cases",
+                    ? "Estimated population density"
+                    : "Relative incident volume",
                 )}
+              </strong>
+              <span>{tr("Low")}</span>
+              <div
+                style={{ background: `linear-gradient(90deg, ${densityRamp})` }}
+              />
+              <span>{tr("High")}</span>
+            </div>
+          )}
+          {mode === "year" && stat !== "population" && (
+            <>
+              <div className="ringNote">
+                {tr("Ring colour · % of national rate")}
               </div>
-              {stat !== "population" && (
-                <>
-                  <div className="ringNote">
-                    {tr("Ring colour · % of national rate")}
-                  </div>
-                  <Scale stat={stat} />
-                </>
-              )}
+              <Scale stat={stat} />
             </>
-          ) : (
+          )}
+          {mode === "trend" && (
             <>
               <div className="ringNote">
                 {tr(
@@ -135,6 +139,17 @@ export function Legend({
               <Scale stat={stat} />
               <div className="ringNote">{tr("Circle size · population")}</div>
             </>
+          )}
+          {policyMax !== undefined && (
+            <div className="policyKey">
+              <ChartNoAxesColumnIncreasing size={16} aria-hidden="true" />
+              {policyMax
+                ? tr(
+                    "Your policies today · tallest bar {0}",
+                    rounded(policyMax),
+                  )
+                : tr("No active policies in towns or cities")}
+            </div>
           )}
           {look.extra.plains && (
             <div>
@@ -165,13 +180,8 @@ export function Legend({
               </span>
             </div>
           )}
-          {(look.extra.book || look.extra.rivals || look.extra.fraudsters) && (
+          {(look.extra.rivals || look.extra.fraudsters) && (
             <div className="hazardKey">
-              {look.extra.book && (
-                <span>
-                  <b className="swatch own" /> {tr("Your policies")}
-                </span>
-              )}
               {look.extra.rivals &&
                 rivals.map(({ name }) => (
                   <span key={name}>

@@ -5,9 +5,16 @@ import { getLanguage } from "../../lib/i18n";
 import { printAtlas } from "./atlas";
 import { game } from "../../stores/game";
 import { random } from "../../engine/model";
-import { republic, type Republic } from "../../engine/republic";
-import { type Look, footprint } from "./statistics";
+import { republic, type Republic, type Site } from "../../engine/republic";
+import {
+  type Look,
+  footprint,
+  riskRadius,
+  riskStroke,
+  pulseGeometry,
+} from "./statistics";
 import { drawData } from "./drawing";
+import { heatmap } from "./heatmap";
 
 extend({ Container, Graphics, Sprite });
 
@@ -119,6 +126,12 @@ export function Terrain({
     () => Texture.from(printAtlas(republic(rep.seed))),
     [rep.seed, language],
   );
+  const showDensity = look.stat === "population" || look.mode === "year";
+  const density = useMemo(
+    () => (showDensity ? Texture.from(heatmap(rep, look.stat, look.t)) : null),
+    [rep, look.stat, look.t, showDensity],
+  );
+  useEffect(() => () => density?.destroy(true), [density]);
   useEffect(() => () => atlas.destroy(true), [atlas]);
   useEffect(() => () => icons.forEach((t) => t.destroy(true)), [icons]);
   const scale = useRef(0),
@@ -139,6 +152,8 @@ export function Terrain({
       camera.current.pending = null;
       map.position.set(x, y);
       markers.classList.toggle("detailed", zoom >= 1.8);
+      // On short screens the same zoom leaves less room between settlements.
+      markers.classList.toggle("crowded", s < 1.7 && zoom < 3);
       markers.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       if (s !== scale.current || !drawn.current) {
         map.scale.set(s);
@@ -163,14 +178,38 @@ export function Terrain({
     const now = time.current,
       px = 1 / s;
     f.clear();
+    // During zoom the cached rings can still be drawn at the previous scale.
+    const ringPx = 1 / drawn.current;
+    const inside = (site: Site) =>
+      look.mode === "year" && look.stat !== "population"
+        ? riskRadius(site, ringPx) - riskStroke * ringPx
+        : Infinity;
+    const pulse = (
+      site: Site,
+      radius: number,
+      width: number,
+      phase: number,
+      color: number,
+      alpha: number,
+    ) => {
+      const inner = inside(site);
+      if (Number.isFinite(inner)) {
+        const shape = pulseGeometry(inner, width, phase);
+        radius = shape.radius;
+        // A light edge keeps red pulses legible over red hotspots.
+        f.circle(site.x, site.y, radius).stroke({
+          width: shape.width,
+          color: 0xfff5de,
+          alpha,
+        });
+        width = shape.width * 0.6;
+      }
+      f.circle(site.x, site.y, radius).stroke({ width, color, alpha });
+    };
     if (game.office < 0)
       rep.sites.slice(0, 4).forEach((s, i) => {
         const a = (now * 0.6 + i * 0.08) % 1;
-        f.circle(s.x, s.y, 15 + a * 19).stroke({
-          width: 3 * px * 1.5,
-          color: 0xffe6a1,
-          alpha: 1 - a,
-        });
+        pulse(s, 15 + a * 19, 4.5 * px, a, 0xffe6a1, 1 - a);
       });
     // New claims ping their settlement.
     let pings = 0;
@@ -179,59 +218,69 @@ export function Terrain({
         continue;
       const s = rep.sites[q.site],
         a = (now * 0.8 + q.id * 0.13) % 1;
-      f.circle(s.x, s.y, 4 + a * 14).stroke({
-        width: 2 * px * 1.4,
-        color: 0xbf301e,
-        alpha: 1 - a,
-      });
+      pulse(s, 4 + a * 14, 2.8 * px, a, 0xbf301e, 1 - a);
     }
     for (const e of game.active) {
       if (!e.sites) continue;
       for (const id of e.sites) {
         const s = rep.sites[id];
+        const inner = inside(s);
         if (e.kind === "storm") {
+          const scale = Math.min(1, inner / 59);
           for (let i = 0; i < 3; i++) {
-            const ox = ((i * 23 + now * 9) % 60) - 30,
-              oy = -18 + Math.cos(i + now) * 4;
-            f.circle(s.x + ox, s.y + oy, 7)
-              .circle(s.x + ox + 7, s.y + oy - 4, 8)
-              .circle(s.x + ox + 14, s.y + oy, 6)
+            const x = s.x + (((i * 23 + now * 9) % 60) - 30) * scale,
+              y = s.y + (-18 + Math.cos(i + now) * 4) * scale;
+            f.circle(x, y, 7 * scale)
+              .circle(x + 7 * scale, y - 4 * scale, 8 * scale)
+              .circle(x + 14 * scale, y, 6 * scale)
               .fill({ color: 0x45596b, alpha: 0.5 });
             for (let j = 0; j < 4; j++) {
-              const by = s.y + oy + 7 + ((now * 40 + j * 5) % 14);
-              f.moveTo(s.x + ox + j * 4, by)
-                .lineTo(s.x + ox + j * 4 - 2, by + 5)
-                .stroke({ color: 0x2a608b, width: 1.2 * px * 1.4 });
+              const by = y + (7 + ((now * 40 + j * 5) % 14)) * scale;
+              f.moveTo(x + j * 4 * scale, by)
+                .lineTo(x + (j * 4 - 2) * scale, by + 5 * scale)
+                .stroke({ color: 0x2a608b, width: 1.68 * px * scale });
             }
           }
         } else if (e.kind === "flood") {
           const a = (now * 0.5) % 1;
-          f.ellipse(s.x, s.y + 4, 10 + a * 22, (10 + a * 22) * 0.55).stroke({
-            width: 2.5 * px * 1.4,
+          const scale = Math.min(1, inner / (36 + 1.75 * px));
+          const radius = (10 + a * 22) * scale;
+          f.ellipse(s.x, s.y + 4 * scale, radius, radius * 0.55).stroke({
+            width: 3.5 * px * scale,
             color: 0x2f6fa8,
             alpha: 1 - a,
           });
-          f.ellipse(s.x, s.y + 4, 12, 6).fill({ color: 0x3287bc, alpha: 0.35 });
+          f.ellipse(s.x, s.y + 4 * scale, 12 * scale, 6 * scale).fill({
+            color: 0x3287bc,
+            alpha: 0.35,
+          });
         } else if (e.kind === "fire") {
+          const scale = Math.min(1, inner / 25);
           for (let i = 0; i < 4; i++)
             f.circle(
-              s.x + 8 + Math.sin(now * 5 + i) * 3,
-              s.y - 6 - i * 3,
-              3 + Math.abs(Math.sin(now * 3 + i)) * 3,
+              s.x + (8 + Math.sin(now * 5 + i) * 3) * scale,
+              s.y - (6 + i * 3) * scale,
+              (3 + Math.abs(Math.sin(now * 3 + i)) * 3) * scale,
             ).fill({ color: i % 2 ? 0xf08c00 : 0xd9480f, alpha: 0.7 });
         } else if (e.kind === "epidemic" || e.kind === "pileup") {
           if (e.kind === "epidemic" && s.kind !== "city") continue;
-          f.circle(s.x, s.y, footprint(s) + 5 + Math.sin(now * 3) * 3).stroke({
-            width: 3 * px,
-            color: e.kind === "epidemic" ? 0x7d45ac : 0xe15d2f,
-            alpha: 0.8,
-          });
+          pulse(
+            s,
+            footprint(s) + 5 + Math.sin(now * 3) * 3,
+            3 * px,
+            (1 + Math.sin(now * 3)) / 2,
+            e.kind === "epidemic" ? 0x7d45ac : 0xe15d2f,
+            0.8,
+          );
         } else if (e.kind === "theft" || e.kind === "spree") {
-          f.circle(s.x, s.y, footprint(s) + 4 + Math.sin(now * 3) * 3).stroke({
-            width: 3 * px * 1.4,
-            color: 0xbb4127,
-            alpha: 0.6,
-          });
+          pulse(
+            s,
+            footprint(s) + 4 + Math.sin(now * 3) * 3,
+            4.2 * px,
+            (1 + Math.sin(now * 3)) / 2,
+            0xbb4127,
+            0.6,
+          );
         }
       }
     }
@@ -256,6 +305,7 @@ export function Terrain({
           alpha={0.75}
         />
       ))}
+      {density && <pixiSprite texture={density} />}
       <pixiGraphics ref={data} draw={() => {}} />
       <pixiGraphics ref={fx} draw={() => {}} />
     </pixiContainer>

@@ -586,20 +586,109 @@
   color: white;
 }
 
-.assessment :is(.caseIntake, .caseDialogue) > * + * {
-  margin-top: 11px;
+.assessment {
+  font-variant-numeric: tabular-nums;
 }
-.assessment .caseIntake button {
+.assessment :is(.caseIntake, .caseDialogue) > h3:not(:first-child) {
+  margin-top: 14px;
+}
+.assessment .assessmentQuestions h3 {
+  margin-top: 3px;
+}
+.assessment .caseIntake > p,
+.assessment .caseIntake table + p {
+  margin-top: 6px;
+}
+.assessmentQuestions {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.assessment .caseQuestion {
+  padding-block: 9px;
+}
+.assessment .caseQuestion small {
+  margin: 0 0 0 auto;
+  letter-spacing: 0.6px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.assessment table {
+  white-space: normal;
+  margin-top: 7px;
+}
+.assessment :is(td, th) {
+  padding: 5px 0 5px 12px;
+}
+.assessment :is(td, th):first-child {
+  padding-left: 0;
+  overflow-wrap: anywhere;
+}
+.assessment [scope="row"] {
+  color: var(--text);
+  font-size: inherit;
+  letter-spacing: normal;
+}
+.assessment [scope="row"] span,
+.assessment .caseIntake td:nth-child(2) {
+  color: var(--muted);
+  font-weight: 400;
+}
+.assessment [scope="row"] span {
+  display: block;
+  font-size: 12px;
+}
+.assessment :is(td, th):last-child,
+.assessment .caseOutcome :is(td, th):nth-child(2) {
+  text-align: right;
+  white-space: nowrap;
+}
+.assessment .caseOutcome :is(td, th):not(:first-child) {
+  width: 21%;
+}
+.assessment tfoot :is(th, td) {
+  font-weight: 600;
+}
+.assessmentFigures {
+  margin: 8px 0 0;
+}
+.assessmentFigures > div,
+.assessmentItem {
   display: flex;
-  width: 100%;
-  text-align: left;
-  justify-content: flex-start;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 2px 0;
+}
+.assessmentFigures dt,
+.assessmentItem span {
+  color: var(--muted);
+}
+.assessmentFigures dd {
+  margin: 0;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.assessmentFigures .assessmentTotal {
+  border-top: 1px solid #435069;
+  margin-top: 5px;
+  padding-top: 6px;
+  font-size: 15px;
+}
+.assessmentTotal :is(dt, dd) {
+  font-weight: 600;
+  color: var(--gold);
+}
+.assessmentItem {
+  margin-top: 7px;
 }
 .assessment .finding {
   display: grid;
-  grid-template-columns: 1.55fr 1fr;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 7px;
-  margin: 6px 0;
+  margin-top: 4px;
+}
+.assessment .findingHead {
+  margin-top: 10px;
 }
 .assessment select,
 .assessment p {
@@ -608,6 +697,17 @@
 .assessment .caseOutcome p {
   margin: 6px 0;
 }
-.assessment .caseDialogue .primary {
-  width: 100%;
+@media (max-width: 560px) {
+  .assessment .finding {
+    grid-template-columns: 1fr;
+  }
+  .assessment .findingHead {
+    display: none;
+  }
+  .assessment .caseOutcome {
+    padding: 10px;
+  }
+  .assessment :is(td, th) {
+    padding-left: 6px;
+  }
 }

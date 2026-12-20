@@ -4,6 +4,8 @@ import { published, type Republic, type Hazard } from "../../engine/republic";
 import { floodPlain, province, provinceRings, rivers } from "../../engine/geo";
 import {
   footprint,
+  riskRadius,
+  riskStroke,
   type Look,
   known,
   nationalValue,
@@ -13,7 +15,6 @@ import {
   bin,
   trendOf,
 } from "./statistics";
-import { dots } from "./dots";
 
 // Flood plains as 8-unit cells, from the same terrain model that prices flood risk.
 let plainCells: number[] | null = null;
@@ -50,7 +51,8 @@ export function drawData(gr: Graphics, rep: Republic, g: Game, look: Look, s: nu
   }
   if (look.extra.hazards || look.extra.tracks) {
     for (const h of rep.hazards) {
-      if (h.kind === "storm" ? !look.extra.tracks : !look.extra.hazards) continue;
+      if (h.kind === "storm" ? !look.extra.tracks : !look.extra.hazards)
+        continue;
       if (!known(h, pub, g.day)) continue;
       const age = look.t - h.t;
       if (look.mode === "year" ? h.t !== look.t : age < 0 || age > 29) continue;
@@ -60,16 +62,18 @@ export function drawData(gr: Graphics, rep: Republic, g: Game, look: Look, s: nu
   }
   const { stat, t } = look;
   if (look.mode === "year") {
-    const { xy } = dots(rep, stat, t);
-    const size = Math.max(1.1, 1.9 * px);
-    for (let i = 0; i < xy.length; i += 2) gr.rect(xy[i] - size / 2, xy[i + 1] - size / 2, size, size);
-    gr.fill({ color: stat === "population" ? 0x2c2a3a : 0x3a2414, alpha: stat === "population" ? 0.55 : 0.72 });
     if (stat !== "population") {
       const nat = nationalValue(rep, stat, t);
       for (const site of rep.sites) {
         const ratio = value(rep, stat, site.id, t) / nat;
-        gr.circle(site.x, site.y, Math.max(site.kind === "city" ? 17 * px : 0, footprint(site) + 2.5)).stroke({
-          width: 3 * px,
+        const radius = riskRadius(site, px);
+        // Separate the risk colours from the warm incident heatmap.
+        gr.circle(site.x, site.y, radius).stroke({
+          width: 2 * riskStroke * px,
+          color: 0xfff5de,
+        });
+        gr.circle(site.x, site.y, radius).stroke({
+          width: riskStroke * px,
           color: hex(diverge[bin(ratio, stat)]),
           alpha: 0.95,
         });
@@ -79,26 +83,27 @@ export function drawData(gr: Graphics, rep: Republic, g: Game, look: Look, s: nu
     const order = [...rep.sites].sort((a, b) => b.pop - a.pop);
     for (const site of order) {
       const ratio = trendOf(rep, stat, site.id, t);
-      gr.circle(site.x, site.y, Math.max((site.kind === "city" ? 18 : 5) * px, 3 + 2.1 * Math.sqrt(rep.popAt(site.id, t) / 10000)))
+      gr.circle(
+        site.x,
+        site.y,
+        Math.max(
+          (site.kind === "city" ? 18 : 5) * px,
+          3 + 2.1 * Math.sqrt(rep.popAt(site.id, t) / 10000),
+        ),
+      )
         .fill({ color: hex(diverge[bin(ratio, stat)]), alpha: 0.82 })
         .stroke({ width: 1.2 * px, color: 0xf6ecd2, alpha: 0.9 });
     }
   }
   // Business layers from the live game.
-  if (look.extra.rivals || look.extra.fraudsters || look.extra.book) {
-    const colors = [0x14806f, 0x6d287f, 0x0b6d8a, 0x9b1424];
+  if (look.extra.rivals || look.extra.fraudsters) {
+    const colors = [0x6d287f, 0x0b6d8a, 0x9b1424];
     const size = Math.max(1.6, 2.2 * px);
-    const groups: number[][] = [[], [], [], []];
+    const groups: number[][] = [[], [], []];
     for (const a of g.agents) {
-      const k =
-        look.extra.fraudsters && a.frauds
-          ? 3
-          : look.extra.book && a.owner === 0 && a.count
-            ? 0
-            : look.extra.rivals && a.owner > 0 && a.id % 2 === 0
-              ? a.owner
-              : -1;
-      if (k >= 0) groups[k].push(a.id);
+      if (look.extra.fraudsters && a.frauds) groups[2].push(a.id);
+      else if (look.extra.rivals && a.owner > 0 && a.id % 2 === 0)
+        groups[a.owner - 1].push(a.id);
     }
     // Batch the business markers by colour.
     groups.forEach((ids, k) => {

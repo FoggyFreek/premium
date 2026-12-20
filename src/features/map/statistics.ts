@@ -53,6 +53,18 @@ export const bin = (r: number, stat: Stat) => {
 export const hex = (c: string) => parseInt(c.slice(1, 7), 16);
 export const footprint = (s: Site) => 4 + 3 * Math.sqrt(s.pop / 10000);
 
+export const riskStroke = 3.63;
+export function riskRadius(site: Site, px: number) {
+  // Leave room between the fixed-size settlement pin and the inner outline.
+  const minimum = site.kind === "city" ? 20 : site.kind === "town" ? 11 : 10;
+  return Math.max(minimum * px, footprint(site) + 2.5);
+}
+
+export function pulseGeometry(inner: number, width: number, phase: number) {
+  const stroke = Math.min(width, inner * 0.25);
+  return { width: stroke, radius: inner * (0.65 + 0.35 * phase) - stroke / 2 };
+}
+
 // Value of a statistic at one settlement: a rate per 1,000 units, or residents.
 export function value(rep: Republic, stat: Stat, s: number, t: number) {
   return stat === "population" ? rep.popAt(s, t) : rep.rates[familyIndex[stat]][s][t];

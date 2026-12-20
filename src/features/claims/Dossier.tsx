@@ -28,10 +28,27 @@ import type { RecordSymbol, RecordEntry } from "../../config/interviewScenes";
 import type { Interview, Question } from "../../engine/interviews";
 import { world } from "../../engine/model";
 import { perils } from "../../engine/risk";
-import { date, scoreMoney } from "../../lib/format";
-import { translator } from "../../lib/i18n";
+import { date, money, scoreMoney } from "../../lib/format";
+import { getLanguage, translator } from "../../lib/i18n";
 
 const tr = translator("claims");
+
+// Saved assessments include the original quote in euros. Keep it intact
+// in the simulation and format it here, including multi-roof surveys.
+export function assessmentReport(text: string) {
+  if (getLanguage() === "en") return text;
+  return text
+    .split(/ (?=#\d+ · )/)
+    .map((part) => {
+      const formatted = part.replace(
+        /€(\d+(?:,\d{3})*)/g,
+        (_, digits: string) => money(Number(digits.replaceAll(",", ""))),
+      );
+      const roof = formatted.match(/^(#\d+ · )(.*)$/);
+      return roof ? roof[1] + tr(roof[2]) : tr(formatted);
+    })
+    .join(" ");
+}
 
 const symbols = {
   car: Car,
@@ -135,9 +152,11 @@ function Exhibit({ item, file: c }: { item: Question; file: Interview }) {
         <div className="documentHeading">{tr(item.source)}</div>
         <b>{tr(item.prompt)}</b>
         <p>
-          {item.source === "Customer"
-            ? "“" + tr(item.answer) + "”"
-            : tr(item.answer)}
+          {c.assessment
+            ? assessmentReport(item.answer)
+            : item.source === "Customer"
+              ? "“" + tr(item.answer) + "”"
+              : tr(item.answer)}
         </p>
       </section>
     );
@@ -287,7 +306,9 @@ export function Dossier({
           {!transcript.length && (
             <p>
               {tr(
-                "No evidence yet. Customer replies, independent checks and proof of value appear here as you ask questions.",
+                c.assessment
+                  ? "No evidence yet. Choose a check to add the record here."
+                  : "No evidence yet. Customer replies, independent checks and proof of value appear here as you ask questions.",
               )}
             </p>
           )}
@@ -306,7 +327,7 @@ export function Dossier({
           <b>{tr(c.serviceCard)}</b>
         </div>
       )}
-      {!evidence && <FileNote file={c} showProof />}
+      {!evidence && !c.assessment && <FileNote file={c} showProof />}
     </section>
   );
 }

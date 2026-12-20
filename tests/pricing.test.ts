@@ -450,22 +450,70 @@ test("coverage interview keeps private facts hidden until asked and supports an 
   game.interviews!.unshift(file);
   changeReserve(game, a, 950);
   const ui = render(createElement(AssessmentFile, { file }));
+  const breakdown = () => ui.getByRole("table", { name: "Claim breakdown" });
+  const decision = (name: string) =>
+    ui.getByText(name).nextElementSibling?.textContent;
+  assert.ok(ui.getByRole("table", { name: "Policy cover" }));
+  assert.ok(ui.getByRole("region", { name: "Submitted claim" }));
+  assert.ok(ui.getByText("3 of 3 turns left"));
   assert.doesNotMatch(
     ui.container.textContent!,
     /The employer owns|Well investigated|Verified payment/,
   );
   fireEvent.click(ui.getByRole("button", { name: /Trace the camera/ }));
+  assert.match(
+    ui.getByRole("region", { name: "Collected evidence" }).textContent!,
+    /The employer owns/,
+  );
+  fireEvent.click(ui.getByRole("button", { name: "Claim form" }));
+  assert.doesNotMatch(ui.container.textContent!, /The employer owns/);
+  fireEvent.click(ui.getByRole("button", { name: "Evidence · 1" }));
+  assert.ok(ui.getByText("2 of 3 turns left"));
   fireEvent.click(ui.getByRole("button", { name: /Match the storage/ }));
   fireEvent.click(ui.getByRole("button", { name: /Obtain proof/ }));
   assert.match(ui.container.textContent!, /The employer owns/);
+  assert.ok(ui.getByText("0 of 3 turns left"));
+  assert.equal(ui.queryByRole("button", { name: /Ask when/ }), null);
   const choose = (name: string, value: string) =>
     fireEvent.change(ui.getByLabelText(name), { target: { value } });
+  choose("Incident finding", "exclude");
+  assert.ok(ui.getByRole("button", { name: "Sign decision · Decline" }));
+  assert.equal(decision("Payment"), money(0));
+  assert.equal(decision("Excluded by findings"), money(2200));
   choose("Incident finding", "pay");
   choose("Incident evidence", "check");
   choose("Camera finding", "1");
   choose("Camera evidence", "value");
   choose("Phone finding", "1");
   choose("Phone evidence", "proof");
+  const camera = within(breakdown()).getByRole("row", { name: /Camera/ });
+  assert.deepEqual(
+    within(camera)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent),
+    [money(600), money(0)],
+  );
+  assert.equal(decision("Payment"), money(750));
+  assert.equal(decision("Excluded by findings"), money(1400));
+  const { setLanguage } = await import("../src/lib/i18n");
+  try {
+    setLanguage("nl");
+    ui.rerender(createElement(AssessmentFile, { file }));
+    assert.ok(ui.getByText("Nog 0 van 3 beurten"));
+    assert.ok(ui.getByRole("table", { name: "Specificatie van de claim" }));
+    assert.equal(decision("Uitkering"), money(750));
+    assert.ok(
+      ui.getByRole("button", { name: /Besluit ondertekenen · Betaal €\s750/ }),
+    );
+  } finally {
+    setLanguage("en");
+    ui.rerender(createElement(AssessmentFile, { file }));
+  }
+  fireEvent.click(ui.getByRole("button", { name: "Claim form" }));
+  assert.equal(
+    (ui.getByLabelText("Camera evidence") as HTMLSelectElement).value,
+    "value",
+  );
   fireEvent.click(ui.getByRole("button", { name: /Sign decision · Pay €750/ }));
   assert.equal(file.claim.paid, 750);
   assert.match(ui.container.textContent!, /Independent review due/);

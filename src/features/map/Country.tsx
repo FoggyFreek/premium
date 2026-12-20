@@ -29,6 +29,8 @@ import {
   statLabel,
 } from "./statistics";
 import { Reading } from "./Reading";
+import { policyBars } from "./settlementBars";
+import { PolicyMix } from "./PolicyMix";
 import { Legend } from "./Legend";
 import { Timeline } from "./Timeline";
 import { SitePanel } from "./SitePanel";
@@ -175,24 +177,35 @@ export function Country() {
     );
     queueView();
   }
-  const stamp =
-    extra.book || extra.rivals || extra.fraudsters ? Math.floor(g.day / 5) : 0;
-  const tipPosition = useRef({ left: 0, top: 0 });
+  const stamp = extra.rivals || extra.fraudsters ? Math.floor(g.day / 5) : 0;
+  const policies = look.extra.book ? policyBars(g, rep.sites) : null;
+  const tip = hover >= 0 && hover !== selected ? rep.sites[hover] : null;
+  const tipRef = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLButtonElement>(null);
   function inspect(button: HTMLButtonElement, id: number) {
-    const rect = button.getBoundingClientRect(),
-      atlas = el.current!.getBoundingClientRect();
-    const x = rect.left + rect.width / 2 - atlas.left,
-      y = rect.top - atlas.top;
-    tipPosition.current = {
-      left: Math.max(6, x + 290 > atlas.width ? x - 280 : x + 20),
-      top: Math.max(
-        6,
-        Math.min(y < 120 ? y + 30 : y - 116, atlas.height - 212),
-      ),
-    };
+    anchor.current = button;
     setHover(id);
   }
-  const tip = hover >= 0 ? rep.sites[hover] : null;
+  useLayoutEffect(() => {
+    const card = tipRef.current;
+    if (!card || !anchor.current) return;
+    const rect = anchor.current.getBoundingClientRect(),
+      atlas = el.current!.getBoundingClientRect();
+    const height = card.offsetHeight;
+    const left =
+      rect.right + card.offsetWidth + 16 <= atlas.right
+        ? rect.right + 8
+        : rect.left - card.offsetWidth - 8;
+    card.style.left = Math.max(6, left - atlas.left) + "px";
+    card.style.top =
+      Math.max(
+        6,
+        Math.min(
+          rect.top - atlas.top - height / 2,
+          terrain.current!.clientHeight - height,
+        ),
+      ) + "px";
+  }, [tip, look, g.day]);
   return (
     <div
       className="atlas"
@@ -293,6 +306,10 @@ export function Country() {
         {claim && town && <ClaimPin site={town} file={claim} />}
         {rep.sites.map((site) => {
           const capital = site.kind === "city";
+          const count =
+            site.kind === "village" ? 0 : (policies?.counts[site.id] ?? 0);
+          const height =
+            policies && count ? Math.max(4, (54 * count) / policies.max) : 0;
           return (
             <button
               key={site.id}
@@ -304,6 +321,7 @@ export function Country() {
               }
               style={{
                 translate: `calc(${site.x}px * var(--s)) calc(${site.y}px * var(--s))`,
+                ...(height && { "--bar-height": height + "px" }),
               }}
               onClick={() => {
                 select(site.id);
@@ -317,12 +335,11 @@ export function Country() {
               }}
               onFocus={(e) => inspect(e.currentTarget, site.id)}
               onBlur={() => setHover(-1)}
-              aria-describedby={
-                hover === site.id && hover !== selected ? "site-tip" : undefined
-              }
+              aria-describedby={tip === site ? "site-tip" : undefined}
               onPointerLeave={() => setHover(-1)}
               aria-label={site.name}
             >
+              {height > 0 && <b className="policyBar" aria-hidden="true" />}
               <i>
                 {capital ? (
                   g.office === site.id ? (
@@ -338,6 +355,7 @@ export function Country() {
               </i>
               <span>
                 {site.name}
+                {count > 0 && <b className="policyCount">{rounded(count)}</b>}
                 {capital &&
                   currentRuns(g).some(
                     (r) => !r.finished && (r.area < 0 || r.area === site.area),
@@ -355,16 +373,19 @@ export function Country() {
           );
         })}
       </div>
-      {tip && hover !== selected && (
+      {tip && (
         <div
-          className="siteTip"
+          className={
+            policies?.counts[tip.id] ? "siteTip withPolicies" : "siteTip"
+          }
           id="site-tip"
           role="tooltip"
-          style={tipPosition.current}
+          ref={tipRef}
         >
-          <b>
-            {tip.name} · {tr(world.cities[tip.area].label)}
-          </b>
+          <div className="siteTipTitle">
+            <b>{tip.name}</b>
+            <time>{yearLabel(t)}</time>
+          </div>
           <span>
             {tr(
               tip.kind === "city"
@@ -373,12 +394,18 @@ export function Country() {
                   ? "Town"
                   : "Village",
             )}
-            {tr(
-              statNow !== "population" &&
-                " · " + rounded(rep.popAt(tip.id, t)) + " residents",
-            )}
+            {" · "}
+            {tr(world.cities[tip.area].label)}
           </span>
-          <Reading rep={rep} site={tip} stat={statNow} t={t} mode={mode} />
+          <Reading
+            rep={rep}
+            site={tip}
+            stat={statNow}
+            t={t}
+            mode={mode}
+            tooltip
+          />
+          {policies && <PolicyMix byLine={policies.byLine[tip.id]} />}
         </div>
       )}
       {!claim && (
@@ -514,7 +541,15 @@ export function Country() {
           <Scan />
         </button>
       </div>
-      <Legend stat={statNow} mode={mode} t={t} rep={rep} look={look} g={g} />
+      <Legend
+        stat={statNow}
+        mode={mode}
+        t={t}
+        rep={rep}
+        look={look}
+        g={g}
+        policyMax={policies?.max}
+      />
       <Timeline
         rep={rep}
         g={g}
