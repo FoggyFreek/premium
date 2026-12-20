@@ -194,7 +194,7 @@ Five-year engine runs on seed 736259 ended at 84.2 reputation in Aurel, 82.6 in 
 
 Optional event XL and aggregate stop-loss start at annual renewal. Each offers three retention levels. Severe local weather increases both claim frequency and damage. Motorway pile-ups, coordinated theft sprees and epidemic travel cancellations can produce many claims together. Older saves keep the previous event settings.
 
-The 100-seed three-year holdout produced 90 uninsured survivors versus 99 under the earlier risk settings. Event XL at 6% retention raised extreme storm survival from 45 to 79. Stop-loss at 85% raised bad-year survival from 44 to 64. See [REINSURANCE.md](REINSURANCE.md) for terms, pricing caveats and reproduction commands.
+The 100-seed three-year holdout produced 90 uninsured survivors versus 99 under the earlier risk settings. Event XL at 6% retention raised extreme storm survival from 45 to 79. Stop-loss at 85% raised bad-year survival from 44 to 64. See [REINSURANCE.md](research/REINSURANCE.md) for terms, pricing caveats and reproduction commands.
 
 ## 0.13.0 · Specialist openings and claims inflation
 
@@ -211,27 +211,27 @@ The 100-seed three-year holdout produced 90 uninsured survivors versus 99 under 
 - Continuing distributors offer larger books, wider pricing variation and more new sales. Eligible firms can return with new households on annual rounds under default settings. A reputation ten points above 50 reduces the purchase price by 7% and increases the opening premium tariff by 2.4%. Below 50 the adjustments reverse.
 - Partner claim severity varies by seed, partner and year. A fifth of draws use 68% of ordinary severity and another fifth use 145%. Other draws range from 88% to 112%. New and renewing contracts follow baseline inflation from year six, up to 60% above the original basis.
 - Offer diligence and post-signing reviews compete for analyst capacity. A paid review scores recent results and allows one change to future terms. Existing policies keep their tariff until renewal.
-- [42 partner-only trials](PARTNER_MANAGEMENT.md) cover three ranked worlds and 12 additional sandbox seeds. The delegated claims strategy with campaigns earned positive underwriting profit in all three ranked worlds. Only the five-year run exceeded its challenge target.
+- [42 partner-only trials](research/PARTNER_MANAGEMENT.md) cover three ranked worlds and 12 additional sandbox seeds. The delegated claims strategy with campaigns earned positive underwriting profit in all three ranked worlds. Only the five-year run exceeded its challenge target.
 
 ## 0.24.0 · Short selling
 
 - Equity shorts settle into cash as prices move. Borrowing costs 3% annually, margin is 60% and the existing 0.4% trading fee applies each way. Shorts share the gross equity cap with long positions.
 - Regulator scrutiny starts at 10% short exposure. Cash shortfalls and adverse price moves can force covers during the ranked trading lock.
-- [48 ranked playtests](SHORT_SELLING.md) compare consultant signals, public conditions, persistent shorts, long holdings and insider access.
+- [48 ranked playtests](research/SHORT_SELLING.md) compare consultant signals, public conditions, persistent shorts, long holdings and insider access.
 
 ## 0.25.0 · Regional claim risk
 
 - Added seven map statistics and changed regional claim weights across all eight products. Regional tariffs and recent risk comparisons now follow the same claim mix. Base premiums, claim shares, national frequency settings and event calendars are unchanged.
 - New games use separate save and decision log keys. Older campaigns stay in their previous storage slots.
 - Expanded prevention from 56 to 70 campaigns. Ten regional events change the annual statistics, with local response plans available from the campaign overview.
-- The [regional risk report](REGIONAL_RISK.md) lists the weights and compares geographic variation and campaign results across 200 matched seeds.
+- The [regional risk report](research/REGIONAL_RISK.md) lists the weights and compares geographic variation and campaign results across 200 matched seeds.
 
 ## 0.26.0 · Alternative histories
 
 - Added 12 national characteristics, 24 overlapping era types and evolving provincial economies. All 15 statistics now respond to shared conditions. Travel exposure varies with trips and quiet storm years include ordinary damage.
 - National claim frequency, demand, rival prices and event probabilities respond to history. Direct player tariffs remain under player control.
 - Added a public archive and analyst investigations in Country. New games use save and decision-log slots 7.
-- The [history review](ERAS.md) covers 1,000 histories and 192 first-year simulations.
+- The [history review](research/ERAS.md) covers 1,000 histories and 192 first-year simulations.
 
 ## 0.27.0 · Extreme claims
 
@@ -307,7 +307,7 @@ Run `node --import tsx --test tests/backlog.test.ts tests/roadmap.test.ts`. On s
 
 Direct product drafts now use three capped perils and optional upgrades, with household selection, regional pricing and an excess per incident. Existing issued terms and pending quotes stay fixed. New or renewed contracts use the revised schedule. Coverage disputes can change claim payments, fines, audit evidence, renewal rates and reputation.
 
-Run `node --import tsx scripts/coverageTrials.ts 32 5`. Across 32 paired seeds, including 3698163126, a seven-line offer with adaptive pricing finished 23 campaigns and earned positive cumulative profit at five years in 10. Optional upgrades raised those counts to 28 and 15. Also changing selected limits yielded 27 finishes and 16 profitable finishes. The pooled combined ratios were 100.52%, 99.94% and 99.48% respectively. The [trial report](COVERAGE_TRIALS.md) includes all ten strategies, failure handling and the information available at launch.
+Run `node --import tsx scripts/coverageTrials.ts 32 5`. Across 32 paired seeds, including 3698163126, a seven-line offer with adaptive pricing finished 23 campaigns and earned positive cumulative profit at five years in 10. Optional upgrades raised those counts to 28 and 15. Also changing selected limits yielded 27 finishes and 16 profitable finishes. The pooled combined ratios were 100.52%, 99.94% and 99.48% respectively. The [trial report](research/COVERAGE_TRIALS.md) includes all ten strategies, failure handling and the information available at launch.
 
 Run `node --import tsx --test tests/coverage.test.ts tests/pricing.test.ts` to check the contract lifecycle and settlement stakes. A public documented payment at reputation 50 earns six points. Overturning an underpayment costs ten, and a false public accusation costs twelve.
 
@@ -317,7 +317,7 @@ A company with one, two or three direct products can reach more new customers. T
 
 With only Claims, Product & ICT and an analyst staffed, training set at the skill maintenance rate, and the same public-data strategy, profitable five-year finishes rose from 2 to 37 out of 48 for one product and from 13 to 34 for two. Completion fell from 46 to 42 and from 44 to 41 respectively. Growth adds exposure to losses and capital pressure.
 
-Run `node --import tsx scripts/specialistTrials.ts 24 5` and `node --import tsx scripts/specialistTrials.ts 24 5 validation`. The [specialist trial report](SPECIALIST_TRIALS.md) explains the paired comparisons and includes separate product and longer-term checks. The [regression tests](tests/specialist.test.ts) cover quoted sizes, market caps, mixed renewals, payroll, saves and replay.
+Run `node --import tsx scripts/specialistTrials.ts 24 5` and `node --import tsx scripts/specialistTrials.ts 24 5 validation`. The [specialist trial report](research/SPECIALIST_TRIALS.md) explains the paired comparisons and includes separate product and longer-term checks. The [regression tests](../tests/specialist.test.ts) cover quoted sizes, market caps, mixed renewals, payroll, saves and replay.
 
 ## 0.37.0 · Weather forecasts and three-day alerts
 

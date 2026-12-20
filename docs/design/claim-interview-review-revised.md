@@ -1297,4 +1297,4 @@ Investigator · Follow up with the {source} after asking “{question}”
 
 ## Sources
 
-[Incident and paperwork text](../src/config/interviewScenes.ts) · [Assembly and shared dialogue](../src/engine/interviewStory.ts) · [Classic text](../src/config/claimStories.ts) · [Interview rules](../src/engine/interviews.ts) · [Dossier](../src/features/claims/Dossier.tsx) · [Interview screen](../src/features/claims/Interview.tsx)
+[Incident and paperwork text](../../src/config/interviewScenes.ts) · [Assembly and shared dialogue](../../src/engine/interviewStory.ts) · [Classic text](../../src/config/claimStories.ts) · [Interview rules](../../src/engine/interviews.ts) · [Dossier](../../src/features/claims/Dossier.tsx) · [Interview screen](../../src/features/claims/Interview.tsx)

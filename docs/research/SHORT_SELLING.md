@@ -41,7 +41,7 @@ A relatively weak sector can still appreciate. A year of borrowing costs 3% of e
 
 ## Reproduction
 
-Run `node --import tsx scripts/rankedLab.mjs shorts`. It writes [the 48-row comparison](reports/shorts.csv) and [full run results](reports/rank-shorts.jsonl). Each term has one fixed world and one run per configuration. These outcomes do not establish an optimum for other worlds.
+Run `node --import tsx scripts/rankedLab.mjs shorts`. It writes [the 48-row comparison](../../reports/shorts.csv) and [full run results](../../reports/rank-shorts.jsonl). Each term has one fixed world and one run per configuration. These outcomes do not establish an optimum for other worlds.
 
 All companies use Highfold, Car, Home buildings, Home contents and Liability. Pricing, cover, research, development and active claims management follow the [four-product playbook](RANKED_PLAYBOOK.md). All target up to 40% bonds at 90-day intervals. The public, fixed and insider cases have no consultant. Forecast cases have one. Except for desk trades, the short target is 7.5% for each of up to two qualifying sectors unless specified. The mixed cases buy the two highest estimate-plus-uncertainty sectors at 10% each, starting with Health and Real estate before forecasts arrive. All orders remain subject to game limits.
 

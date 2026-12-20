@@ -4,7 +4,7 @@ The map now shows 15 incident statistics plus population. The legend lists the p
 
 ## What drives each claim
 
-Each cell gives the local weights for one claim type. National risk stays at the baseline when local rates change. Fraud operates separately across all products. The [claim model](src/engine/localRisk.ts) combines 35% historical and 65% current conditions. Regional tariffs and the map's recent comparisons use the [baseline claim shares](src/config/risks.json) to combine those weights across claim types.
+Each cell gives the local weights for one claim type. National risk stays at the baseline when local rates change. Fraud operates separately across all products. The [claim model](../../src/engine/localRisk.ts) combines 35% historical and 65% current conditions. Regional tariffs and the map's recent comparisons use the [baseline claim shares](../../src/config/risks.json) to combine those weights across claim types.
 
 | Product | First claim type | Second claim type | Third claim type |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Each cell gives the local weights for one claim type. National risk stays at the
 | Home contents | Burglary — 90% burglary, 10% crime | Water — 60% water damage, 30% floods, 10% storms | Fire — 100% fires |
 | Liability | Property damage — 85% accidental property damage, 15% national | Injury — 80% personal accidents, 20% national | Pet damage — 40% accidental property damage, 25% personal accidents, 35% national |
 
-The [world generator](src/engine/republic.ts) starts with annual rates of 26 domestic water incidents per 1,000 homes, 6 hail cases per 1,000 properties, 12 vandalism cases and 24 personal accidents per 1,000 residents, 18 accidental property damage cases per 1,000 households, and 21 travel incidents and 32 disruptions per 1,000 trips. It assumes 1.4 trips per resident each year and one property per household. These are game design assumptions. The simulated history determines the national reference for each world.
+The [world generator](../../src/engine/republic.ts) starts with annual rates of 26 domestic water incidents per 1,000 homes, 6 hail cases per 1,000 properties, 12 vandalism cases and 24 personal accidents per 1,000 residents, 18 accidental property damage cases per 1,000 households, and 21 travel incidents and 32 disruptions per 1,000 trips. It assumes 1.4 trips per resident each year and one property per household. These are game design assumptions. The simulated history determines the national reference for each world.
 
 ## Geographic results
 
@@ -38,7 +38,7 @@ Spread is the population-weighted standard deviation of the first playable year'
 
 ## Balance simulations
 
-The [simulation harness](scripts/sim.ts) ran all seven strategies on 200 matched seeds starting at seed 1 for up to 20 years each, first at revision 6794c55 and then with the new mapping. After adding regional events, Fair and Balanced ran again on those same seeds for five years. These bots do not launch prevention campaigns. Early failures count against profitability. The combined ratio is the median among companies reporting a ratio for year five.
+The [simulation harness](../../scripts/sim.ts) ran all seven strategies on 200 matched seeds starting at seed 1 for up to 20 years each, first at revision 6794c55 and then with the new mapping. After adding regional events, Fair and Balanced ran again on those same seeds for five years. These bots do not launch prevention campaigns. Early failures count against profitability. The combined ratio is the median among companies reporting a ratio for year five.
 
 | Year-five metric | Original | Mapping only | With regional events | Target |
 |---|---:|---:|---:|---:|
@@ -68,7 +68,7 @@ These are pooled combined ratios for the 114 Balanced seeds with year-five produ
 
 ## Events and campaign responses
 
-Each year has an 80% chance of one [regional event](src/engine/regionalEvents.ts) in one province. The game draws all ten scenarios before repeating one. They change expected local incidence for that year, including years in the historical record. The multiplier applies to the statistic before claim weights and the historical blend. The game announces current events in the news, map and campaign overview. A suggested public response opens the planner with the province selected.
+Each year has an 80% chance of one [regional event](../../src/engine/regionalEvents.ts) in one province. The game draws all ten scenarios before repeating one. They change expected local incidence for that year, including years in the historical record. The multiplier applies to the statistic before claim weights and the historical blend. The game announces current events in the news, map and campaign overview. A suggested public response opens the planner with the province selected.
 
 | Major event | Change to expected incidence | Public campaign | Policyholder option |
 |---|---|---|---|
@@ -84,6 +84,6 @@ Three beneficial events reduce risk. Housing repairs reduce water damage by 27%.
 
 ### Prevention trials
 
-The [trial harness](scripts/preventionTrials.ts) tested all 70 initiatives on direct portfolios and six partner interventions across four seeds, for 304 trials. Each trial compares a year of play with a control starting from the same portfolio. After six options showed negative estimated net savings in all four worlds, the revisions adjusted grant size, covered perils or benefit duration. All 14 new options ran again on all four seeds.
+The [trial harness](../../scripts/preventionTrials.ts) tested all 70 initiatives on direct portfolios and six partner interventions across four seeds, for 304 trials. Each trial compares a year of play with a control starting from the same portfolio. After six options showed negative estimated net savings in all four worlds, the revisions adjusted grant size, covered perils or benefit duration. All 14 new options ran again on all four seeds.
 
 The revised trials showed positive estimated savings after costs in 51 of 56 cases. Realised company profit beat the control in 26 of 56. The Neighbour Repair Service covered its estimated costs in only one of four trials. Treat the planner as an estimate and check local exposure before spending. These four seeds are a small sample used for tuning.

@@ -6,7 +6,7 @@ PREMIUM is designed primarily for desktop browsers. Mobile layout is a lower pri
 
 The game opens in Dutch. Choose **English** in company setup or **Spelinstellingen** to switch languages. The browser remembers this preference separately from saved games. See the [localization guide](src/lib/locales/README.md) for the module catalogs and Dutch terminology.
 
-[Playing guide](PLAYING.md) · [Run simulations](#run-simulations) · [Coding guide](AGENTS.md) · [Balance history](BALANCE_CHANGELOG.md)
+[Playing guide](docs/PLAYING.md) · [Run simulations](#run-simulations) · [Coding guide](AGENTS.md) · [Balance history](docs/BALANCE_CHANGELOG.md)
 
 ## Run locally
 
@@ -52,14 +52,14 @@ Sharing is optional. The server checks the ranked challenge and aggregate financ
 
 | What you want to do | Guide | Playtests and examples |
 | --- | --- | --- |
-| Choose a location and interpret the map | [Country and history](PLAYING.md#country-and-history) | [Three seeds, 1,000 histories and 192 first-year trials](ERAS.md) · [Starting history](HISTORY_IMPACT.md) · [Regional risk](REGIONAL_RISK.md) |
-| Price cover and keep claims moving | [Products and claims](PLAYING.md#products-and-claims) | [Two-product strategy](LEAN_RANKED.md) · [Ranked playbook](RANKED_PLAYBOOK.md) |
-| Manage people, research and decisions | [Running the company](PLAYING.md#running-the-company) | [Workforce trials](HR_TRIALS.md) · [Emergency decisions](RANKED_EVENTS.md) |
-| Investigate losses and prevent repeat claims | [Data room](PLAYING.md#data-room) · [Prevention campaigns](PLAYING.md#prevention-campaigns) | [Campaign trials](PREVENTION_PLAYTESTS.md) |
-| Run a partner-only insurer | [Partners and reviews](PLAYING.md#partners-and-reviews) | [Partner trials](PARTNER_TRIALS.md) · [Turnaround](PARTNER_MANAGEMENT.md) · [Ten years with Coast Guild and Velora](PARTNER_CEO.md) |
-| Protect capital and invest | [Financial statements](PLAYING.md#financial-statements) · [Reinsurance](PLAYING.md#reinsurance) · [Investments](PLAYING.md#investments) | [Treaty tests](REINSURANCE.md) · [Equity risk](EQUITY_RISK.md) · [Short selling](SHORT_SELLING.md) |
+| Choose a location and interpret the map | [Country and history](docs/PLAYING.md#country-and-history) | [Three seeds, 1,000 histories and 192 first-year trials](docs/research/ERAS.md) · [Starting history](docs/research/HISTORY_IMPACT.md) · [Regional risk](docs/research/REGIONAL_RISK.md) |
+| Price cover and keep claims moving | [Products and claims](docs/PLAYING.md#products-and-claims) | [Two-product strategy](docs/research/LEAN_RANKED.md) · [Ranked playbook](docs/research/RANKED_PLAYBOOK.md) |
+| Manage people, research and decisions | [Running the company](docs/PLAYING.md#running-the-company) | [Workforce trials](docs/research/HR_TRIALS.md) · [Emergency decisions](docs/research/RANKED_EVENTS.md) |
+| Investigate losses and prevent repeat claims | [Data room](docs/PLAYING.md#data-room) · [Prevention campaigns](docs/PLAYING.md#prevention-campaigns) | [Campaign trials](docs/research/PREVENTION_PLAYTESTS.md) |
+| Run a partner-only insurer | [Partners and reviews](docs/PLAYING.md#partners-and-reviews) | [Partner trials](docs/research/PARTNER_TRIALS.md) · [Turnaround](docs/research/PARTNER_MANAGEMENT.md) · [Ten years with Coast Guild and Velora](docs/research/PARTNER_CEO.md) |
+| Protect capital and invest | [Financial statements](docs/PLAYING.md#financial-statements) · [Reinsurance](docs/PLAYING.md#reinsurance) · [Investments](docs/PLAYING.md#investments) | [Treaty tests](docs/research/REINSURANCE.md) · [Equity risk](docs/research/EQUITY_RISK.md) · [Short selling](docs/research/SHORT_SELLING.md) |
 
-The reports describe specific seeds and balance versions. Check [balance.json](balance.json) for the current ruleset version. Longer strategy guides are available in [English](PREMIUM%20Strategy%20Guide.pdf) and [Dutch](PREMIUM%20Strategiegids%20NL.pdf).
+The reports describe specific seeds and balance versions. Check [balance.json](balance.json) for the current ruleset version. Longer strategy guides are available in [English](docs/guides/PREMIUM%20Strategy%20Guide.pdf) and [Dutch](docs/guides/PREMIUM%20Strategiegids%20NL.pdf).
 
 ## Saves and replay
 
@@ -93,6 +93,7 @@ For Cloudflare Pages, create a D1 database once with `cf d1 create --name premiu
 - [src/stores](src/stores) connects the simulation to the browser clock, React subscriptions, autosave and the company archive.
 - [src/app](src/app) assembles the React 19 shell from [features](src/features) and [shared components](src/components). The atlas uses PixiJS 8 via `@pixi/react` and charts use Recharts.
 - [tests](tests) covers engine behavior, persistence, architecture and UI. [scripts](scripts) contains bots, simulations and replay tools.
+- [docs](docs) holds the playing guide, balance changelog, strategy guides, research reports and design reviews. [design](design) holds runnable UI prototypes.
 
 | Command | Purpose |
 | --- | --- |

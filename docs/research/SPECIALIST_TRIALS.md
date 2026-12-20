@@ -58,7 +58,7 @@ Training is included in payroll and charged by the normal daily simulation. Acro
 
 ## Reproduce the 624 campaigns
 
-Run from the repository root with Node 24 or 22.12+. The [trial script](scripts/specialistTrials.ts) writes per-company runs, annual prices, limits, skills and summary files under `reports/trained-specialists-*`. Summary monetary fields are in thousands of euros. Individual runs use euros.
+Run from the repository root with Node 24 or 22.12+. The [trial script](../../scripts/specialistTrials.ts) writes per-company runs, annual prices, limits, skills and summary files under `reports/trained-specialists-*`. Summary monetary fields are in thousands of euros. Individual runs use euros.
 
 ```powershell
 node --import tsx scripts/specialistTrials.ts 24 5
@@ -70,4 +70,4 @@ node --import tsx scripts/specialistTrials.ts 8 10 validation
 
 The development set includes an additional arm holding limits fixed. The preset comparison uses the same 48 seeds in order. The sweep fixes product choice. The ten-year check reuses the first eight validation seeds. Scenarios share seeds, so the 624 campaigns are not 624 independent markets.
 
-The tariff rule receives only the [player’s published research](src/engine/productResearch.ts), using values before display rounding. It has no access to individual customers, live hazards, future years or private case answers. Staffing uses public reports, overdue claims and headcounts. All strategies take the first decision-card option, leave interviews to the handler and make no discretionary investments or reinsurance purchases. These results test specific rules in one office.
+The tariff rule receives only the [player’s published research](../../src/engine/productResearch.ts), using values before display rounding. It has no access to individual customers, live hazards, future years or private case answers. Staffing uses public reports, overdue claims and headcounts. All strategies take the first decision-card option, leave interviews to the handler and make no discretionary investments or reinsurance purchases. These results test specific rules in one office.

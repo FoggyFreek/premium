@@ -1,6 +1,6 @@
 # Playing PREMIUM
 
-[Setup and ranked scoring](README.md) · [Data room](#data-room) · [Partners](#partners-and-reviews) · [Prevention](#prevention-campaigns) · [Finances](#financial-statements)
+[Setup and ranked scoring](../README.md) · [Data room](#data-room) · [Partners](#partners-and-reviews) · [Prevention](#prevention-campaigns) · [Finances](#financial-statements)
 
 The figures below use standard settings. In Sandbox, check **Game settings** for your world seed and balance version.
 
@@ -27,7 +27,7 @@ After choosing headquarters, open **Country → Weather** to pause and see the n
 
 One analyst unlocks fraud statistics, competitor share and comparisons of recent three-year averages. Effective skill 3 adds correlations in annual changes. Skill 4 adds possible explanations and persistent risk alerts. With skill 4, **Early-warning models** and enough observations, analysts can forecast a year ahead using published figures. The **Fraud signals** overlay requires three analysts.
 
-Try Sandbox seed **3698163126**. Inspect the cycling boom and theft figures, then compare provinces before offering bike cover. Once you have policies, choose **Inspect portfolio exposure** on a risk series. This shows today's policies even when viewing a past year. Follow **Claims** to the filtered Data room or a product name to its pricing. [Three contrasting seeds and the history study](ERAS.md) include opening-year spoilers.
+Try Sandbox seed **3698163126**. Inspect the cycling boom and theft figures, then compare provinces before offering bike cover. Once you have policies, choose **Inspect portfolio exposure** on a risk series. This shows today's policies even when viewing a past year. Follow **Claims** to the filtered Data room or a product name to its pricing. [Three contrasting seeds and the history study](research/ERAS.md) include opening-year spoilers.
 
 ## Products and claims
 
@@ -93,7 +93,7 @@ Two wrongful refusals across the company within 730 days raise monthly audit ris
 
 Winter brings more car collisions and burst pipes. Riding, cycling and caravan losses rise in warmer months. Leisure travel has a February medical peak and a larger summer rush. Cancellations rise before departures. Watch for burglary over the holidays and fire and liability claims around Christmas and New Year.
 
-The [seasonal weights](src/engine/seasonality.ts) shift the timing of ordinary claims while preserving expected annual counts and costs for a stable book with fixed risks. The Data room and prevention planner account for timing. Storms, floods, wildfires and theft waves retain their own effects. Separate incidents can hit multiple policies at once.
+The [seasonal weights](../src/engine/seasonality.ts) shift the timing of ordinary claims while preserving expected annual counts and costs for a stable book with fixed risks. The Data room and prevention planner account for timing. Storms, floods, wildfires and theft waves retain their own effects. Separate incidents can hit multiple policies at once.
 
 Each year brings two cold snaps and two heatwaves. Each lasts four to six days in one or two provinces. During a cold snap ordinary water damage is three times as likely for buildings and contents. Heatwaves quadruple ordinary building fire risk. The rest of the year's ordinary rates adjust to preserve the annual average. A catastrophe takes priority for the same peril.
 
@@ -153,7 +153,7 @@ Choose one replacement plan within 180 days of a completed review. Another revie
 | Restore margin | 118% | −7 percentage points | 70% |
 | Grow the book | 94% | +4 percentage points | 135% |
 
-See the [partner turnaround](PARTNER_MANAGEMENT.md) and the [ten-year CEO playbook](PARTNER_CEO.md) with its [campaign calendar](PARTNER_CEO.csv).
+See the [partner turnaround](research/PARTNER_MANAGEMENT.md) and the [ten-year CEO playbook](research/PARTNER_CEO.md) with its [campaign calendar](research/PARTNER_CEO.csv).
 
 ## Prevention campaigns
 
@@ -187,7 +187,7 @@ Open **Combined** in the top bar and select **Premium**, **Incurred** or **Costs
 
 A €1,000 claim reported in December increases that year's incurred losses by €1,000. Paying it in full in January releases the same reserve. Cash falls by €1,000 in January and the net impact on the new year's incurred losses is zero.
 
-Partner commissions and targeted campaign costs go to the relevant books. Products split shared costs by insured policy-days, including expired and retired contracts. See the [line calculations](src/engine/performance.ts) and [statement categories](src/engine/statement.ts).
+Partner commissions and targeted campaign costs go to the relevant books. Products split shared costs by insured policy-days, including expired and retired contracts. See the [line calculations](../src/engine/performance.ts) and [statement categories](../src/engine/statement.ts).
 
 For background on the accounting concepts, see [EIOPA's combined ratio note](https://register.eiopa.europa.eu/Publications/Insurance%20Statistics/SQ_Accompanying%20note.pdf#page=7), [Article 38 of Directive 91/674/EEC](https://eur-lex.europa.eu/eli/dir/1991/674/oj/eng) and [EIOPA's allocation guidance](https://www.eiopa.europa.eu/qa-regulation/questions-and-answers-database/631_en). The allocation weights and immediate reporting of claims are game assumptions.
 
@@ -204,7 +204,7 @@ After issuing policies, choose next January's cover in **Reinsurance**. Revise i
 - **Event XL** pools losses from one event, such as a motorway pile-up, coordinated thefts or a storm. The treaty covers losses above the retention up to its limit.
 - **Annual stop-loss** covers 90% above the annual retention after Event XL, subject to its own limit. You can take either contract, both or neither.
 
-Rapid growth after inception can lower the covered share of new claims. The statement records daily premiums and recoveries in **Operating costs → Reinsurance**. Expected outstanding recoveries reduce required capital. See [contract terms and balance tests](REINSURANCE.md).
+Rapid growth after inception can lower the covered share of new claims. The statement records daily premiums and recoveries in **Operating costs → Reinsurance**. Expected outstanding recoveries reduce required capital. See [contract terms and balance tests](research/REINSURANCE.md).
 
 ## Investments
 

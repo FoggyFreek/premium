@@ -1,6 +1,6 @@
 # Working on PREMIUM
 
-The UI, replay and bots share one mutable TypeScript simulation. [Setup and experiments](README.md) · [Game rules](PLAYING.md)
+The UI, replay and bots share one mutable TypeScript simulation. [Setup and experiments](README.md) · [Game rules](docs/PLAYING.md)
 
 ## Run and verify
 
@@ -46,7 +46,7 @@ Module names refer to `src/engine/*.ts` and tests to `tests/*.test.ts`.
 - The Data room uses reported losses. Statements use incurred losses. Route expenses through `cost` and categorize in `statement.ts`. Count closed years plus the open ledger once, even on failure.
 - `stores/save.ts` regenerates households from seed and initial parameters. Positional `mutable` rows require exact lengths. Plan migrations for row changes, config indices, persistent IDs and packed cohort keys/scales. **Raising `saveVersion` deletes older active saves and logs on load.** Check `save`, `saveReset` and `engine/replay.ts`, including plain and compressed round trips.
 - Keep IndexedDB archives (`stores/archive.ts`), career awards (`stores/career.ts`) and telemetry separate. [Score sharing](functions/api/scores.ts) is opt-in. Vite dev uses SQLite and Pages uses D1 (`SCORES`).
-- For ranked challenge or simulation changes, bump `version` in [balance.json](balance.json). Record reproducible comparisons with matching seeds and settings in [BALANCE_CHANGELOG.md](BALANCE_CHANGELOG.md).
+- For ranked challenge or simulation changes, bump `version` in [balance.json](balance.json). Record reproducible comparisons with matching seeds and settings in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
 
 ## Dutch and English
 

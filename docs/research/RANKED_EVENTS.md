@@ -56,4 +56,4 @@ For comparison, including routine market bulletins gives 174 loss-making headlin
 
 ## Reproduction
 
-Run `node --import tsx scripts/rankedLab.mjs events` from the project root for the three winners and six cash comparisons. Use `markets` for the winners alone. The runner writes JSON lines in reports. The [event ledger](reports/ranked-events.csv) lists all 88 winner emergency cards. Empty investment cells indicate no direct investment loss or insufficient follow-up. The final storm extends nine days beyond the campaign. No balance or game engine settings were changed.
+Run `node --import tsx scripts/rankedLab.mjs events` from the project root for the three winners and six cash comparisons. Use `markets` for the winners alone. The runner writes JSON lines in reports. The [event ledger](../../reports/ranked-events.csv) lists all 88 winner emergency cards. Empty investment cells indicate no direct investment loss or insufficient follow-up. The final storm extends nine days beyond the campaign. No balance or game engine settings were changed.
