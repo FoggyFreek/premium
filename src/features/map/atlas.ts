@@ -15,6 +15,8 @@ import { translator } from "../../lib/i18n";
 const tr = translator("map");
 
 export const fills = ["#dba898", "#debb79", "#a9b88e", "#96b2bd"];
+// Extra sea east of Valdoria lets players pull Brennick clear of the details panel.
+export const atlasBounds = { x: -200, y: -150, width: 1700, height: 1100 };
 const seed = { rng: 934 };
 const rnd = () => random(seed);
 function shape(points: Point[], close = true) {
@@ -29,13 +31,14 @@ function path(...keys: string[]) {
 export const provinces = provinceRings.map((r) => shape(r));
 export function printAtlas(rep: Republic) {
   seed.rng = 934;
+  const { x: left, y: top, width, height } = atlasBounds;
   const sheet = document.createElement("canvas"),
     scale = 2;
-  sheet.width = 1600 * scale;
-  sheet.height = 1100 * scale;
+  sheet.width = width * scale;
+  sheet.height = height * scale;
   const c = sheet.getContext("2d")!;
   c.scale(scale, scale);
-  c.translate(200, 150);
+  c.translate(-left, -top);
   const ink = "#39362a",
     water = "#a9c1be",
     paper = "#f2e7ca";
@@ -84,19 +87,19 @@ export function printAtlas(rep: Republic) {
     c.letterSpacing = "0px";
   }
   c.fillStyle = water;
-  c.fillRect(-200, -150, 1600, 1100);
-  for (let i = -1400; i < 1500; i += 5)
+  c.fillRect(left, top, width, height);
+  for (let i = left - height; i < left + width; i += 5)
     line(
       [
-        [i, 950],
-        [i + 1100, -150],
+        [i, top + height],
+        [i + height, top],
       ],
       "#476e6a51",
       0.7,
     );
   for (let i = 0; i < 5300; i++) {
-    const x = rnd() * 1600 - 200,
-      y = rnd() * 1100 - 150;
+    const x = rnd() * width + left,
+      y = rnd() * height + top;
     line(
       [
         [x, y],
@@ -138,19 +141,19 @@ export function printAtlas(rep: Republic) {
     c.restore();
   });
   // Survey lines, agricultural fields and relief.
-  for (let i = -150; i < 1600; i += 100) {
+  for (let i = top; i < left + width; i += 100) {
     line(
       [
-        [i, -150],
-        [i, 950],
+        [i, top],
+        [i, top + height],
       ],
       "#65583832",
       0.7,
     );
     line(
       [
-        [-200, i],
-        [1400, i],
+        [left, i],
+        [left + width, i],
       ],
       "#65583832",
       0.7,

@@ -23,6 +23,7 @@ import { published, yearLabel } from "../../engine/republic";
 import { currentRuns } from "../../engine/prevention";
 import { countryStatistics } from "../../engine/awareness";
 import { type Camera, Terrain } from "./Terrain";
+import { atlasBounds } from "./atlas";
 import { type Extra, stats, type Look, extras, statLabel } from "./statistics";
 import { Reading } from "./Reading";
 import { demographicData } from "./demographics";
@@ -83,17 +84,14 @@ export function Country() {
   };
   const clampPan = (p: number[], sc: number) => {
     const { w, h } = view.current;
-    if (view.current.zoom === 1) {
-      const overflow = Math.max(0, (800 * sc - h) / 2);
-      return [0, Math.max(-overflow, Math.min(overflow, p[1]))];
-    }
+    const { x, y, width, height } = atlasBounds;
     return [
-      [w, 1200, 200, 1400],
-      [h, 800, 150, 950],
-    ].map(([extent, span, before, after], i) => {
+      [w, 1200, x, width],
+      [h, 800, y, height],
+    ].map(([extent, span, start, size], i) => {
       const center = (extent - span * sc) / 2,
-        hi = before * sc - center,
-        lo = extent - after * sc - center;
+        hi = -start * sc - center,
+        lo = extent - (start + size) * sc - center;
       return lo > hi ? 0 : Math.min(hi, Math.max(lo, p[i]));
     });
   };

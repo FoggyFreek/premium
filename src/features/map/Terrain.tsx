@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { extend, useTick } from "@pixi/react";
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import { getLanguage } from "../../lib/i18n";
-import { printAtlas } from "./atlas";
+import { atlasBounds, printAtlas } from "./atlas";
 import { game } from "../../stores/game";
 import { random } from "../../engine/model";
 import { republic, type Republic, type Site } from "../../engine/republic";
@@ -292,13 +292,7 @@ export function Terrain({
   });
   return (
     <pixiContainer ref={container} eventMode="none">
-      <pixiSprite
-        texture={atlas}
-        x={-200}
-        y={-150}
-        width={1600}
-        height={1100}
-      />
+      <pixiSprite texture={atlas} {...atlasBounds} />
       {rep.sites.slice(0, 4).map((s, i) => (
         <pixiSprite
           key={i}

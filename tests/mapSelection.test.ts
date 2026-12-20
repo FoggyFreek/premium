@@ -51,6 +51,17 @@ test("the atlas selects a province only on a land click, including after panning
     "offshore clicks leave the panel alone",
   );
 
+  // At minimum zoom, pull Brennick (842, 235) clear of the right panel.
+  fireEvent.pointerDown(terrain, pointer(700, 400));
+  fireEvent.pointerMove(terrain, { ...pointer(400, 400), buttons: 1 });
+  fireEvent.pointerUp(terrain, pointer(400, 400));
+  assert.equal(selection(), "Aurel province", "panning keeps the panel open");
+  clickLand(542, 235);
+  assert.equal(selection(), "Brennick province");
+  fireEvent.click(ui.getByTitle("Fit country"));
+  clickLand(620, 440);
+  assert.equal(selection(), "Aurel province", "fit resets the horizontal pan");
+
   const town = ui.container.querySelector(".site.town")!;
   fireEvent.pointerDown(town, pointer(400, 200));
   fireEvent.pointerUp(town, pointer(400, 200));
