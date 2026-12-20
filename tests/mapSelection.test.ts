@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createElement } from "react";
+import { createChartWindow } from "./chartWindow";
+
+test("the atlas selects a province only on a land click, including after panning and zooming", async (t) => {
+  const w = createChartWindow();
+  t.after(() => w.close());
+  // Keep the Pixi canvas unmounted while exercising the real atlas controls.
+  Object.assign(globalThis, {
+    Path2D: class {
+      lineTo() {}
+      closePath() {}
+    },
+  });
+  Object.assign(w.document, { fonts: { load: () => new Promise(() => {}) } });
+  Object.assign(w, { matchMedia: () => new w.EventTarget() });
+  Object.assign(w.HTMLElement.prototype, {
+    setPointerCapture() {},
+    getBoundingClientRect: () => new w.DOMRect(80, 60, 1200, 800),
+  });
+  const { render, cleanup, fireEvent } = await import("@testing-library/react");
+  t.after(cleanup);
+  const { Country } = await import("../src/features/map/Country");
+  const ui = render(createElement(Country));
+  const terrain = ui.container.querySelector(".terrain")!;
+  const selection = () =>
+    ui.container.querySelector('.scope [aria-pressed="true"]')?.textContent;
+  const pointer = (x: number, y: number) => ({
+    pointerId: 1,
+    isPrimary: true,
+    button: 0,
+    clientX: x + 80,
+    clientY: y + 60,
+  });
+  function clickLand(x: number, y: number) {
+    fireEvent.pointerDown(terrain, pointer(x, y));
+    fireEvent.pointerUp(terrain, pointer(x, y));
+  }
+  clickLand(620, 440);
+  assert.equal(selection(), "Aurel province");
+  clickLand(1100, 600);
+  assert.equal(
+    selection(),
+    "Aurel province",
+    "offshore clicks leave the panel alone",
+  );
+
+  const town = ui.container.querySelector(".site.town")!;
+  fireEvent.pointerDown(town, pointer(400, 200));
+  fireEvent.pointerUp(town, pointer(400, 200));
+  assert.equal(
+    selection(),
+    "Aurel province",
+    "marker presses bypass province selection",
+  );
+  fireEvent.click(town);
+  assert.equal(selection(), town.getAttribute("aria-label"));
+
+  fireEvent.click(ui.getByTitle("Zoom in"));
+  fireEvent.pointerDown(terrain, pointer(400, 200));
+  fireEvent.pointerMove(terrain, { ...pointer(700, 200), buttons: 1 });
+  fireEvent.pointerUp(terrain, pointer(700, 200));
+  assert.equal(
+    selection(),
+    town.getAttribute("aria-label"),
+    "dragging only pans",
+  );
+  // At 1.3x with a 300px pan, the point (400, 200) is now at (640, 140).
+  clickLand(640, 140);
+  assert.equal(selection(), "Highfold province");
+});

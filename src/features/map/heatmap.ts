@@ -1,6 +1,6 @@
-import { familyIndex, type Republic } from "../../engine/republic";
-import type { Stat } from "./statistics";
+import { familyIndex, type Family, type Republic } from "../../engine/republic";
 import { ring } from "../../engine/geo";
+import { siteColour, smallSample, type DemographicData } from "./demographics";
 
 // Relative density in map space. The same kernel, radius and
 // colour ramp apply to every settlement and year, independent of the book.
@@ -35,18 +35,21 @@ for (let i = 0; i < 1024; i++) {
     colours[4 * i + k] = a[k + 1] * (1 - f) + b[k + 1] * f;
 }
 
-export function densityField(rep: Republic, stat: Stat, t: number) {
+export function densityField(rep: Republic, stat: Family, t: number) {
+  const counts = rep.counts[familyIndex[stat]];
+  return weightedField(rep, (id) => counts[id][t]);
+}
+
+export function weightedField(rep: Republic, amount: (id: number) => number) {
   const values = new Float32Array(width * height);
-  const counts = stat === "population" ? null : rep.counts[familyIndex[stat]];
-  // Incident totals vary widely by category. Scale each year's volume to
-  // its busiest settlement, keeping the population scale fixed over time.
-  let peak = counts ? 1 : 1_000_000;
+  // Scale each layer to its busiest settlement.
+  let peak = 1;
   for (const s of rep.sites) {
-    const count = counts ? counts[s.id][t] : rep.popAt(s.id, t),
+    const count = amount(s.id),
       cx = Math.round(s.x),
       cy = Math.round(s.y);
     if (!count) continue;
-    if (counts) peak = Math.max(peak, count);
+    peak = Math.max(peak, count);
     for (
       let y = Math.max(0, cy - radius);
       y <= Math.min(height - 1, cy + radius);
@@ -64,13 +67,50 @@ export function densityField(rep: Republic, stat: Stat, t: number) {
   return { values, peak };
 }
 
-export function heatmap(rep: Republic, stat: Stat, t: number) {
-  const { values, peak } = densityField(rep, stat, t);
+export function heatmap(
+  rep: Republic,
+  source: Family | DemographicData,
+  t: number,
+) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext("2d")!,
-    pixels = ctx.createImageData(width, height);
+  const ctx = canvas.getContext("2d")!;
+  if (typeof source !== "string" && source.filter.mode === "concentration") {
+    // A percentage is local. Adding adjacent towns would inflate it.
+    for (const { id, x, y } of rep.sites) {
+      const color = siteColour(source, id);
+      if (!color) continue;
+      const r = smallSample(source.sites[id].sample) ? 20 : 39;
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(0.38, color + "da");
+      gradient.addColorStop(1, color + "00");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+  } else {
+    const field =
+      typeof source === "string"
+        ? densityField(rep, source, t)
+        : weightedField(rep, (id) => source.sites[id].amount);
+    paintDensity(ctx, field);
+  }
+  const outline = new Path2D();
+  for (const [x, y] of ring("west", "north", "east", "south"))
+    outline.lineTo(x, y);
+  outline.closePath();
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.fillStyle = "#000";
+  ctx.fill(outline);
+  return canvas;
+}
+
+function paintDensity(
+  ctx: CanvasRenderingContext2D,
+  { values, peak }: ReturnType<typeof weightedField>,
+) {
+  const pixels = ctx.createImageData(width, height);
   // Log scaling keeps small settlements visible beside the largest cities.
   const factor = 1023 / Math.log1p(40);
   for (let i = 0; i < values.length; i++) {
@@ -81,11 +121,4 @@ export function heatmap(rep: Republic, stat: Stat, t: number) {
     for (let k = 0; k < 4; k++) pixels.data[4 * i + k] = colours[c + k];
   }
   ctx.putImageData(pixels, 0, 0);
-  const outline = new Path2D();
-  for (const [x, y] of ring("west", "north", "east", "south"))
-    outline.lineTo(x, y);
-  outline.closePath();
-  ctx.globalCompositeOperation = "destination-in";
-  ctx.fill(outline);
-  return canvas;
 }

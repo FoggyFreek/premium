@@ -1,4 +1,5 @@
 @import "./history.css";
+@import "./demographics.css";
 /* Republic atlas: settlements, data legend, timeline and records panel. */
 .atlas .legend {
   bottom: 100px;
@@ -338,12 +339,11 @@
   font-size: 11px;
 }
 .siteReading {
-  display: grid;
   padding: 8px 10px;
   background: #0e1624;
   border-radius: 6px;
   font-size: 12px;
-  line-height: 1.5;
+  color: #c4cfe0;
 }
 .rateChip {
   display: inline-block;
@@ -365,20 +365,23 @@
   color: white;
   font: 600 15px "Space Grotesk";
 }
-.siteTipStats {
+.siteStats {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 12px;
   align-items: baseline;
-  margin: 5px 0 0;
-  padding-top: 7px;
-  border-top: 1px solid #455065;
+  margin: 0;
   line-height: 1.35;
 }
-.siteTipStats dt::first-letter {
+.siteTip .siteStats {
+  margin-top: 5px;
+  padding-top: 7px;
+  border-top: 1px solid #455065;
+}
+.siteStats dt::first-letter {
   text-transform: uppercase;
 }
-.siteTipStats dd {
+.siteStats dd {
   margin: 0;
   text-align: right;
   color: white;
@@ -419,8 +422,14 @@
   bottom: 100px;
   right: 22px;
 }
+.atlas:has(.sitePanel) {
+  --site-width: 382px;
+}
+.atlas:has(.sitePanel .regionPrice) {
+  --site-width: 450px;
+}
 .atlas:has(.sitePanel) .zoom {
-  right: 392px;
+  right: calc(var(--site-width) + 26px);
 }
 .atlas .prompt {
   bottom: 100px;
@@ -551,8 +560,9 @@
   top: 72px;
   right: 14px;
   bottom: 100px;
-  width: 366px;
+  width: var(--site-width);
   overflow: auto;
+  scrollbar-gutter: stable;
   background: #151e2ef7;
   border: 1px solid #455065;
   border-radius: 10px;
@@ -584,18 +594,48 @@
 .scope {
   display: flex;
   gap: 6px;
-  margin: 12px 0 4px;
+  margin: 10px 0;
+  font-weight: 600;
+}
+.sitePanel .localRisks {
+  display: flex;
+  gap: 7px;
+  margin-top: 10px;
+  line-height: 1.4;
+  color: #c4cfe0;
+}
+.localRisks svg,
+.localRisks b {
+  color: #ffac96;
 }
 .sitePanel .office {
-  margin-top: 12px;
-  padding: 12px;
+  margin-top: 10px;
+  padding: 0 12px 12px;
   border: 1px solid #313c50;
   border-radius: 8px;
+}
+.officeBenefit {
+  display: flex;
+  gap: 9px;
+  margin: -1px -13px 0;
+  padding: 10px 12px;
+  background: #f2b33d12;
+  border: 1px solid #f2b33d55;
+  border-radius: 8px 8px 0 0;
+  color: var(--gold);
+}
+.officeBenefit h3 {
+  color: inherit;
+  margin: 0 0 3px;
+}
+.officeBenefit p {
+  color: var(--text);
+  line-height: 1.4;
 }
 .sitePanel .office > div {
   display: flex;
   gap: 18px;
-  margin: 10px 0;
+  margin-top: 10px;
   font-size: 11.5px;
   color: var(--muted);
 }
@@ -607,37 +647,50 @@
 }
 .sitePanel .office .primary {
   width: 100%;
+  margin-top: 10px;
 }
 .sitePanel .book {
   margin-top: 10px;
   color: var(--teal);
 }
-.tariff {
+.pricingScroll {
+  overflow-x: auto;
+}
+.regionalPricing table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
-}
-.tariff th {
-  text-align: right;
-  font-weight: 500;
-  color: var(--muted);
-  font-size: 10.5px;
-  padding: 3px 3px;
-}
-.tariff td {
-  padding: 3px 3px;
+  font-size: 11.5px;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  border-top: 1px solid #263045;
 }
-.tariff th:first-child,
-.tariff td:first-child {
+.regionalPricing th {
+  text-align: inherit;
+  font-weight: 500;
+  padding: 6px 3px;
+}
+.regionalPricing thead th {
+  color: var(--muted);
+  font-size: 11px;
+  vertical-align: bottom;
+  text-wrap: balance;
+}
+.regionalPricing thead th:nth-child(3) {
+  white-space: pre;
+}
+.regionalPricing tbody tr {
+  border-top: 1px solid var(--line);
+}
+.regionalPricing td {
+  white-space: nowrap;
+  padding: 6px 3px;
+}
+.regionalPricing th:first-child {
+  padding-left: 0;
   text-align: left;
   color: #d8dfeb;
 }
-.tariff td:nth-child(4),
-.tariff th:nth-child(4) {
-  padding-right: 0;
+.regionalPricing tbody tr:hover {
+  background: #ffffff08;
 }
 .regionPrice {
   display: inline-flex;
@@ -680,20 +733,18 @@
 }
 .records {
   display: grid;
-  gap: 3px;
+  grid-template-columns: min-content minmax(0, 1fr) 46px;
+  gap: 3px 8px;
 }
 .spark {
   display: grid;
-  grid-template-columns: 68px 150px 1fr;
-  gap: 8px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   font-size: 11.5px;
   color: var(--muted);
   padding: 2px 4px;
   border-radius: 5px;
-}
-.spark > span {
-  overflow-wrap: anywhere;
 }
 .spark.active {
   background: #f2b33d14;
@@ -702,6 +753,9 @@
 .spark svg {
   overflow: visible;
   cursor: crosshair;
+}
+.spark path {
+  vector-effect: non-scaling-stroke;
 }
 .spark .own {
   fill: none;
@@ -774,13 +828,7 @@
 .chronicle li.firebreak { border-color: var(--teal); }
 @media (max-width: 1180px) {
   .sitePanel {
-    width: 330px;
-  }
-  .atlas:has(.sitePanel) .zoom {
-    right: 356px;
-  }
-  .spark {
-    grid-template-columns: 62px 130px 1fr;
+    padding-inline: 12px;
   }
 }
 @media (max-width: 960px) {

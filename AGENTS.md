@@ -1,65 +1,101 @@
 # Working on PREMIUM
 
-The UI, replay and bots share one mutable TypeScript simulation. [Setup and experiments](README.md) · [Game rules](docs/PLAYING.md)
+A browser insurance-company game. The UI, replay and bots share one mutable, seeded TypeScript simulation (React 19, Vite 7, PixiJS 8, Node test runner). [Setup and experiments](README.md) · [Game rules](docs/PLAYING.md)
 
-## Run and verify
+It is a game: when realism and fun conflict, choose clear choices and player levers over strict real-world accuracy.
 
-- Use Node 24 or 22.x (22.12+). Run `npm ci` on a fresh checkout and `npm run dev` for Vite.
-- Start with a regression test like `node --import tsx --test tests/engine.test.ts tests/save.test.ts`. For code changes run `npm test` and `npm run build` (type-check and bundle). For docs only, check links and changed commands.
-- Prioritize desktop browser design and testing. Mobile is optional unless in scope. For PixiJS map rendering, check zoom drift at `/tests/map-performance.html` in a foreground Vite tab.
-- Use Prettier on touched files only. Keep generated output in `dist/` or `reports/`.
+## Commands
+
+Use Node 24 or 22.x (22.12+).
+
+```sh
+npm ci                                                    # fresh checkout
+npm run dev                                               # Vite dev server
+node --import tsx --test tests/engine.test.ts tests/save.test.ts   # quick regression check
+node --import tsx --test tests/<name>.test.ts             # one focused test file
+npm test                                                  # all tests
+npm run build                                             # tsc --noEmit + vite build
+npx prettier --write <touched files>                      # format only what you changed
+```
+
+Don't run `npm run format`, which rewrites all of `src`, `scripts` and `tests`. Generated output belongs in `dist/` or `reports/`.
+
+## Definition of done
+
+- **Code:** focused tests for the system you touched (see the system map below), then `npm test` and `npm run build` both pass.
+- **UI:** check the change in a real desktop browser against `npm run dev`, in Dutch and English. Desktop first; mobile only when it is in scope.
+- **PixiJS map:** check zoom drift at `/tests/map-performance.html` in a foreground Vite tab.
+- **Docs only:** check links and any commands you changed.
+- Report anything you couldn't verify.
+
+## Boundaries
+
+- **Always:** send player decisions through `dispatch`. Keep previews free of side effects. Update the Dutch catalog with every English string.
+- **Ask first:** removing older save-restore helpers wholesale, changing ranked challenge rules, and anything that pushes or deploys.
+- **Never:** force-push, mutate `republic(seed)` output, change random stream IDs or draw order without replaying fixed seeds, or import React, storage or timers in `engine/`.
 
 ## Architecture
 
-Within `src/`, import directly from the same layer or one to its left. Features cannot import siblings. Share UI in `components/` and compose features in `app/`. See [architecture tests](tests/architecture.test.ts).
+Inside `src/`, a file may import from its own layer or any layer to its left. Features cannot import sibling features. Put shared UI in `components/` and compose features in `app/`. [`tests/architecture.test.ts`](tests/architecture.test.ts) enforces this.
 
 `config ← engine ← lib ← stores ← components ← features ← app` (entry `main.tsx`)
 
-- Read `useGame()` and send decisions through `stores/game.ts` → `dispatch` for logging, `act`, notifications and autosave. Extend `Action` in `engine/model.ts`, validate in `actions.ts` and describe in `journal.ts`.
-- Keep React, storage and timers outside `engine/`. Initialize jsdom before importing the store, which loads saves and starts the clock. Check browser pauses and unattended `tick` defaults separately.
-- Append stable screen IDs and labels for sessions and telemetry in `lib/screens.ts`. Update `app/panels.ts`, `app/Sidebar.tsx`, `features/learning/lessons.ts` and [navigation tests](tests/navigation.test.ts). Load colocated CSS through `app/styles/index.css` in order.
+- **New player action:** extend `Action` in `engine/model.ts`, validate and apply it in `act` (`engine/actions.ts`) and describe it in `engine/journal.ts`. Components read `useGame()` and call `dispatch` in `stores/game.ts`, which logs, acts, notifies and autosaves.
+- **Store tests:** set up jsdom before importing `stores/game.ts`. Importing it loads saves and starts the clock. Browser pauses and the unattended `tick` defaults are separate paths, so test each.
+- **New screen:** append a stable ID and label in `lib/screens.ts` (sessions and telemetry depend on them). Then update `app/panels.ts`, `app/Sidebar.tsx`, `features/learning/lessons.ts` and `tests/navigation.test.ts`. Load colocated CSS through `app/styles/index.css`, keeping its order.
 
 ## System map
 
-Module names refer to `src/engine/*.ts` and tests to `tests/*.test.ts`.
+Modules are `src/engine/*.ts`. Tests are `tests/*.test.ts`.
 
-| System | Start here | Focused tests |
-| --- | --- | --- |
-| Atlas and history | `geo`, `republic`, `eras`, `eraResearch`, `eraContext` | `statistics`, `eraResearch`, `historyReplay` |
-| Perils and events | `risk`, `localRisk`, `seasonality`, `regionalEvents`, `concentration` | `localRisk`, `seasonality`, `concentration` |
-| Products and pricing | `productResearch`, `coverage`, `moduleBook`, `underwriting` | `pricing`, `coverage`, `specialist` |
-| Applications and partners | `partners`, `issue` and `adjustBook` in `actions` | `underwriting`, `partners`, `accounting` |
-| Claims and disputes | `claims`, `assessment`, `interviews`, `interviewStory`, `interviewImpact` | `coverage`, `interviews`, `interviewUI` |
-| Accounts and treaties | `performance`, `statement`, `reinsurance`, `review` | `accounting`, `statement`, `reinsurance` |
-| Data room and studies | `analytics`, `cohorts`, `recommendations` | `analytics`, `filters`, `dataRoom` |
-| Prevention campaigns | `initiatives`, `prevention`, `awareness`, `impact` | `prevention`, `awareness`, `impact` |
-| Staffing, R&D and outages | `hr`, `growth`, `systems`, `../config/systems.json` | `hr`, `resignations`, `backlog`, `systems` |
-| Trading, news and audits | `markets`, `allocation`, `marketNews`, `audit` | `shorts`, `allocation`, `paper`, `decisions`, `audit` |
-| Companies and rankings | `campaign`, `../config/challenges.ts`, `../lib/scores.ts` | `campaign`, `scores`, `sharedBoard` |
+| System                    | Start here                                                                | Focused tests                                                      |
+| ------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Atlas and history         | `geo`, `republic`, `eras`, `eraResearch`, `eraContext`                    | `statistics`, `eras`, `eraResearch`, `eraContext`, `historyReplay` |
+| Perils and events         | `risk`, `localRisk`, `seasonality`, `regionalEvents`, `concentration`     | `localRisk`, `seasonality`, `concentration`                        |
+| Weather                   | `weather`, `temperature`                                                  | `weather`                                                          |
+| Products and pricing      | `productResearch`, `coverage`, `moduleBook`, `underwriting`               | `pricing`, `coverage`, `specialist`, `demand`                      |
+| Applications and partners | `partners`, `issue` and `adjustBook` in `actions`                         | `underwriting`, `partners`, `partnerUI`, `accounting`              |
+| Claims and disputes       | `claims`, `assessment`, `interviews`, `interviewStory`, `interviewImpact` | `coverage`, `interviews`, `interviewUI`                            |
+| Accounts and treaties     | `performance`, `statement`, `reinsurance`, `review`                       | `accounting`, `statement`, `reinsurance`, `performance`            |
+| Data room and studies     | `analytics`, `cohorts`, `recommendations`                                 | `analytics`, `filters`, `dataRoom`                                 |
+| Prevention campaigns      | `initiatives`, `prevention`, `awareness`, `impact`                        | `prevention`, `awareness`, `impact`                                |
+| Staffing, R&D and outages | `hr`, `growth`, `systems`, `../config/systems.json`                       | `hr`, `resignations`, `workforce`, `backlog`, `systems`            |
+| Trading, news and audits  | `markets`, `allocation`, `marketNews`, `audit`                            | `markets`, `shorts`, `allocation`, `paper`, `decisions`, `audit`   |
+| Companies and rankings    | `campaign`, `../config/challenges.ts`, `../lib/scores.ts`                 | `campaign`, `scores`, `sharedBoard`                                |
+| Daily loop and saves      | `model` (`create`), `tick`, `replay`, `../stores/save.ts`                 | `engine`, `clock`, `save`, `saveReset`, `journal`                  |
 
-## Simulation and persistence
+## Simulation invariants
 
-- `create` in `model.ts` defines `Game`. `tick` advances one day. Preserve stage order, random stream IDs and draw order. Previews must leave state and RNG untouched. Replay fixed seeds and actions across affected boundaries.
-- `republic(seed)` caches future years. Never mutate it. Use `countryStatistics(g)` with the `published(g.period)` cutoff for history. Base estimates on published data.
-- Each household represents `count` policies. Product edits leave pending quotes and issued terms intact. Specialist reach changes new direct sales only. Preserve group size at direct renewal. Keep book slots, module totals, exposure, fees and delegated work aligned.
-- Reserve both claims queues at report. Release each amount once. Keep disputed balances reserved through review and apply the original treaty to late settlements.
-- The Data room uses reported losses. Statements use incurred losses. Route expenses through `cost` and categorize in `statement.ts`. Count closed years plus the open ledger once, even on failure.
-- `stores/save.ts` regenerates households from seed and initial parameters. Positional `mutable` rows require exact lengths. Plan migrations for row changes, config indices, persistent IDs and packed cohort keys/scales. **Raising `saveVersion` deletes older active saves and logs on load.** Check `save`, `saveReset` and `engine/replay.ts`, including plain and compressed round trips.
-- Keep IndexedDB archives (`stores/archive.ts`), career awards (`stores/career.ts`) and telemetry separate. [Score sharing](functions/api/scores.ts) is opt-in. Vite dev uses SQLite and Pages uses D1 (`SCORES`).
-- For ranked challenge or simulation changes, bump `version` in [balance.json](balance.json). Record reproducible comparisons with matching seeds and settings in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
+- **Determinism:** `create` (`model.ts`) builds a `Game` and `tick` (`tick.ts`) advances one day. Keep the stage order, random stream IDs and draw order. Previews must leave state and the RNG untouched. After touching any of these, replay fixed seeds and action logs across the affected boundary.
+- **History:** `republic(seed)` caches future years, so never mutate its output. Read history with `countryStatistics(g)` and the `published(g.period)` cutoff. Base player-facing estimates on published data only.
+- **Policies:** each household stands for `count` policies. Product edits leave pending quotes and issued terms unchanged. Specialist reach affects new direct sales only. Direct renewals keep group size. Keep book slots, module totals, exposure, fees and delegated work in step.
+- **Claims:** reserve both claim queues at report and release each amount exactly once. Disputed balances stay reserved through review. Late settlements use the original treaty.
+- **Money:** the Data room uses reported losses and statements use incurred losses. Route every expense through `cost` (`actions.ts`) and give it a category in `statement.ts`. Totals count closed years plus the open ledger once, even when the run fails.
+- **Balance:** for ranked challenge or simulation changes, bump `version` in [balance.json](balance.json) and record reproducible comparisons (same seeds and settings) in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
+
+## Saves and storage
+
+- `stores/save.ts` regenerates households from seed and initial parameters and stores only the positional `mutable` rows, which must have exact lengths. Changing rows, config indices, persistent IDs or packed cohort keys/scales breaks existing saves.
+- Don't write migration or legacy-restore code. When the format changes, raise `saveVersion` in `stores/save.ts`. **This deletes older active saves and logs on load.**
+- After save changes, run `save`, `saveReset` and the replay tests, covering plain and compressed round trips.
+- Keep IndexedDB archives (`stores/archive.ts`), career awards (`stores/career.ts`) and telemetry separate. [Score sharing](functions/api/scores.ts) is opt-in: Vite dev uses SQLite and Pages uses the D1 binding `SCORES`.
 
 ## Dutch and English
 
-Dutch is the browser default. Follow the [localization guide](src/lib/locales/README.md) for terminology and catalog registration. Use `translator("products")` or the matching feature translator at render time with complete English keys, separate values and `lib/format.ts`. Update the matching Dutch catalog, including help, charts and accessible names. Preserve placeholders and player names.
+Dutch is the browser default. Follow the [localization guide](src/lib/locales/README.md) for terminology and catalog registration.
 
-Keep `premium:language` separate from saves and rules. Translate generated text at display time and retain older `nl/engine/` templates. Add rendering tests for new generated messages. Run `node --import tsx --test tests/i18n.test.ts` and check both languages on desktop.
+- Translate at render time with `translator("<module>")` from `lib/i18n.ts`, using complete English sentences as keys. Format numbers, money and dates with `lib/format.ts`.
+- Every new English string needs its Dutch entry in `src/lib/locales/nl/`, including help text, chart labels and accessible names. Keep placeholders and player names unchanged.
+- Engine-generated text is translated at display time. Keep older `nl/engine/` templates so old logs still render, and add rendering tests for new generated messages.
+- `premium:language` is a separate local-storage preference, not part of saves or rules.
+- Run `node --import tsx --test tests/i18n.test.ts` and check both languages on desktop.
 
 ## Publish
 
 Keep work local until asked to push or publish. **Publish** authorizes testing, committing, pushing and live verification. Every production push deploys publicly.
 
-1. Review `git status -sb`, diffs and outgoing commits. Confirm `origin` is `FoggyFreek/premium` and production is `republic-map-and-seeded-history` (GitHub defaults to `master`). Bring only requested changes onto production. Preserve unrelated work.
-2. Verify the release version as above. Fix failures, stage only intended changes, review the staged diff and commit as needed. Never force-push.
-3. Unless HEAD is already live, run `git push origin republic-map-and-seeded-history` from production. Pages builds and publishes `dist/` automatically.
-4. Use `cf pages projects deployments list --project-name premium-inc` until the production deployment for `git rev-parse HEAD` succeeds. Inspect logs and fix failures.
-5. Open [PREMIUM](https://premium-inc.pages.dev/) in a browser. Verify rendering and the change where practical. Report the URL, short SHA, result and any verification gaps.
+1. Review `git status -sb`, diffs and outgoing commits. Confirm `origin` is `FoggyFreek/premium` and the production branch is `republic-map-and-seeded-history` (GitHub's default, `master`, is not production). Bring only the requested changes onto production and leave unrelated work alone.
+2. Run the definition of done and check the release version in `balance.json`. Fix failures, stage only intended files, review the staged diff and commit.
+3. Unless HEAD is already live, run `git push origin republic-map-and-seeded-history`. Cloudflare Pages builds and publishes `dist/` automatically.
+4. Poll `cf pages projects deployments list --project-name premium-inc` until the production deployment for `git rev-parse HEAD` succeeds. If it fails, inspect the logs and fix it.
+5. Open [PREMIUM](https://premium-inc.pages.dev/) and check that it renders and that the change works where practical. Report the URL, short SHA, result and any verification gaps.

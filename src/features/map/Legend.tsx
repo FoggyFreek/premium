@@ -17,6 +17,8 @@ import {
   diverge,
 } from "./statistics";
 import { densityRamp } from "./heatmap";
+import { metrics } from "./demographics";
+import { DemographicKey } from "./DemographicControls";
 import { rounded } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
@@ -59,12 +61,26 @@ export function Legend({
         aria-expanded={!collapsed}
         onClick={() => setCollapsed(!collapsed)}
       >
-        {tr(collapsed ? "Map key" : statLabel(stat))} · {yearLabel(t)}{" "}
+        {tr(
+          collapsed
+            ? "Map key"
+            : look.demographic
+              ? metrics[look.demographic.filter.metric]
+              : statLabel(stat),
+        )}{" "}
+        ·{" "}
+        {look.demographic && look.demographic.filter.metric !== "population"
+          ? tr("Current sample")
+          : yearLabel(t)}{" "}
         <ChevronDown size={15} />
       </button>
       {!collapsed && (
         <>
-          <AwarenessReport g={g} rep={rep} t={t} />
+          {look.demographic ? (
+            <DemographicKey data={look.demographic} />
+          ) : (
+            <AwarenessReport g={g} rep={rep} t={t} />
+          )}
           {event && (
             <div className="ringNote">
               <strong>
@@ -100,15 +116,9 @@ export function Legend({
                 .join(", ")}
             </div>
           )}
-          {(stat === "population" || mode === "year") && (
+          {stat !== "population" && mode === "year" && (
             <div className="densityKey">
-              <strong>
-                {tr(
-                  stat === "population"
-                    ? "Estimated population density"
-                    : "Relative incident volume",
-                )}
-              </strong>
+              <strong>{tr("Relative incident volume")}</strong>
               <span>{tr("Low")}</span>
               <div
                 style={{ background: `linear-gradient(90deg, ${densityRamp})` }}
@@ -137,7 +147,6 @@ export function Legend({
                 )}
               </div>
               <Scale stat={stat} />
-              <div className="ringNote">{tr("Circle size · population")}</div>
             </>
           )}
           {policyMax !== undefined && (

@@ -1,0 +1,121 @@
+.layerButtons {
+  display: flex;
+  gap: 8px;
+}
+.layerButtons button[aria-pressed="true"] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.timeline.demographics {
+  container-type: inline-size;
+  align-items: center;
+  gap: clamp(8px, 1.4vw, 22px);
+}
+.demographics label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.demographics select {
+  width: 178px;
+  height: 34px;
+  font-size: 13px;
+  color: white;
+  background: #273449;
+  border: 1px solid #576885;
+  padding: 0 8px;
+  border-radius: 5px;
+}
+.demographics .modes {
+  flex-direction: row;
+  gap: 0;
+  align-self: flex-end;
+  margin-bottom: 4px;
+}
+.demographics .modes button {
+  height: 34px;
+  color: #e4ecfa;
+  border-radius: 5px 0 0 5px;
+}
+.demographics .modes button + button {
+  border-radius: 0 5px 5px 0;
+}
+.demographicSummary {
+  display: grid;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 12px;
+  line-height: 1.25;
+  min-width: 0;
+}
+.demographicSummary strong {
+  color: white;
+  font-size: 14px;
+}
+.exitDemographics {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #576885;
+  border-radius: 5px;
+}
+.shareKey {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  margin: 3px 0;
+}
+.shareKey span {
+  text-align: center;
+  flex: 1;
+  min-width: 49px;
+  font-variant-numeric: tabular-nums;
+}
+.shareKey i {
+  display: block;
+  height: 9px;
+  margin-bottom: 2px;
+  border-radius: 2px;
+}
+.demographicReading[data-mode="density"] > :nth-child(-n + 2),
+.demographicReading[data-mode="concentration"]
+  > :is(:nth-child(3), :nth-child(4)),
+.demographicReading .sampleWarning {
+  color: var(--gold);
+}
+.sampleNote {
+  max-width: 240px;
+}
+@container (max-width: 960px) {
+  .demographics .modes {
+    align-self: center;
+    flex-direction: column;
+    margin-bottom: 0;
+  }
+  .demographics .modes button,
+  .demographics .modes button + button {
+    height: 28px;
+    border-radius: 4px;
+  }
+  .demographics select {
+    width: 160px;
+  }
+  .demographicSummary strong {
+    font-size: 12px;
+  }
+}
+@container (max-width: 745px) {
+  .demographicSummary {
+    display: none;
+  }
+  .demographics label {
+    min-width: 0;
+  }
+  .demographics select {
+    max-width: 100%;
+  }
+  .exitDemographics {
+    margin-left: auto;
+  }
+}

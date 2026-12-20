@@ -9,7 +9,7 @@ import { republic, type Republic, type Site } from "../../engine/republic";
 import {
   type Look,
   footprint,
-  riskRadius,
+  populationRadius,
   riskStroke,
   pulseGeometry,
 } from "./statistics";
@@ -126,10 +126,12 @@ export function Terrain({
     () => Texture.from(printAtlas(republic(rep.seed))),
     [rep.seed, language],
   );
-  const showDensity = look.stat === "population" || look.mode === "year";
+  const source =
+    look.demographic ??
+    (look.mode === "year" && look.stat !== "population" ? look.stat : null);
   const density = useMemo(
-    () => (showDensity ? Texture.from(heatmap(rep, look.stat, look.t)) : null),
-    [rep, look.stat, look.t, showDensity],
+    () => (source ? Texture.from(heatmap(rep, source, look.t)) : null),
+    [rep, source, look.t],
   );
   useEffect(() => () => density?.destroy(true), [density]);
   useEffect(() => () => atlas.destroy(true), [atlas]);
@@ -181,8 +183,10 @@ export function Terrain({
     // During zoom the cached rings can still be drawn at the previous scale.
     const ringPx = 1 / drawn.current;
     const inside = (site: Site) =>
-      look.mode === "year" && look.stat !== "population"
-        ? riskRadius(site, ringPx) - riskStroke * ringPx
+      look.mode === "year"
+        ? (populationRadius(rep.popAt(site.id, look.t), drawn.current) -
+            riskStroke) *
+          ringPx
         : Infinity;
     const pulse = (
       site: Site,

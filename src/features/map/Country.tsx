@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Application } from "@pixi/react";
 import {
   Layers,
+  UsersRound,
   ChevronDown,
   Plus,
   Minus,
@@ -16,6 +17,7 @@ import { useGame, go } from "../../stores/game";
 import { ClaimPin } from "./ClaimPin";
 import { useWeather, WeatherControls, WeatherLayer } from "./Weather";
 import { interviewDue, world } from "../../engine/model";
+import { province } from "../../engine/geo";
 import { published, yearLabel } from "../../engine/republic";
 import { currentRuns } from "../../engine/prevention";
 import { countryStatistics } from "../../engine/awareness";
@@ -29,6 +31,8 @@ import {
   statLabel,
 } from "./statistics";
 import { Reading } from "./Reading";
+import { demographicData, type DemographicFilter } from "./demographics";
+import { DemographicControls, DemographicReading } from "./DemographicControls";
 import { policyBars } from "./settlementBars";
 import { PolicyMix } from "./PolicyMix";
 import { Legend } from "./Legend";
@@ -38,6 +42,7 @@ import { rounded } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("map");
+const dragThreshold = 4;
 
 export function Country() {
   const g = useGame(),
@@ -50,7 +55,15 @@ export function Country() {
   const [stat, setStat] = useState<Stat>(
       g.office === -1 ? "population" : "theft",
     ),
-    [mode, setMode] = useState<"year" | "trend">("year"),
+    [historyMode, setMode] = useState<"year" | "trend">("year"),
+    [demographics, showDemographics] = useState(false),
+    [filter, setFilter] = useState<DemographicFilter>({
+      metric: "population",
+      mode: "density",
+      age: "25–39",
+      size: 2,
+      line: 0,
+    }),
     [pick, setPick] = useState<number | null>(null),
     [extra, setExtra] = useState<Record<Extra, boolean>>({
       plains: false,
@@ -72,6 +85,7 @@ export function Country() {
     id: number;
     x: number;
     y: number;
+    onTerrain: boolean;
     moved: boolean;
   } | null>(null);
   const [ready, setReady] = useState(false);
@@ -144,23 +158,58 @@ export function Country() {
     v.pan = clampPan([(600 - town.x) * s, (400 - town.y) * s], s);
     queueView();
   }, [claim?.claim.id, claim?.result?.day]);
+  // The household sample has no historical series. Keep the timeline selection
+  // intact while showing the current market and latest published census.
   const pub = published(g.period),
-    t = Math.min(pick ?? pub - 1, pub - 1);
+    t = demographics ? pub - 1 : Math.min(pick ?? pub - 1, pub - 1),
+    mode = demographics ? "year" : historyMode;
+  const liveMarket = demographics && filter.metric === "uninsured";
+  const demographic = useMemo(
+    () =>
+      demographics ? demographicData(g.agents, rep, t, filter) : undefined,
+    [
+      demographics,
+      g.agents,
+      rep,
+      t,
+      filter,
+      liveMarket && g.day,
+      liveMarket && g.book.length,
+    ],
+  );
   const analysts = g.teams[3].count;
-  const statNow =
-    stats.find((s) => s.id === stat)!.unlock > analysts ? "theft" : stat;
+  const statNow = demographics
+    ? "population"
+    : stats.find((s) => s.id === stat)!.unlock > analysts
+      ? "theft"
+      : stat;
   const look = useMemo<Look>(() => {
     const active = mode === "trend" ? { ...extra, ...trendHazards } : extra;
     return {
       stat: statNow,
+      demographic,
       mode,
       t,
       extra: Object.fromEntries(
         extras.map((x) => [x.id, active[x.id] && x.unlock <= analysts]),
       ) as Record<Extra, boolean>,
-      selected,
+      selected:
+        whole && selected >= 0
+          ? { province: rep.sites[selected].area }
+          : selected,
     };
-  }, [statNow, mode, t, extra, trendHazards, selected, analysts]);
+  }, [
+    statNow,
+    mode,
+    t,
+    extra,
+    trendHazards,
+    selected,
+    whole,
+    rep,
+    analysts,
+    demographic,
+  ]);
   // Zooms around a screen point, which stays fixed under the cursor.
   function focus(z: number, px = view.current.w / 2, py = view.current.h / 2) {
     const { w, h } = view.current,
@@ -179,7 +228,7 @@ export function Country() {
   }
   const stamp = extra.rivals || extra.fraudsters ? Math.floor(g.day / 5) : 0;
   const policies = look.extra.book ? policyBars(g, rep.sites) : null;
-  const tip = hover >= 0 && hover !== selected ? rep.sites[hover] : null;
+  const tip = hover >= 0 && hover !== look.selected ? rep.sites[hover] : null;
   const tipRef = useRef<HTMLDivElement>(null);
   const anchor = useRef<HTMLButtonElement>(null);
   function inspect(button: HTMLButtonElement, id: number) {
@@ -238,6 +287,7 @@ export function Country() {
           id: e.pointerId,
           x: e.clientX,
           y: e.clientY,
+          onTerrain: surface === terrain.current,
           moved: false,
         };
         surface.setPointerCapture(e.pointerId);
@@ -249,7 +299,7 @@ export function Country() {
         const dx = e.clientX - d.x,
           dy = e.clientY - d.y;
         if (!d.moved) {
-          if (Math.hypot(dx, dy) < 4) return;
+          if (Math.hypot(dx, dy) < dragThreshold) return;
           // Capture on the atlas so a drag starting on a marker cannot select it.
           e.currentTarget.setPointerCapture(e.pointerId);
           d.moved = true;
@@ -262,7 +312,27 @@ export function Country() {
         queueView();
       }}
       onPointerUp={(e) => {
-        if (drag.current?.id === e.pointerId) drag.current = null;
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId) return;
+        drag.current = null;
+        if (
+          !d.onTerrain ||
+          d.moved ||
+          e.button !== 0 ||
+          Math.hypot(e.clientX - d.x, e.clientY - d.y) >= dragThreshold
+        )
+          return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const { x, y, s } = frame();
+        if (!s) return;
+        const area = province([
+          (d.x - rect.left - x) / s,
+          (d.y - rect.top - y) / s,
+        ]);
+        if (area < 0) return;
+        // Capital site IDs match province IDs and provide the city tab.
+        select(area);
+        setWhole(true);
       }}
       onPointerCancel={(e) => {
         if (drag.current?.id === e.pointerId) drag.current = null;
@@ -317,7 +387,7 @@ export function Country() {
                 "site " +
                 site.kind +
                 (g.office === site.id ? " hq" : "") +
-                (selected === site.id ? " chosen" : "")
+                (look.selected === site.id ? " chosen" : "")
               }
               style={{
                 translate: `calc(${site.x}px * var(--s)) calc(${site.y}px * var(--s))`,
@@ -384,7 +454,11 @@ export function Country() {
         >
           <div className="siteTipTitle">
             <b>{tip.name}</b>
-            <time>{yearLabel(t)}</time>
+            <time>
+              {demographic && filter.metric !== "population"
+                ? tr("Current sample")
+                : yearLabel(t)}
+            </time>
           </div>
           <span>
             {tr(
@@ -397,14 +471,17 @@ export function Country() {
             {" · "}
             {tr(world.cities[tip.area].label)}
           </span>
-          <Reading
-            rep={rep}
-            site={tip}
-            stat={statNow}
-            t={t}
-            mode={mode}
-            tooltip
-          />
+          {demographic ? (
+            <DemographicReading data={demographic} scope={tip.id} />
+          ) : (
+            <Reading
+              rep={rep}
+              scope={tip.id}
+              stat={statNow}
+              t={t}
+              mode={mode}
+            />
+          )}
           {policies && <PolicyMix byLine={policies.byLine[tip.id]} />}
         </div>
       )}
@@ -420,14 +497,31 @@ export function Country() {
         />
       )}
       <div className="layers">
-        <button onClick={() => setOpen(!open)} className="dark">
-          <Layers size={17} />
-          {tr(statLabel(statNow))}
-          {extras.filter((x) => look.extra[x.id]).length
-            ? " + " + extras.filter((x) => look.extra[x.id]).length
-            : ""}
-          <ChevronDown size={16} />
-        </button>
+        <section className="layerButtons">
+          <button
+            className="dark"
+            aria-pressed={demographics}
+            onClick={() => {
+              showDemographics(!demographics);
+              setOpen(false);
+            }}
+          >
+            <UsersRound size={17} />
+            {tr("Demographics")}
+          </button>
+          <button
+            onClick={() => setOpen(!open)}
+            className="dark"
+            aria-expanded={open}
+          >
+            <Layers size={17} />
+            {tr(demographics ? "Layers" : statLabel(statNow))}
+            {extras.filter((x) => look.extra[x.id]).length
+              ? " + " + extras.filter((x) => look.extra[x.id]).length
+              : ""}
+            <ChevronDown size={16} />
+          </button>
+        </section>
         {open && (
           <div>
             <small>{tr("Statistic")}</small>
@@ -437,14 +531,19 @@ export function Country() {
                 <button
                   key={x.id}
                   disabled={locked}
-                  onClick={() => setStat(x.id)}
+                  onClick={() => {
+                    setStat(x.id);
+                    showDemographics(false);
+                  }}
                   role="radio"
-                  aria-checked={statNow === x.id}
+                  aria-checked={!demographics && statNow === x.id}
                 >
                   {locked ? (
                     <LockKeyhole size={15} />
                   ) : (
-                    <i className="radio">{statNow === x.id && <b />}</i>
+                    <i className="radio">
+                      {!demographics && statNow === x.id && <b />}
+                    </i>
                   )}
                   {tr(statLabel(x.id))}
                   {locked && (
@@ -550,18 +649,26 @@ export function Country() {
         g={g}
         policyMax={policies?.max}
       />
-      <Timeline
-        rep={rep}
-        g={g}
-        stat={statNow}
-        t={t}
-        pub={pub}
-        mode={mode}
-        setMode={setMode}
-        setPick={setPick}
-        setStat={setStat}
-        area={rep.sites[selected]?.area ?? -1}
-      />
+      {demographic ? (
+        <DemographicControls
+          data={demographic}
+          change={setFilter}
+          close={() => showDemographics(false)}
+        />
+      ) : (
+        <Timeline
+          rep={rep}
+          g={g}
+          stat={statNow}
+          t={t}
+          pub={pub}
+          mode={mode}
+          setMode={setMode}
+          setPick={setPick}
+          setStat={setStat}
+          area={rep.sites[selected]?.area ?? -1}
+        />
+      )}
       {selected < 0 && g.office === -1 && (
         <div className="prompt">
           <div className="emblem">
@@ -585,6 +692,7 @@ export function Country() {
       )}
       {selected >= 0 && (
         <SitePanel
+          demographic={demographic}
           rep={rep}
           g={g}
           site={rep.sites[selected]}

@@ -4,6 +4,7 @@ import {
   HISTORY,
   hazardDay,
   nationalRate,
+  provinceRate,
   type Family,
   type Republic,
   type Hazard,
@@ -54,10 +55,10 @@ export const hex = (c: string) => parseInt(c.slice(1, 7), 16);
 export const footprint = (s: Site) => 4 + 3 * Math.sqrt(s.pop / 10000);
 
 export const riskStroke = 3.63;
-export function riskRadius(site: Site, px: number) {
-  // Leave room between the fixed-size settlement pin and the inner outline.
-  const minimum = site.kind === "city" ? 20 : site.kind === "town" ? 11 : 10;
-  return Math.max(minimum * px, footprint(site) + 2.5);
+export const neutralRing = "#50565b";
+// Keep the pin clearance fixed in pixels. Reduce crowding when the atlas shrinks.
+export function populationRadius(residents: number, scale: number) {
+  return 8 + 26 * Math.min(1, scale) * Math.sqrt(residents / 1_000_000);
 }
 
 export function pulseGeometry(inner: number, width: number, phase: number) {
@@ -65,26 +66,47 @@ export function pulseGeometry(inner: number, width: number, phase: number) {
   return { width: stroke, radius: inner * (0.65 + 0.35 * phase) - stroke / 2 };
 }
 
-// Value of a statistic at one settlement: a rate per 1,000 units, or residents.
-export function value(rep: Republic, stat: Stat, s: number, t: number) {
-  return stat === "population" ? rep.popAt(s, t) : rep.rates[familyIndex[stat]][s][t];
+// A settlement ID or an entire province. Pool exposure before comparing rates.
+export type Scope = number | { province: number };
+
+export function total(rep: Republic, stat: Stat, scope: Scope, t: number) {
+  const counts = stat === "population" ? null : rep.counts[familyIndex[stat]];
+  const count = (id: number) => (counts ? counts[id][t] : rep.popAt(id, t));
+  if (typeof scope === "number") return count(scope);
+  return rep.sites.reduce(
+    (n, site) => (site.area === scope.province ? n + count(site.id) : n),
+    0,
+  );
+}
+
+export function value(rep: Republic, stat: Stat, scope: Scope, t: number) {
+  if (stat === "population") return total(rep, stat, scope, t);
+  const f = familyIndex[stat];
+  return typeof scope === "number"
+    ? rep.rates[f][scope][t]
+    : provinceRate(rep, f, scope.province, t);
 }
 export function nationalValue(rep: Republic, stat: Stat, t: number) {
   return stat === "population"
     ? rep.sites.reduce((n, s) => n + rep.popAt(s.id, t), 0)
     : nationalRate(rep, familyIndex[stat], t);
 }
-// Recent three years against the settlement's own 30-year average.
-export function trendOf(rep: Republic, stat: Stat, s: number, t: number) {
-  if (stat === "population") return rep.popAt(s, t) / rep.popAt(s, Math.max(0, t - 10));
-  const f = familyIndex[stat],
-    row = rep.rates[f][s];
+// Compare the same geography in every year, including early, shorter windows.
+export function trendOf(rep: Republic, stat: Stat, scope: Scope, t: number) {
+  if (stat === "population")
+    return (
+      value(rep, stat, scope, t) /
+      value(rep, stat, scope, Math.max(0, t - 10))
+    );
   let recent = 0,
     long = 0;
   const from = Math.max(0, t - 2);
-  for (let k = from; k <= t; k++) recent += row[k] / (t - from + 1);
   const start = Math.max(0, t - 29);
-  for (let k = start; k <= t; k++) long += row[k] / (t - start + 1);
+  for (let k = start; k <= t; k++) {
+    const rate = value(rep, stat, scope, k);
+    if (k >= from) recent += rate / (t - from + 1);
+    long += rate / (t - start + 1);
+  }
   return long > 0 ? recent / long : NaN;
 }
 
@@ -93,9 +115,10 @@ export const known = (h: Hazard, pub: number, day: number) =>
   h.t < pub || (h.t >= HISTORY && hazardDay(h) <= day);
 
 export type Look = {
+  demographic?: import("./demographics").DemographicData;
   stat: Stat;
   mode: "year" | "trend";
   t: number;
   extra: Record<Extra, boolean>;
-  selected: number;
+  selected: Scope;
 };

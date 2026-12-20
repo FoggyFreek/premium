@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { create } from "../src/engine/model";
+import { create, standard, world } from "../src/engine/model";
+import { act } from "../src/engine/actions";
+import { provinceRings } from "../src/engine/geo";
+import { decimal, rounded } from "../src/lib/format";
 import { exposures } from "../src/engine/localRisk";
 import {
   families,
@@ -12,6 +15,7 @@ import {
   lineWeights,
   nationalRate,
   observedFactor,
+  provinceRate,
   republic,
   unitsFor,
   type Family,
@@ -19,11 +23,17 @@ import {
 import { perils, perilShares } from "../src/engine/risk";
 import {
   stats,
+  total,
+  value,
   trendOf,
-  riskRadius,
+  populationRadius,
+  neutralRing,
+  hex,
+  type Look,
   riskStroke,
   pulseGeometry,
 } from "../src/features/map/statistics";
+import { drawData } from "../src/features/map/drawing";
 import { policyBars } from "../src/features/map/settlementBars";
 import { densityField } from "../src/features/map/heatmap";
 import { PolicyMix } from "../src/features/map/PolicyMix";
@@ -34,7 +44,10 @@ import { createChartWindow } from "./chartWindow";
 test("animated strokes stay inside the risk outline while zooming", () => {
   for (const site of republic(42).sites) {
     for (const scale of [0.55, 1, 2, 4]) {
-      const inner = riskRadius(site, 1 / scale) - riskStroke / scale;
+      const inner =
+        populationRadius(republic(42).popAt(site.id, HISTORY - 1), scale) /
+          scale -
+        riskStroke / scale;
       for (const phase of [0, 0.5, 1]) {
         const { radius, width } = pulseGeometry(inner, 4.5 / scale, phase);
         assert.ok(radius > width / 2);
@@ -44,28 +57,117 @@ test("animated strokes stay inside the risk outline while zooming", () => {
   }
 });
 
-test("density combines nearby populations using only the selected census year", () => {
-  const rep = republic(42);
-  const village = rep.sites.find((s) => s.kind === "village")!;
-  const census = {
-    ...rep,
-    sites: [
-      { ...rep.sites[0], x: 300, y: 200 },
-      { ...village, x: 342, y: 200 },
-    ],
-    popAt(id: number, year: number) {
-      assert.equal(year, HISTORY - 1);
-      return id === village.id ? 20000 : 100000;
+test("all views match the selected year's population scale at every zoom", () => {
+  const game = create(42),
+    rep = republic(game.seed),
+    site = rep.sites[0];
+  const extra: Look["extra"] = {
+    book: false,
+    rivals: false,
+    fraudsters: false,
+    plains: false,
+    tracks: false,
+    hazards: false,
+  };
+  assert.ok(
+    populationRadius(rep.popAt(0, 0), 1) <
+      populationRadius(rep.popAt(0, HISTORY - 1), 1),
+  );
+  for (const t of [0, HISTORY - 1])
+    for (const mode of ["year", "trend"] as const)
+      for (const { id: stat } of stats)
+        for (const zoom of [0.75, 2]) {
+          let radius = 0,
+            colour = 0,
+            match = false;
+          const gr = {
+            clear() {},
+            circle(x: number, y: number, r: number) {
+              match = x === site.x && y === site.y;
+              if (match) radius = r;
+              return this;
+            },
+            stroke(style: { color: number }) {
+              if (match) colour = style.color;
+              return this;
+            },
+            fill() {
+              return this;
+            },
+          };
+          drawData(
+            gr as unknown as Parameters<typeof drawData>[0],
+            rep,
+            game,
+            { stat, t, mode, extra, selected: -1 },
+            zoom,
+          );
+          assert.ok(
+            Math.abs(
+              radius * zoom - populationRadius(rep.popAt(site.id, t), zoom),
+            ) < 1e-6,
+          );
+          if (mode === "year" && stat === "population")
+            assert.equal(colour, hex(neutralRing));
+        }
+});
+
+test("province selection outlines its map boundary instead of circling the capital", () => {
+  const game = create(42),
+    rep = republic(game.seed);
+  const look: Look = {
+    stat: "population",
+    mode: "year",
+    t: HISTORY - 1,
+    selected: 0,
+    extra: {
+      book: false,
+      rivals: false,
+      fraudsters: false,
+      plains: false,
+      tracks: false,
+      hazards: false,
     },
   };
-  const { values: field } = densityField(census, "population", HISTORY - 1);
-  const at = (x: number, y: number) => field[y * 1200 + x];
-  assert.ok(at(300, 200) > 100000);
-  assert.ok(at(342, 200) > 20000);
-  assert.ok(at(300, 200) > at(342, 200));
-  assert.equal(at(321, 180), at(321, 220));
-  assert.ok(at(321, 200) > at(321, 180));
-  assert.equal(at(500, 300), 0);
+  let circles = 0;
+  const polygons: number[][] = [];
+  const gr = {
+    clear() {
+      circles = polygons.length = 0;
+    },
+    poly(points: number[]) {
+      polygons.push(points);
+      return this;
+    },
+    circle() {
+      circles++;
+      return this;
+    },
+    fill() {
+      return this;
+    },
+    stroke() {
+      return this;
+    },
+  };
+  const draw = (selected: Look["selected"]) =>
+    drawData(
+      gr as unknown as Parameters<typeof drawData>[0],
+      rep,
+      game,
+      { ...look, selected },
+      1,
+    );
+  draw(-1);
+  const unselected = circles;
+  for (const [province, ring] of provinceRings.entries()) {
+    draw({ province });
+    assert.equal(circles, unselected);
+    assert.deepEqual(polygons[0], ring.flat());
+  }
+  draw(0);
+  assert.equal(circles, unselected + 1);
+  assert.equal(polygons.length, 0);
 });
 
 test("incident heatmaps use each category's local case counts for the selected year", () => {
@@ -113,7 +215,7 @@ test("policy bars count policies in force and scale only to towns and cities", (
   assert.equal(policyBars(game, sites).max, 45);
 });
 
-test("hover statistics pair labels with values for cities and villages", (ctx) => {
+test("hover and detail statistics pair labels with values for cities and villages", (ctx) => {
   const rep = republic(42);
   const render = (
     site: (typeof rep.sites)[number],
@@ -123,11 +225,10 @@ test("hover statistics pair labels with values for cities and villages", (ctx) =
     renderToStaticMarkup(
       createElement(Reading, {
         rep,
-        site,
+        scope: site.id,
         stat,
         mode,
         t: HISTORY - 1,
-        tooltip: true,
       }),
     );
   const city = render(rep.sites[0], "year", "theft");
@@ -217,6 +318,89 @@ test("claim weights, tariff and atlas use the same local and national proportion
   });
 });
 
+test("regional pricing explains the configured risk share and shows four indicators plus the player's adjustment", async (ctx) => {
+  const window = createChartWindow();
+  ctx.after(() => {
+    setLanguage("en");
+    window.close();
+  });
+  const { RegionalPricing } =
+    await import("../src/features/map/RegionalPricing");
+  const g = create(36489);
+  const rep = republic(g.seed);
+  const root = window.document.createElement("div");
+  const line = 2;
+  const render = (ids = [0], pub = HISTORY) => {
+    root.innerHTML = renderToStaticMarkup(
+      createElement(RegionalPricing, { g, rep, ids, area: 0, pub }),
+    );
+    const table = root.querySelector("table")!;
+    assert.equal(table.tHead!.rows[0].cells.length, g.office < 0 ? 5 : 6);
+    assert.doesNotMatch(root.textContent!, /€/);
+    assert.equal(table.tBodies[0].rows.length, world.lines.length);
+    return Array.from(
+      table.tBodies[0].rows[line].cells,
+      (cell) => cell.textContent,
+    );
+  };
+  const indicators = ["Bike / e-bike", "1.83×", "1.90×", "0.98×", "1.33×"];
+  assert.deepEqual(render(), indicators);
+  assert.equal(
+    root.querySelector("thead th:nth-child(3)")!.textContent,
+    "Past\n3-yr risk",
+  );
+  assert.match(
+    root.textContent!,
+    /50%.*historical risk.*regional price adjustment/,
+  );
+  act(g, { kind: "office", city: 0 });
+  act(g, { kind: "product", line, value: standard(g.p, line) });
+  act(g, { kind: "region", line, area: 0, value: 1.1 });
+  assert.deepEqual(render(), [...indicators, "+10%"]);
+  g.p = { ...g.p, locationRating: 0.65 };
+  setLanguage("nl");
+  const ids = rep.sites.filter((s) => s.area === 0).map((s) => s.id);
+  assert.equal(render(ids, HISTORY + 1).at(-1), "+10%");
+  assert.match(root.textContent!, /65%.*regionale prijsaanpassing/);
+  assert.equal(
+    root.querySelector("thead th:nth-child(3)")!.textContent,
+    "3-jaarsrisico",
+  );
+  assert.match(root.textContent!, /Historisch risico/);
+});
+
+test("province readings pool incidents and exposure before comparing years", () => {
+  const rep = republic(91),
+    scope = { province: 0 };
+  const sites = rep.sites.filter((s) => s.area === scope.province);
+  const population = (t: number) =>
+    sites.reduce((n, s) => n + rep.popAt(s.id, t), 0);
+  for (const t of [0, 1, 10, HISTORY - 1]) {
+    assert.equal(total(rep, "population", scope, t), population(t));
+    assert.equal(
+      trendOf(rep, "population", scope, t),
+      population(t) / population(Math.max(0, t - 10)),
+    );
+    for (const stat of families) {
+      const f = familyIndex[stat];
+      const counts = sites.reduce((n, s) => n + rep.counts[f][s.id][t], 0);
+      const units = sites.reduce((n, s) => n + unitsFor(rep, f, s.id, t), 0);
+      assert.equal(total(rep, stat, scope, t), counts);
+      assert.equal(value(rep, stat, scope, t), (1000 * counts) / units);
+      const rates = Array.from({ length: t + 1 }, (_, k) =>
+        provinceRate(rep, f, 0, k),
+      );
+      const mean = (a: number[]) => a.reduce((n, v) => n + v, 0) / a.length;
+      const trend = trendOf(rep, stat, scope, t);
+      if (mean(rates))
+        assert.ok(
+          Math.abs(trend - mean(rates.slice(-3)) / mean(rates)) < 1e-10,
+        );
+      else assert.ok(Number.isNaN(trend));
+    }
+  }
+});
+
 test("all seven layers have records, trends and consistent denominators across the map", async (ctx) => {
   const window = createChartWindow();
   ctx.after(() => window.close());
@@ -229,12 +413,12 @@ test("all seven layers have records, trends and consistent denominators across t
     new Set(stats.map((s) => s.id)),
     new Set(["population", ...families]),
   );
-  const panels = [false, true].map((whole) =>
+  const renderPanel = (whole: boolean, site = rep.sites[0]) =>
     renderToStaticMarkup(
       createElement(SitePanel, {
         g,
         rep,
-        site: rep.sites[0],
+        site,
         whole,
         setWhole() {},
         t,
@@ -243,8 +427,62 @@ test("all seven layers have records, trends and consistent denominators across t
         mode: "year",
         onClose() {},
       }),
-    ),
+    );
+  const panels = [renderPanel(false), renderPanel(true)];
+  const panel = window.document.createElement("div");
+  panel.innerHTML = panels[0];
+  assert.equal(panel.querySelectorAll(".siteReading dt").length, 4);
+  assert.equal(panel.querySelectorAll(".siteReading dd").length, 4);
+  assert.match(
+    panel.querySelector(".officeBenefit")!.textContent,
+    /HQ benefit · Aurel.*Talent 4/,
   );
+  assert.match(
+    panel.querySelector(".office")!.textContent,
+    /HQ benefit.*Open office.*Talent.*Annual rent/,
+  );
+  assert.match(panel.querySelector(".localRisks")!.textContent, /high theft/);
+  assert.equal(panel.querySelector(".office .localRisks"), null);
+  const f = familyIndex.travelDisruption;
+  const rate = provinceRate(rep, f, 0, t);
+  const province = { province: 0 };
+  for (const kind of ["city", "town", "village"]) {
+    const site = rep.sites.find((s) => s.kind === kind && s.area === 0)!;
+    panel.innerHTML = renderPanel(true, site);
+    assert.equal(panel.querySelector(".office"), null);
+    assert.match(
+      panel.querySelector(".localRisks")!.textContent,
+      /Regional risks.*high theft/,
+    );
+    assert.deepEqual(
+      Array.from(
+        panel.querySelectorAll(".siteReading dd"),
+        (d) => d.textContent,
+      ),
+      [
+        rounded(total(rep, "population", province, t)),
+        rounded(total(rep, "travelDisruption", province, t)),
+        decimal(rate, 1),
+        rounded((100 * rate) / nationalRate(rep, f, t)) + "%",
+      ],
+    );
+  }
+  act(g, { kind: "office", city: 0 });
+  for (const html of [
+    renderPanel(false),
+    renderPanel(false, rep.sites[1]),
+    renderPanel(true),
+  ]) {
+    panel.innerHTML = html;
+    assert.equal(panel.querySelector(".office"), null);
+    assert.doesNotMatch(panel.querySelector("h2")!.textContent, /HQ/);
+    assert.match(
+      panel.querySelector(".book")!.textContent,
+      /policies in force · \d+ open claims/,
+    );
+    assert.ok(panel.querySelector(".records .spark"));
+    assert.ok(panel.querySelector(".localRisks"));
+  }
   for (const key of [
     "waterDamage",
     "hail",

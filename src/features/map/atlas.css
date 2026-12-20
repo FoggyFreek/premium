@@ -2,7 +2,9 @@
 .terrain {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* Focusing controls must not scroll the oversized canvas or shift the
+     coordinate origin used for zoom and province selection. */
+  overflow: clip;
   background: #e6dcc3;
   color: #372e22;
 }

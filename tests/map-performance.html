@@ -28,6 +28,14 @@
   }
   // An active interview opens the atlas focused on its town.
   document.querySelector('button[title="Fit country"]').click();
+  // Use ?demographics=density or ?demographics=concentration to include
+  // the overlay before measuring the first frame of wheel input.
+  const overlay = new URLSearchParams(location.search).get("demographics");
+  if (overlay === "density" || overlay === "concentration") {
+    document.querySelector(".layerButtons [aria-pressed]").click();
+    await frame();
+    if (overlay === "concentration") document.querySelector(".demographics .modes button:last-child").click();
+  }
   await frame();
   const claimPin = document.querySelector(".claimPin");
   const claim = game.interviews?.[0]?.claim;
