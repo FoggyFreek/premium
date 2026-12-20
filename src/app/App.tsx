@@ -1,6 +1,6 @@
 import { CarrierText } from "../components/Carrier";
 import { getLanguage, subscribeLanguage, translator } from "../lib/i18n";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Radio, History, Building2, BookOpen } from "lucide-react";
 import { Artwork } from "../features/learning/Art";
 import { Guide, AwardNotice, useGuide } from "../features/learning/Guide";
@@ -41,17 +41,24 @@ import { Dialog } from "./Dialog";
 
 const tr = translator("app");
 
-function sizeNewsTrack(track: HTMLDivElement | null) {
-  if (!track) return;
-  // One lap covers half the track. Keep the speed at 42 px/s as text changes.
-  const observer = new ResizeObserver(([entry]) => {
-    track.style.animationDuration = `${entry.contentRect.width / 2 / 42}s`;
-  });
-  observer.observe(track);
-  return () => observer.disconnect();
-}
-
 function NewsFeed({ news }: { news: string[] }) {
+  const [copies, setCopies] = useState(2);
+  const sizeNewsTrack = useCallback((track: HTMLDivElement | null) => {
+    const feed = track?.parentElement;
+    const lap = track?.firstElementChild;
+    if (!track || !feed || !lap) return;
+    const observer = new ResizeObserver(() => {
+      const width = lap.getBoundingClientRect().width;
+      if (!width) return;
+      // Scroll one lap at 42 px/s and keep the viewport filled as it exits.
+      track.style.setProperty("--lap", `${width}px`);
+      track.style.animationDuration = `${width / 42}s`;
+      setCopies(1 + Math.ceil(feed.getBoundingClientRect().width / width));
+    });
+    observer.observe(feed);
+    observer.observe(lap);
+    return () => observer.disconnect();
+  }, []);
   const headlines = news.filter((n) => !mutedHeadline(n)).map((n) => tr(n));
   const items = headlines.map((headline, i) => (
     <span key={i} title={headline}>
@@ -68,7 +75,11 @@ function NewsFeed({ news }: { news: string[] }) {
     >
       <div className="feedTrack" ref={sizeNewsTrack} key={headlines[0]}>
         <div>{items}</div>
-        <div aria-hidden="true">{items}</div>
+        {Array.from({ length: copies - 1 }, (_, i) => (
+          <div key={i} aria-hidden="true">
+            {items}
+          </div>
+        ))}
       </div>
     </div>
   );
