@@ -1,7 +1,7 @@
 import LZ from "lz-string";
 import { people, type Game, type Person } from "../engine/model";
 
-export const saveVersion = 9;
+export const saveVersion = 11;
 export const saveKey = "premium:save:" + saveVersion;
 export const logKey = "premium:log:" + saveVersion;
 

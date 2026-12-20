@@ -62,8 +62,12 @@ export const panels: Record<ScreenId, ManagementPanel> = {
     icon: Handshake,
     component: Partners,
     alerts: (g) =>
-      g.offers.filter((o,i) => (o.arrives <= g.day && o.state === "pending") || canAdjust(g,i))
-        .length,
+      g.offers.filter(
+        (o, i) =>
+          o.deal.renewal ||
+          (o.arrives <= g.day && o.state === "pending") ||
+          canAdjust(g, i),
+      ).length,
   },
   [Screen.DataRoom]: {
     icon: Database,

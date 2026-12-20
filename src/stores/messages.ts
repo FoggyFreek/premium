@@ -113,7 +113,10 @@ export function upcomingRenewals(g: Game) {
 // before translation, leaving the full archive and simulation data intact.
 export function mutedHeadline(headline: string) {
   if (!muted.size) return false;
-  if (headline.endsWith(" · A new portfolio offer is available"))
+  if (
+    headline.endsWith(" · A new portfolio offer is available") ||
+    headline.endsWith(" · Partnership renewal due")
+  )
     return isMuted("offer");
   if (headline.includes(" · One employee resigned · "))
     return isMuted("resignation");

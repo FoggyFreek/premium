@@ -164,6 +164,18 @@ function describe(a: Action, g?: Game): string {
       );
     case "claim":
       return "Claim #" + a.id + " · " + words(a.choice);
+    case "counterPartner":
+      return [
+        world.partners[a.id].name + " · Counterbid",
+        a.cuts.price && "Purchase price −" + a.cuts.price + "%",
+        a.cuts.distribution && "Distribution −" + a.cuts.distribution + "%",
+        a.cuts.accept && "Acceptance −" + a.cuts.accept + "%",
+        a.cuts.claims && "Claims handling −" + a.cuts.claims + "%",
+      ].filter(Boolean).join(" · ");
+    case "renewPartner":
+      if (a.measures?.length)
+        return world.partners[a.id].name + " · Renew agreement · Required measures " + a.measures.length;
+      return world.partners[a.id].name + " · Renew agreement";
     case "reviewPartner":
       return world.partners[a.id].name + " · Performance review";
     case "adjustPartner":

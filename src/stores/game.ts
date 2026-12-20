@@ -529,11 +529,14 @@ window.setInterval(() => {
       );
     editionMutes = mutedMessages();
     checkCareer(game, "day");
-    opportunity = isMuted("offer")
-      ? -1
-      : game.offers.findIndex(
+    opportunity = -1;
+    if (!isMuted("offer")) {
+      opportunity = game.offers.findIndex((o) => o.deal.renewal?.day === game.day);
+      if (opportunity < 0)
+        opportunity = game.offers.findIndex(
           (o) => o.arrives === game.day && o.state === "pending",
         );
+    }
     recordDay(game);
     for (const c of game.cards)
       if (!cardTimes.has(c.id)) {

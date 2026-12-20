@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
+import { tick } from "../src/engine/tick";
+import { Screen } from "../src/lib/screens";
 
 test("the default clock advances one day in 1.644s, 822ms or 411ms", async (t) => {
   const { window } = new JSDOM("", { url: "http://localhost/" });
@@ -39,4 +41,22 @@ test("the default clock advances one day in 1.644s, 822ms or 411ms", async (t) =
     assert.equal(store.game.day, day + 1);
     if (store.opportunity >= 0) store.closeOpportunity();
   }
+  // An anniversary pauses a running browser clock until the player views
+  // or dismisses the proposal. No automatic decision is made for them.
+  store.dispatch({ kind: "accept", id: 0 });
+  const g = store.game;
+  while (g.day < 367 && !g.ending) tick(g);
+  g.marketNews.readDay = g.day;
+  now += 420;
+  advance();
+  assert.equal(g.day, 368);
+  assert.equal(store.opportunity, 0);
+  now += 500;
+  advance();
+  assert.equal(g.day, 368);
+  store.closeOpportunity(true);
+  assert.equal(store.screen, Screen.Partners);
+  assert.equal(store.partnerFocus, 0);
+  assert.equal(store.speed, 0);
+  assert.ok(g.offers[0].deal.renewal);
 });

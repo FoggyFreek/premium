@@ -160,7 +160,13 @@ You can earn premiums without launching a direct product. **Partners & offers** 
 
 LexAid approaches you on day one. Your game seed determines which other partner approaches you between days 14 and 28. After that, expect one offer every 120 days at most under default settings. A partner can skip its turn while an agreement or its policies are still active.
 
-A stronger reputation when the offer arrives improves the tariff and lowers the purchase price. At 100 reputation, the same book earns 20% more premium and costs half as much to buy as at 50. Both terms stay fixed while you decide. Analysts can estimate losses and assess service quality. Signing transfers actual policies with their renewal dates. Acceptance and claims delegation reduce your workload and add commission.
+A stronger reputation when the offer arrives improves the tariff and lowers the opening price. At 100 reputation, the same book earns 20% more premium and costs half as much to buy as at 50. Acceptance and claims delegation reduce your workload and add commission.
+
+Choose **Negotiate purchase** to buy at the asking price or submit up to two counterbids. Pick your services first. You can bid without an analyst. Each bid combines your price and commission changes. A 5% reduction on a 10% fee brings it to 9.50%. The partner responds after you send the bid. A refusal leaves the standing offer open, but the partner can also withdraw. An accepted bid locks the services and rates and still needs your signature.
+
+Every 365 days from signing, continuing partners give you **30 days** to renew. Check the past year's results and negotiate distribution, acceptance and claims handling commissions with two fresh bids. Agreed rates carry forward. The annual distribution offer also reflects the past year's loss ratio. The estimated yearly savings compare the rates on the same premium volume.
+
+At renewal you can require measures you’ve unlocked for that product line. Review the partner’s own new measure and check the effects on claims, demand and costs. Changes apply to new sales and renewing policies. If you miss the deadline, happiness drops to zero and the partner takes its business elsewhere as policies expire. See the [deal design and mockups](PARTNER_DEALS.md).
 
 - Distributors can keep selling. A run-off book needs your own product at renewal or the customers leave. Ending an agreement lets policies leave at renewal. Declined and expired offers can return with new households.
 - After 90 days on a continuing agreement, choose **Review performance**. Reviews cost €30,000 and take 50% more analyst time than diligence before rounding. Both reserve Data room study capacity and pause during a warehouse outage.

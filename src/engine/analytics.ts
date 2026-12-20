@@ -232,6 +232,12 @@ export function trackClaim(
 ) {
   add(g, a, M.claims, 1, partner);
   add(g, a, M.claimed, amount, partner);
+  if (
+    partner >= 0 &&
+    g.offers[partner].state === "signed" &&
+    !world.partners[partner].migration
+  )
+    g.offers[partner].deal.year.claimed += amount;
   const k = g.month.k[a.line]!,
     i = a.segment * PERILS + peril;
   k[0][i]++;
@@ -285,7 +291,14 @@ export function accrue(g: Game) {
       row[M.expCost] += cost;
     }
   }
-  g.partnerFees.forEach((fee, i) => (g.month.f[i] += fee / 365));
+  g.partnerFees.forEach((fee, i) => {
+    g.month.f[i] += fee / 365;
+    // Keep unrounded agreement-year flows across calendar and month ends.
+    const o = g.offers[i];
+    if (o.state !== "signed" || world.partners[i].migration) return;
+    o.deal.year.earned += cube.annual[o.line][OWN + 1 + i] / 365;
+    o.deal.year.commission += fee / 365;
+  });
 }
 const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
 const digits = (row: number) =>

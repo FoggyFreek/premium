@@ -76,6 +76,7 @@ test("muting affects future messages by type and replays the no-cost emergency r
   click("Offer advice");
   assert.equal(ui.queryByText("Continue at 4×"), null);
   mute("Partner offers");
+    assert.ok(messages.mutedHeadline("LexAid · Partnership renewal due"));
   click("Dismiss");
   assert.equal(g.offers[0].state, "pending");
   assert.deepEqual(messages.readMutedMessages(), new Set(["oil", "offer"]));

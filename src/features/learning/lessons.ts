@@ -117,7 +117,7 @@ export const lessons: Record<Topic, Lesson> = {
       ],
       [
         "Make a decision",
-        "Buy portfolio transfers the policies. Passing is fine if your team isn’t ready.",
+        "Choose Negotiate purchase to review the price and make up to two counterbids. Buy portfolio transfers the policies.",
         ".stack .actions .primary",
       ],
     ],

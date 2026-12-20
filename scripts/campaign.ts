@@ -72,6 +72,7 @@ for (const seed of seeds) {
         });
       if (mode.startsWith("partners"))
         g.offers.forEach((o, id) => {
+          if (o.deal.renewal) act(g, { kind: "renewPartner", id });
           if (
             mode === "partnersOneHold" &&
             g.offers.some((x) => x.state === "signed")

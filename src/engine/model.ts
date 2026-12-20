@@ -424,6 +424,13 @@ export type Action =
   | { kind: "decideClaim"; id: number; verdict: "grant" | "reject"; citation?: string }
   | { kind: "analyse" | "decline" | "terminate"; id: number }
   | { kind: "reviewPartner"; id: number }
+  | {
+      kind: "counterPartner";
+      id: number;
+      cuts: import("./partnerDeals").BidCuts;
+      services?: import("./partners").Services;
+    }
+  | { kind: "renewPartner"; id: number; measures?: string[] }
   | { kind: "adjustPartner"; id: number; plan: import("./partners").PartnerPlan }
   | {
       kind: "accept";

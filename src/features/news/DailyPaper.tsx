@@ -17,6 +17,7 @@ import {
 import { emergencyKind } from "../../stores/messages";
 import { ResponseOptions } from "./Decisions";
 import { events, world } from "../../engine/model";
+import { renewalDays } from "../../engine/partnerDeals";
 import { projectById, systems } from "../../engine/systems";
 import { brokerMessage } from "./brokerMessages";
 import { translator } from "../../lib/i18n";
@@ -26,17 +27,26 @@ const tr = translator("news");
 function Opportunity({ id }: { id: number }) {
   const g = useGame();
   const offer = g.offers[id];
+  const renewal = offer.deal.renewal;
   const { name, product } = world.partners[id];
   const { contact, message } = brokerMessage(g, id);
   return (
     <>
       <div className="edition">
-        <b>{tr("New opportunity")}</b>
+        <b>{tr(renewal ? "Partnership renewal" : "New opportunity")}</b>
         <time>{date(g.day)}</time>
       </div>
       <article>
         <h2 id="opportunity-title">{tr(product)}</h2>
-        <p>“{tr(message)}”</p>
+        <p>
+          “
+          {renewal
+            ? tr(
+                "We need to agree on next year’s commission. If we don’t hear from you, we’ll take our portfolio elsewhere.",
+              )
+            : tr(message)}
+          ”
+        </p>
         <div className="offerSignature">
           {carrierMottos[name] && <PartnerLogo name={name} size={40} />}
           <div>
@@ -48,11 +58,20 @@ function Opportunity({ id }: { id: number }) {
         </div>
       </article>
       <p>
-        {grouped(offer.policies)} {tr("policies ·")} {money(offer.premium)}{" "}
-        {tr("opening premium")}
-        <br />
+        {!renewal && (
+          <>
+            {grouped(offer.policies)} {tr("policies ·")} {money(offer.premium)}{" "}
+            {tr("opening premium")}
+            <br />
+          </>
+        )}
         {tr("Available in Partners & offers through")}{" "}
-        {date(offer.arrives + Math.round(g.p.offerValid) - 1)}.
+        {date(
+          renewal
+            ? renewal.day + renewalDays - 1
+            : offer.arrives + Math.round(g.p.offerValid) - 1,
+        )}
+        .
       </p>
       <MuteMessage kind="offer" />
       <div className="paperActions">
@@ -139,7 +158,10 @@ export function DailyPaper() {
                         </span>
                       </div>
                       <button
-                        aria-label={tr("Review prices and coverage for {0}", name)}
+                        aria-label={tr(
+                          "Review prices and coverage for {0}",
+                          name,
+                        )}
                         onClick={() => {
                           dismissPaper(true);
                           reviewProduct(line);

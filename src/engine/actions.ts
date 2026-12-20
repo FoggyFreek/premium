@@ -1,4 +1,5 @@
 import { issueContract } from "./insuredValue";
+import { counterPartner, renewPartner } from "./partnerDeals";
 import {moduleBook,modulePayment} from "./moduleBook";
 import {defaultRuling,evaluate,validRuling,portion,solution,type Ruling} from "./assessment";
 import {validSchedule} from "./coverage";
@@ -1008,6 +1009,10 @@ export function act(g: Game, a: Action) {
       if (i >= 0) settle(g, g.queue.splice(i, 1)[0], a.choice);
       break;
     }
+    case "counterPartner":
+      return counterPartner(g, a.id, a.cuts, a.services);
+    case "renewPartner":
+      return renewPartner(g, a.id, a.measures);
     case "terminate":
       terminate(g, a.id);
       break;

@@ -34,7 +34,7 @@ function headroom(g: Game, cashCost: number, extraRequired = 0) {
 export function acquisitionPreview(g: Game, id: number, wanted: Services) {
   const o = g.offers[id],
     info = world.partners[id];
-  const services = resolve(info, wanted);
+  const services = o.deal.response === "accepted" ? o.services : resolve(info, wanted);
   let arrears = 0;
   if (o.state === "pending") {
     for (const a of g.agents)
@@ -50,7 +50,7 @@ export function acquisitionPreview(g: Game, id: number, wanted: Services) {
     concentration:
       (g.lines[o.line].annual + o.premium) / Math.max(1, g.annual + o.premium),
     claims: services.claims ? 0 : (o.policies * g.p["freq" + o.line]) / 12,
-    commission: o.premium * commissionOf(info, services),
+    commission: o.premium * commissionOf(info, services, o.deal.fees),
   };
 }
 

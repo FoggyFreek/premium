@@ -97,6 +97,7 @@ function run({ years, seed, target }, strategy, mode, sandbox) {
       decisions.push({ day: g.day, id: 2, exit: true });
     }
     g.offers.forEach((o, id) => {
+      if (o.deal.renewal) act(g, { kind: "renewPartner", id });
       if (o.state !== "pending" || o.arrives > g.day) return;
       const info = world.partners[id],
         services = resolve(info, { accept: true, claims: true });

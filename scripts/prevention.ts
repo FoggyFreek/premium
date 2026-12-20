@@ -231,6 +231,7 @@ function run(index: number, mode: string) {
     }
     if (strategy === "partners")
       g.offers.forEach((o, id) => {
+        if (o.deal.renewal) act(g, { kind: "renewPartner", id });
         if (o.state === "pending" && g.day === o.arrives)
           act(g, { kind: "accept", id });
       });

@@ -412,3 +412,27 @@ Run `node --import tsx scripts/weatherTrials.ts` with the unchanged 0.37.0 setup
 | 8 | 13,449 → 13,429 | €469,934 → €464,451 | €4,170,352 → €3,292,536 |
 | 91 | 15,775 → 15,775 | €1,188,670 → €1,198,821 | €2,794,541 → €2,864,590 |
 | 501 | 18,375 → 18,397 | €1,174,945 → €1,258,225 | €4,009,166 → €3,920,948 |
+
+## 0.45.0 · Partner negotiations
+
+Compare 0.44.0 and 0.45.0 with seeds 23 and 24. Use `create(seed, { ...defaults, cash: 3 * defaults.cash })`, open office 0 on day 0 and accept LexAid on day 1 without optional services or a counterbid. Tick through day 761. In the renewal column, take the standing offer on days 366 and 731. Otherwise take no further actions. The table counts only policies still with LexAid.
+
+| Seed | Day 366, all runs | Day 761, 0.44.0 | Day 761, renewed | Day 761, ignored |
+| --- | ---: | ---: | ---: | ---: |
+| 23 | 34,587 | 35,559 | 34,506 | 0 |
+| 24 | 45,288 | 45,732 | 44,289 | 0 |
+
+The first renewal offered 11% and 10% distribution commission respectively. Mediation reduced injury severity by 30% and demand by 3% on future LexAid terms. Ignored agreements ended on day 396. Run `node --import tsx --test tests/partnerDeals.test.ts` for additional fixed-seed cases with counterbids, reputation, required measures and replay.
+
+## 0.46.0 · Negotiable partner commissions
+
+Each recurring commission reduction weighs twice as much as the same percentage off the purchase price. Negotiated rates carry forward, with the distribution adjustment recalculated each anniversary. Only submitted bids reveal a reaction.
+
+Use `create(seed, { ...defaults, cash: 3 * defaults.cash })`, open office 0 on day 0 and buy LexAid on day 1 with acceptance and claims handling. Take the standing renewal on day 366 and tick through day 731. Compare 0.45.0 with a single day 1 counterbid in 0.46.0 using `cuts: { distribution: 2, accept: 1, claims: 1 }`. This takes total commission from 18.00% to 17.72%. The table shows rounded commission in each anniversary statement. Without a bid, 0.46.0 matched the baseline.
+
+| Seed | Day 366, original | Day 366, negotiated | Day 731, original | Day 731, negotiated | Day 731 policies, both |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 23 | €178,004 | €175,236 | €134,176 | €132,136 | 17,415 |
+| 24 | €181,575 | €178,751 | €132,524 | €130,463 | 20,868 |
+
+Purchase prices stayed at €131,789 and €139,740 respectively. The first anniversary added one percentage point to distribution on seed 23 and left it unchanged on seed 24.

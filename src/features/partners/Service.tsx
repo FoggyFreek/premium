@@ -1,7 +1,13 @@
-import { pct } from "../../lib/format";
+import { decimal } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("partners");
+
+// Keep the last basis point of a negotiated fee visible after signing.
+export function partnerRate(fee: number) {
+  const points = Math.round(fee * 10000);
+  return decimal(points / 100, points % 10 ? 2 : 1) + "%";
+}
 
 export function Service({
   name,
@@ -41,7 +47,7 @@ export function Service({
         {terms !== "none" && grade && <p className="grade">{grade}</p>}
       </div>
       <div className="fee">
-        {terms !== "none" && <span>+{pct(100 * fee)}</span>}
+        {terms !== "none" && <span>+{partnerRate(fee)}</span>}
         {terms === "offered" && set ? (
           <input
             type="checkbox"

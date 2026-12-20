@@ -97,6 +97,32 @@ test("Dutch uses local insurance vocabulary, units and nested saved text", (t) =
   assert.equal(insurance("Combined ratio"), "COR");
   assert.equal(claims("Claim"), "Claim");
   assert.equal(company("Headquarters · Aurel"), "Hoofdkantoor · Aurel");
+  assert.equal(
+    company(
+      "LexAid · Counterbid · Purchase price −2% · Distribution −1% · Acceptance −3% · Claims handling −4%",
+    ),
+    "LexAid · Tegenbod · Aankoopprijs −2% · Distributie −1% · Acceptatie −3% · Claimafhandeling −4%",
+  );
+  assert.equal(
+    company("LexAid · Counterbid · 12% off"),
+    "LexAid · Tegenbod · 12% korting",
+  );
+  assert.equal(
+    company("LexAid · Counterbid accepted · Signature required"),
+    "LexAid · Tegenbod aanvaard · Nog ondertekenen",
+  );
+  assert.equal(
+    company("LexAid · Renew agreement · Required measures 2"),
+    "LexAid · Overeenkomst verlengen · Verplichte maatregelen 2",
+  );
+  assert.equal(
+    company("LexAid · Partnership renewal due"),
+    "LexAid · Tijd om de samenwerking te verlengen",
+  );
+  assert.equal(
+    company("LexAid · Renewal missed · Partner moved its book elsewhere"),
+    "LexAid · Verlenging gemist · Partner heeft de portefeuille elders ondergebracht",
+  );
   assert.equal(company("Buy Bonds · €1,300"), "Obligaties kopen · €1.300");
   assert.equal(
     claims("Matching stock. Repair for €1,300."),

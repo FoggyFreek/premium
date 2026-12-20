@@ -42,6 +42,8 @@ import {
 } from "./actions";
 
 import { customerEffect } from "./prevention";
+import { advanceDeal, newDeal, signDeal } from "./partnerDeals";
+import { demandFactor, excluded, flagMeasure } from "./risk";
 import { caseModifier } from "./interviewImpact";
 export type Partner = (typeof world.partners)[number];
 export type Terms = "none" | "offered" | "required";
@@ -81,10 +83,16 @@ export function resolve(info: Partner, wanted?: Partial<Services>): Services {
       t.claims === "required" || (t.claims === "offered" && !!wanted?.claims),
   };
 }
-export const commissionOf = (info: Partner, s: Services) =>
-  info.commission +
-  (s.accept ? info.accept.fee : 0) +
-  (s.claims ? info.claims.fee : 0);
+export const standardFees = (info: Partner) => ({
+  distribution: info.commission,
+  accept: info.accept.fee,
+  claims: info.claims.fee,
+});
+export type PartnerFees = ReturnType<typeof standardFees>;
+export const commissionOf = (info: Partner, s: Services, fees = standardFees(info)) =>
+  fees.distribution +
+  (s.accept ? fees.accept : 0) +
+  (s.claims ? fees.claims : 0);
 export const roleOf = (info: Partner, s: Services) =>
   info.migration
     ? "Portfolio sale"
@@ -112,6 +120,7 @@ export function partnerTerms(
   base: number,
   i: number,
   services: Services = { accept: false, claims: false },
+  fees = standardFees(world.partners[i]),
 ): Product {
   const info = world.partners[i];
   return {
@@ -124,7 +133,7 @@ export function partnerTerms(
     bundle: false,
     measures: [],
     partner: i,
-    commission: commissionOf(info, services),
+    commission: commissionOf(info, services, fees),
     bind: services.accept,
     settles: services.claims,
   };
@@ -259,6 +268,7 @@ function createOffer(
     estimate: 0,
     state: "pending" as "pending" | "signed" | "declined" | "ended" | "lapsed",
     services: resolve(info),
+    deal: newDeal(standardFees(info)),
     commission: commissionOf(info, resolve(info)),
     // Annual chance that a matching household buys through the partner.
     reach: 0,
@@ -357,12 +367,19 @@ export function partnerSeverity(seed: number, i: number, day: number) {
 // Live terms of a signed agreement.
 export function agreementTerms(g: Game, i: number) {
   const o = g.offers[i];
-  return partnerTerms(
+  const terms = partnerTerms(
     (o.base * partnerPlans[o.plan].rate * partnerIndex(g.day)) /
       partnerIndex(o.arrives),
     i,
     o.services,
+    o.deal.fees,
   );
+  terms.measures = [...o.deal.measures];
+  for (const flag of ["proof", "wait", "frame"] as const) {
+    const m = flagMeasure(o.line, flag);
+    terms[flag] = !!m && terms.measures.includes(m.id);
+  }
+  return terms;
 }
 export const active = (g: Game, i: number) =>
   g.offers[i].state === "signed" && !world.partners[i].migration;
@@ -466,15 +483,21 @@ function place(
 export function sign(g: Game, i: number, wanted?: Partial<Services>) {
   const o = g.offers[i],
     info = world.partners[i];
-  if (o.state !== "pending" || o.arrives > g.day || g.cash < o.price)
+  if (
+    o.state !== "pending" ||
+    o.arrives > g.day ||
+    g.day >= o.arrives + Math.round(g.p.offerValid) ||
+    g.cash < o.price
+  )
     return false;
   if (!info.migration && g.suspended > g.day) return false;
   if (o.price) cost(g, o.price, "acquisition");
   o.paid = o.price;
   o.state = "signed";
-  o.services = resolve(info, wanted);
-  o.commission = commissionOf(info, o.services);
+  if (o.deal.response !== "accepted") o.services = resolve(info, wanted);
+  o.commission = commissionOf(info, o.services, o.deal.fees);
   o.signed = g.day;
+  signDeal(o);
   o.analysis = 0;
   transfer(g, i);
   news(g, info.name + " · Portfolio signed · " + roleOf(info, o.services));
@@ -485,7 +508,7 @@ export function transfer(g: Game, i: number) {
   const o = g.offers[i],
     info = world.partners[i],
     // Honour the quote even if the purchase window crosses an index date.
-    terms = partnerTerms(o.base, i, o.services);
+    terms = partnerTerms(o.base, i, o.services, o.deal.fees);
   let members = 0,
     prospects = 0;
   for (const a of g.agents) {
@@ -517,6 +540,7 @@ function release(g: Game, i: number) {
 // Unanswered offers lapse; the partner takes its book elsewhere.
 export function lapseOffers(g: Game) {
   g.offers.forEach((o, i) => {
+    if (active(g, i)) return advanceDeal(g, i);
     if (
       o.state !== "pending" ||
       g.day !== o.arrives + Math.round(g.p.offerValid)
@@ -539,6 +563,7 @@ export function terminate(g: Game, i: number) {
     return false;
   });
   o.state = "ended";
+  o.deal.renewal = null;
   o.ended = g.day;
   release(g, i);
   news(
@@ -549,9 +574,11 @@ export function terminate(g: Game, i: number) {
 
 function salesChance(g: Game, a: Person, i: number) {
   const o = g.offers[i];
+  if (excluded(o.deal, a.line, a.segment)) return 0;
   return clamp(
     o.reach *
       partnerPlans[o.plan].sales *
+      demandFactor(o.deal, a.line, a.segment) *
       marketDemand(g, a) *
       (1 + customerEffect(g, a, i, "acquisition")),
   );
@@ -584,6 +611,11 @@ export function partnerTurn(g: Game, a: Person): boolean {
     return true;
   }
   adjustBook(g, a, -1);
+  if (excluded(o.deal, a.line, a.segment)) {
+    recordReview(g, a.line, a.count, "excluded");
+    drop(g, a, i, a.count);
+    return true;
+  }
   const keep =
     g.suspended > g.day
       ? 0
@@ -595,7 +627,11 @@ export function partnerTurn(g: Game, a: Person): boolean {
   const renewal = g.suspended > g.day ? 0 : caseModifier(g, "renewal", a.line);
   const roll = random(g);
   const chance =
-    clamp(keep * (1 + customerEffect(g, a, i, "retention"))) + renewal;
+    clamp(
+      keep *
+        demandFactor(o.deal, a.line, a.segment) *
+        (1 + customerEffect(g, a, i, "retention")),
+    ) + renewal;
   const trust = (g.rep - 50) / 400 + renewal;
   const issued =
     roll < chance && place(g, a, agreementTerms(g, i), count, true);

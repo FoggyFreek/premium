@@ -181,6 +181,7 @@ test("bought carrier books move to your own product at renewal, or leave without
     act(g, { kind: "accept", id: 3 });
     assert.ok(book(g, 3).length > 0);
     advance(g, g.offers[3].arrives + 366);
+    assert.equal(g.offers[3].deal.renewal, null);
     assert.equal(book(g, 3).length, 0);
   }
   const migrated = withCar.book.filter((id) => withCar.agents[id].line === 0);

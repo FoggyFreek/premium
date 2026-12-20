@@ -28,6 +28,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 function partners(g, doIt) {
   g.offers.forEach((o, id) => {
     const p = world.partners[id];
+    if (o.deal.renewal) doIt({ kind: "renewPartner", id });
     if (o.state === "pending" && o.arrives <= g.day) {
       if (p.migration) return doIt({ kind: "decline", id });
       if (!o.estimate) {
