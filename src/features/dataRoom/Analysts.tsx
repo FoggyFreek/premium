@@ -1,11 +1,11 @@
+import { useId, useState } from "react";
+import { AnalystReports } from "./AnalystReports";
 import { CarrierText } from "../../components/Carrier";
 import {
-  ChevronRight,
+  Files,
   Crosshair,
   FlaskConical,
   LockKeyhole,
-  Search,
-  ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
 import { Screen } from "../../lib/screens";
@@ -33,68 +33,160 @@ import {
   type Dim,
   type Month,
 } from "../../engine/analytics";
-import {
-  featureProject,
-  focusReady,
-  studyDays,
-  studySlots,
-  partnerWork,
-} from "../../engine/systems";
-import { measureById } from "../../engine/risk";
+import { studyDays, studySlots, partnerWork } from "../../engine/systems";
 import { Box } from "./Box";
 import { selectionLabel } from "./format";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("dataRoom");
 
-const kindText: Record<string, string> = {
-  intro: "First review complete",
-  cause: "Root cause found",
-  deeper: "Dig deeper",
-  event: "Passing event",
-  noise: "Normal variation",
-  spread: "Spread across products",
-  partner: "Partner book",
-  selection: "Selection reviewed",
-};
-
-export function Analysts({
-  g,
-  months,
-  focus,
-  clear,
-  open,
-}: {
+type DeskProps = {
   g: Game;
   months: Month[];
   focus: Focus | null;
   clear?: () => void;
   open: (f: Focus, dim: Dim | undefined, metric: StudyMetric) => void;
-}) {
-  const analysts = g.teams[3].count,
-    running = runningStudies(g),
-    slots = studySlots(g),
-    days = studyDays(g);
-  if (!analysts)
-    return (
-      <Box title={tr("Analyst desk")} className="signals analysts">
-        <div className="locked">
-          <LockKeyhole size={18} />
-          <p>
-            {tr(
-              "Hire an actuarial / data analyst. Analysts compare claims with your pricing basis, study the areas you point out and find the risk measures that fix them.",
-            )}
-          </p>
-          <button
-            type="button"
-            className="secondary small"
-            onClick={() => go(Screen.Workforce)}
+};
+
+const tabs = ["Research", "Reports"] as const;
+type DeskTab = (typeof tabs)[number];
+
+export function Analysts(props: DeskProps) {
+  const { g, open } = props;
+  const id = useId();
+  const [active, setActive] = useState<DeskTab>("Research");
+  const running = runningStudies(g);
+  const slots = studySlots(g);
+  const completed = g.studies.length - running.length;
+  const help = tr(
+    "Select a bar, a line or a matrix cell to point the analysts at it. Expected claims account for regular seasonal changes. Catastrophes and emerging risks can still push losses above expectations.",
+  );
+
+  return (
+    <Box
+      title={tr("Analyst desk")}
+      help={help}
+      className="signals analysts"
+      aside={
+        <>
+          {g.teams[3].count > 0 && (
+            <small>
+              {Math.min(running.length, slots)}/{slots} {tr("studies running")}
+              {tr(
+                running.length > slots &&
+                  ` · ${running.length - slots} paused until staffed`,
+              )}
+            </small>
+          )}
+          <div
+            role="tablist"
+            className="deskTabs"
+            aria-label={tr("Analyst desk")}
+            onKeyDown={(event) => {
+              let next: DeskTab;
+              switch (event.key) {
+                case "ArrowLeft":
+                case "ArrowRight":
+                  next = active === "Reports" ? "Research" : "Reports";
+                  break;
+                case "Home":
+                  next = "Research";
+                  break;
+                case "End":
+                  next = "Reports";
+                  break;
+                default:
+                  return;
+              }
+              event.preventDefault();
+              setActive(next);
+              event.currentTarget
+                .querySelectorAll("button")
+                [tabs.indexOf(next)].focus();
+            }}
           >
-            {tr("Open workforce")}
-          </button>
+            {tabs.map((tab) => {
+              const Icon = tab === "Research" ? FlaskConical : Files;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  id={id + tab}
+                  aria-selected={active === tab}
+                  aria-controls={id + tab + "Panel"}
+                  tabIndex={active === tab ? 0 : -1}
+                  onClick={() => setActive(tab)}
+                >
+                  <Icon size={15} />
+                  {tr(tab)}{" "}
+                  {tab === "Reports" && completed > 0 && (
+                    <span className="reportCount">{completed}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      }
+    >
+      {tabs.map((tab) => (
+        <div
+          key={tab}
+          role="tabpanel"
+          id={id + tab + "Panel"}
+          aria-labelledby={id + tab}
+          tabIndex={0}
+          hidden={active !== tab}
+        >
+          {active === tab &&
+            (tab === "Research" ? (
+              <Research {...props} running={running} slots={slots} />
+            ) : (
+              <AnalystReports
+                g={g}
+                running={running}
+                slots={slots}
+                open={(focus, dim, metric) => {
+                  open(focus, dim, metric);
+                  if (dim) setActive("Research");
+                }}
+              />
+            ))}
         </div>
-      </Box>
+      ))}
+    </Box>
+  );
+}
+
+function Research({
+  g,
+  months,
+  focus,
+  clear,
+  open,
+  running,
+  slots,
+}: DeskProps & { running: Study[]; slots: number }) {
+  if (!g.teams[3].count)
+    return (
+      <div className="locked">
+        <LockKeyhole size={18} />
+        <p>
+          {tr(
+            "Hire an actuarial / data analyst. Analysts compare claims with your pricing basis, study the areas you point out and find the risk measures that fix them.",
+          )}
+        </p>
+        <button
+          type="button"
+          className="secondary small"
+          onClick={() => go(Screen.Workforce)}
+        >
+          {tr("Open workforce")}
+        </button>
+      </div>
     );
+  const days = studyDays(g);
   const v =
     focus && months.length ? period(months, (m) => focusVec(m, focus)) : null;
   const alerts = openAlerts(g);
@@ -108,27 +200,12 @@ export function Analysts({
         ? "severity"
         : "frequency",
     );
-  const reports = g.studies
-    .filter((x) => x.done)
-    .slice(-5)
-    .reverse();
   const starter = introLine(g);
   const busy = running.length >= slots,
     broke = g.cash < g.p.studyFee;
+
   return (
-    <Box
-      title={tr("Analyst desk")}
-      className="signals analysts"
-      aside={
-        <small>
-          {Math.min(running.length, slots)}/{slots} {tr("studies running")}
-          {tr(
-            running.length > slots &&
-              ` · ${running.length - slots} paused until staffed`,
-          )}
-        </small>
-      }
-    >
+    <>
       {partnerWork(g) > 0 && (
         <p className="muted">
           {tr("Study slots reserved for partner analysis ·")} {partnerWork(g)}
@@ -186,19 +263,11 @@ export function Analysts({
             </button>
           )}
         </span>
-        <p className="vizNote">
-          {months.length
-            ? tr(monthLabel(months[0].m)) +
-              " – " +
-              tr(monthLabel(months.at(-1)!.m))
-            : ""}{" "}
-          {tr(
-            "· Select a bar, a line or a matrix cell to point the analysts at it.",
-          )}{" "}
-          {tr(
-            "Expected claims account for regular seasonal changes. Catastrophes and emerging risks can still push losses above expectations.",
-          )}
-        </p>
+        {months.length > 0 && (
+          <p className="vizNote">
+            {tr(monthLabel(months[0].m))} – {tr(monthLabel(months.at(-1)!.m))}
+          </p>
+        )}
         {draft && (
           <button
             className="secondary small"
@@ -320,109 +389,6 @@ export function Analysts({
           </ul>
         </section>
       )}
-
-      {(running.length > 0 || reports.length > 0) && (
-        <section aria-label={tr("Reports")}>
-          <h4>{tr("Reports")}</h4>
-          <ul className="reports">
-            {running.map((x) => (
-              <li key={x.id}>
-                <span className="signalTitle">
-                  <FlaskConical size={15} className="amber" />
-                  <b>
-                    <CarrierText>{selectionLabel(x.focus)}</CarrierText>
-                  </b>
-                </span>
-                <span>
-                  {tr(
-                    x.intro
-                      ? "First review"
-                      : studyMetrics.find((m) => m.id === x.metric)!.question,
-                  )}{" "}
-                  {tr("· due")} {date(x.due)}
-                </span>
-                <progress max={x.due - x.day} value={g.day - x.day} />
-              </li>
-            ))}
-            {reports.map((x) => (
-              <Report
-                key={x.id}
-                x={x}
-                open={open}
-                ready={!x.result?.next || focusReady(g, x.result.next)}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-    </Box>
-  );
-}
-
-function Report({
-  x,
-  open,
-  ready,
-}: {
-  x: Study;
-  ready: boolean;
-  open: (f: Focus, dim: Dim | undefined, metric: StudyMetric) => void;
-}) {
-  const r = x.result!;
-  return (
-    <li className={"report " + r.kind}>
-      <span className="signalTitle">
-        {r.kind === "cause" ? (
-          <ShieldCheck size={15} className="good" />
-        ) : r.kind === "deeper" ? (
-          <Search size={15} className="amber" />
-        ) : (
-          <ChevronRight size={15} />
-        )}
-        <b>
-          {tr(
-            r.kind === "cause" && !r.measures.length
-              ? "Cause found · reprice"
-              : kindText[r.kind],
-          )}
-        </b>
-        <em>
-          <CarrierText>{selectionLabel(x.focus)}</CarrierText>
-        </em>
-      </span>
-      <span>{tr(r.text)}</span>
-      {r.measures.length > 0 && (
-        <span className="chips">
-          {r.measures.map((id) => (
-            <span key={id}>{tr(measureById.get(id)?.name)}</span>
-          ))}
-        </span>
-      )}
-      {r.kind === "deeper" && r.next && (
-        <button
-          type="button"
-          className="secondary small"
-          disabled={!ready}
-          onClick={() => open(r.next!, r.dim, x.metric)}
-        >
-          {ready
-            ? tr("Follow the lead")
-            : tr(
-                "Needs the {0}",
-                tr(featureProject("mart").name).toLowerCase(),
-              )}{" "}
-          {ready ? <ChevronRight size={13} /> : <LockKeyhole size={13} />}
-        </button>
-      )}
-      {r.measures.length > 0 && (
-        <button
-          type="button"
-          className="secondary small"
-          onClick={() => open(blank(x.focus.line), undefined, x.metric)}
-        >
-          {tr("Review measures")} <ChevronRight size={13} />
-        </button>
-      )}
-    </li>
+    </>
   );
 }

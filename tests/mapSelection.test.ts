@@ -23,6 +23,11 @@ test("the atlas selects a province only on a land click, including after panning
   t.after(cleanup);
   const { Country } = await import("../src/features/map/Country");
   const ui = render(createElement(Country));
+  assert.equal(
+    ui.container.querySelector(".layerButtons [aria-expanded]")?.textContent,
+    "Population",
+    "a new game starts with Population and no extra layers",
+  );
   const terrain = ui.container.querySelector(".terrain")!;
   const selection = () =>
     ui.container.querySelector('.scope [aria-pressed="true"]')?.textContent;
@@ -69,4 +74,23 @@ test("the atlas selects a province only on a land click, including after panning
   // At 1.3x with a 300px pan, the point (400, 200) is now at (640, 140).
   clickLand(640, 140);
   assert.equal(selection(), "Highfold province");
+
+  const layers = () =>
+    w.document.querySelector(".layerButtons [aria-expanded]")!;
+  fireEvent.click(layers());
+  fireEvent.click(ui.getByRole("radio", { name: "Burglary" }));
+  fireEvent.click(ui.getByRole("checkbox", { name: "Flood plains" }));
+  ui.unmount();
+  const returned = render(createElement(Country));
+  assert.equal(layers().textContent, "Burglary + 1");
+  fireEvent.click(layers());
+  assert.ok(
+    returned.getByRole("checkbox", { name: "Flood plains", checked: true }),
+  );
+  returned.unmount();
+
+  const store = await import("../src/stores/game");
+  store.restart(store.game.seed);
+  render(createElement(Country));
+  assert.equal(layers().textContent, "Population");
 });

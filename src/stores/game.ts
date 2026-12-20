@@ -15,6 +15,14 @@ import {
 } from "../engine/model";
 import { deserializeGame, serializeGame, saveKey, logKey, saveVersion } from "./save";
 import { checkCareer } from "./career";
+import {
+  emergencyKind,
+  eventTitle,
+  isMuted,
+  mutedMessages,
+  upcomingRenewals,
+  storyKind,
+} from "./messages";
 import { paperDue } from "../engine/marketNews";
 import { act } from "../engine/actions";
 import { tick, report } from "../engine/tick";
@@ -157,29 +165,44 @@ function save(flush = false) {
   }
 }
 export let preventionDraft: Plan | undefined;
-export let productFocus = 0;
+export let productFocus = { line: 0 };
 export let partnerFocus = -1;
 export function selectPartner(id: number) {
   partnerFocus = id;
   update();
 }
-export let claimsFocus: { line: number; area: number } | undefined;
+export let claimsFocus: { line: number; area: number; age?: number } | undefined;
 export let interviewFocus: number | undefined;
+// A new case or a later finding can stop play before the player opens its pin.
+let interviewPause: { id: number; speed: number } | undefined;
 export function closeInterviewFile() {
+  const pause = interviewPause;
+  const resume = pause && pause.id === interviewFocus && !interviewDue(game);
   interviewFocus = undefined;
-  update();
+  if (resume) {
+    interviewPause = undefined;
+    changeSpeed(pause.speed);
+  } else update();
 }
 export function reviewInterview(id: number) {
+  if (speed) interviewPause = { id, speed };
+  // A saved, undecided case has no previous browser speed.
+  else if (
+    !interviewPause &&
+    interviewDue(game) &&
+    game.interviews?.[0].claim.id === id
+  )
+    interviewPause = { id, speed: 1 };
   interviewFocus = id;
   changeSpeed(0);
   go(Screen.Country);
 }
-export function reviewClaims(line: number, area: number) {
-  claimsFocus = { line, area };
+export function reviewClaims(line: number, area: number, age?: number) {
+  claimsFocus = { line, area, ...(age !== undefined && { age }) };
   go(Screen.DataRoom);
 }
 export function reviewProduct(line: number) {
-  productFocus = line;
+  productFocus = { line };
   go(Screen.Products);
 }
 export function openPrevention(plan: Plan) {
@@ -190,7 +213,7 @@ export function go(id: ScreenId) {
   if (id !== Screen.Country) interviewFocus = undefined;
   if (id !== Screen.Partners) partnerFocus = -1;
   if (id !== Screen.DataRoom) claimsFocus = undefined;
-  if (id !== Screen.Products) productFocus = 0;
+  if (id !== Screen.Products) productFocus = { line: 0 };
   if (id !== Screen.Campaigns) preventionDraft = undefined;
   if (game.office === -1 && id !== Screen.Country) return;
   trackScreen();
@@ -204,14 +227,86 @@ export function reviewRequest(id: number) {
   if (reviewing !== null) log("review", { id });
   update();
 }
+const sickLeaveKey = "premium:sickLeaveAlerts";
+const workloadKey = "premium:workloadAlerts";
+export let workloadAlerts = localStorage.getItem(workloadKey) === "on";
+export let workloadTeams: number[] = [];
+export function toggleWorkloadAlerts() {
+  workloadAlerts = !workloadAlerts;
+  localStorage.setItem(workloadKey, workloadAlerts ? "on" : "off");
+  update();
+}
+export let sickLeaveAlerts = localStorage.getItem(sickLeaveKey) !== "off";
+export let sickLeaveTeams: number[] = [];
+export function toggleSickLeaveAlerts() {
+  sickLeaveAlerts = !sickLeaveAlerts;
+  localStorage.setItem(sickLeaveKey, sickLeaveAlerts ? "on" : "off");
+  update();
+}
+export function workforceAlertDue() {
+  return sickLeaveTeams.length > 0 || workloadTeams.length > 0;
+}
+export function dismissWorkforceAlert(view = false) {
+  sickLeaveTeams = [];
+  workloadTeams = [];
+  if (view) {
+    changeSpeed(0);
+    go(Screen.Workforce);
+  } else update();
+}
+export let annualReportPause: number | undefined;
+export function closeAnnualReport() {
+  const resume = annualReportPause;
+  if (resume === undefined) return;
+  annualReportPause = undefined;
+  changeSpeed(resume);
+}
 export function changeSpeed(n: number) {
+  if (annualReportPause !== undefined) return;
   reviewing = null;
   speed = game.ending || interviewDue(game) ? 0 : n;
+  if (speed) interviewPause = undefined;
   log("speed", { speed });
   update();
 }
 export function emergencyCards(g: Game) {
   return g.cards.filter((card) => events.cards[card.type].emergency);
+}
+// Freeze the selection for an open edition. Checking a box must not remove
+// the current story or resume the clock while the player is still reading.
+let editionMutes = mutedMessages();
+function answerMutedEmergencies() {
+  for (const card of emergencyCards(game)) {
+    if (editionMutes.has(emergencyKind(game, card)))
+      dispatch({
+        kind: "respond",
+        id: card.id,
+        choice: events.cards[card.type].default,
+      });
+  }
+}
+
+export function paperContent(g: Game) {
+  const muted = g === game ? editionMutes : mutedMessages();
+  const deliveries = muted.has("delivery")
+    ? []
+    : g.rd.history.filter((item) => item.day === g.day && !item.delay);
+  // An emergency story stays in the edition only while its own response
+  // is pending. This also survives a reload partway through a busy day.
+  const pending = new Set(
+    emergencyCards(g)
+      .filter((card) => card.day === g.day)
+      .map((card) => eventTitle(card.title)),
+  );
+  const stories = g.marketNews.headlines
+    .filter((item) => item.day === g.day && item.article)
+    .map((item) => ({ item, kind: storyKind(item.title) }))
+    .filter(
+      ({ item, kind }) =>
+        !muted.has(kind) &&
+        (kind === "market" || pending.has(eventTitle(item.title))),
+    );
+  return { deliveries, stories };
 }
 // A transient introduction only. The offer itself follows its usual lifecycle.
 export let opportunity = -1;
@@ -224,8 +319,18 @@ export function closeOpportunity(view = false) {
     go(Screen.Partners);
   } else update();
 }
+export function renewalReminders(g: Game) {
+  const muted = g === game ? editionMutes : mutedMessages();
+  return g.ending || g.marketNews.readDay === g.day || muted.has("renewal")
+    ? []
+    : upcomingRenewals(g);
+}
 export function newsDue(g: Game) {
-  return paperDue(g) || (!g.ending && emergencyCards(g).length > 0);
+  if (!g.ending && emergencyCards(g).length) return true;
+  if (renewalReminders(g).length) return true;
+  if (!paperDue(g)) return false;
+  const { deliveries, stories } = paperContent(g);
+  return deliveries.length > 0 || stories.length > 0;
 }
 export function editionDue(g: Game) {
   return newsDue(g) || (g === game && opportunity >= 0);
@@ -241,10 +346,16 @@ export function acknowledgeAudit() {
   changeSpeed(0);
   scheduleSave();
 }
+function investmentValue(a: Action) {
+  if (a.kind === "trade") return game.stocks[a.sector]?.units;
+  if (a.kind === "short") return game.stocks[a.sector]?.short?.units;
+  if (a.kind === "rule" && a.key === "inside") return !!game.rules.inside;
+}
 export function dispatch(a: Action) {
   if (game.ending || (a.kind === "tune" && game.campaign?.mode === "ranked"))
     return;
-  if (a.kind === "respond" || a.kind === "reinforce") {
+  const responding = a.kind === "respond" || a.kind === "reinforce";
+  if (responding) {
     if (reviewing === a.id) reviewing = null;
     log("response", {
       id: a.id,
@@ -254,11 +365,23 @@ export function dispatch(a: Action) {
   log("decision", { action: a });
   logDecision(game, a);
   const launchLine = a.kind === "product" && !game.products[a.line] ? a.line : undefined;
+  const before = investmentValue(a);
+  const emergency =
+    responding && emergencyCards(game).find((card) => card.id === a.id);
   act(game, a);
+  if (
+    emergency &&
+    !game.cards.includes(emergency) &&
+    paperDue(game) &&
+    !newsDue(game)
+  )
+    game.marketNews.readDay = game.day;
   checkCareer(game, "action", launchLine);
   if (a.kind === "decideClaim" || a.kind==="assess") interviewFocus = a.id;
   if (a.kind === "office") speed = 1;
-  update();
+  // Keep the trading day open for follow-up orders until the player resumes.
+  if (speed && before !== investmentValue(a)) changeSpeed(0);
+  else update();
   scheduleSave();
 }
 let timer = 0;
@@ -335,11 +458,20 @@ function replace(next: Game) {
   pending = undefined;
   archiveStatus = "idle";
   game = next;
+  sickLeaveAlerts = true;
+  sickLeaveTeams = [];
+  localStorage.removeItem(sickLeaveKey);
+  workloadAlerts = false;
+  workloadTeams = [];
+  localStorage.removeItem(workloadKey);
+  annualReportPause = undefined;
+  editionMutes = mutedMessages();
   checkCareer(game, "load");
   opportunity = partnerFocus = -1;
   claimsFocus = undefined;
   interviewFocus = undefined;
-  productFocus = 0;
+  interviewPause = undefined;
+  productFocus = { line: 0 };
   preventionDraft = undefined;
   started = Date.now();
   screen = Screen.Country;
@@ -357,6 +489,8 @@ export function minutesPerYear(g: Game) {
   return g.p.minutes / 2;
 }
 
+// A game saved while an emergency was open may now have its type muted.
+answerMutedEmergencies();
 let elapsed = 0,
   previous = performance.now();
 window.setInterval(() => {
@@ -369,6 +503,7 @@ window.setInterval(() => {
     game.office < 0 ||
     game.ending ||
     game.audit.pending ||
+    workforceAlertDue() ||
     interviewDue(game) ||
     editionDue(game)
   )
@@ -380,11 +515,25 @@ window.setInterval(() => {
     for (const c of game.cards)
       if (c.due <= game.day + 1)
         log("ignored", { id: c.id, default: events.cards[c.type].default });
+    const period = game.period;
+    const withinLimit =
+      sickLeaveAlerts && game.teams.map((team) => team.sick <= 0.1);
     tick(game);
+    if (workloadAlerts && !game.ending)
+      workloadTeams = game.teams.flatMap((team, i) =>
+        team.count && team.over === 14 ? [i] : [],
+      );
+    if (withinLimit && !game.ending)
+      sickLeaveTeams = game.teams.flatMap((team, i) =>
+        withinLimit[i] && team.count && team.sick > 0.1 ? [i] : [],
+      );
+    editionMutes = mutedMessages();
     checkCareer(game, "day");
-    opportunity = game.offers.findIndex(
-      (o) => o.arrives === game.day && o.state === "pending",
-    );
+    opportunity = isMuted("offer")
+      ? -1
+      : game.offers.findIndex(
+          (o) => o.arrives === game.day && o.state === "pending",
+        );
     recordDay(game);
     for (const c of game.cards)
       if (!cardTimes.has(c.id)) {
@@ -396,6 +545,7 @@ window.setInterval(() => {
           emergency: !!events.cards[c.type].emergency,
         });
       }
+    answerMutedEmergencies();
     if (game.ending) {
       speed = 0;
       trackScreen();
@@ -403,17 +553,35 @@ window.setInterval(() => {
       void finish()?.catch(() => {});
     }
     const departure = game.resignations.at(-1)?.day === game.day;
-    const empty = departure && game.resignations.some(
-      (n) => n.day === game.day && !game.teams[n.team].count,
-    );
+    const empty =
+      departure &&
+      !isMuted("resignation") &&
+      game.resignations.some(
+        (n) => n.day === game.day && !game.teams[n.team].count,
+      );
     if (empty) speed = 0;
     const file = game.interviews?.[0];
-    const interview = interviewDue(game) || (file?.refusal && file.result?.day === game.day);
+    const interview =
+      file &&
+      (interviewDue(game) || (file.refusal && file.result?.day === game.day));
     if (interview) {
+      interviewPause = { id: file.claim.id, speed };
       speed = 0;
       interviewFocus = undefined;
     }
-    const breaking = interview || empty || game.audit.pending || editionDue(game);
+    // Preserve any independent stop on the same day, including game over.
+    const yearClosed = game.period !== period;
+    if (yearClosed) {
+      annualReportPause = speed;
+      speed = 0;
+    }
+    const breaking =
+      yearClosed ||
+      interview ||
+      empty ||
+      game.audit.pending ||
+      editionDue(game) ||
+      workforceAlertDue();
     if (!game.ending && (game.day % 5 === 0 || breaking || departure)) scheduleSave();
     update();
     if (breaking) {

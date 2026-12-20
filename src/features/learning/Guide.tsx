@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { MuteMessage } from "../../components/EventMessages";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -435,6 +436,7 @@ export function AwardNotice({ id, show }: { id: Badge; show: Show }) {
       >
         <X size={16} />
       </button>
+      <MuteMessage kind="achievement" />
     </div>
   );
 }

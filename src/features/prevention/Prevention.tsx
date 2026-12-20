@@ -16,6 +16,7 @@ import {
 import { Screen } from "../../lib/screens";
 import { useGame, preventionDraft, go } from "../../stores/game";
 import { money } from "../../lib/format";
+import { campaignBenefit } from "../../lib/campaignBenefit";
 import { world } from "../../engine/model";
 import { familyInfo, HISTORY, republic } from "../../engine/republic";
 import { dataDown } from "../../engine/systems";
@@ -346,10 +347,13 @@ export function Prevention() {
                 <h2>{tr(initiative[plan.key].name)}</h2>
                 <p>{target(initiative[plan.key], plan.line)}</p>
                 <p>{audience(plan)}</p>
-                <p className={net > 0 ? "pvImpact" : "amber"}>
-                  {money(net)} {tr("estimated net claims benefit")}
+                <p className={net >= 0 ? "pvImpact" : "amber"}>
                   {tr(
-                    net <= 0 &&
+                    "Estimated net claims benefit · {0}",
+                    campaignBenefit(net).label,
+                  )}
+                  {tr(
+                    net < 0 &&
                       " · Consider a narrower audience or lower budget",
                   )}
                 </p>

@@ -402,13 +402,7 @@ export function Editor({ line }: { line: number }) {
                 {tr(world.lines[line])} ·{" "}
                 {tr(product ? "Active product" : "New product")}
               </h3>
-              <div className="actions">
-                {note && <span className="good">{tr(note)}</span>}
-                <button disabled={!ok} className="primary small" onClick={save}>
-                  {tr(product ? "Save pricing" : "Launch product")}{" "}
-                  <ArrowUpRight size={14} />
-                </button>
-              </div>
+              {note && <span className="good">{tr(note)}</span>}
             </div>
             <div className="tariffTerms">
               <Slider
@@ -504,6 +498,14 @@ export function Editor({ line }: { line: number }) {
                 {tr("Buyers stop at 50% above market after adjustments.")}
               </p>
             )}
+            <button
+              disabled={!ok}
+              className="primary tariffSubmit"
+              onClick={save}
+            >
+              {tr(product ? "Save pricing" : "Launch product")}{" "}
+              <ArrowUpRight size={18} />
+            </button>
           </section>
           <section>
             <div className="tariffTitle">

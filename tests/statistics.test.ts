@@ -476,10 +476,7 @@ test("all seven layers have records, trends and consistent denominators across t
     panel.innerHTML = html;
     assert.equal(panel.querySelector(".office"), null);
     assert.doesNotMatch(panel.querySelector("h2")!.textContent, /HQ/);
-    assert.match(
-      panel.querySelector(".book")!.textContent,
-      /policies in force · \d+ open claims/,
-    );
+    assert.doesNotMatch(panel.textContent, /policies in force|open claims/);
     assert.ok(panel.querySelector(".records .spark"));
     assert.ok(panel.querySelector(".localRisks"));
   }

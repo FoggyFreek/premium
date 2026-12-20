@@ -1,4 +1,4 @@
-import { incidents, paperwork } from "../config/interviewScenes";
+import { incidents, paperwork, type Evidence } from "../config/interviewScenes";
 import { bear, casebook } from "../config/casebook";
 import type { Claim } from "./model";
 import type { Interview, Question } from "./interviews";
@@ -116,8 +116,8 @@ export function selectCase(
     return extra;
 }
 
-// A claimant can tell us either half of the story. A follow-up checks the
-// other half independently. Only the relationship between the records depends
+// A route starts with a customer reply or a record, then checks the other
+// half independently. Only the relationship between the records depends
 // on the finding. Wording, source names and order use independent keys.
 export function makeStory(
   history: Interview[],
@@ -199,37 +199,41 @@ export function makeStory(
     const [prompt, answer] = extras[Math.floor(pick(31) * extras.length)];
     questions.push({ id: "context", prompt, source: "Customer", answer });
   }
+  const record = (evidence: Evidence): Omit<Question, "id"> => {
+    const [prompt, source, answer] = evidence.slice(-3);
+    return {
+      prompt,
+      source,
+      answer: render(answer),
+      references: references(answer),
+      attachment:
+        evidence === t.link
+          ? { kind: "identity", label: t.field, value: values.mine }
+          : {
+              kind: "register",
+              entries: t.entries.map(([value, detail, symbol]) => [
+                render(value),
+                render(detail),
+                symbol,
+              ]),
+            },
+    };
+  };
   for (const [id, question, check] of [
     ["timeline", t.link, t.trace],
     ["witness", t.trace, t.link],
   ] as const) {
     questions.push(
-      {
-        id,
-        prompt: render(question[0]),
-        answer: render(question[1]),
-        references: references(question[1]),
-        source: "Customer",
-      },
-      {
-        id: id + "Check",
-        prompt: check[2],
-        source: check[3],
-        answer: render(check[4]),
-        references: references(check[4]),
-        after: id,
-        attachment:
-          id === "timeline"
-            ? {
-                kind: "register",
-                entries: t.entries.map(([value, detail, symbol]) => [
-                  render(value),
-                  render(detail),
-                  symbol,
-                ]),
-              }
-            : { kind: "identity", label: t.field, value: values.mine },
-      },
+      question.length === 3
+        ? { id, ...record(question) }
+        : {
+            id,
+            prompt: render(question[0]),
+            answer: render(question[1]),
+            references: references(question[1]),
+            source: "Customer",
+          },
+      { id: id + "Check", ...record(check), after: id },
     );
   }
   const route = pick(32) < 0.5 ? t.link : t.trace;
@@ -243,12 +247,14 @@ export function makeStory(
     proofNote: doc[0],
     discrepancy: context ? context + " " + render(t.note) : render(t.note),
     questions,
-    lead: experienced
-      ? "Try “" +
-        route[0] +
-        "” and compare the reply with the independent record."
-      : "",
+    lead: !experienced
+      ? ""
+      : route.length === 3
+        ? "Check both records. Only the row with this claim’s payment ID matters."
+        : "Try “" +
+          route[0] +
+          "” and compare the reply with the independent record.",
     trail,
-    conclusion: t.conclusion[Number(!!q.fraud)],
+    conclusion: render(t.conclusion[Number(!!q.fraud)]),
   };
 }

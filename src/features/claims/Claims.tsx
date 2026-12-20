@@ -4,12 +4,17 @@ import { InterviewDesk } from "./Interview";
 import { ArrowUpRight } from "lucide-react";
 import { Screen } from "../../lib/screens";
 import { ImpactReview } from "../../components/ImpactReview";
+import { StpReview } from "../../components/StpReview";
 import {
   fraudDown,
   operationsPaused,
   operationsResume,
   fraudLevel,
   performanceOf,
+  stpCeiling,
+  stpKeys,
+  stpLimit,
+  stpReady,
   FRAUD,
 } from "../../engine/systems";
 import {
@@ -38,7 +43,8 @@ const tr = translator("claims");
 
 export function Claims() {
   const g = useGame(),
-    [view, set] = useState<"queue" | "partners" | "history">("queue"),
+    [view, set] = useState<"queue" | "partners" | "history" | "stp">("queue"),
+    stp = stpReady(g),
     history = view === "history",
     items = history ? g.recent : view === "partners" ? g.partnerQueue : g.queue;
   const rate = baseDetection(g);
@@ -104,6 +110,7 @@ export function Claims() {
         </Box>
       </div>
       <Box
+        className="claimsDesk"
         title={tr("Claims desk")}
         help={tr(
           "After {0} days each open claim costs {1}/day. After {2} days it also costs reputation daily.",
@@ -155,6 +162,11 @@ export function Claims() {
             <button aria-pressed={history} onClick={() => set("history")}>
               {tr("Recent decisions")}
             </button>
+            {stp && (
+              <button aria-pressed={view === "stp"} onClick={() => set("stp")}>
+                {tr("STP limits")}
+              </button>
+            )}
           </div>
           <button className="secondary" onClick={() => go(Screen.Workforce)}>
             {g.teams[1].count}{" "}
@@ -162,7 +174,39 @@ export function Claims() {
             {tr("· Manage")}
           </button>
         </div>
-        {items.length ? (
+        {stp && view === "stp" ? (
+          <>
+            <p>
+              {tr(
+                "New in-house claims with a risk score below 50 settle immediately up to the product limit after cover and excess. Coverage reviews stay manual.",
+              )}{" "}
+              {tr(
+                "Set a limit from {0} (off) to {1}.",
+                money(0),
+                money(stpCeiling(g)),
+              )}
+            </p>
+            {fraudDown(g) && (
+              <p className="amber">
+                {tr("STP is paused until fraud checks resume.")}
+              </p>
+            )}
+            <div className="split">
+              {world.lines.map((name, line) => (
+                <Slider
+                  key={name}
+                  title={tr(name)}
+                  min={0}
+                  max={stpCeiling(g)}
+                  resetValue={g.p.instant}
+                  unit="€"
+                  value={stpLimit(g, line)}
+                  set={(value) => rule(stpKeys[line], value)}
+                />
+              ))}
+            </div>
+          </>
+        ) : items.length ? (
           <Table
             head={[
               "Claim",
@@ -204,7 +248,12 @@ export function Claims() {
                   <td>{q.paid == null ? "—" : scoreMoney(q.paid)}</td>
                 )}
                 <td>{q.score}/100</td>
-                <td>{tr(q.status)}</td>
+                <td>
+                  {tr(q.status)}
+                  {q.instant && (
+                    <p className="good">{tr("Instant decision")}</p>
+                  )}
+                </td>
                 <td>
                   {history ? (
                     g.interviews?.some((c) => c.claim.id === q.id) ? (
@@ -250,6 +299,7 @@ export function Claims() {
           </p>
         )}
       </Box>
+      {view === "stp" && <StpReview />}
       <ImpactReview />
     </>
   );

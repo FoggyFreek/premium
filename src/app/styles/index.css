@@ -7,7 +7,6 @@
 @import "./controls.css";
 @import "./responsive.css";
 @import "./panels.css";
-@import "../../features/dataRoom/register.css";
 @import "./compact.css";
 @import "./fields.css";
 @import "../../features/investments/market.css";
@@ -32,5 +31,6 @@
 @import "../../features/reinsurance/reinsurance.css";
 @import "../../features/company/timeline.css";
 @import "../../features/finance/annual.css";
+@import "../../features/claims/claims.css";
 @import "../../features/claims/interview.css";
 @import "../../features/learning/learning.css";

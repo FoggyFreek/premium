@@ -28,6 +28,7 @@ import {
   type Action,
 } from "../src/engine/model";
 import { fileLoss } from "../src/engine/claims";
+import { schedule } from "../src/engine/coverage";
 import { tick } from "../src/engine/tick";
 import { deserializeGame, serializeGame } from "../src/stores/save";
 
@@ -505,9 +506,30 @@ test("unsupported perils, delegation, retired products and closing days bypass i
   }
 });
 
+test("editor products offer a fraud interview after a coverage review and replay both", () => {
+  const g = create(5);
+  const logs: Playtest["logs"] = [];
+  function play(action: Action) {
+    logs.push({ day: g.day, kind: "decision", action });
+    act(g, action);
+  }
+  play({ kind: "office", city: 1 });
+  for (let line = 0; line < 8; line++)
+    play({ kind: "product", line, value: schedule(g.p, line) });
+  while (g.day < 365 && !g.ending) tick(g);
+  const [fraud, coverage] = g.interviews!;
+  assert.ok(coverage?.assessment);
+  assert.ok(fraud?.terms.modules);
+  assert.equal(fraud.assessment, undefined);
+  assert.ok(fraud.questions.length);
+  assert.ok(fraud.claim.day - coverage.claim.day >= 183);
+  const copy = replay({ seed: g.seed, logs, day: g.day });
+  assert.deepEqual(copy.interviews, g.interviews);
+});
+
 test("actual filings replay questions, review date and result across saves", () => {
   // The first interview on this weather calendar is the clinic case.
-  const g = create(19),
+  const g = create(6),
     logs: Playtest["logs"] = [];
   function play(action: Action) {
     logs.push({ day: g.day, kind: "decision", action });

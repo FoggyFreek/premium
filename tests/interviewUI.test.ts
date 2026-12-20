@@ -13,6 +13,9 @@ import { auditChance } from "../src/engine/audit";
 import { Screen } from "../src/lib/screens";
 import { pct } from "../src/lib/format";
 import { fileLoss } from "../src/engine/claims";
+import { makeStory } from "../src/engine/interviewStory";
+import { setLanguage, translator } from "../src/lib/i18n";
+import { schedule } from "../src/engine/coverage";
 import { act, resolveReview } from "../src/engine/actions";
 import { saveKey, serializeGame } from "../src/stores/save";
 
@@ -83,6 +86,7 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   assert.ok(ui.getByRole("dialog"));
   click(/Close file/);
   assert.equal(ui.queryByRole("dialog"), null);
+  assert.equal(store.speed, 0);
   click(/Review claim/);
   const dossier = () => ui.getByRole("region", { name: "Claim dossier" });
   const judgement = () => ui.queryByRole("status", { name: "Decision review" });
@@ -121,6 +125,20 @@ test("the interview pauses fast play, hides the finding, and links the Board res
     ui.container.textContent!,
     /Paid · Genuine loss|Valdoria Disputes Board|camera shows|Risk \d+|replacement frame is the one/i,
   );
+  const cover = () => ui.getByRole("region", { name: "Issued cover" });
+  const value = (label: string) =>
+    ui.getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
+  assert.equal(ui.queryByRole("region", { name: "Issued cover" }), null);
+  click(/^Cover$/);
+  assert.ok(ui.getByRole("button", { name: "Cover", pressed: true }));
+  assert.equal(ui.queryByRole("region", { name: "Submitted claim" }), null);
+  assert.equal(value("Loss before cover"), "€8,000.00");
+  assert.equal(value("Reimbursement"), "80%");
+  assert.equal(value("Deductible"), "€100");
+  assert.equal(value("Proof of value"), "Receipt or valuation report required");
+  assert.equal(value("Frame registration"), "Required");
+  assert.doesNotMatch(cover().textContent!, /Risk score|G-618|G-681/);
+  assert.deepEqual(store.game.interviews![0].asked, []);
   click(/Which frame did the workshop/);
   assert.match(evidence().textContent!, /Customer.*G-618/s);
   assert.doesNotMatch(evidence().textContent!, /Station log|G-681/);
@@ -163,6 +181,9 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   assert.equal(judgement(), null);
   assert.match(ui.container.textContent!, /Review window open/);
   assert.doesNotMatch(ui.container.textContent!, /Genuine loss|Disputes Board/);
+  assert.equal(store.speed, 0);
+  click(/Close file/);
+  assert.equal(store.speed, 1);
   const log = JSON.parse(store.telemetry());
   assert.deepEqual(log.initial, g.initial);
   assert.deepEqual(
@@ -184,7 +205,14 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   assert.match(ui.container.textContent!, /Net outflow €9,450.00/);
   assert.match(ui.container.textContent!, /replacement frame is the one/i);
   assert.match(ui.container.textContent!, /-8 percentage points/);
-  click(/Close file/);
+  click(/^Cover$/);
+  assert.equal(value("Risk score"), c.claim.score + "/100");
+  assert.equal(store.speed, 0);
+  fireEvent(
+    ui.getByRole("dialog"),
+    new window.Event("cancel", { cancelable: true }),
+  );
+  assert.equal(store.speed, 1);
   ui.rerender(createElement(InterviewDesk));
   assert.match(ui.container.textContent!, /Active claim decisions/);
   assert.equal(ui.queryByRole("article"), null);
@@ -236,4 +264,101 @@ test("the interview pauses fast play, hides the finding, and links the Board res
     );
     ui.rerender(createElement(InterviewNotice));
   }
+
+  // Either record can be opened first. The second must count as the check,
+  // leaving the third turn for proof of value.
+  const tr = translator("claims");
+  for (const [language, first, second, fraud] of [
+    ["nl", /Zoek het betalingskenmerk/, /Bekijk het bankoverzicht/, ""],
+    ["en", /Check the bank report/, /Look up the payment ID/, "Staged claim"],
+  ] as const) {
+    setLanguage(language);
+    Object.assign(store.game, structuredClone(g));
+    const file = store.game.interviews![0];
+    file.claim.fraud = fraud;
+    // Hold the bank report fixed (3328 returned, 3381 cleared).
+    const rolls: Record<number, number> = {
+      20: 0.8,
+      22: 2328.5 / 8800,
+      23: 52.5 / 90,
+    };
+    const pick = (key: number) => rolls[key] ?? 0;
+    if (language === "nl") {
+      const car = makeStory(
+        [],
+        { ...file.claim, line: 0, peril: 2 },
+        pick,
+        true,
+      );
+      assert.match(
+        tr(car.discrepancy),
+        /^De camera bij de uitrit .*aankwam\. We stuurden .*polisadministratie .*bankoverzicht\.$/,
+      );
+    }
+    Object.assign(file, makeStory([], file.claim, pick, true));
+    ui.rerender(map());
+    assert.match(
+      ui.container.textContent!,
+      /verschillende klanten|different customers/,
+    );
+    click(first);
+    click(second);
+    assert.equal(ui.queryByRole("button", { name: first }), null);
+    assert.equal(ui.queryByRole("button", { name: second }), null);
+    const policy = ui.getByRole("region", {
+      name: tr("Policy administration"),
+    });
+    assert.ok(policy.textContent!.includes(fraud ? "3381" : "3328"));
+    const bank = ui.getByRole("region", { name: tr("Bank report") });
+    assert.match(
+      bank.textContent!,
+      /3381(Payment cleared in full|Betaling volledig verwerkt)3328(Returned to sender|Terug naar afzender)/,
+    );
+    if (fraud) {
+      click(/Reject/);
+      fireEvent.change(ui.getByLabelText("Reason for refusal"), {
+        target: { value: "witnessCheck" },
+      });
+      click(/Send refusal/);
+      store.game.day = file.reviewDay;
+      update(() => resolveReview(store.game));
+      ui.rerender(map());
+      assert.match(
+        judgement()!.textContent!,
+        /Well investigated.*received payment 3381.*other customer’s payment \(3328\)/s,
+      );
+      assert.equal(file.claim.paid, 0);
+    } else {
+      click(/Vereist waardebewijs/);
+      click(/Toekennen €/);
+      click(new RegExp(tr("Confirm grant")));
+      assert.match(
+        ui.container.textContent!,
+        /Goed onderzocht.*\(3328\) teruggestort.*3381 ging naar de andere klant/s,
+      );
+      assert.equal(file.claim.paid, file.claim.amount);
+    }
+    ui.rerender(createElement(InterviewNotice));
+  }
+  setLanguage("en");
+
+  const { InterviewCover } =
+    await import("../src/features/claims/InterviewCover");
+  const terms = schedule(g.p, 0);
+  terms.modules.splice(1, 1);
+  ui.rerender(
+    createElement(InterviewCover, {
+      file: {
+        ...c,
+        claim: { ...c.claim, line: 0 },
+        segment: 0,
+        terms: { ...terms, declined: ["p1"], cover: 0.9 },
+      },
+    }),
+  );
+  assert.ok(ui.getByRole("table", { name: "Policy cover" }));
+  assert.ok(ui.getByRole("row", { name: "Collision Included €20,000" }));
+  assert.equal(value("Excluded main perils"), "Glass");
+  assert.equal(value("Declined cover"), "Glass");
+  assert.equal(value("Proof of value"), "Not required");
 });

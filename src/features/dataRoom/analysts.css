@@ -1,6 +1,55 @@
 /* Analyst desk: point, study, follow leads */
-.analysts section + section {
-  margin-top: 14px;
+.analysts {
+  overflow-wrap: anywhere;
+  border-radius: 0;
+}
+.analysts > .vizHead {
+  flex: none;
+  gap: 4px 8px;
+}
+.analysts .vizHead small {
+  font-size: 10px;
+  letter-spacing: 0.6px;
+}
+.deskTabs {
+  display: flex;
+  width: 100%;
+  border-bottom: 1px solid #39465d;
+}
+.deskTabs button {
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  gap: 6px;
+  padding-block: 9px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+}
+.deskTabs button:hover {
+  color: var(--text);
+}
+.deskTabs button[aria-selected="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.reportCount {
+  background: #38455c;
+  color: var(--text);
+  padding: 1px 5px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.deskTabs button[aria-selected="true"] .reportCount {
+  background: #f2b33d22;
+  color: inherit;
+}
+.analysts [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.analysts [role="tabpanel"] > * + * {
+  margin-top: 12px;
 }
 .analysts h4 {
   margin: 0 0 8px;
@@ -39,7 +88,6 @@ ul.tests {
   flex-wrap: wrap;
   padding: 9px 11px;
   border: 1px solid var(--line);
-  border-radius: 7px;
   background: #141c2c;
   font-size: 12px;
 }
@@ -57,28 +105,114 @@ ul.tests {
 .tests button svg {
   vertical-align: -2px;
 }
-.reports li {
+.reportsEmpty {
   display: grid;
-  gap: 5px;
-  justify-items: start;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--line);
-  border-radius: 7px;
+  justify-items: center;
+  text-align: center;
+  gap: 7px;
+  padding: 16px;
+}
+.reportsEmpty svg {
+  color: var(--muted);
+}
+.report {
+  --accent: #9dcaff;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  border-left: 3px solid var(--accent);
+  padding: 12px 14px;
   background: #141c2c;
   font-size: 12px;
   color: var(--muted);
 }
-.reports li.cause {
-  border-left-color: var(--teal);
+.report:is(.intro, .cause) {
+  --accent: #66dbbf;
 }
-.reports li.deeper {
-  border-left-color: var(--gold);
+.report:is(.running, .deeper) {
+  --accent: var(--gold);
 }
-.reports progress {
+.report:is(.event, .partner) {
+  --accent: #c3aeff;
+}
+.report.noise {
+  --accent: #b6c4dc;
+}
+.reportHeading,
+.reportMetric,
+.reportMeasures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 8px;
+}
+.reportHeading > span,
+.reportMeasures span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-weight: 600;
+}
+.reportHeading time {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.report > strong {
+  font-size: 16px;
+  color: var(--text);
+}
+.reportMetric {
+  font-size: 11.5px;
+  margin-top: -3px;
+}
+.reportMetric span {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.report p,
+.reportsEmpty p {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.report p {
+  border-top: 1px solid #ffffff17;
+  padding-top: 8px;
+  color: #c4cfe0;
+}
+.reportMeasures {
+  justify-content: start;
+}
+.reportMeasures span {
+  font-size: 11px;
+}
+.report > button {
+  justify-content: space-between;
+  padding: 8px 10px;
+  font-weight: 600;
+  color: var(--text);
+  background: #29374e;
+}
+.report > button:hover:enabled {
+  background: #354660;
+}
+.report progress {
+  appearance: none;
   width: 100%;
-  height: 6px;
-  accent-color: var(--gold);
+  height: 5px;
+  border: none;
+  background: var(--line);
+}
+.report progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.report progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.report progress::-moz-progress-bar {
+  background: var(--accent);
 }
 .matrix td button,
 .matrix th button.rowPick,

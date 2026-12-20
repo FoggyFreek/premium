@@ -130,7 +130,7 @@ export function marketAdvice(g: Game) {
     .reverse()
     .find(({ i }) => forecasts[i]?.action === "Sell");
   let advice =
-    "Hire a consultant to get " +
+    "Build your investment team to get " +
     reportDays +
     "-day sector forecasts and trade suggestions.";
   if (!insider && trainingLeft)

@@ -6,6 +6,7 @@
   pointer-events: none;
   overflow: visible;
 }
+.atlas .wx-reading,
 .wx-pin {
   z-index: 2;
   position: absolute;
@@ -24,6 +25,31 @@
   font-weight: 600;
   pointer-events: none;
 }
+.atlas .wx-reading {
+  pointer-events: auto;
+  padding: 6px 10px;
+  text-align: left;
+  line-height: 1.2;
+  font-size: 11px;
+  color: #d3deee;
+  background: #182437f5;
+  border-color: #edf2f6aa;
+}
+.wx-reading strong {
+  display: block;
+  font-size: 16px;
+  color: white;
+  margin-top: 2px;
+}
+.atlas .wx-reading:hover,
+.atlas .wx-reading[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: #2e394b;
+  box-shadow:
+    0 0 0 1px var(--gold),
+    0 3px 10px #16213444;
+}
+.wx-reading svg,
 .wx-pin svg,
 .wx-plan svg,
 .wx-title svg:first-child {
@@ -155,6 +181,40 @@
   padding: 6px 0;
   border-radius: 5px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wx-days strong {
+  color: white;
+  font-size: 13px;
+}
+.wx-days span {
+  color: #acc9ec;
+}
+.wx-body .wx-province {
+  margin-top: 0;
+  font-size: 11px;
+  color: #c1cdde;
+}
+.wx-date {
+  margin-top: 10px;
+  font-size: 12px;
+}
+.wx-body .wx-note {
+  margin: 6px 0;
+  color: #ffda99;
+}
+.wx-body .wx-today {
+  border-top: 1px solid #39465d;
+  padding-top: 9px;
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: #a9bad1;
+}
+.wx-other {
+  color: var(--gold);
+  font-size: 12px;
+  gap: 5px;
+  margin-top: 6px;
 }
 .wx-days .wx-risk {
   color: #ffca74;

@@ -81,7 +81,9 @@ test("catalog edits leave claims on existing contracts unchanged until renewal",
     (id) => g.agents[id].years > 1 && g.agents[id].line === 0,
   );
   assert.ok(renewed !== undefined);
-  assert.deepEqual(g.contracts[renewed], changed);
+  const { insuredValue, ...terms } = g.contracts[renewed];
+  assert.ok(insuredValue && insuredValue > 0);
+  assert.deepEqual(terms, changed);
 });
 test("policy and product ledgers reconcile after renewals, lapses, partner books, migration and retirement", () => {
   const g = start();

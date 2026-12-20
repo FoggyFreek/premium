@@ -62,7 +62,9 @@ test("manual review creates no exposure before approval, locks terms and rejects
   act(g, { kind: "decide", id: no.id, accept: false });
   assert.equal(g.desk.accepted, q.count);
   assert.equal(g.desk.declined, no.count);
-  assert.deepEqual(g.contracts[a.id], q.terms);
+  const { insuredValue, travelValues, ...terms } = g.contracts[a.id];
+  assert.deepEqual(terms, q.terms);
+  assert.equal(insuredValue !== undefined, a.line !== 7);
   assert.deepEqual(g.book, [q.agent]);
   assert.equal(policyYear(g, a).earned, 0);
   advance(g, 1);

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   MapPin,
+  Minus,
   X,
   ArrowRight,
   UsersRound,
@@ -13,7 +14,7 @@ import { RegionalPricing } from "./RegionalPricing";
 import { officeBenefits } from "../../engine/growth";
 import { dispatch } from "../../stores/game";
 import { money, rounded, decimal } from "../../lib/format";
-import { world, openInterview, type Game } from "../../engine/model";
+import { world, type Game } from "../../engine/model";
 import {
   familyInfo,
   familyIndex,
@@ -49,6 +50,7 @@ export function SitePanel({
   stat,
   mode,
   onClose,
+  minimize,
 }: {
   demographic?: DemographicData;
   rep: Republic;
@@ -61,6 +63,7 @@ export function SitePanel({
   stat: Stat;
   mode: Look["mode"];
   onClose: () => void;
+  minimize?: () => void;
 }) {
   const ids = whole
     ? rep.sites.filter((s) => s.area === site.area).map((s) => s.id)
@@ -69,13 +72,6 @@ export function SitePanel({
   const BenefitIcon = benefitIcons[site.area];
   const capital = site.kind === "city";
   const scope = whole ? { province: site.area } : site.id;
-  const policies = g.book.reduce(
-    (n, i) => (ids.includes(g.agents[i].site) ? n + g.agents[i].count : n),
-    0,
-  );
-  const pending =
-    g.queue.filter((q) => q.site !== undefined && ids.includes(q.site)).length +
-    Number(ids.includes(openInterview(g)?.claim.site ?? -1));
   const chronicle = [
     ...rep.regionalEvents
       .filter(
@@ -128,6 +124,15 @@ export function SitePanel({
   ].sort((a, b) => b.t - a.t);
   return (
     <aside className="sitePanel">
+      {minimize && (
+        <button
+          className="close minimizeStats"
+          onClick={minimize}
+          aria-label={tr("Collapse statistics")}
+        >
+          <Minus />
+        </button>
+      )}
       <button className="close" onClick={onClose} aria-label={tr("Close")}>
         <X />
       </button>
@@ -224,12 +229,6 @@ export function SitePanel({
             </span>
           </div>
         </section>
-      )}
-      {g.office >= 0 && (
-        <p className="book">
-          {rounded(policies)} {tr("policies in force ·")} {pending}{" "}
-          {tr("open claims")}
-        </p>
       )}
       <RegionalPricing g={g} rep={rep} ids={ids} area={site.area} pub={pub} />
       <h3>

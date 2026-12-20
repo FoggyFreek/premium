@@ -94,7 +94,7 @@ test("all five filters intersect and every split reconciles live and archived da
       partner = filteredMonth(month, { partner: [1] })!;
     assert.equal(own.f[0], 0);
     assert.ok(Math.abs(own.c + partner.c - month.c) < 1e-6);
-    for (const metric of [M.active, M.added, M.lapsed, M.claims])
+    for (const metric of [M.active, M.insured, M.valued, M.added, M.lapsed, M.claims])
       assert.equal(
         total(own, ALL)[metric] + total(partner, ALL)[metric],
         total(month, ALL)[metric],
@@ -110,9 +110,9 @@ test("analysts preserve the selection and only follow significant leads within i
   const key = (area: number, channel: number) =>
     groupKey(0, cellsOf({ ...g.agents[0], area, channel, age: 30 }));
   m.groups = packGroups({
-    [key(0, 0)]: [10000, 100, 100, 0, 0, 40, 40000, 5, 5000],
-    [key(1, 0)]: [10000, 100, 100, 0, 0, 5, 5000, 5, 5000],
-    [key(2, 0)]: [10000, 100, 100, 0, 0, 1000, 1000000, 5, 5000],
+    [key(0, 0)]: [10000, 100, 100, 0, 0, 40, 40000, 5, 5000, 0, 0],
+    [key(1, 0)]: [10000, 100, 100, 0, 0, 5, 5000, 5, 5000, 0, 0],
+    [key(2, 0)]: [10000, 100, 100, 0, 0, 1000, 1000000, 5, 5000, 0, 0],
   });
   g.months = [m];
   g.day = 32;

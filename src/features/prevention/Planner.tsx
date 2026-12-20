@@ -2,6 +2,7 @@ import { PartnerLogo } from "../../components/Carrier";
 import { useState } from "react";
 import { ShieldCheck, Users, ArrowRight, CalendarDays, X } from "lucide-react";
 import { useGame, dispatch } from "../../stores/game";
+import { campaignBenefit } from "../../lib/campaignBenefit";
 import { money, date, grouped, decimal } from "../../lib/format";
 import { world } from "../../engine/model";
 import { segments } from "../../engine/risk";
@@ -23,7 +24,7 @@ import {
   type Plan,
 } from "../../engine/prevention";
 import { Category } from "./Category";
-import { target, tone, effects, reachPercent } from "./labels";
+import { target, effects, reachPercent } from "./labels";
 import { Stat } from "./Stat";
 import { BenefitCurve } from "./BenefitCurve";
 import { translator } from "../../lib/i18n";
@@ -81,6 +82,7 @@ export function Planner({
   });
   if (auto) p.cap = Math.ceil(quote.demand * 1.2) * quote.unit;
   const q = quote,
+    benefit = campaignBenefit(q.saved - q.total),
     lines = Object.keys(x.targets).map(Number);
   const update = (patch: Partial<Plan>) => set({ ...p, ...patch });
   const option = (
@@ -285,13 +287,13 @@ export function Planner({
         <div className="pvFinancial">
           <Stat name="Estimated cost" value={money(q.total)} />
           <Stat
-            name={tr("Savings · {0} days", Math.max(forecastDays, 0))}
-            value={money(q.saved)}
+            name="Forecast period"
+            value={tr("{0} days", Math.max(forecastDays, 0))}
           />
           <Stat
             name="Net claims benefit"
-            value={money(q.saved - q.total)}
-            color={tone(q.saved - q.total)}
+            value={benefit.label}
+            color={benefit.color}
           />
         </div>
         <div className="pvRow pvAudience">
@@ -408,9 +410,7 @@ export function Planner({
           <p>
             {tr("Estimated cost")} <strong>{money(q.total)}</strong>{" "}
             {tr("· Net")}{" "}
-            <strong className={tone(q.saved - q.total)}>
-              {money(q.saved - q.total)}
-            </strong>
+            <strong className={benefit.color}>{benefit.label}</strong>
           </p>
         )}
         <div className="actions">

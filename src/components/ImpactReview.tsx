@@ -191,32 +191,35 @@ export function ImpactReview() {
       )}
       <details>
         <summary>{tr("How your decisions affected results")}</summary>
-        <div className="impactDetails">
+        <DecisionTrends reviews={history.slice(history.indexOf(r)).reverse()} />
+        {bundles.length > 0 && (
+          <div className="impactDetails">
+            <h4>{tr("Estimated losses avoided by measure")}</h4>
+            {bundles.map(([key, value]) => {
+              const measures = key.split(",").map((id) => measureById.get(id)!);
+              return (
+                <div key={key} className="impactMeasure">
+                  <span>
+                    {tr(world.lines[measures[0].line])} ·{" "}
+                    {measures.map((m) => tr(m.name)).join(" + ")}
+                  </span>
+                  <b>{money(value)}</b>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <details className="impactDetails">
+          <summary>{tr("How the figures are calculated")}</summary>
           <p>
             {tr(
-              "At quarter close, the reputation change from claims alone meant an estimated",
-            )}{" "}
-            <b>
-              {signed(sales.claimRep)} {tr("policies")}
-            </b>{" "}
-            {tr(
-              "compared with removing that change. This effect is already included in the forecast. Reputation matters most near rival prices. Past service reflects individual customers’ experiences.",
+              "Payments include claims from earlier quarters. The wait penalty is part of the claims reputation change. The policy effect compares the forecast with and without that change.",
             )}
           </p>
           <p>
             {tr(
               "Forecasts include direct sales and renewals at unchanged prices, assuming referrals are accepted. We start at 50 reputation with no measures or service history, then apply policy measures, reputation and personal service in order.",
             )}
-          </p>
-          <p>
-            {tr("Settlements paid")} {money(r.paid)}{" "}
-            {tr("including earlier claims. Open claims totalled")}{" "}
-            {money(r.outstanding)}{" "}
-            {tr("at quarter close. Fraud checks blocked")} {money(r.fraud)}
-            {tr(". Overdue follow-up cost")} {money(r.followUp)}
-            {tr(". Open claims older than")} {longWaitDays}{" "}
-            {tr("days contributed")} {signed(r.waitRep, 2)}{" "}
-            {tr("reputation within the claims total.")}
           </p>
           <p>
             {tr(
@@ -228,20 +231,137 @@ export function ImpactReview() {
               "We estimate gross losses avoided by comparing the same insured risks with and without prevention, including local hazards and deductibles. Estimates exclude waiting periods, exclusions and device costs. New measures take effect as policies are written or renewed.",
             )}
           </p>
-          {bundles.map(([key, value]) => {
-            const measures = key.split(",").map((id) => measureById.get(id)!);
-            return (
-              <div key={key} className="impactMeasure">
-                <span>
-                  {tr(world.lines[measures[0].line])} ·{" "}
-                  {measures.map((m) => tr(m.name)).join(" + ")}
-                </span>
-                <b>{money(value)}</b>
-              </div>
-            );
-          })}
-        </div>
+        </details>
       </details>
     </section>
+  );
+}
+
+function DecisionTrends({ reviews }: { reviews: Review[] }) {
+  const previous = reviews.at(-2);
+  const quarters = reviews.map((r) => tr(quarterLabel(r.quarter)));
+  function row(
+    label: string,
+    read: (r: Review) => number,
+    format: (n: number) => string = rounded,
+    direction = 0,
+    precision = 0,
+  ) {
+    const values = reviews.map((r) => Number(read(r).toFixed(precision)) || 0);
+    const current = values.at(-1)!;
+    const before = values.at(-2) ?? 0;
+    const delta = current - before;
+    const tone = direction * delta;
+    const low = Math.min(0, ...values);
+    const range = Math.max(0, ...values) - low || 1;
+    return (
+      <tr>
+        <th scope="row">{label}</th>
+        {previous && <td>{format(before)}</td>}
+        <td>
+          <strong>{format(current)}</strong>
+        </td>
+        {previous && (
+          <>
+            <td className={tone > 0 ? "good" : tone < 0 ? "bad" : ""}>
+              {delta > 0 ? "+" : delta < 0 ? "−" : ""}
+              {format === money
+                ? money(Math.abs(delta))
+                : precision
+                  ? decimal(Math.abs(delta), precision)
+                  : rounded(Math.abs(delta))}
+            </td>
+            <td>
+              <div
+                className="quarterBars"
+                role="img"
+                aria-label={values
+                  .map((v, i) => quarters[i] + " · " + format(v))
+                  .join(", ")}
+              >
+                {values.map((v, i) => (
+                  <span
+                    key={quarters[i]}
+                    title={quarters[i] + " · " + format(v)}
+                  >
+                    <i
+                      style={{
+                        bottom: ((Math.min(0, v) - low) / range) * 100 + "%",
+                        height: (Math.abs(v) / range) * 100 + "%",
+                      }}
+                    />
+                  </span>
+                ))}
+              </div>
+            </td>
+          </>
+        )}
+      </tr>
+    );
+  }
+  return (
+    <div className="decisionTrends">
+      <table aria-label={tr("Quarterly results")}>
+        <thead>
+          <tr>
+            <th scope="col">{tr("Claims & fraud")}</th>
+            {previous && <th scope="col">{quarters.at(-2)}</th>}
+            <th scope="col">{quarters.at(-1)}</th>
+            {previous && (
+              <>
+                <th scope="col">{tr("Change")}</th>
+                <th scope="col">
+                  {tr("Quarterly trend")}
+                  <small>
+                    {quarters[0]} – {quarters.at(-1)}
+                  </small>
+                </th>
+              </>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {row(tr("Fraud blocked"), (r) => r.fraud, money, 1)}
+          {row(tr("Settlements paid"), (r) => r.paid, money)}
+          {row(tr("Open claims at close"), (r) => r.outstanding, money)}
+          {row(tr("Overdue follow-up costs"), (r) => r.followUp, money, -1)}
+          {row(tr("Estimated losses avoided"), (r) => r.prevented, money, 1)}
+        </tbody>
+        <tbody>
+          <tr>
+            <th colSpan={previous ? 5 : 2} scope="rowgroup">
+              {tr("Customer impact")}
+            </th>
+          </tr>
+          {row(tr("Fast payments"), (r) => r.fast, rounded, 1)}
+          {row(tr("Late payments"), (r) => r.late, rounded, -1)}
+          {row(tr("False flags"), (r) => r.falseFlags, rounded, -1)}
+          {row(tr("Overdue at close"), (r) => r.overdue, rounded, -1)}
+          {row(
+            tr("Wait penalty (over {0} days)", longWaitDays),
+            (r) => r.waitRep,
+            (n) => signed(n, 2),
+            1,
+            2,
+          )}
+          {row(
+            tr("Reputation from claims"),
+            (r) => r.claimRep,
+            (n) => signed(n, 2),
+            1,
+            2,
+          )}
+          {row(
+            tr("Effect on 90-day forecast (policies)"),
+            (r) => r.sales.claimRep,
+            (n) => signed(n),
+            1,
+          )}
+        </tbody>
+      </table>
+      {!previous && (
+        <p>{tr("Quarterly comparisons start after two quarters.")}</p>
+      )}
+    </div>
   );
 }

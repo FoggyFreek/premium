@@ -220,6 +220,35 @@
   color: #faf3e2;
 }
 
+.renewalRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px dotted #746a56;
+  font: 13px/1.4 Inter, sans-serif;
+}
+.renewalRow > div {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.renewalRow strong {
+  flex-basis: 124px;
+}
+.renewalRow span {
+  color: #594c38;
+  font-variant-numeric: tabular-nums;
+}
+.renewalRow button {
+  padding: 6px 12px;
+  background: #24211b;
+  color: #faf3e2;
+}
+
 .offerSignature {
   display: flex;
   align-items: center;

@@ -1,4 +1,6 @@
 import type { Game } from "../../engine/model";
+import { modulePeriod } from "../../engine/moduleBook";
+import { monthOf } from "../../engine/analytics";
 import { catalogue } from "../../engine/coverage";
 import { segments } from "../../engine/risk";
 import { money, pct } from "../../lib/format";
@@ -7,16 +9,41 @@ import { translator } from "../../lib/i18n";
 
 const tr = translator("dataRoom");
 
-export function ModuleResults({ g, line }: { g: Game; line: number }) {
-  const rows = Object.values(g.moduleRows ?? {}).filter((r) => r.line === line);
-  const totals = g.coverageTotals?.[line];
+export function ModuleResults({
+  g,
+  line,
+  from,
+  label,
+}: {
+  g: Game;
+  line: number;
+  from: number;
+  label: string;
+}) {
+  const title = tr("Coverage modules · {0}", label);
+  const data = modulePeriod(g, line, from);
+  if (!data)
+    return (
+      <Box title={title}>
+        <p>
+          {tr(
+            "This save lacks module history for this period. Select All to see lifetime totals.",
+          )}
+        </p>
+      </Box>
+    );
+  const { rows, totals } = data;
   const cases =
     g.interviews?.filter(
-      (c) => c.claim.line === line && c.assessment && c.result,
+      (c) =>
+        c.claim.line === line &&
+        c.assessment &&
+        c.result &&
+        monthOf(c.result.day) >= from,
     ) ?? [];
-  if (!rows.length && !totals) return null;
+  if (!rows.length && !totals && !cases.length) return null;
   return (
-    <Box title={tr("Coverage modules · since launch")}>
+    <Box title={title}>
       {totals && (
         <>
           <p>
@@ -58,13 +85,14 @@ export function ModuleResults({ g, line }: { g: Game; line: number }) {
               {[
                 "Object",
                 "Module",
-                "Active",
+                "Active now",
                 "Earned",
                 "Reports",
                 "At limit",
                 "Expected",
                 "Paid",
                 "Paid margin",
+                "Trend vs previous period",
               ].map((s) => (
                 <th key={s}>{tr(s)}</th>
               ))}
@@ -83,6 +111,15 @@ export function ModuleResults({ g, line }: { g: Game; line: number }) {
                 <td>{money(r.paid)}</td>
                 <td className={r.earned >= r.paid ? "good" : "bad"}>
                   {money(r.earned - r.paid)}
+                </td>
+                <td
+                  className={
+                    !r.trend ? undefined : r.trend > 0 ? "good" : "bad"
+                  }
+                >
+                  {r.trend === null
+                    ? "—"
+                    : (r.trend > 0 ? "+" : "") + pct(r.trend)}
                 </td>
               </tr>
             ))}

@@ -1,9 +1,10 @@
 import { CarrierText } from "../../components/Carrier";
 import { ModuleResults } from "./ModuleResults";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { LockKeyhole } from "lucide-react";
 import { Help } from "../../components/Help";
 import { filterDims, type Filters } from "../../engine/cohorts";
+import { liabilityLine } from "../../engine/insuredValue";
 import { claimsFocus, useGame } from "../../stores/game";
 import { money, rounded } from "../../lib/format";
 import {
@@ -42,7 +43,6 @@ import { Scorecard } from "./Scorecard";
 import { Analysts } from "./Analysts";
 import { Radar } from "./Radar";
 import { ProductLab } from "./ProductLab";
-import { Register } from "./Register";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("dataRoom");
@@ -56,12 +56,15 @@ const ranges = [
 
 export function Room() {
   const g = useGame();
+  const dataPane = useRef<HTMLElement>(null);
   const [filters, setFilters] = useState<Filters>(() => {
       if (!claimsFocus) return {};
-      const { line, area } = claimsFocus;
-      return area < 0
-        ? { product: [line] }
-        : { product: [line], province: [area] };
+      const { line, area, age } = claimsFocus;
+      return {
+        product: [line],
+        ...(area >= 0 && { province: [area] }),
+        ...(age !== undefined && dimReady(g, "age") && { age: [age] }),
+      };
     }),
     [dimChoice, setDim] = useState<Dim>(claimsFocus ? "province" : "product"),
     [metricId, setMetric] = useState(claimsFocus ? "frequency" : "earned"),
@@ -104,6 +107,8 @@ export function Room() {
   const series = buckets(scope, dim)
     .map((b, i) => ({ ...b, i }))
     .filter((b) => {
+      if (metric.valuation && dim === "product" && b.slot === liabilityLine)
+        return false;
       if (dim === "object" || dim === "peril") return true;
       if (filters[dim]?.length && !filters[dim]!.includes(b.slot)) return false;
       return (
@@ -133,7 +138,7 @@ export function Room() {
     const row: Record<string, number | string | null> = {
       label: tr(monthLabel(m.m)) + (m.live ? " ·" : ""),
     };
-    const window = metric.stack
+    const window = metric.stack || metric.valuation
       ? [m]
       : all.slice(Math.max(0, from + j - 2), from + j + 1);
     series.forEach((b) => {
@@ -336,154 +341,172 @@ export function Room() {
         </section>
       )}
 
-      <Box
-        title={tr("{0} per month · {1}", tr(metric.label), title)}
-        aside={
-          <button
-            type="button"
-            className="secondary small"
-            aria-pressed={table}
-            onClick={() => showTable(!table)}
-          >
-            {tr(table ? "Show chart" : "Show table")}
-          </button>
-        }
-      >
-        <Legend
-          items={series}
-          hidden={hidden}
-          toggle={(key) =>
-            setHidden(
-              hidden.includes(key)
-                ? hidden.filter((k) => k !== key)
-                : [...hidden, key],
-            )
-          }
-        />
-        {!sold ? (
-          <p>
-            {tr("Launch a product and advance time to see monthly results.")}
-          </p>
-        ) : !months.length ? (
-          <p>
-            {tr("Monthly figures will appear when detailed recording begins.")}
-          </p>
-        ) : !now.some(Boolean) ? (
-          <p role="status">
-            {tr("No matching activity in this period. Try a wider selection.")}
-          </p>
-        ) : table ? (
-          <div className="table vizTable">
-            <table>
-              <thead>
-                <tr>
-                  <th>{tr("Month")}</th>
-                  {series.map((s) => (
-                    <th key={s.key}>
-                      <CarrierText>{tr(s.label)}</CarrierText>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {[...data].reverse().map((r) => (
-                  <tr key={String(r.label)}>
-                    <td>{tr(r.label)}</td>
-                    {series.map((s) => (
-                      <td key={s.key}>
-                        {format(metric.unit, r[s.key] as number | null)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <TrendChart
-            data={data}
-            series={series}
-            metric={metric}
-            hidden={hidden}
-            marks={marks}
-            picked={picked}
-            onPick={pick}
-          />
-        )}
-        <p className="vizNote">
-          {tr(metric.stack ? "Stacked by " : "Rolling 3 months by ")}
-          {tr(dimLabels[dim]).toLowerCase()}{" "}
-          {tr("· Select a series to investigate")}
-          <Help label={tr("chart legend")}>
-            {tr(
-              "Select a legend entry to hide it. Gold lines mark risk measure changes. A dot marks the current month. Claims use reported dates and values. Frequency is claims per policy-year. Split by source book to isolate partners.",
-            )}
-          </Help>
-        </p>
-      </Box>
-
       <div className="vizSplit">
-        <Scorecard
-          all={all}
-          from={from}
-          scope={scope}
-          pick={(line, partner) =>
-            choose({
-              ...filters,
-              product: [line],
-              ...(partner >= 0 ? { partner: [partner + 1] } : {}),
-            })
-          }
-        />
-        <Analysts
-          g={g}
-          months={months.length ? raw.slice(-months.length) : []}
-          focus={focus}
-          clear={pickedFocus ? () => setFocus(null) : undefined}
-          open={(f, d, m) => {
-            setFilters(focusFilters(f));
-            setHidden([]);
-            setFocus(f.segment >= 0 || f.peril >= 0 ? f : null);
-            if (d) setDim(d);
-            setMetric(m);
-          }}
-        />
+        <section
+          className="vizData"
+          ref={dataPane}
+          aria-label={tr("Charts and tables")}
+          tabIndex={0}
+        >
+          <Box
+            title={tr("{0} per month · {1}", tr(metric.label), title)}
+            aside={
+              <button
+                type="button"
+                className="secondary small"
+                aria-pressed={table}
+                onClick={() => showTable(!table)}
+              >
+                {tr(table ? "Show chart" : "Show table")}
+              </button>
+            }
+          >
+            <Legend
+              items={series}
+              hidden={hidden}
+              toggle={(key) =>
+                setHidden(
+                  hidden.includes(key)
+                    ? hidden.filter((k) => k !== key)
+                    : [...hidden, key],
+                )
+              }
+            />
+            {!sold ? (
+              <p>
+                {tr(
+                  "Launch a product and advance time to see monthly results.",
+                )}
+              </p>
+            ) : !months.length ? (
+              <p>
+                {tr(
+                  "Monthly figures will appear when detailed recording begins.",
+                )}
+              </p>
+            ) : metric.valuation && !months.some((m) => total(m, scope)[M.valued]) ? (
+              <p role="status">{tr("No insured objects in this selection.")}</p>
+            ) : !now.some(Boolean) ? (
+              <p role="status">
+                {tr(
+                  "No matching activity in this period. Try a wider selection.",
+                )}
+              </p>
+            ) : table ? (
+              <div className="table vizTable">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{tr("Month")}</th>
+                      {series.map((s) => (
+                        <th key={s.key}>
+                          <CarrierText>{tr(s.label)}</CarrierText>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...data].reverse().map((r) => (
+                      <tr key={String(r.label)}>
+                        <td>{tr(r.label)}</td>
+                        {series.map((s) => (
+                          <td key={s.key}>
+                            {format(metric.unit, r[s.key] as number | null)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <TrendChart
+                data={data}
+                series={series}
+                metric={metric}
+                hidden={hidden}
+                marks={marks}
+                picked={picked}
+                onPick={pick}
+              />
+            )}
+            <p className="vizNote">
+              {tr(metric.stack ? "Stacked by " : metric.valuation ? "Monthly average by " : "Rolling 3 months by ")}
+              {tr(dimLabels[dim]).toLowerCase()}{" "}
+              {tr("· Select a series to investigate")}
+              <Help label={tr("chart legend")}>
+                {tr(
+                  "Select a legend entry to hide it. Gold lines mark risk measure changes. A dot marks the current month. Claims use reported dates and values. Frequency is claims per policy-year. Split by source book to isolate partners.",
+                )}
+              </Help>
+            </p>
+          </Box>
+
+          <Scorecard
+            all={all}
+            from={from}
+            scope={scope}
+            pick={(line, partner) =>
+              choose({
+                ...filters,
+                product: [line],
+                ...(partner >= 0 ? { partner: [partner + 1] } : {}),
+              })
+            }
+          />
+
+          {!filtered && hasFeature(g, "radar") && (
+            <Radar
+              g={g}
+              all={all}
+              open={(f) => {
+                setFilters(focusFilters(f));
+                setHidden([]);
+                setFocus(f);
+                setDim("object");
+                setMetric("frequency");
+              }}
+            />
+          )}
+
+          {lineScope && (
+            <ProductLab
+              key={scope}
+              g={g}
+              line={scope}
+              all={raw}
+              months={raw.slice(from)}
+              focus={focus}
+              pick={(f) => setFocus(focus && sameFocus(f, focus) ? null : f)}
+            />
+          )}
+          {lineScope && dimReady(g, "peril") && (
+            <ModuleResults g={g} line={scope} from={from} label={tr(ranges.find((r) => r.n === range)!.label)} />
+          )}
+        </section>
+        <section className="vizDesk" aria-label={tr("Analyst desk")}>
+          <Analysts
+            g={g}
+            months={months.length ? raw.slice(-months.length) : []}
+            focus={focus}
+            clear={pickedFocus ? () => setFocus(null) : undefined}
+            open={(f, d, m) => {
+              setFilters(focusFilters(f));
+              setHidden([]);
+              setFocus(f.segment >= 0 || f.peril >= 0 ? f : null);
+              if (d) setDim(d);
+              setMetric(m);
+              // The product's measures mount after the report changes the filters.
+              if (!d)
+                requestAnimationFrame(() =>
+                  dataPane.current
+                    ?.querySelector(".measures")
+                    ?.scrollIntoView?.({ block: "start" }),
+                );
+            }}
+          />
+        </section>
       </div>
-
-      {!filtered && hasFeature(g, "radar") && (
-        <Radar
-          g={g}
-          all={all}
-          open={(f) => {
-            setFilters(focusFilters(f));
-            setHidden([]);
-            setFocus(f);
-            setDim("object");
-            setMetric("frequency");
-          }}
-        />
-      )}
-
-      {lineScope && (
-        <ProductLab
-          key={scope}
-          g={g}
-          line={scope}
-          all={raw}
-          months={raw.slice(from)}
-          focus={focus}
-          pick={(f) => setFocus(focus && sameFocus(f, focus) ? null : f)}
-        />
-      )}
-      {lineScope && dimReady(g, "peril") && (
-        <ModuleResults g={g} line={scope} />
-      )}
-      <Register
-        key={JSON.stringify(filters)}
-        g={g}
-        scope={scope}
-        filters={filters}
-      />
     </div>
   );
 }

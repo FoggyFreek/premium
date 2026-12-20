@@ -36,7 +36,6 @@
   font-size: var(--metric-size);
   font-variant-numeric: tabular-nums;
 }
-.uwAudit,
 .uwDeadline,
 .uwDeadline b,
 .uwUrgent,
@@ -45,7 +44,6 @@
   align-items: center;
   gap: 7px;
 }
-.uwAudit,
 .uwDeadline,
 .uwRisk h3 {
   flex-wrap: wrap;
@@ -54,10 +52,6 @@
   border-top: 1px solid var(--line);
   padding-top: 10px;
   font-size: 13px;
-  column-gap: 16px;
-}
-.uwAudit.warned p.bad {
-  flex-basis: 100%;
   font-weight: 600;
 }
 .uwReports summary {

@@ -1,5 +1,11 @@
 import { historySeed } from "./eras";
-import { HISTORY, HORIZON, type Republic } from "./republic";
+import {
+  HISTORY,
+  HORIZON,
+  yearOf,
+  type Hazard,
+  type Republic,
+} from "./republic";
 
 export type Spell = {
   kind: "cold" | "heat";
@@ -8,8 +14,8 @@ export type Spell = {
   areas: number[];
 };
 
-// Independent of the map, catastrophe calendar and game streams. A regional
-// spell concentrates existing ordinary losses, never a new treaty event.
+// Regional air masses use their own seeded calendar. Keep the dates and
+// provinces stable so previously booked warnings still cover the same fronts.
 const calendars = new WeakMap<Republic, Spell[]>();
 export function temperatureSpells(rep: Republic): readonly Spell[] {
   const cached = calendars.get(rep);
@@ -65,4 +71,110 @@ export const temperaturePerils = {
   ],
   heat: [[5, 2]],
 } as const;
-export const temperatureLift = { cold: 3, heat: 4 };
+
+export type Temperature = Readonly<{ low: number; high: number }>;
+
+// Interpolate between four-day air masses. One moves across the country,
+// another varies locally. Absolute days keep the curve smooth at New Year.
+function variation(seed: number, tag: string, day: number) {
+  const i = Math.floor(day / 4),
+    f = day / 4 - i;
+  const sample = (n: number) => historySeed(seed, tag, n) / 2147483648 - 1;
+  return sample(i) * (1 - f) + sample(i + 1) * f;
+}
+
+function temperatureYear(rep: Republic, t: number) {
+  const first = (t - HISTORY) * 365 + 1;
+  const winter = rep.eras.find(
+    (e) => e.key === "freeze" && e.start <= t && t < e.end,
+  );
+  const freeze = rep.regionalEvents.find(
+    (e) => e.t === t && e.title === "Deep freeze",
+  );
+  const days = Array.from({ length: 365 }, (_, d) => {
+    const day = first + d;
+    const summer = (1 - Math.cos(((d - 18) * 2 * Math.PI) / 365)) / 2;
+    const air = 4 * variation(rep.seed, "air", day);
+    return rep.economy[t].map((row, area) => {
+      const local = 2 * variation(rep.seed, "local-air-" + area, day);
+      const cold = (winter?.intensity ?? 0) + (freeze?.area === area ? 2 : 0);
+      // Highfold is cooler at altitude. Saltmere has milder winters and summers.
+      const coast = area === 3 ? 2 - 4 * summer : 0;
+      const mean =
+        5 +
+        15 * summer +
+        coast -
+        (area === 2 ? 3 : 0) +
+        air +
+        local +
+        2 * row.drought * summer -
+        cold * (1 - summer);
+      const spread = 3 + 2 * summer + (area === 3 ? 0 : 1);
+      const low = Math.max(-4, Math.round(mean - spread)) || 0;
+      const high = Math.min(31, Math.round(mean + spread)) || 0;
+      return { low, high: Math.max(low + 1, high) };
+    });
+  });
+  // Fronts build and recede over two days. During a warning lows reach
+  // at most -5 °C or highs reach at least 32 °C, with a peak mid-spell.
+  for (const s of temperatureSpells(rep)) {
+    if (s.end + 2 < first || s.start - 2 >= first + 365) continue;
+    for (const area of s.areas) {
+      const strength =
+        2 + (historySeed(rep.seed, "front-" + area, s.start) % 5);
+      for (
+        let day = Math.max(first, s.start - 2);
+        day <= Math.min(first + 364, s.end + 2);
+        day++
+      ) {
+        const reading = days[day - first][area];
+        const edge = Math.min(day - s.start, s.end - day);
+        const peak =
+          edge < 0 ? 0 : edge === 0 ? Math.round(strength / 2) : strength;
+        const cold = s.kind === "cold";
+        const target = cold ? -5 - peak : 32 + peak;
+        const offset = target - (cold ? reading.low : reading.high);
+        // A January front's approach must not weaken a December freeze.
+        if (edge < 0 && (cold ? offset >= 0 : offset <= 0)) continue;
+        const shift = edge < 0 ? Math.round((offset * (3 + edge)) / 3) : offset;
+        reading.low += shift;
+        reading.high += shift;
+      }
+    }
+  }
+  return days;
+}
+
+const temperatures = new WeakMap<Republic, Map<number, Temperature[][]>>();
+export function temperaturesOn(
+  rep: Republic,
+  day: number,
+): readonly Temperature[] {
+  const t = yearOf(day);
+  let years = temperatures.get(rep);
+  if (!years) temperatures.set(rep, (years = new Map()));
+  let days = years.get(t);
+  if (!days) years.set(t, (days = temperatureYear(rep, t)));
+  return days[(Math.max(1, day) - 1) % 365];
+}
+
+// Relative to a mild day at the same point in the seasonal curve.
+export function temperatureRisk({ low, high }: Temperature) {
+  if (low < -1)
+    return { kind: "cold" as const, lift: 1 + 0.3 * Math.min(8, -1 - low) };
+  if (high > 28)
+    return { kind: "heat" as const, lift: 1 + 0.4 * Math.min(9, high - 28) };
+}
+
+// The event's main province sets its intensity once, on arrival. Use the
+// same power for the warning card, loss sampling ceiling and actual claims.
+export function weatherPower(rep: Republic, day: number, h: Hazard) {
+  if (h.kind === "theft" || rep.steady) return h.severity;
+  const { low, high } = temperaturesOn(rep, day)[h.area];
+  if (h.kind === "fire")
+    return h.severity * (1 + 0.01 * Math.max(0, high - 26));
+  if (h.kind === "storm") return h.severity * (1 + 0.01 * Math.max(0, -low));
+  // Thaw after a freeze adds runoff to a river flood.
+  const prior = day > 1 ? temperaturesOn(rep, day - 1)[h.area].low : low;
+  return h.severity * (1 + 0.02 * Math.max(0, Math.min(-prior, high)));
+}

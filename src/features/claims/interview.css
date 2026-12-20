@@ -109,6 +109,7 @@
 }
 .dossierTabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 .dossierTabs button {
@@ -164,6 +165,53 @@
 }
 .claimPaper h3 {
   color: #212e3e;
+}
+.claimCover {
+  font-variant-numeric: tabular-nums;
+}
+.claimCover dl {
+  display: grid;
+  grid-template-columns: fit-content(65%) minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+}
+.claimCover > dl ~ dl,
+.claimCover table {
+  margin-top: 9px;
+  border-top: 1px solid #cfcbbb;
+  padding-top: 8px;
+}
+.claimCover dt,
+.claimCover thead th {
+  color: #51616a;
+}
+.claimCover dd,
+.claimCover :is(th, td):last-child {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.claimCover table {
+  white-space: normal;
+  margin-bottom: 7px;
+}
+.claimCover :is(th, td) {
+  padding: 5px 0;
+  border-color: #cfcbbb;
+}
+.claimCover [scope="row"] {
+  font-size: inherit;
+  letter-spacing: normal;
+  color: inherit;
+}
+.claimCover :is(th, td):nth-child(2) {
+  padding-inline: 8px;
+}
+.claimCover td:nth-child(2) {
+  color: #396458;
+}
+.claimCover td:last-child {
+  white-space: nowrap;
 }
 .claimPaper blockquote {
   margin: 7px 0 2px;
@@ -588,6 +636,47 @@
 
 .assessment {
   font-variant-numeric: tabular-nums;
+}
+.coverageReview {
+  --verdict: var(--gold);
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px 32px;
+  padding: 18px 20px;
+  border-left: 4px solid var(--verdict);
+  border-bottom: 1px solid var(--line);
+  background: #141e30;
+  line-height: 1.45;
+}
+.coverageReview[data-grade="wrong"] {
+  --verdict: #ff9986;
+}
+.coverageReview[data-grade="supported"] {
+  --verdict: var(--teal);
+}
+.coverageReview h3 {
+  margin: 4px 0 10px;
+  font-size: 18px;
+  color: var(--verdict);
+}
+.coverageReview p {
+  margin-top: 8px;
+}
+.coverageReview .evidenceIssues {
+  margin: 10px 0;
+  padding-left: 18px;
+}
+.evidenceIssues li::marker,
+.evidenceIssues b {
+  color: var(--verdict);
+}
+.coverageReview .assessmentFigures dt {
+  color: var(--text);
+}
+@media (max-width: 940px) {
+  .coverageReview {
+    grid-template-columns: 1fr;
+  }
 }
 .assessment :is(.caseIntake, .caseDialogue) > h3:not(:first-child) {
   margin-top: 14px;

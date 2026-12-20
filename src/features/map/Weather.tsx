@@ -1,3 +1,4 @@
+import { useMapSetting } from "./mapSettings";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -6,7 +7,10 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Cloud,
   CloudLightning,
+  CloudRain,
+  CloudSnow,
   CloudSun,
   Megaphone,
   PanelLeft,
@@ -14,11 +18,18 @@ import {
   Snowflake,
   Sun,
   Waves,
+  Wind,
   X,
 } from "lucide-react";
 import { provinceRings } from "../../engine/geo";
 import { world, type Game } from "../../engine/model";
-import { weatherForecast, type Watch } from "../../engine/weather";
+import {
+  provinceWeather,
+  weatherForecast,
+  type Watch,
+} from "../../engine/weather";
+import { republic } from "../../engine/republic";
+import { temperatureRisk, type Temperature } from "../../engine/temperature";
 import { budgets, initiative } from "../../engine/initiatives";
 import {
   catalogueEstimate,
@@ -27,12 +38,22 @@ import {
   weatherPlan,
   weatherExposure,
 } from "../../engine/prevention";
-import { date, grouped, money, pct } from "../../lib/format";
+import { date, decimal, grouped, money, pct, rounded } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 import { changeSpeed, dispatch, go } from "../../stores/game";
 import { Screen } from "../../lib/screens";
 
 const tr = translator("map");
+const skies = {
+  Sunny: Sun,
+  Hot: Sun,
+  Cloudy: Cloud,
+  Rain: CloudRain,
+  Snow: CloudSnow,
+  Frost: Snowflake,
+  Windy: Wind,
+};
+const degrees = (value: number) => rounded(value) + "°";
 const icons = {
   storm: CloudLightning,
   flood: Waves,
@@ -60,7 +81,7 @@ const range = (start: number, end: number) =>
     : tr("{0} – {1}", shortDate(start), shortDate(end));
 
 export function useWeather(g: Game) {
-  const [visible, enable] = useState(false),
+  const [visible, enable] = useMapSetting(g, "weather"),
     [expanded, expand] = useState(true),
     [pick, select] = useState(0),
     [chosen, choose] = useState(0),
@@ -71,18 +92,31 @@ export function useWeather(g: Game) {
     [g, g.seed, g.day, g.p.years, available],
   );
   const last = Math.min(g.day + 7, g.p.years * 365);
+  const week = useMemo(
+    () =>
+      visible && available
+        ? Array.from({ length: last - g.day }, (_, i) =>
+            provinceWeather(republic(g.seed), g.day + i + 1, watches),
+          )
+        : [],
+    [visible, available, last, g.day, g.seed, watches],
+  );
   const day =
     pick > g.day && pick <= last ? pick : (watches[0]?.from ?? g.day + 1);
   const today = watches.filter((w) => w.from <= day && w.to >= day);
-  const watch = today.find((w) => w.id === chosen) ?? today[0];
-  const area = watch?.areas.includes(province)
-    ? province
-    : (watch?.areas[0] ?? -1);
+  const area = province >= 0 ? province : (watches[0]?.areas[0] ?? g.office);
+  const local = today.filter((w) => w.areas.includes(area));
+  const watch = local.find((w) => w.id === chosen) ?? local[0];
+  function showWarning(w: Watch) {
+    choose(w.id);
+    if (!w.areas.includes(area)) setArea(w.areas[0]);
+  }
   function toggle(on: boolean) {
     enable(on);
     if (on) {
       select(0);
       choose(0);
+      setArea(-1);
       expand(true);
       changeSpeed(0);
     }
@@ -101,14 +135,62 @@ export function useWeather(g: Game) {
     choose,
     area,
     setArea,
-    last,
+    week,
+    showWarning,
   };
 }
 type Forecast = ReturnType<typeof useWeather>;
 
-export function WeatherLayer({ forecast: f }: { forecast: Forecast }) {
+export function WeatherLayer({
+  forecast: f,
+  closeOthers,
+}: {
+  forecast: Forecast;
+  closeOthers: () => void;
+}) {
+  if (!f.visible || !f.week.length) return null;
+  return (
+    <>
+      {f.week[0].map(({ temperature, condition }, area) => {
+        const Icon = skies[condition],
+          [x, y] = provinceLabels[area];
+        const name = tr(world.cities[area].label);
+        return (
+          <button
+            key={area}
+            className="wx-reading"
+            style={{
+              left: `calc(${x}px * var(--s))`,
+              top: `calc(${y}px * var(--s))`,
+            }}
+            aria-pressed={f.area === area}
+            title={tr(
+              "Today in {0} · {1} · {2} °C",
+              name,
+              tr(condition),
+              rounded(temperature),
+            )}
+            onClick={() => {
+              closeOthers();
+              f.setArea(area);
+              f.expand(true);
+            }}
+          >
+            <Icon size={20} aria-hidden="true" />
+            <span>
+              {name}
+              <strong>{degrees(temperature)}C</strong>
+            </span>
+          </button>
+        );
+      })}
+      {f.watch && <WarningLayer forecast={f} />}
+    </>
+  );
+}
+
+function WarningLayer({ forecast: f }: { forecast: Forecast }) {
   const w = f.watch;
-  if (!f.visible || !w) return null;
   const color = colors[w.kind],
     Icon = icons[w.kind];
   const path = w.path?.join(" ");
@@ -183,16 +265,18 @@ export function WeatherLayer({ forecast: f }: { forecast: Forecast }) {
           strokeLinejoin="round"
         />
       </svg>
-      <div
-        className="wx-pin"
-        style={{
-          left: `calc(${x}px * var(--s))`,
-          top: `calc(${y}px * var(--s))`,
-        }}
-      >
-        <Icon size={18} />
-        {label(w)}
-      </div>
+      {path && (
+        <div
+          className="wx-pin"
+          style={{
+            left: `calc(${x}px * var(--s))`,
+            top: `calc(${y}px * var(--s))`,
+          }}
+        >
+          <Icon size={18} />
+          {label(w)}
+        </div>
+      )}
     </>
   );
 }
@@ -209,15 +293,25 @@ function outlook(g: Game, w: Watch) {
         "Possible flooding along the river. Claims risk may rise for {0} days.",
         Math.round(g.p.floodDays),
       );
-    case "cold":
-      return tr(
-        "Frozen pipes triple the risk of water damage to buildings and contents.",
-      );
-    case "heat":
-      return tr(
-        "House fires are four times as likely in the shaded provinces.",
-      );
   }
+}
+
+function RiskNote({ reading }: { reading: Temperature }) {
+  const risk = temperatureRisk(reading);
+  if (!risk) return null;
+  return (
+    <p className="wx-note">
+      {risk.kind === "cold"
+        ? tr(
+            "Frozen pipes raise water damage risk for buildings and contents to {0}× normal.",
+            decimal(risk.lift, 1),
+          )
+        : tr(
+            "Heat raises building fire risk to {0}× normal.",
+            decimal(risk.lift, 1),
+          )}
+    </p>
+  );
 }
 
 function WeatherCampaign({
@@ -396,42 +490,21 @@ function Details({
     <>
       {!review && (
         <>
-          {f.today.length > 1 && (
-            <label className="wx-select">
-              {tr("Warning")}
-              <select value={w.id} onChange={(e) => f.choose(+e.target.value)}>
-                {f.today.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {label(item)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           <div className="wx-summary" aria-live="polite">
             <div className="wx-row">
               <h2>{label(w)}</h2>
               <b>{range(w.from, w.to)}</b>
             </div>
-            <p>{outlook(g, w)}</p>
+            {(w.kind === "storm" || w.kind === "flood") && (
+              <p>{outlook(g, w)}</p>
+            )}
           </div>
-          <label className="wx-select">
-            <select
-              aria-label={tr("Province")}
-              value={f.area}
-              onChange={(e) => f.setArea(+e.target.value)}
-            >
-              {w.areas.map((i) => (
-                <option key={i} value={i}>
-                  {tr(world.cities[i].label)} ·{" "}
-                  {tr(
-                    total(i) === 1 ? "{0} policy" : "{0} policies",
-                    grouped(total(i)),
-                  )}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="wx-caption">
+            {tr(
+              total(f.area) === 1 ? "{0} policy" : "{0} policies",
+              grouped(total(f.area)),
+            )}
+          </div>
           <div className="wx-split">
             {rows[f.area].map((n, l) => (
               <span key={l}>
@@ -472,14 +545,15 @@ export function WeatherControls({
   closeOthers: () => void;
 }) {
   const [left, flip] = useState(false),
-    [reviewDay, setReview] = useState(-1);
-  const review = reviewDay === g.day && !!f.watch;
-  const edit = (on: boolean) => setReview(on ? g.day : -1);
+    [reviewKey, setReview] = useState("");
+  const key = [g.day, f.area, f.watch?.id].join("-");
+  const review = reviewKey === key && !!f.watch;
+  const edit = (on: boolean) => setReview(on ? key : "");
   const Icon = f.watch ? icons[f.watch.kind] : CloudSun;
   const shown = f.visible && !busy;
   useEffect(() => {
-    if (!shown || !f.expanded) setReview(-1);
-  }, [shown, f.expanded]);
+    setReview("");
+  }, [shown, f.expanded, key]);
   useEffect(() => {
     function escape(e: KeyboardEvent) {
       if (
@@ -496,6 +570,7 @@ export function WeatherControls({
     return () => window.removeEventListener("keydown", escape);
   });
   if (!f.available) return null;
+  const selected = f.week[f.day - g.day - 1]?.[f.area];
   return (
     <>
       <button
@@ -541,47 +616,119 @@ export function WeatherControls({
           </div>
           {f.expanded && (
             <div className="wx-body">
-              {!review && (
-                <div
-                  className="wx-days"
-                  role="group"
-                  aria-label={tr("Forecast dates")}
-                >
-                  {Array.from({ length: f.last - g.day }, (_, i) => {
-                    const day = g.day + 1 + i,
-                      items = f.watches.filter(
-                        (w) => w.from <= day && w.to >= day,
-                      ),
-                      Glyph = items.length ? icons[items[0].kind] : CloudSun;
-                    const hint =
-                      date(day - 1) +
-                      " · " +
-                      (items.map(label).join(", ") || tr("No warning"));
-                    return (
-                      <button
-                        key={day}
-                        title={hint}
-                        aria-label={hint}
-                        aria-pressed={day === f.day}
-                        className={items.length ? "wx-risk" : ""}
-                        onClick={() => f.select(day)}
+              {!review && selected && (
+                <>
+                  <label className="wx-select wx-province">
+                    <select
+                      aria-label={tr("Province")}
+                      value={f.area}
+                      onChange={(e) => f.setArea(+e.target.value)}
+                    >
+                      {world.cities.map((city, area) => (
+                        <option key={area} value={area}>
+                          {tr(city.label)}
+                          {f.today.some((w) => w.areas.includes(area))
+                            ? " ⚠"
+                            : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <span>{tr("High / low")} °C</span>
+                  </label>
+                  <div
+                    className="wx-days"
+                    role="group"
+                    aria-label={tr("Forecast dates")}
+                  >
+                    {f.week.map((rows, i) => {
+                      const day = g.day + 1 + i,
+                        { low, high, condition } = rows[f.area],
+                        items = f.watches.filter(
+                          (w) =>
+                            w.from <= day &&
+                            w.to >= day &&
+                            w.areas.includes(f.area),
+                        ),
+                        Glyph = items.length
+                          ? icons[items[0].kind]
+                          : skies[condition];
+                      const hint =
+                        date(day - 1) +
+                        " · " +
+                        tr(condition) +
+                        " · " +
+                        tr(
+                          "High {0} °C, low {1} °C",
+                          rounded(high),
+                          rounded(low),
+                        ) +
+                        " · " +
+                        (items.map(label).join(", ") || tr("No warning"));
+                      return (
+                        <button
+                          key={day}
+                          title={hint}
+                          aria-label={hint}
+                          aria-pressed={day === f.day}
+                          className={items.length ? "wx-risk" : ""}
+                          onClick={() => f.select(day)}
+                        >
+                          {shortDate(day).split(" ")[0]}
+                          <Glyph size={17} />
+                          <strong>{degrees(high)}</strong>
+                          <span>{degrees(low)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="wx-row wx-date">
+                    {shortDate(f.day)} · {tr(selected.condition)}
+                    <b>
+                      {degrees(selected.high)} / {degrees(selected.low)}C
+                    </b>
+                  </div>
+                  <RiskNote reading={selected} />
+                  {f.today.length > 1 && f.watch && (
+                    <label className="wx-select">
+                      {tr("Warning")}
+                      <select
+                        value={f.watch.id}
+                        onChange={(e) =>
+                          f.showWarning(
+                            f.today.find((w) => w.id === +e.target.value)!,
+                          )
+                        }
                       >
-                        {shortDate(day).split(" ")[0]}
-                        <Glyph size={17} />
-                      </button>
-                    );
-                  })}
-                </div>
+                        {f.today.map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {label(w)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </>
               )}
               {f.watch ? (
                 <Details g={g} f={f} review={review} edit={edit} />
               ) : (
                 <div className="wx-summary">
                   <h2>{tr("No warning")}</h2>
-                  <p>
-                    {tr("No severe weather expected on {0}.", date(f.day - 1))}
-                  </p>
+                  {f.today.length > 0 && (
+                    <button
+                      className="wx-other"
+                      onClick={() => f.showWarning(f.today[0])}
+                    >
+                      {tr("Elsewhere · {0}", label(f.today[0]))}{" "}
+                      <ArrowRight size={14} />
+                    </button>
+                  )}
                 </div>
+              )}
+              {!review && (
+                <p className="wx-today">
+                  {tr("Map readings · Today, {0}", shortDate(g.day + 1))}
+                </p>
               )}
             </div>
           )}

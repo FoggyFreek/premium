@@ -2,7 +2,7 @@ import { initiative } from "./initiatives";
 import { monthStarts } from "./seasonality";
 import { capital, events, world, type Action, type Game } from "./model";
 import { totals } from "./campaign";
-import { systems, projectById } from "./systems";
+import { systems, projectById, stpKeys } from "./systems";
 
 // Daily observations follow the date shown in the header. Like the game
 // calendar, every year has 365 days. Keep samples compact for local saves.
@@ -77,8 +77,14 @@ function describe(a: Action, g?: Game): string {
         a.delta +
         " staff"
       );
-    case "rule":
+    case "rule": {
+      const line = stpKeys.indexOf(a.key);
+      if (line >= 0)
+        return (
+          world.lines[line] + " · STP limit €" + a.value.toLocaleString("en-IE")
+        );
       return "Policy · " + words(a.key) + " → " + a.value;
+    }
     case "short":
       return (
         (a.amount < 0 ? "Cover " : "Short ") +

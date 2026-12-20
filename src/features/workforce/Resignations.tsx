@@ -1,4 +1,6 @@
 import { X } from "lucide-react";
+import { MuteMessage } from "../../components/EventMessages";
+import { useMutedMessages } from "../../stores/messages";
 import { dispatch } from "../../stores/game";
 import { money, date, pct, decimal } from "../../lib/format";
 import { type Game, world } from "../../engine/model";
@@ -8,7 +10,9 @@ import { translator } from "../../lib/i18n";
 const tr = translator("workforce");
 
 export function Resignations({ g }: { g: Game }) {
-  if (g.ending || !g.resignations.length) return null;
+  const muted = useMutedMessages();
+  if (g.ending || !g.resignations.length || muted.has("resignation"))
+    return null;
   const days = (n: number) => n + (n === 1 ? " day" : " days");
   return (
     <section
@@ -66,6 +70,7 @@ export function Resignations({ g }: { g: Game }) {
           </div>
         );
       })}
+      <MuteMessage kind="resignation" />
     </section>
   );
 }

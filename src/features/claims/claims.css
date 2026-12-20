@@ -1,0 +1,22 @@
+.claimsDesk {
+  display: flex;
+  flex-direction: column;
+  height: 440px;
+  overflow: auto;
+}
+.claimsDesk > h3 {
+  margin-bottom: 0;
+}
+.claimsDesk > :not(.table) {
+  flex-shrink: 0;
+}
+.claimsDesk > .table {
+  flex: 1;
+  min-height: 120px;
+}
+.claimsDesk thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
+}

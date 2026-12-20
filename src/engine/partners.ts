@@ -29,6 +29,7 @@ import {
   M,
 } from "./analytics";
 import { underwritingRatio } from "./performance";
+import { customerReason, recordReview } from "./renewalReviews";
 import { flags, record, type Request } from "./underwriting";
 import {
   adjustBook,
@@ -568,6 +569,7 @@ export function partnerTurn(g: Game, a: Person): boolean {
   // Bought books move to your own product at renewal; terminated ones leave.
   if (info.migration || o.state !== "signed") {
     if (ours && o.state === "ended") {
+      recordReview(g, a.line, a.count, "partnerEnded");
       leave(g, a, i);
       return true;
     }
@@ -591,11 +593,23 @@ export function partnerTurn(g: Game, a: Person): boolean {
         (g.rep - 50) / 400;
   const count = a.count;
   const renewal = g.suspended > g.day ? 0 : caseModifier(g, "renewal", a.line);
-  if (!(
-    random(g) < clamp(keep * (1 + customerEffect(g, a, i, "retention"))) + renewal &&
-    place(g, a, agreementTerms(g, i), count, true)
-  ))
-    drop(g, a, i, count);
+  const roll = random(g);
+  const chance =
+    clamp(keep * (1 + customerEffect(g, a, i, "retention"))) + renewal;
+  const trust = (g.rep - 50) / 400 + renewal;
+  const issued =
+    roll < chance && place(g, a, agreementTerms(g, i), count, true);
+  recordReview(
+    g,
+    a.line,
+    count,
+    g.suspended > g.day
+      ? "suspended"
+      : roll < chance && !issued
+        ? "declined"
+        : customerReason(roll, chance, 0.5 * a.service, trust),
+  );
+  if (!issued) drop(g, a, i, count);
   a.service *= 0.5;
   return true;
 }

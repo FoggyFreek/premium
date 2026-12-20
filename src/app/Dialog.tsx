@@ -1,4 +1,5 @@
 import { LanguageSelect } from "../components/LanguageSelect";
+import { MessageSettings } from "../components/EventMessages";
 import { useState } from "react";
 import { X } from "lucide-react";
 import {
@@ -123,6 +124,7 @@ export function Dialog({
           <>
             <p>{tr(storageWarning || "Autosaved in this browser.")}</p>
             <LanguageSelect />
+            <MessageSettings />
             <Preferences show={show} />
             <p>
               {tr("Seed")} {g.seed} {tr("· Balance")} {tr(g.balanceVersion)}
@@ -159,7 +161,7 @@ export function Dialog({
                 </button>
               ))}
             </div>
-            {import.meta.env.DEV && g.campaign?.mode === "sandbox" && (
+            {import.meta.env?.DEV && g.campaign?.mode === "sandbox" && (
               <p>{tr("Ctrl + Shift + B opens balance controls.")}</p>
             )}
           </>
@@ -180,7 +182,7 @@ export function Dialog({
               <summary>{tr("Decisions")}</summary>
               <p>
                 {tr(
-                  "Open routine requests beside Live news. If time runs out, the default response applies. You can repeat a choice automatically and cancel it in Game settings. Emergencies pause the clock until you choose a response in The Daily Paper.",
+                  "Open routine requests beside Live news. If time runs out, the default response applies. Emergencies pause the clock for a response in The Daily Paper. Muted emergencies automatically use “Offer advice”. In Game settings you can unmute messages or cancel a repeating choice.",
                 )}
               </p>
             </details>

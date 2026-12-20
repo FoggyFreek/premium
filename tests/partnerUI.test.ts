@@ -27,8 +27,9 @@ test("the partner desk lets an insurer review and change future terms without a 
   act(game, { kind: "staff", team: 3, delta: 1 });
   tick(game);
   const ui = render(createElement(Partners));
-  assert.ok(ui.getByText("Effects on solvency").querySelector("svg"));
-  assert.ok(ui.getByText(/solvency minimum after purchase/));
+  assert.equal(ui.queryByText("Effects on solvency"), null);
+  assert.equal(ui.queryByText(/have your analysts grade these services/), null);
+  assert.equal(ui.queryByText(/solvency minimum after purchase/), null);
   const services = ui.getByRole("tab", { name: "Services", selected: true });
   const commission = ui.getByRole("tab", { name: "Commission" });
   const records = ui.getByRole("tab", { name: "Track records" });

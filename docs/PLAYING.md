@@ -16,7 +16,9 @@ Before opening an office, use **Country → History** to compare the four provin
 
 Select a province for its leading industries. On the map, compare a settlement with the national rate in **Year** view or with its own past in **Trend** view. Switch on flood plains or storm tracks to see whether proposed policies would concentrate your risk. Towns and villages have local records, but only the four gold capitals can host your headquarters.
 
-After choosing headquarters, open **Country → Weather** to pause and see the next seven days over the current map. Choose a date, warning and province to see how many policies have relevant cover. The forecast follows the company clock even when you browse a historical year. Storm paths narrow as landfall approaches. Storms can miss the country and rivers can recede. Check again before committing a campaign slot.
+After choosing headquarters, open **Country → Weather** to pause. Each province shows today's weather and daytime temperature. Select a reading on the map or choose a province in the forecast to see seven days of highs and lows in °C. Select a date to check local risks, warnings and how many policies have relevant cover. The map readings stay on today while the warning overlay follows the selected date. Both use the company clock even when you browse a historical year.
+
+Storm paths narrow as landfall approaches. Storms can miss the country and rivers can recede. Check again before committing a campaign slot.
 
 | Capital | Hiring and operating advantages |
 | --- | --- |
@@ -35,6 +37,8 @@ Try Sandbox seed **3698163126**. Inspect the cycling boom and theft figures, the
 
 **Products & pricing** offers car, motorbike/moped, bike/e-bike, travel, caravan/camper, home buildings, home contents and liability. Compare projected direct premium and renewals as you adjust the base price, cover, excess and bundle discount. Open **Performance & loyalty** to compare actual results.
 
+The **Daily Paper** pauses play 30 days before a product’s first renewal month of the year. It shows how many policies are up for renewal that month and the first renewal date. Choose **Review** to check that product’s prices and coverage while time stays paused. Each policy keeps its current terms until it renews.
+
 **Specialising in one or two products** lets you reach more new customers with each successful direct quote. The extra reach is largest for one line, falls to half with two and a fifth with three, and ends at four. The size of the boost depends on the product. The price and cover still determine whether the customer accepts. Check **Market potential** before expanding. Existing direct customers keep their group size when they renew. Pending offers keep the size quoted.
 
 **Annual contribution** estimates direct premium left after claims, broker commissions and devices over a full quoting cycle. Compare the total across your products with current payroll including training, rent, overhead and IT upkeep. Sales build through the first year. Allow for recruitment, studies and unexpected expenses. More policies can bring a claims backlog. Watch overdue cases and add handlers before late costs build up.
@@ -50,7 +54,7 @@ A claim uses the customer’s purchased cover. Apply exclusions and item sublimi
 - Changes take effect on new contracts and at renewal. **Retiring a product immediately removes its direct policies** and closes pending direct applications. Partner policies keep their own terms.
 - From year six, review rising claims costs. Two lines at a time face extra pressure on top of general inflation.
 
-By default, 20,000 sampled households represent groups in a population of 4.2 million. Each has one focal line and object type. A customer register row can represent several identical policies. The register shows active contracts, while historical reports retain expired business.
+By default, 20,000 sampled households represent groups in a population of 4.2 million. Each has one focal line and object type. Each household can represent several identical policies. Historical reports retain expired business.
 
 ### Decide which applications to accept
 
@@ -59,6 +63,19 @@ In **Underwriting**, set rules to accept, review or decline applications. A decl
 ### Manage the claims queue
 
 In **Claims & fraud**, let handlers process the queue or choose **Pay** or **Investigate** on a claim. Stricter screening catches more fraud and flags more honest customers. A fraud-system outage interrupts automatic checks. A partner with claims authority settles on its own schedule.
+
+To unlock **Instant settlement (STP)** in R&D, complete both paths in either order.
+
+- **Policy administration** — Ticket system → Digital claims intake → Automatic coverage check
+- **Fraud detection** — Fraud rules engine → Fraud databank → Sanctions screening
+
+Finish **Instant settlement (STP)** under Policy administration. In **Claims & fraud → STP limits**, set each product from €0 (off) to €3,000. The default is €750 under standard settings. New in-house claims with a risk score below 50 settle on arrival if the amount after cover and excess is within the limit. Automatic fraud checks still apply. STP pauses when fraud checks or payments are offline. Coverage reviews, delegated claims and existing queues keep their normal process. See **Recent decisions** for instant decisions.
+
+**STP and staffing** appears in **Workforce** and below **STP limits**. If STP handled 40% of in-house reports in the last 90 days, expected claims work falls by 40%. Existing backlogs still add pressure. The sample starts at STP delivery, and new settings affect it as claims arrive.
+
+Compare estimated staffing before the research path, after the prerequisites and with STP. The estimate uses current skill, targets at most 80% workload and keeps one handler for an active book. Check actual workload and overdue claims before reducing staff. Only whole positions avoided save payroll.
+
+The full path requires 77 developer-weeks before efficiency bonuses. At standard prices, the final project costs €210,000 and the full path costs €655,000 including STP. If the prerequisites save one handler and STP saves another, the full path saves €110,000 in annual salaries less €32,750 in upkeep. At that rate it takes 8.5 years after delivery to recover the project fees. Saving only one handler across the path takes 29.4 years. These estimates exclude developer pay, training, severance and benefits outside claims staffing.
 
 Each in-house claim still open after seven days costs €2 per day. After 30 days, daily reputation loss is 0.025 times the square root of the number of such claims, capped at 0.5 points. Clearing the backlog stops the daily loss. A late payment can still carry a service penalty.
 
@@ -95,7 +112,9 @@ Winter brings more car collisions and burst pipes. Riding, cycling and caravan l
 
 The [seasonal weights](../src/engine/seasonality.ts) shift the timing of ordinary claims while preserving expected annual counts and costs for a stable book with fixed risks. The Data room and prevention planner account for timing. Storms, floods, wildfires and theft waves retain their own effects. Separate incidents can hit multiple policies at once.
 
-Each year brings two cold snaps and two heatwaves. Each lasts four to six days in one or two provinces. During a cold snap ordinary water damage is three times as likely for buildings and contents. Heatwaves quadruple ordinary building fire risk. The rest of the year's ordinary rates adjust to preserve the annual average. A catastrophe takes priority for the same peril.
+Temperatures follow the seasons. Highfold is cooler and Saltmere's coast softens the winter cold and summer heat. Each year brings two cold snaps and two heatwaves lasting four to six days in one or two provinces. Risk can rise even without a warning. Lows below −1 °C raise ordinary water damage risk for buildings and contents by 30% per degree, up to 3.4×. Highs above 28 °C raise ordinary building fire risk by 40% per degree, up to 4.6×. These multipliers compare with mild weather at the same time of year. Ordinary rates adjust across the year to preserve the annual average.
+
+A catastrophe takes priority for the same peril. Temperatures in the main affected province influence its strength on arrival. Frost intensifies storms, heat intensifies wildfires and a thaw after a freezing night can worsen river floods.
 
 ## Running the company
 
@@ -109,7 +128,7 @@ Teams starting the day at skill 5 skip paid training and its fee. Skill still de
 
 - Hover over a card or focus it with the keyboard to see benefits and highlight dependencies. **Needs** counts the direct prerequisites still missing. Select the title for costs and delivery details. **Add to backlog** appears once all prerequisites are delivered, in progress or queued. Each click adds one project. Drag waiting projects or use the arrows to reorder them. Remove waiting items at no cost, starting with dependent projects.
 - Work time is the project's own duration. Delivery includes the wait behind earlier work. Both are in calendar weeks at current capacity. Hiring, skill, onboarding, sickness and disruptions change the estimate.
-- **Sprint capacity** sets the pace for active projects and maintenance sprints from 10% to 150%. It starts at 100% and stays where you set it across projects. Overtime speeds up development at the same payroll. Watch **Sprint load** for the projected workload. Above 90% at default settings, developers are more likely to resign and after two weeks sick leave can rise. Click **Safe** to set the slider once to the teal marker, which targets 85% workload. The marker moves as the team changes. Routine maintenance and fixed testing delays keep their normal timing.
+- **Sprint capacity** sets the pace for active projects and maintenance sprints from 10% to 150%. When you hire your first developers, the slider starts at **Safe** unless you already chose a pace. It stays where you set it across projects. Overtime speeds up development at the same payroll. Watch **Sprint load** for the projected workload. Above 90% at default settings, developers are more likely to resign and after two weeks sick leave can rise. Click **Safe** to set the slider once to the teal marker, which targets 85% workload. The marker moves as the team changes. Routine maintenance and fixed testing delays keep their normal timing.
 - Wages continue daily, with training charged only below skill 5. The next eligible item starts automatically on the next working day and locks when its fee is paid. With too little cash the team waits and handles routine maintenance. Move a cheaper project up to start it first. Losing all developers preserves progress.
 - A failed check adds one week of rework for projects of up to 10 developer-weeks, two for 11–24 and three for larger projects. The team finishes automatically with no second fee. **The Daily Paper** pauses on delivery and shows the effects, newly unlocked projects and what's next. Continue to resume at the previous speed.
 - Select **Maintenance sprint** in a system to spend five developer-weeks and €25,000 on up to 30 debt reduction and three quality points. Repeat after delivery. Sprints have no annual upkeep. While idle, the team reduces the highest debt first at no extra fee.
@@ -119,7 +138,9 @@ Teams starting the day at skill 5 skip paid training and its fee. Skill still de
 - Claims still arrive and count against reserves. Late cases incur follow-up costs and can damage service, reputation and renewals. Plan extra handling capacity for the backlog. A breach costs €25,000 and ransomware costs €75,000, plus €15 per affected customer at standard settings. Check Enterprise Architecture in R&D for the recovery date and the option to call specialists.
 - Check the quarterly impact review in **Claims & fraud** or **R&D** for estimated avoided losses, service, reputation and the 90-day sales forecast. Reputation gains taper above 50 and goodwill fades monthly.
 
-**Live news** opens the news archive. Routine requests beside it run down to a default answer. Opening one pauses time while you decide. Repeating a choice also repeats its cost. Reset it under **Game settings → Routine decisions → Ask next time**. **The Daily Paper** pauses for market editions and emergencies. Emergencies require a response.
+**Live news** opens the news archive. Routine requests beside it run down to a default answer. Opening one pauses time while you decide. Repeating a choice also repeats its cost. Reset it under **Game settings → Routine decisions → Ask next time**. **The Daily Paper** pauses for market editions and emergencies.
+
+Check **Mute** on a message to silence future messages of that type across companies in this browser. You still answer the current request. Muted routine requests take their default answer at the deadline. Muted emergencies immediately use **Offer advice**, which costs nothing and slightly lowers your reputation. Muted offers stay available in **Partners & offers**. Muted resignations no longer pause play when a team loses its last employee. The news archive keeps its full history. Restore individual messages under **Game settings → Muted messages**.
 
 **Company timeline** charts capital, profit, cash, policies, reputation and ethics alongside your decisions. Use **Annual reports** for year-end comparisons.
 
@@ -161,7 +182,7 @@ See the [partner turnaround](research/PARTNER_MANAGEMENT.md) and the [ten-year C
 
 **Weather alerts.** In **Country → Weather**, choose **Review campaign** to check dates, reach and price before scheduling. A three-day public alert starts on the first forecast day of the warning. It works at full strength immediately, including during a catastrophe, then ends without fading. A warning can outlast the alert. Each province can receive one alert per warning. Repeating the same message for another warning within 21 days reduces reach. Manage or cancel bookings in **Campaigns**.
 
-**Estimate the benefit.** The planner values avoided claims on today's policies for up to a year from launch or the remaining term. It considers contract terms, seasonality, emerging trends and overlap. Future sales, retention and reputation gains have no separate monetary value in that estimate. Compare projected savings with total costs, then check observed losses in campaign history.
+**Estimate the benefit.** The planner rates expected claim savings after campaign costs as negative, minimal, significant or large. It looks at today's policies for up to a year from launch or the remaining term. It considers contract terms, seasonality, emerging trends and overlap. Future sales, retention and reputation gains have no separate monetary value in that estimate. Check campaign history to compare spending, estimated savings and observed losses.
 
 **Check capacity.** Start with two slots. Two analysts and 25,000 policies add a slot. Research can increase capacity and improve targeting, costs and persistence. The game rechecks the book and slots at launch, charges setup once, accrues communication costs daily and pays grants as redeemed. Cancellation stops new spending. Fading campaigns use no slots.
 

@@ -175,3 +175,18 @@ input[type="checkbox"] {
   height: 17px;
   flex: none;
 }
+.workforceBell {
+  vertical-align: middle;
+  width: 24px;
+  height: 24px;
+  margin: -5px 0 -5px 2px;
+}
+.workforceBell[aria-pressed="true"] {
+  color: var(--gold);
+}
+dialog.dialog {
+  color: var(--text);
+}
+dialog.dialog::backdrop {
+  background: #030a16a1;
+}

@@ -225,9 +225,9 @@ export function TrendChart({
                 stroke={colour(s.slot)}
                 strokeOpacity={dim(s.key)}
                 strokeWidth={picked === s.key ? 3 : 2}
-                dot={false}
+                dot={metric.valuation ? { r: 2 } : false}
                 activeDot={{ r: 4, stroke: "#1c2436", strokeWidth: 2 }}
-                connectNulls
+                connectNulls={!metric.valuation}
                 isAnimationActive={false}
               />
             ))}

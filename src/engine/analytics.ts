@@ -1,3 +1,5 @@
+import type { Contract } from "./insuredValue";
+import { moduleSnapshot } from "./moduleBook";
 import {expectedLoss} from "./coverage";
 import { filterDims, groupKey, matches, packGroups, unpackKey, visitGroups, type Filters, type Groups } from "./cohorts";
 import {
@@ -23,7 +25,7 @@ import {
 } from "./risk";
 
 // Monthly data cube for the data room.
-// Per line and month: 9 metrics × cells for 4 provinces, 3 channels, 4 age groups, 4 object
+// Per line and month: metrics × cells for 4 provinces, 3 channels, 4 age groups, 4 object
 // types and the source book (own book, then one cell per partner portfolio).
 // Each dimension partitions the line, so any one of them sums to the line total.
 // Object type × peril claims are kept separately (k rows) with their own benchmark.
@@ -43,11 +45,16 @@ export const M = {
   claimed: 6,
   expClaims: 7,
   expCost: 8,
+  insured: 9,
+  valued: 10,
 } as const;
-const METRICS = 9,
+const METRICS = Object.keys(M).length,
   KROWS = 4;
+const stocks = [M.active, M.insured, M.valued] as const;
 export type Vec = number[];
+
 export type Month = {
+  modules?: ReturnType<typeof moduleSnapshot>;
   m: number;
   l: (number[][] | null)[];
   k: (number[][] | null)[];
@@ -90,6 +97,8 @@ export const newCube = () => ({
   groupRisks: {} as Record<number, number[]>,
   annual: grid(LINES, CELLS),
   active: grid(LINES, CELLS),
+  insured: grid(LINES, CELLS),
+  valued: grid(LINES, CELLS),
   expClaims: grid(LINES, CELLS),
   expCost: grid(LINES, CELLS),
   kClaims: grid(LINES, SEGMENTS * PERILS),
@@ -152,7 +161,7 @@ function add(g: Game, a: Profile, metric: number, value: number, partner: number
   for (const c of cells) row[c] = (row[c] ?? 0) + value;
 }
 // The contract names the partner, so adding and removing a policy always hit the same cells.
-export function trackBook(g: Game, a: Person, n: number, terms?: Product) {
+export function trackBook(g: Game, a: Person, n: number, terms?: Contract) {
   const cube = g.cube,
     l = a.line;
   // Reverse a departing policy at its original underwriting estimate, even
@@ -170,6 +179,10 @@ export function trackBook(g: Game, a: Person, n: number, terms?: Product) {
   const cells = cellsOf(a, terms?.partner ?? -1);
   const key = groupKey(l, cells);
   const group = cube.groups[key] ??= zero();
+  const valued = terms?.insuredValue === undefined ? 0 : n;
+  const insured = n * (terms?.insuredValue ?? 0);
+  group[M.insured] += insured;
+  group[M.valued] += valued;
   group[M.active] += n;
   group[M.earned] += n * a.premium;
   group[M.expClaims] += n * claims;
@@ -180,6 +193,8 @@ export function trackBook(g: Game, a: Person, n: number, terms?: Product) {
   }
   for (const c of cells) {
     cube.active[l][c] += n;
+    cube.insured[l][c] += insured;
+    cube.valued[l][c] += valued;
     const open = cube.active[l][c] !== 0;
     cube.annual[l][c] = open ? cube.annual[l][c] + n * a.premium : 0;
     cube.expClaims[l][c] = open ? cube.expClaims[l][c] + n * claims : 0;
@@ -278,13 +293,12 @@ const digits = (row: number) =>
 function snapshot(g: Game, month: Month, live: boolean): Month {
   const l = month.l.map((rows, line) => {
     if (!rows) return null;
-    const out = rows.map((r, i) =>
-      i === M.active
-        ? g.cube.active[line].slice()
-        : live
-          ? r
-          : r.map((v) => round(v, digits(i))),
-    );
+    const out = rows.map((r, i) => {
+      if (i === M.active) return g.cube.active[line].slice();
+      if (i === M.insured) return g.cube.insured[line].slice();
+      if (i === M.valued) return g.cube.valued[line].slice();
+      return live ? r : r.map((v) => round(v, digits(i)));
+    });
     return out.some((r) => r.some(Boolean)) ? out : null;
   });
   const k = month.k.map((rows) =>
@@ -299,8 +313,10 @@ function snapshot(g: Game, month: Month, live: boolean): Month {
   if (groups && typeof groups !== "string") {
     const rows: Groups = {};
     for (const key in groups) rows[key] = groups[key].slice();
-    for (const key in g.cube.groups)
-      (rows[key] ??= zero())[M.active] = g.cube.groups[key][M.active];
+    for (const key in g.cube.groups) {
+      const row = (rows[key] ??= zero());
+      for (const i of stocks) row[i] = g.cube.groups[key][i];
+    }
     groups = live ? rows : packGroups(rows);
   }
   return {
@@ -315,7 +331,12 @@ function snapshot(g: Game, month: Month, live: boolean): Month {
   };
 }
 export function closeMonth(g: Game, next: number) {
-  g.months.push(snapshot(g, g.month, false));
+  const closed = snapshot(g, g.month, false);
+  closed.modules = moduleSnapshot(g);
+  g.months.push(closed);
+  // Keep two five-year windows for the longest margin comparison.
+  const expired = g.months.at(-121);
+  if (expired) delete expired.modules;
   g.month = newMonth(next);
 }
 export const liveMonth = (g: Game) => snapshot(g, g.month, true);
@@ -387,7 +408,7 @@ function kVec(month: Month, line: number, segs: number[], ks: number[]) {
     rows = month.l[line];
   if (!rows) return v;
   for (const s of segs) {
-    for (const i of [M.earned, M.exposure, M.active, M.added, M.lapsed])
+    for (const i of [M.earned, M.exposure, ...stocks, M.added, M.lapsed])
       v[i] += rows[i]?.[11 + s] ?? 0;
     for (const p of ks) {
       const i = s * PERILS + p;
@@ -517,13 +538,13 @@ export const partnerCosts = (month: Month, i: number) =>
   month.f[i] +
   campaignCosts(month, { partner: [i + 1] }) +
   shares(month).perDay * partnerVec(month, i)[M.exposure];
-// Sum over months; stock figures (policies in force) take the latest month.
+// Sum flows over months, but take stocks from the latest month.
 export function period(months: Month[], get: (m: Month) => Vec) {
   const v = zero();
   months.forEach((m, i) => {
     const x = get(m);
     for (let j = 0; j < METRICS; j++)
-      if (j !== M.active) v[j] += x[j];
+      if (j !== M.active && j !== M.insured && j !== M.valued) v[j] += x[j];
       else if (i === months.length - 1) v[j] = x[j];
   });
   return v;
@@ -536,11 +557,14 @@ export type Metric = {
   stack: boolean;
   value: (v: Vec) => number | null;
   claimsOnly?: boolean;
+  valuation?: boolean;
 };
 const ratio = (a: number, b: number, k = 1) => (b > 0 ? (k * a) / b : null);
 export const metrics: Metric[] = [
   { id: "earned", label: "Earned premium", unit: "money", stack: true, value: (v) => v[M.earned] },
   { id: "active", label: "Policies in force", unit: "count", stack: true, value: (v) => v[M.active] },
+  { id: "insured", label: "Total insured value", unit: "money", stack: true, valuation: true, value: (v) => v[M.insured] },
+  { id: "averageInsured", label: "Average insured object value", unit: "money", stack: false, valuation: true, value: (v) => ratio(v[M.insured], v[M.valued]) },
   { id: "added", label: "New policies", unit: "count", stack: true, value: (v) => v[M.added] },
   { id: "lapsed", label: "Lapsed policies", unit: "count", stack: true, value: (v) => v[M.lapsed] },
   { id: "claims", label: "Claims reported", unit: "count", stack: true, value: (v) => v[M.claims], claimsOnly: true },

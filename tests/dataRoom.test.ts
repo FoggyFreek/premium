@@ -7,6 +7,7 @@ import { createChartWindow } from "./chartWindow";
 import { create, standard } from "../src/engine/model";
 
 import { act } from "../src/engine/actions";
+import { blank } from "../src/engine/analytics";
 import { tick } from "../src/engine/tick";
 
 const window = createChartWindow();
@@ -16,7 +17,7 @@ const { game } = await import("../src/stores/game");
 afterEach(cleanup);
 after(() => window.close());
 
-test("Data Room multi-select, split, analyst focus, register and clear stay in sync", () => {
+test("Data Room multi-select, split, analyst focus and clear stay in sync", () => {
   Object.assign(game, create(211));
   game.p.rdIncident = -1;
   game.p.turnover = 0;
@@ -25,6 +26,12 @@ test("Data Room multi-select, split, analyst focus, register and clear stay in s
   act(game, { kind: "product", line: 0, value: standard(game.p, 0) });
   for (let i = 0; i < 60; i++) tick(game);
   const ui = render(createElement(DataRoom));
+  const data = ui.getByRole("region", { name: "Charts and tables" });
+  const desk = ui.getByRole("region", { name: "Analyst desk" });
+  assert.equal(data.tabIndex, 0);
+  assert.equal(ui.getByRole("tabpanel").tabIndex, 0);
+  assert.equal(data.parentElement, desk.parentElement);
+  assert.ok(data.querySelector(".scorecard"));
   const buttons = () =>
     ui.container.querySelectorAll<HTMLButtonElement>(".pickerValue");
   assert.ok(buttons()[2].disabled);
@@ -50,33 +57,31 @@ test("Data Room multi-select, split, analyst focus, register and clear stay in s
     );
   }, 0);
   assert.ok(count > 0);
-  assert.ok(
-    ui.container
-      .querySelector(".regHeading")
-      ?.textContent?.includes(count.toLocaleString() + " policies"),
+  assert.equal(
+    ui
+      .getByText("Policies in force", { selector: ".kpi small" })
+      .parentElement?.querySelector("strong")?.textContent,
+    count.toLocaleString(),
   );
   assert.match(
-    ui.container.querySelector(".focusLabel")!.textContent!,
+    desk.querySelector(".focusLabel")!.textContent!,
     /Car.*Aurel.*Brennick.*Direct.*25–39.*40–59.*Own book/,
   );
   fireEvent.click(ui.getByRole("button", { name: "Province" }));
-  const bar = ui.container.querySelector(".recharts-bar-rectangle path");
+  const bar = data.querySelector(".recharts-bar-rectangle path");
   assert.ok(bar);
   fireEvent.click(bar);
-  const study = ui.container.querySelector(".focusLabel b")!.textContent!;
+  const study = desk.querySelector(".focusLabel b")!.textContent!;
   assert.match(study, /Car.*Direct.*25–39.*40–59.*Own book/);
   assert.ok(study.includes("Aurel") !== study.includes("Brennick"));
   fireEvent.click(ui.getByRole("button", { name: "Show table" }));
   const headers = () =>
-    Array.from(
-      ui.container.querySelectorAll(".vizTable th"),
-      (n) => n.textContent,
-    );
+    Array.from(data.querySelectorAll(".vizTable th"), (n) => n.textContent);
   assert.deepEqual(headers(), ["Month", "Aurel", "Brennick"]);
   fireEvent.click(ui.getByRole("button", { name: "Clear filters" }));
   assert.equal(headers().length, 5);
   assert.equal(
-    ui.container.querySelector(".focusLabel b")?.textContent,
+    desk.querySelector(".focusLabel b")?.textContent,
     "All products",
   );
 });
@@ -102,6 +107,24 @@ test("quota fallback saves a readable game including the monthly groups", () => 
   }
 });
 
+test("the analyst desk keeps the period visible and puts guidance behind its info button", () => {
+  Object.assign(game, create(211));
+  act(game, { kind: "office", city: 0 });
+  act(game, { kind: "staff", team: 3, delta: 1 });
+  const ui = render(createElement(DataRoom));
+  const help = ui.getByRole("button", { name: "About Analyst desk" });
+  assert.ok(help.closest("h3"));
+  const area = ui.getByRole("region", { name: "Selected area" });
+  assert.match(area.textContent!, /Jan .* – Jan /);
+  assert.equal(ui.queryByText(/Select a bar, a line/), null);
+  fireEvent.click(help);
+  const tip = ui.getByRole("tooltip");
+  assert.match(tip.textContent!, /Select a bar, a line or a matrix cell/);
+  assert.match(tip.textContent!, /Catastrophes and emerging risks/);
+  fireEvent.keyDown(help, { key: "Escape" });
+  assert.equal(ui.queryByRole("tooltip"), null);
+});
+
 test("the first analyst review leads to usable terms without a statistical alert", () => {
   Object.assign(game, create(211));
   game.p.rdIncident = -1;
@@ -112,19 +135,104 @@ test("the first analyst review leads to usable terms without a statistical alert
   for (let i = 0; i < 42; i++) tick(game);
   const ui = render(createElement(DataRoom));
   const cash = game.cash;
+  const research = ui.getByRole("tab", { name: "Research", selected: true });
+  fireEvent.keyDown(research, { key: "ArrowRight" });
+  const reports = ui.getByRole("tab", { name: "Reports", selected: true });
+  assert.ok(ui.getByText("No reports yet"));
+  fireEvent.keyDown(reports, { key: "Home" });
   fireEvent.click(ui.getByRole("button", { name: /Start review/ }));
   assert.equal(game.cash, cash - game.p.studyFee);
   assert.equal(game.studies.length, 1);
   const due = game.studies[0].due;
+  fireEvent.click(reports);
+  assert.ok(ui.getByRole("progressbar", { name: "Car" }));
+  assert.ok(ui.getByText("In progress"));
   act(game, { kind: "staff", team: 3, delta: -1 });
   for (let i = 0; i < 7; i++) tick(game);
   assert.equal(game.studies[0].due, due + 7);
+  ui.rerender(createElement(DataRoom));
+  assert.ok(ui.getByText("Paused"));
   act(game, { kind: "staff", team: 3, delta: 1 });
   while (game.day < due + 7 && !game.ending) tick(game);
   ui.rerender(createElement(DataRoom));
+  assert.equal(ui.queryByRole("progressbar"), null);
+  assert.ok(ui.getByRole("tab", { name: "Reports 1", selected: true }));
+  fireEvent.click(research);
+  assert.equal(ui.queryByText("First review complete"), null);
+  fireEvent.click(reports);
   assert.ok(ui.getByText("First review complete"));
   fireEvent.click(ui.getByRole("button", { name: /Review measures/ }));
   fireEvent.click(ui.getByRole("button", { name: "Add to terms" }));
   assert.equal(game.products[0]?.proof, true);
   assert.equal(ui.queryByRole("button", { name: /Start review/ }), null);
+});
+
+test("reports show the retained history by completion date and a lead opens Research", () => {
+  Object.assign(game, create(211));
+  act(game, { kind: "office", city: 0 });
+  act(game, { kind: "staff", team: 3, delta: 1 });
+  game.rd.done.mart = 0;
+  game.studies = Array.from({ length: 6 }, (_, id) => ({
+    id,
+    day: 0,
+    due: 10 - id,
+    done: true,
+    from: 0,
+    to: 0,
+    focus: blank(0),
+    metric: "loss",
+    result:
+      id === 0
+        ? {
+            kind: "deeper",
+            ratio: 1.8,
+            next: { ...blank(0), segment: 2 },
+            dim: "peril",
+            text: "Check this segment.",
+            measures: [],
+          }
+        : {
+            kind: "noise",
+            ratio: null,
+            text: "No further action.",
+            measures: [],
+          },
+  }));
+  const ui = render(createElement(DataRoom));
+  fireEvent.click(ui.getByRole("tab", { name: "Reports 6" }));
+  const reports = ui.getAllByRole("listitem");
+  assert.equal(reports.length, 6);
+  assert.match(
+    reports[0].textContent!,
+    /Dig deeper.*Loss ratio.*1\.80× expected/,
+  );
+  assert.equal(game.studies[0].id, 0);
+  fireEvent.click(ui.getByRole("button", { name: "Follow the lead" }));
+  assert.ok(ui.getByRole("tab", { name: "Research", selected: true }));
+  assert.match(
+    ui.container.querySelector(".focusLabel")!.textContent!,
+    /Car › SUV/,
+  );
+});
+
+test("Risk measures separate values and expand without changing terms", async () => {
+  const { Measures } = await import("../src/features/dataRoom/Measures");
+  Object.assign(game, create(211));
+  game.unlocked = ["proof-0"];
+  game.products[0] = standard(game.p, 0);
+  const ui = render(createElement(Measures, { g: game, line: 0, all: [] }));
+  const toggle = ui.getByRole("button", { name: /Proof of purchase/ });
+  assert.equal(
+    ui.getByText("Est. saved / yr").nextElementSibling?.textContent,
+    "—",
+  );
+  fireEvent.click(toggle);
+  assert.equal(
+    ui.getByText("Fraud share").nextElementSibling?.textContent,
+    "−30%",
+  );
+  assert.deepEqual(game.products[0].measures, []);
+  fireEvent.click(toggle);
+  assert.ok(ui.getByText("Fraud share"));
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
 });

@@ -49,7 +49,7 @@ test("investment orders preview Max, support cancellation, partial cover, exit a
     "“I need 30 days before I can give you a forecast.”",
   );
   assert.ok(message.parentElement?.querySelector("svg"));
-  for (const name of [/Consultant research/, /Trade with foresight/]) {
+  for (const name of [/Investment team research/, /Trade with foresight/]) {
     const choice = ui.getByRole("button", { name });
     assert.equal(choice.closest("details"), null);
   }

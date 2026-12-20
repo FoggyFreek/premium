@@ -153,3 +153,62 @@ export type CoverageTotal = {
   paid: number;
   zero: number;
 };
+
+export function moduleSnapshot(g: Game) {
+  const rows: Record<string, [number, number, number, number, number, number]> =
+    {};
+  for (const [key, r] of Object.entries(g.moduleRows))
+    rows[key] = [r.days, r.earned, r.expected, r.reports, r.limited, r.paid];
+  const totals: Record<number, CoverageTotal> = {};
+  for (const [line, t] of Object.entries(g.coverageTotals))
+    totals[+line] = { ...t };
+  return { rows, totals };
+}
+
+export function modulePeriod(g: Game, line: number, from: number) {
+  const before = g.months[from - 1]?.modules;
+  if (from && !before) return null;
+  // The selected period includes the live month.
+  const priorStart = from - (g.months.length + 1 - from);
+  const baseline = g.months[priorStart - 1]?.modules;
+  const comparable = priorStart === 0 || !!baseline;
+  const rows = [];
+  for (const [key, r] of Object.entries(g.moduleRows)) {
+    if (r.line !== line) continue;
+    const [days, earned, expected, reports, limited, paid] = before?.rows[
+      key
+    ] ?? [0, 0, 0, 0, 0, 0];
+    if (
+      !r.active &&
+      r.days === days &&
+      r.reports === reports &&
+      r.paid === paid
+    )
+      continue;
+    const start = baseline?.rows[key];
+    const previousMargin =
+      earned - (start?.[1] ?? 0) - (paid - (start?.[5] ?? 0));
+    const margin = r.earned - earned - (r.paid - paid);
+    // A smaller loss is an improvement even when both margins are negative.
+    const trend =
+      comparable && previousMargin
+        ? (100 * (margin - previousMargin)) / Math.abs(previousMargin)
+        : null;
+    rows.push({
+      ...r,
+      trend,
+      days: r.days - days,
+      earned: r.earned - earned,
+      expected: r.expected - expected,
+      reports: r.reports - reports,
+      limited: r.limited - limited,
+      paid: r.paid - paid,
+    });
+  }
+  const totals = g.coverageTotals[line] && { ...g.coverageTotals[line] };
+  const prior = before?.totals[line];
+  if (prior)
+    for (const key of Object.keys(prior) as (keyof CoverageTotal)[])
+      totals[key] -= prior[key];
+  return { rows, totals: totals?.reports ? totals : undefined };
+}

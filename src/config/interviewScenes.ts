@@ -1,13 +1,8 @@
 // The link identifies the insured interest. The trace describes what happened.
-// Each can be learned from the customer or an independent document. A route
-// combines one of each. Neither record knows the verdict on its own.
-type Evidence = [
-  ask: string,
-  reply: string,
-  check: string,
-  source: string,
-  record: string,
-];
+// Some facts are only available from records. Either side can be checked first.
+type RecordEvidence = [check: string, source: string, record: string];
+export type Evidence =
+  RecordEvidence | [ask: string, reply: string, ...RecordEvidence];
 export type RecordSymbol =
   | "car"
   | "impact"
@@ -1081,30 +1076,26 @@ export const incidents: Incident[][] = [
 // is the remaining bill, its date, or the right to collect it.
 export const paperwork: Trail[] = [
   {
-    note: "The bank statement lists two compensation payments for different claims. The bank reversed one. Check whether this loss is still unpaid.",
-    field: "Payment for this loss",
+    note: "We sent two claim payments to different customers in one batch. The bank returned one. Look up this claim’s payment ID in policy administration and check it against the bank report.",
+    field: "Payment ID for this claim",
     entries: [
       ["{safe}", "Payment cleared in full", "card"],
       ["{hit}", "Returned to sender", "refund"],
     ],
     marks: ["{ref}", "{ref2}"],
     link: [
-      "Which transfer covered this loss?",
-      "I’ve got the payment notice here. The reference for this claim is {mine}.",
-      "Find the payment reference",
-      "Settlement advice",
-      "The payment for this loss is marked {mine}.",
+      "Look up the payment ID in policy administration",
+      "Policy administration",
+      "The payment ID for this claim is {mine}.",
     ],
     trace: [
-      "Which payment did the bank send back?",
-      "The bank said they’d sent payment {hit} back. It took a day for my balance to change.",
-      "Check which payment went through",
-      "Bank reconciliation",
-      "Reference {safe} cleared in full. Reference {hit} was returned to the sender.",
+      "Check the bank report for this batch",
+      "Bank report",
+      "Payment {safe} cleared in full. The bank returned payment {hit} to us.",
     ],
     conclusion: [
-      "The advance for this loss was reversed. The customer is still out of pocket.",
-      "This loss was paid in full. The reversal belongs to a different transfer.",
+      "The bank returned this customer’s payment ({hit}). Payment {safe} went to the other customer, so this claim was still unpaid.",
+      "This customer received payment {safe} in full. The bank returned the other customer’s payment ({hit}). Paying again would settle this claim twice.",
     ],
   },
   {

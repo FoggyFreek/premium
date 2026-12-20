@@ -1,3 +1,4 @@
+import { useMapSetting } from "./mapSettings";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Application } from "@pixi/react";
 import {
@@ -22,22 +23,16 @@ import { published, yearLabel } from "../../engine/republic";
 import { currentRuns } from "../../engine/prevention";
 import { countryStatistics } from "../../engine/awareness";
 import { type Camera, Terrain } from "./Terrain";
-import {
-  type Stat,
-  type Extra,
-  stats,
-  type Look,
-  extras,
-  statLabel,
-} from "./statistics";
+import { type Extra, stats, type Look, extras, statLabel } from "./statistics";
 import { Reading } from "./Reading";
-import { demographicData, type DemographicFilter } from "./demographics";
+import { demographicData } from "./demographics";
 import { DemographicControls, DemographicReading } from "./DemographicControls";
 import { policyBars } from "./settlementBars";
 import { PolicyMix } from "./PolicyMix";
 import { Legend } from "./Legend";
 import { Timeline } from "./Timeline";
 import { SitePanel } from "./SitePanel";
+import { Actions } from "./Actions";
 import { rounded } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
@@ -52,32 +47,18 @@ export function Country() {
     terrain = useRef<HTMLDivElement>(null);
   const view = useRef({ zoom: 1, pan: [0, 0], w: 1200, h: 800 }),
     camera = useRef<Camera>({ pending: null, markers: null });
-  const [stat, setStat] = useState<Stat>(
-      g.office === -1 ? "population" : "theft",
-    ),
-    [historyMode, setMode] = useState<"year" | "trend">("year"),
-    [demographics, showDemographics] = useState(false),
-    [filter, setFilter] = useState<DemographicFilter>({
-      metric: "population",
-      mode: "density",
-      age: "25–39",
-      size: 2,
-      line: 0,
-    }),
-    [pick, setPick] = useState<number | null>(null),
-    [extra, setExtra] = useState<Record<Extra, boolean>>({
-      plains: false,
-      tracks: false,
-      hazards: true,
-      book: false,
-      rivals: false,
-      fraudsters: false,
-    }),
-    [trendHazards, setTrendHazards] = useState({
-      tracks: false,
-      hazards: false,
-    }),
+  const [stat, setStat] = useMapSetting(g, "stat"),
+    [historyMode, setMode] = useMapSetting(g, "historyMode"),
+    [demographics, showDemographics] = useMapSetting(g, "demographics"),
+    [filter, setFilter] = useMapSetting(g, "filter"),
+    [pick, setPick] = useMapSetting(g, "pick"),
+    [extra, setExtra] = useMapSetting(g, "extra"),
+    [trendHazards, setTrendHazards] = useMapSetting(g, "trendHazards"),
+    [overlay, setOverlay] = useMapSetting(g, "overlay"),
     [open, setOpen] = useState(false),
+    [small, setSmall] = useState(false),
+    [hideActions, setHideActions] = useState(false),
+    [hideStats, setHideStats] = useState(false),
     [selected, select] = useState(-1),
     [hover, setHover] = useState(-1),
     [whole, setWhole] = useState(false);
@@ -91,7 +72,7 @@ export function Country() {
   const [ready, setReady] = useState(false);
   const frame = () => {
     const { zoom, pan, w, h } = view.current,
-      base = Math.min(w / 1200, h / 800),
+      base = w / 1200,
       s = base * zoom;
     return {
       base,
@@ -102,6 +83,10 @@ export function Country() {
   };
   const clampPan = (p: number[], sc: number) => {
     const { w, h } = view.current;
+    if (view.current.zoom === 1) {
+      const overflow = Math.max(0, (800 * sc - h) / 2);
+      return [0, Math.max(-overflow, Math.min(overflow, p[1]))];
+    }
     return [
       [w, 1200, 200, 1400],
       [h, 800, 150, 950],
@@ -123,13 +108,24 @@ export function Country() {
     queueView();
   }, []);
   useEffect(() => {
-    const obs = new ResizeObserver(([e]) => {
-      view.current.w = e.contentRect.width;
-      view.current.h = e.contentRect.height;
-      view.current.pan = clampPan(view.current.pan, frame().s);
+    // Panels overlay the terrain. Only resizing the terrain changes the camera.
+    const box = terrain.current!;
+    const obs = new ResizeObserver(() => {
+      const oldScale = frame().s;
+      setSmall(box.clientWidth < 1000);
+      const { width, height } = box.getBoundingClientRect();
+      view.current.w = width;
+      view.current.h = height;
+      const scale = frame().s;
+      if (scale && oldScale) {
+        view.current.pan = clampPan(
+          view.current.pan.map((p) => (p * scale) / oldScale),
+          scale,
+        );
+      }
       queueView();
     });
-    obs.observe(terrain.current!);
+    obs.observe(box);
     Promise.all(
       ['20px "Special Elite"', '24px "IM Fell English SC"'].map((f) =>
         document.fonts.load(f),
@@ -210,12 +206,18 @@ export function Country() {
     analysts,
     demographic,
   ]);
-  // Zooms around a screen point, which stays fixed under the cursor.
+  function fitCountry() {
+    view.current.zoom = 1;
+    view.current.pan = [0, 0];
+    queueView();
+  }
+  // Keep the point under the cursor fixed until we reach the full-width view.
   function focus(z: number, px = view.current.w / 2, py = view.current.h / 2) {
     const { w, h } = view.current,
       v = frame();
     z = Math.max(1, Math.min(6, z));
     if (z === view.current.zoom || !v.s) return;
+    if (z === 1) return fitCountry();
     const wx = (px - v.x) / v.s,
       wy = (py - v.y) / v.s,
       ns = v.base * z;
@@ -255,6 +257,17 @@ export function Country() {
         ),
       ) + "px";
   }, [tip, look, g.day]);
+  const actions = selected >= 0 && g.office >= 0 && !claim;
+  const statsHidden = actions && (hideStats || (small && !hideActions));
+  const active = overlay && look.extra[overlay] ? overlay : undefined;
+  function closeForWeather() {
+    setOpen(false);
+    select(-1);
+  }
+  const watch =
+    actions &&
+    weather.visible &&
+    weather.today.find((w) => w.areas.includes(rep.sites[selected].area));
   return (
     <div
       className="atlas"
@@ -372,7 +385,7 @@ export function Country() {
           camera.current.markers = node;
         }}
       >
-        {!claim && <WeatherLayer forecast={weather} />}
+        {!claim && <WeatherLayer forecast={weather} closeOthers={closeForWeather} />}
         {claim && town && <ClaimPin site={town} file={claim} />}
         {rep.sites.map((site) => {
           const capital = site.kind === "city";
@@ -490,10 +503,7 @@ export function Country() {
           g={g}
           forecast={weather}
           busy={selected >= 0 || open}
-          closeOthers={() => {
-            setOpen(false);
-            select(-1);
-          }}
+          closeOthers={closeForWeather}
         />
       )}
       <div className="layers">
@@ -503,6 +513,7 @@ export function Country() {
             aria-pressed={demographics}
             onClick={() => {
               showDemographics(!demographics);
+              setOverlay(undefined);
               setOpen(false);
             }}
           >
@@ -533,6 +544,7 @@ export function Country() {
                   disabled={locked}
                   onClick={() => {
                     setStat(x.id);
+                    setOverlay(undefined);
                     showDemographics(false);
                   }}
                   role="radio"
@@ -576,6 +588,7 @@ export function Country() {
                   key={x.id}
                   disabled={locked}
                   onClick={() => {
+                    setOverlay(look.extra[x.id] ? undefined : x.id);
                     if (
                       mode === "trend" &&
                       (x.id === "tracks" || x.id === "hazards")
@@ -629,18 +642,13 @@ export function Country() {
         >
           <Minus />
         </button>
-        <button
-          title={tr("Fit country")}
-          onClick={() => {
-            view.current.zoom = 1;
-            view.current.pan = [0, 0];
-            queueView();
-          }}
-        >
+        <button title={tr("Fit country")} onClick={fitCountry}>
           <Scan />
         </button>
       </div>
       <Legend
+        key={String(actions)}
+        compact={actions}
         stat={statNow}
         mode={mode}
         t={t}
@@ -652,7 +660,10 @@ export function Country() {
       {demographic ? (
         <DemographicControls
           data={demographic}
-          change={setFilter}
+          change={(f) => {
+            setOverlay(undefined);
+            setFilter(f);
+          }}
           close={() => showDemographics(false)}
         />
       ) : (
@@ -665,7 +676,10 @@ export function Country() {
           mode={mode}
           setMode={setMode}
           setPick={setPick}
-          setStat={setStat}
+          setStat={(s) => {
+            setOverlay(undefined);
+            setStat(s);
+          }}
           area={rep.sites[selected]?.area ?? -1}
         />
       )}
@@ -690,8 +704,53 @@ export function Country() {
           <ArrowRight />
         </button>
       )}
-      {selected >= 0 && (
+      {actions && (
+        <Actions
+          key={JSON.stringify([
+            selected,
+            whole,
+            active,
+            statNow,
+            demographic && [
+              filter.metric,
+              filter.age,
+              filter.size,
+              filter.line,
+            ],
+          ])}
+          g={g}
+          site={rep.sites[selected]}
+          look={look}
+          overlay={active}
+          collapsed={hideActions}
+          toggle={() => setHideActions(!hideActions)}
+          forecast={
+            watch
+              ? () => {
+                  weather.choose(watch.id);
+                  weather.setArea(rep.sites[selected].area);
+                  weather.expand(true);
+                  select(-1);
+                }
+              : undefined
+          }
+        />
+      )}
+      {statsHidden && (
+        <button
+          className="dark restoreStats"
+          onClick={() => {
+            setHideStats(false);
+            if (small) setHideActions(true);
+          }}
+        >
+          <Plus size={16} />
+          {tr("Statistics")}
+        </button>
+      )}
+      {selected >= 0 && !statsHidden && (
         <SitePanel
+          minimize={actions ? () => setHideStats(true) : undefined}
           demographic={demographic}
           rep={rep}
           g={g}

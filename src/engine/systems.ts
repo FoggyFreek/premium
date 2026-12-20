@@ -69,7 +69,8 @@ export function createSystems(seed: number) {
     rng: rng.rng,
     quarter: 0,
     systems: list,
-    sprintCapacity: 100,
+    sprintCapacity: 75,
+    pendingSafeSprint: true,
     backlog: [] as string[],
     active: null as { id: string; effort: number; work: number; delay: number } | null,
     history: [] as { id: string; day: number; delay: number; effects: string[]; unlocked: string[] }[],
@@ -80,6 +81,7 @@ export function createSystems(seed: number) {
     records: 0,
     done: {} as Record<string, number>,
     disruptions: [] as { day: number; system: number; kind: Outage["kind"] }[],
+    stpHistory: undefined as import("./stp").StpDay[] | undefined,
   };
 }
 
@@ -97,6 +99,14 @@ export function bonus(g: Game, key: string) {
   let n = 0;
   for (const id in g.rd.done) n += catalogue.get(id)?.effects[key] ?? 0;
   return n;
+}
+// Claims handling is a company rule, independent of the customer's issued terms.
+export const stpKeys = world.lines.map((_, line) => "stp" + line);
+export const stpReady = (g: Game) => bonus(g, "instant") > 0;
+export const stpCeiling = (g: Game) => Math.floor(g.p.instant * 4);
+export function stpLimit(g: Game, line: number) {
+  if (!stpReady(g)) return 0;
+  return Math.min(g.rules[stpKeys[line]] ?? g.p.instant, stpCeiling(g));
 }
 export type Feature = "mart" | "segments" | "archive" | "radar";
 export const hasFeature = (g: Game, f: Feature) =>
@@ -129,7 +139,8 @@ const effectText: Record<string, (n: number, g: Game) => string> = {
   memory: (n) => "+" + points(n) + " campaign half-life",
   predict: (n) => "Prevention recommendations up to " + n + " days before a trend starts",
   leads: (n) => "+" + points(n) + " chance to win or keep a customer",
-  instant: (_, g) => "Claims under €" + g.p.instant + " paid the same day",
+  instant: (_, g) =>
+    "Low-risk claims up to €" + g.p.instant + " paid the same day by default",
   detect: (n, g) => "+" + (100 * n * g.p.system).toFixed(0) + " pts fraud detection",
   flags: (n) => "−" + points(n) + " mistaken fraud flags",
   ring: (n) => "−" + points(n) + " extra fraud from organised rings",
@@ -329,8 +340,13 @@ export function setBacklog(g: Game, ids: string[]) {
 
 // Include shared and cross-system prerequisites exactly once.
 export function chain(g: Game, id: string) {
-  const seen = new Set([...Object.keys(g.rd.done), ...g.rd.backlog]);
-  if (g.rd.active) seen.add(g.rd.active.id);
+  const scheduled = [...Object.keys(g.rd.done), ...g.rd.backlog];
+  if (g.rd.active) scheduled.push(g.rd.active.id);
+  return projectChain(id, scheduled);
+}
+
+export function projectChain(id: string, scheduled: string[] = []) {
+  const seen = new Set(scheduled);
   const added: string[] = [];
   function visit(key: string) {
     const x = catalogue.get(key);

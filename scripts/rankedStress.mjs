@@ -1,5 +1,6 @@
 import { startCompany, rankedSeed, result } from "../src/engine/campaign.ts";
 import { act } from "../src/engine/actions.ts";
+import { stpActivity } from "../src/engine/stp.ts";
 import { tick } from "../src/engine/tick.ts";
 import { marketAdvice } from "../src/engine/markets.ts";
 import { standard, balance, capital, equities, equityCap, invested, ratio, required, market } from "../src/engine/model.ts";
@@ -18,7 +19,7 @@ import { normal } from "../src/engine/model.ts";
 // insurance and shared market factors seeded as in the ranked campaign.
 const luck = Number(process.env.MARKET_TRIALS || 0);
 const order =
-  "rules mart mfa stp tickets databank workplace segments claimsapp archive soc apis network portal devops ai radar instant cloud core realtime selfservice".split(
+  "rules mart mfa stp tickets databank workplace segments claimsapp archive soc apis network portal devops ai radar coverage sanctions instant cloud core realtime selfservice".split(
     " ",
   );
 // Run with node --import tsx scripts/rankedStress.mjs [5|10|20] [strategy ...].
@@ -198,7 +199,7 @@ for (const years of yearsList)
           Math.max(
             1,
             Math.ceil(
-              (g.exposure * 1.85) /
+              (g.exposure * (1 - stpActivity(g).share) * 1.85) /
                 365 /
                 g.p.capacity /
                 Math.max(0.8, efficiency(g, 1)) +

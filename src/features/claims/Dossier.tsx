@@ -18,6 +18,7 @@ import {
   X,
   RotateCcw,
   ScanLine,
+  ShieldCheck,
   Ticket,
   Trees,
   Truck,
@@ -30,6 +31,7 @@ import { world } from "../../engine/model";
 import { perils } from "../../engine/risk";
 import { date, money, scoreMoney } from "../../lib/format";
 import { getLanguage, translator } from "../../lib/i18n";
+import { InterviewCover } from "./InterviewCover";
 
 const tr = translator("claims");
 
@@ -260,31 +262,43 @@ export function FileNote({
   );
 }
 
+export type DossierTab = "form" | "evidence" | "cover";
+
 export function Dossier({
   file: c,
   transcript,
-  evidence,
+  tab,
   show,
 }: {
   file: Interview;
   transcript: Question[];
-  evidence: boolean;
-  show: (open: boolean) => void;
+  tab: DossierTab;
+  show: (tab: DossierTab) => void;
 }) {
   const q = c.claim;
   return (
     <section className="claimDossier" aria-label={tr("Claim dossier")}>
       <div className="dossierTabs">
-        <button aria-pressed={!evidence} onClick={() => show(false)}>
+        <button aria-pressed={tab === "form"} onClick={() => show("form")}>
           <FileText size={15} />
           {tr("Claim form")}
         </button>
-        <button aria-pressed={evidence} onClick={() => show(true)}>
+        <button
+          aria-pressed={tab === "evidence"}
+          onClick={() => show("evidence")}
+        >
           <Paperclip size={15} />
           {tr("Evidence ·")} {transcript.length}
         </button>
+        {!c.assessment && (
+          <button aria-pressed={tab === "cover"} onClick={() => show("cover")}>
+            <ShieldCheck size={15} />
+            {tr("Cover")}
+          </button>
+        )}
       </div>
-      {!evidence ? (
+      {tab === "cover" && <InterviewCover file={c} />}
+      {tab === "form" && (
         <section className="claimPaper" aria-label={tr("Submitted claim")}>
           <div className="documentHeading">
             <span>
@@ -298,7 +312,8 @@ export function Dossier({
           </h3>
           <blockquote>“{tr(c.statement)}”</blockquote>
         </section>
-      ) : (
+      )}
+      {tab === "evidence" && (
         <section
           className="claimEvidence"
           aria-label={tr("Collected evidence")}
@@ -317,7 +332,7 @@ export function Dossier({
           ))}
         </section>
       )}
-      {!evidence && c.serviceCard && (
+      {tab === "form" && c.serviceCard && (
         <div className="serviceSlip">
           <Bike size={30} aria-hidden="true" />
           <div>
@@ -327,7 +342,7 @@ export function Dossier({
           <b>{tr(c.serviceCard)}</b>
         </div>
       )}
-      {!evidence && !c.assessment && <FileNote file={c} showProof />}
+      {tab === "form" && !c.assessment && <FileNote file={c} showProof />}
     </section>
   );
 }

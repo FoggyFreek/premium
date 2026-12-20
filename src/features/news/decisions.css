@@ -29,3 +29,44 @@
 .decisionPreview small {
   color: var(--muted);
 }
+.muteMessage {
+  justify-content: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  color: #c9d2e0;
+}
+.dailyPaper .muteMessage {
+  color: #594c38;
+}
+.dailyPaper .muteMessage input {
+  accent-color: #922e20;
+  outline-color: #922e20;
+}
+.dailyPaper .muteHint {
+  margin: 4px 0 0 25px;
+  color: #594c38;
+  font: 12px/1.45 Inter, sans-serif;
+}
+.resignations .muteMessage {
+  margin: 8px 16px;
+}
+.mutedMessages {
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+}
+.mutedMessages p {
+  margin-top: 6px;
+}
+.mutedMessages > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+.mutedMessages button {
+  flex: none;
+  padding: 6px 10px;
+}

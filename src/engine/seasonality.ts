@@ -2,8 +2,8 @@ import { hazardLines, hazardPeril } from "./localRisk";
 import { hazardDay, type Hazard, type Republic } from "./republic";
 import { perils, segments, PERILS } from "./risk";
 import {
-  temperatureSpells,
-  temperatureLift,
+  temperaturesOn,
+  temperatureRisk,
   temperaturePerils,
 } from "./temperature";
 
@@ -83,21 +83,22 @@ function ordinaryYear(rep: Republic, p: Settings, start: number) {
   const blocked = new Map<number, Set<number>>();
   const weather = Array.from({ length: 365 }, () => [] as number[][]);
   const exposed = new Set<number>();
-  for (const spell of temperatureSpells(rep)) {
-    if (spell.end < start || spell.start >= start + 365) continue;
-    for (const area of spell.areas)
-      for (const [line, k] of temperaturePerils[spell.kind]) {
-        for (
-          let day = Math.max(start, spell.start);
-          day <= Math.min(start + 364, spell.end);
-          day++
-        )
-          (weather[day - start][area] ??= [])[line * PERILS + k] =
-            temperatureLift[spell.kind];
-        for (const s of rep.sites)
-          if (s.area === area)
-            exposed.add((s.id * lines.length + line) * PERILS + k);
-      }
+  if (!rep.steady) {
+    const affected = rep.economy[0].map(() => new Set<number>());
+    weather.forEach((areas, d) => {
+      temperaturesOn(rep, start + d).forEach((reading, area) => {
+        const risk = temperatureRisk(reading);
+        if (!risk) return;
+        for (const [line, k] of temperaturePerils[risk.kind]) {
+          const index = line * PERILS + k;
+          (areas[area] ??= [])[index] = risk.lift;
+          affected[area].add(index);
+        }
+      });
+    });
+    for (const s of rep.sites)
+      for (const i of affected[s.area])
+        exposed.add(s.id * lines.length * PERILS + i);
   }
   for (const h of rep.hazards) {
     const first = hazardDay(h);

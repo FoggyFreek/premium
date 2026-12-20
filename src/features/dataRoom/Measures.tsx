@@ -1,4 +1,5 @@
-import { LockKeyhole } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, LockKeyhole } from "lucide-react";
 import { preventionReview } from "../../engine/review";
 import { dispatch } from "../../stores/game";
 import { money, pct, date } from "../../lib/format";
@@ -24,6 +25,7 @@ export function Measures({
   line: number;
   all: Month[];
 }) {
+  const [expanded, setExpanded] = useState<string>();
   const product = g.products[line],
     chosen = product?.measures ?? [];
   // Adoption counts only the object types a measure applies to.
@@ -58,14 +60,152 @@ export function Measures({
       title={tr(world.lines[line] + " · Risk measures")}
       className="measures"
     >
-      <p>
-        {tr(
-          "New policies apply measures immediately. Existing policies switch at renewal.",
-        )}
-        {tr(!product && " Put the product on sale to change its terms.")}
-      </p>
+      <details className="measureHelp">
+        <summary>{tr("Policy terms")}</summary>
+        <p>
+          {tr(
+            "New policies apply measures immediately. Existing policies switch at renewal.",
+          )}
+        </p>
+      </details>
+      {!product && <p>{tr(" Put the product on sale to change its terms.")}</p>}
+      <div className="measureGrid">
+        {list.map((m) => {
+          const on = chosen.includes(m.id),
+            est = impact(all, m),
+            since = [...g.measureLog]
+              .reverse()
+              .find((e) => e.id === m.id && e.on);
+          const base = eligible.get(m.id) ?? 0,
+            share = base ? (100 * (adopted.get(m.id) ?? 0)) / base : 0;
+
+          const open = expanded === m.id;
+          const data = est.policies || est.saved || est.premium;
+          const effects: [string, string][] = [];
+          if (m.effects) {
+            for (const effect of m.effects) {
+              const split = effect.lastIndexOf(" −");
+              if (split >= 0)
+                effects.push([
+                  tr(effect.slice(0, split)),
+                  effect.slice(split + 1),
+                ]);
+              else if (effect === "No cover in the first 14 days")
+                effects.push([tr("Waiting period"), tr("14 days")]);
+              else effects.push([tr(m.kind), tr(effect)]);
+            }
+          } else if (m.exclude)
+            effects.push([
+              tr("Declines"),
+              m.segments.map((v) => tr(v)).join(", "),
+            ]);
+          else {
+            const reduction = (factor: number) =>
+              "−" + Math.round(100 * (1 - factor)) + "%";
+            if (m.freq < 1)
+              effects.push([
+                tr("{0} frequency", tr(m.peril)),
+                reduction(m.freq),
+              ]);
+            if (m.sev < 1)
+              effects.push([
+                tr("{0} claim size", tr(m.peril)),
+                reduction(m.sev),
+              ]);
+            if (m.demand < 1) effects.push([tr("Demand"), reduction(m.demand)]);
+          }
+          if (m.cost) effects.push([tr("Per policy / yr"), money(m.cost)]);
+
+          return (
+            <article key={m.id} className={on ? "on" : ""}>
+              <button
+                type="button"
+                className="measureName"
+                aria-expanded={open}
+                onClick={() => setExpanded(open ? undefined : m.id)}
+              >
+                <ChevronRight size={16} />
+                <span>
+                  <small className={"tag " + m.kind.toLowerCase()}>
+                    {tr(m.kind)}
+                  </small>
+                  <b>{tr(m.name)}</b>
+                </span>
+              </button>
+              <dl>
+                <div>
+                  <dt>{tr(m.exclude ? "Claims / yr" : "Est. saved / yr")}</dt>
+                  <dd>{data ? money(est.saved) : "—"}</dd>
+                </div>
+                <div>
+                  <dt>{tr(m.exclude ? "Premium / yr" : "Cost / yr")}</dt>
+                  <dd>
+                    {data ? money(m.exclude ? est.premium : est.cost) : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{tr(!on && share ? "Old terms" : "Adoption")}</dt>
+                  <dd>{base ? pct(share) : "—"}</dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                className={on ? "secondary small" : "primary small"}
+                disabled={!product}
+                onClick={() => toggle(m)}
+              >
+                {tr(on ? "Remove" : "Add to terms")}
+              </button>
+              <div className="chips measureEffects">
+                {effects.map(([label, value]) => (
+                  <span key={label}>
+                    <em>{label}</em> <b>{value}</b>
+                  </span>
+                ))}
+              </div>
+              {open && (
+                <div className="measureDetails">
+                  <p>
+                    {m.segments.length > 0 && !m.exclude && (
+                      <b>{tr(m.segments.join(" · "))} · </b>
+                    )}
+                    {tr(m.info)}
+                  </p>
+                  {!data && <p>{tr("No data for this product yet")}</p>}
+                  {on && since && (
+                    <dl>
+                      <div>
+                        <dt>{tr("Since")}</dt>
+                        <dd>{date(since.day)}</dd>
+                      </div>
+                    </dl>
+                  )}
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+      {hidden > 0 && (
+        <details className="measureHelp">
+          <summary>
+            <LockKeyhole size={14} />{" "}
+            {tr(
+              hidden === 1
+                ? "{0} undiscovered measure"
+                : "{0} undiscovered measures",
+              hidden,
+            )}
+          </summary>
+          <p>
+            {tr(
+              "Use analyst reviews and root-cause studies to discover measures.",
+            )}
+          </p>
+        </details>
+      )}
       {review.groups.size > 0 && (
-        <section className="decisionPreview">
+        <section className="measureHistory">
           <strong>
             {tr("Estimated losses avoided · last")}{" "}
             {tr(
@@ -76,145 +216,26 @@ export function Measures({
             )}
           </strong>
           {[...review.groups].map(([key, amount]) => (
-            <p key={key}>
-              {key
-                .split(",")
-                .map((id) => tr(measureById.get(id)?.name))
-                .join(" + ")}{" "}
-              · {money(amount)}
-            </p>
+            <div key={key}>
+              <span>
+                {key
+                  .split(",")
+                  .map((id) => tr(measureById.get(id)?.name))
+                  .join(" + ")}
+              </span>
+              <b>{money(amount)}</b>
+            </div>
           ))}
-          <small>
-            {tr(
-              "Based on insured risks sampled with and without prevention, before device costs. Combined measures share one estimate.",
-            )}
-          </small>
-        </section>
-      )}
-      {!list.length && (
-        <div className="locked">
-          <LockKeyhole size={18} />
-          <p>
-            {tr("Investigate high claims to unlock measures for")}{" "}
-            {tr(world.lines[line]).toLowerCase()}.
-          </p>
-        </div>
-      )}
-      <div className="measureGrid">
-        {list.map((m) => {
-          const on = chosen.includes(m.id),
-            est = impact(all, m),
-            since = [...g.measureLog]
-              .reverse()
-              .find((e) => e.id === m.id && e.on);
-          const base = eligible.get(m.id) ?? 0,
-            share = base ? (100 * (adopted.get(m.id) ?? 0)) / base : 0;
-          const effects = m.effects
-            ? m.effects
-            : m.exclude
-              ? [
-                  tr(
-                    "Declines {0}",
-                    m.segments
-                      .map((v) => tr(v))
-                      .join(", ")
-                      .toLowerCase(),
-                  ),
-                ]
-              : [
-                  m.freq < 1 &&
-                    tr(
-                      "{0} frequency −{1}%",
-                      tr(m.peril),
-                      Math.round(100 * (1 - m.freq)),
-                    ),
-                  m.sev < 1 &&
-                    tr(
-                      "{0} claim size −{1}%",
-                      tr(m.peril),
-                      Math.round(100 * (1 - m.sev)),
-                    ),
-                  m.demand < 1 &&
-                    tr("Demand −{0}%", Math.round(100 * (1 - m.demand))),
-                  m.cost > 0 && tr("{0} per policy a year", money(m.cost)),
-                ].filter(Boolean);
-          return (
-            <article key={m.id} className={on ? "on" : ""}>
-              <div className="measureHead">
-                <small className={"tag " + m.kind.toLowerCase()}>
-                  {tr(m.kind)}
-                </small>
-                {m.segments.length > 0 && !m.exclude && (
-                  <small>{tr(m.segments.join(" · "))}</small>
-                )}
-              </div>
-              <b>{tr(m.name)}</b>
-              <p>{tr(m.info)}</p>
-              <div className="chips">
-                {effects.map((e) => (
-                  <span key={String(e)}>{tr(e)}</span>
-                ))}
-              </div>
-              <p className="estimate">
-                {est.policies || est.saved
-                  ? m.exclude
-                    ? tr(
-                        "Last 12 months: {0} claims against {1} premium",
-                        money(est.saved),
-                        money(est.premium),
-                      )
-                    : est.cost
-                      ? tr(
-                          "Est. {0} fewer claims a year for {1} in devices",
-                          money(est.saved),
-                          money(est.cost),
-                        )
-                      : tr("Est. {0} fewer claims a year", money(est.saved))
-                  : tr("No data for this product yet")}
-              </p>
-              <div className="measureFoot">
-                <span>
-                  {tr(
-                    on
-                      ? (since ? "Since " + date(since.day) + " · " : "") +
-                          pct(share) +
-                          " of eligible policies"
-                      : share
-                        ? pct(share) + " still on old terms"
-                        : "",
-                  )}
-                </span>
-                <button
-                  type="button"
-                  className={on ? "secondary small" : "primary small"}
-                  disabled={!product}
-                  onClick={() => toggle(m)}
-                >
-                  {tr(on ? "Remove" : "Add to terms")}
-                </button>
-              </div>
-            </article>
-          );
-        })}
-        {hidden > 0 && (
-          <article className="undiscovered">
-            <LockKeyhole size={18} />
-            <b>
-              {tr(
-                hidden === 1
-                  ? "{0} undiscovered measure"
-                  : "{0} undiscovered measures",
-                hidden,
-              )}
-            </b>
+          <details>
+            <summary>{tr("How it’s estimated")}</summary>
             <p>
               {tr(
-                "Use analyst reviews and root-cause studies to discover measures.",
+                "Based on insured risks sampled with and without prevention, before device costs. Combined measures share one estimate.",
               )}
             </p>
-          </article>
-        )}
-      </div>
+          </details>
+        </section>
+      )}
     </Box>
   );
 }

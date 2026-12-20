@@ -6,13 +6,22 @@ import { Artwork } from "../features/learning/Art";
 import { Guide, AwardNotice, useGuide } from "../features/learning/Guide";
 import { byScreen } from "../features/learning/lessons";
 import { useCareer } from "../stores/career";
+import {
+  mutedHeadline,
+  routineCards,
+  useMutedMessages,
+} from "../stores/messages";
 import type { Badge } from "../lib/achievements";
 import {
   useGame,
   screen,
   speed,
   changeSpeed,
+  annualReportPause,
+  workforceAlertDue,
+  closeAnnualReport,
   editionDue,
+  reviewing,
 } from "../stores/game";
 import { city, grouped } from "../lib/format";
 import { Screen, screenNames } from "../lib/screens";
@@ -27,18 +36,59 @@ import { panels } from "./panels";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { Resignations } from "../features/workforce/Resignations";
+import { WorkforceAlert } from "../features/workforce/WorkforceAlert";
 import { Dialog } from "./Dialog";
 
 const tr = translator("app");
 
+function sizeNewsTrack(track: HTMLDivElement | null) {
+  if (!track) return;
+  // One lap covers half the track. Keep the speed at 42 px/s as text changes.
+  const observer = new ResizeObserver(([entry]) => {
+    track.style.animationDuration = `${entry.contentRect.width / 2 / 42}s`;
+  });
+  observer.observe(track);
+  return () => observer.disconnect();
+}
+
+function NewsFeed({ news }: { news: string[] }) {
+  const headlines = news.filter((n) => !mutedHeadline(n)).map((n) => tr(n));
+  const items = headlines.map((headline, i) => (
+    <span key={i} title={headline}>
+      <CarrierText>{headline}</CarrierText>
+    </span>
+  ));
+  return (
+    <div
+      className="feed"
+      tabIndex={0}
+      role="region"
+      aria-label={tr("Live news")}
+      aria-live="polite"
+    >
+      <div className="feedTrack" ref={sizeNewsTrack} key={headlines[0]}>
+        <div>{items}</div>
+        <div aria-hidden="true">{items}</div>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   useSyncExternalStore(subscribeLanguage, getLanguage);
   const g = useGame(),
-    [dialog, setDialog] = useState(g.campaign ? "" : "New company"),
+    [requestedDialog, setDialog] = useState(g.campaign ? "" : "New company"),
+    yearEnd = annualReportPause !== undefined,
+    dialog = yearEnd ? "Annual reports" : requestedDialog,
     [focus, setFocus] = useState<Section>(),
     [badge, setBadge] = useState<Badge>(),
     { component: Panel, heading } = panels[screen];
   function show(name: string, selected?: Badge) {
+    if (yearEnd && !name) {
+      if (requestedDialog === "Annual reports") setDialog("");
+      closeAnnualReport();
+      return;
+    }
     if (
       (sections.includes(name) ||
         ["Company timeline", "Field guide", "Achievements"].includes(name)) &&
@@ -50,6 +100,9 @@ export function App() {
   }
   const guide = useGuide(screen, show);
   const { notices } = useCareer();
+  useMutedMessages();
+  const requests = routineCards(g.cards, reviewing);
+  const request = requests.find((card) => card.id === reviewing) ?? requests[0];
   const notice = notices.find((id) => id !== guide.topic);
   const showingWin = guide.topic && notices.includes(guide.topic);
   useEffect(() => {
@@ -77,7 +130,7 @@ export function App() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [dialog, g]);
+  }, [dialog, g, yearEnd, requestedDialog]);
   useEffect(() => {
     if (g.ending) show(g.ending);
   }, [g.ending]);
@@ -155,15 +208,13 @@ export function App() {
           <Radio size={18} />
           {tr("Live news")}
         </button>
-        <div className="feed" aria-live="polite">
-          {g.news.map((n, i) => (
-            <span key={i} title={tr(n)}>
-              <CarrierText>{tr(n)}</CarrierText>
-            </span>
-          ))}
-        </div>
-        {!g.ending && g.cards.length > 0 && !editionDue(g) && (
-          <RoutineDecision key={g.cards[0].id} card={g.cards[0]} />
+        <NewsFeed news={g.news} />
+        {!g.ending && request && !editionDue(g) && (
+          <RoutineDecision
+            key={request.id}
+            card={request}
+            pending={requests.length}
+          />
         )}
         <button title={tr("News archive")} onClick={() => show("News archive")}>
           <History size={17} />
@@ -174,7 +225,7 @@ export function App() {
       ) : (
         dialog && (
           <Dialog
-            key={dialog}
+            key={yearEnd ? "year-end" : dialog}
             badge={badge}
             openTopic={guide.open}
             financeReplay={guide.financeReplay}
@@ -185,10 +236,12 @@ export function App() {
           />
         )
       )}
-      {g.audit.pending && !g.ending ? (
+      {yearEnd ? null : g.audit.pending && !g.ending ? (
         <AuditNotice close={() => show("")} />
+      ) : !g.ending && editionDue(g) ? (
+        <DailyPaper />
       ) : (
-        !g.ending && editionDue(g) && <DailyPaper />
+        !dialog && !g.ending && workforceAlertDue() && <WorkforceAlert />
       )}
     </>
   );

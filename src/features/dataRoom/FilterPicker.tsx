@@ -104,7 +104,9 @@ export function FilterPicker({
                   change(next.length === items.length ? [] : next);
                 }}
               />
-              <CarrierText>{tr(label)}</CarrierText>
+              <span>
+                <CarrierText>{tr(label)}</CarrierText>
+              </span>
             </label>
           ))}
         </div>

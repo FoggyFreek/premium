@@ -1,3 +1,4 @@
+import { issueContract } from "./insuredValue";
 import {moduleBook,modulePayment} from "./moduleBook";
 import {defaultRuling,evaluate,validRuling,portion,solution,type Ruling} from "./assessment";
 import {validSchedule} from "./coverage";
@@ -59,7 +60,12 @@ import {
 import { deviceCost, flagMeasure, measureById } from "./risk";
 import {
   setBacklog,
+  stpCeiling,
+  stpKeys,
+  stpReady,
   sprintLimits,
+  ictTeam,
+  safeSprintCapacity,
   dataDown,
   focusReady,
   fraudFactors,
@@ -117,7 +123,8 @@ export function adjustBook(
   through = g.day - 1,
   terms?: Product,
 ) {
-  if (sign > 0) g.contracts[a.id] = { ...(terms ?? g.products[a.line]!) };
+  if (sign > 0)
+    g.contracts[a.id] = issueContract(a, terms ?? g.products[a.line]!);
   const held = g.contracts[a.id],
     devices = deviceCost(held, a.line, a.segment);
   if (sign < 0) {
@@ -761,6 +768,10 @@ function changeStaff(g: Game, a: ActionOf<"staff">) {
   if (change > 0) {
     t.hired.push(...Array(change).fill(g.day));
     t.onboarding.push(...Array(change).fill(1));
+    if (a.team === ictTeam && g.rd.pendingSafeSprint) {
+      g.rd.sprintCapacity = safeSprintCapacity(g) ?? sprintLimits.min;
+      g.rd.pendingSafeSprint = false;
+    }
     // Hiring through Workforce also fills outstanding vacancies, oldest first.
     let remaining = change;
     g.resignations = g.resignations.filter((notice) => {
@@ -936,6 +947,15 @@ export function act(g: Game, a: Action) {
     case "study":
       return startStudy(g, a);
     case "rule":
+      if (
+        a.key.startsWith("stp") &&
+        (!stpReady(g) ||
+          !stpKeys.includes(a.key) ||
+          !Number.isSafeInteger(a.value) ||
+          a.value < 0 ||
+          a.value > stpCeiling(g))
+      )
+        return;
       if (a.key === "inside" && a.value) {
         g.insideUsed = true;
         recordInside(g);
@@ -954,8 +974,10 @@ export function act(g: Game, a: Action) {
         Number.isInteger(a.value) &&
         a.value >= sprintLimits.min &&
         a.value <= sprintLimits.max
-      )
+      ) {
         g.rd.sprintCapacity = a.value;
+        g.rd.pendingSafeSprint = false;
+      }
       break;
     case "backlog":
       setBacklog(g, a.projects);

@@ -5,9 +5,11 @@ const tr = translator("common");
 
 export function Table({
   head,
+  headerActions,
   children,
 }: {
   head: string[];
+  headerActions?: Record<string, ReactNode>;
   children: ReactNode;
 }) {
   return (
@@ -16,7 +18,10 @@ export function Table({
         <thead>
           <tr>
             {head.map((h) => (
-              <th key={h}>{tr(h)}</th>
+              <th key={h}>
+                {tr(h)}
+                {headerActions?.[h]}
+              </th>
             ))}
           </tr>
         </thead>

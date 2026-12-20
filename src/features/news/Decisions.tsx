@@ -2,6 +2,8 @@ import { numberLocale } from "../../lib/i18n";
 import { useState } from "react";
 import { Clock, ChevronUp, ChevronDown } from "lucide-react";
 import { events, type Card } from "../../engine/model";
+import { MuteMessage } from "../../components/EventMessages";
+import { useMutedMessages } from "../../stores/messages";
 import { dispatch, reviewing, reviewRequest, useGame } from "../../stores/game";
 import { money, grouped } from "../../lib/format";
 import { hazardLines } from "../../engine/localRisk";
@@ -13,6 +15,7 @@ export function ResponseOptions({ card }: { card: Card }) {
   const g = useGame();
   const spec = events.cards[card.type];
   const [remember, setRemember] = useState(false);
+  const muted = useMutedMessages().has("request:" + card.type);
   const event =
     card.hazard === undefined
       ? undefined
@@ -35,7 +38,7 @@ export function ResponseOptions({ card }: { card: Card }) {
     }, 0);
   return (
     <div className="responseOptions">
-      {!spec.emergency && (
+      {!spec.emergency && !muted && (
         <label className="rememberResponse">
           <input
             type="checkbox"
@@ -79,7 +82,12 @@ export function ResponseOptions({ card }: { card: Card }) {
           <button
             key={choice}
             onClick={() =>
-              dispatch({ kind: "respond", id: card.id, choice, remember })
+              dispatch({
+                kind: "respond",
+                id: card.id,
+                choice,
+                remember: remember && !muted,
+              })
             }
           >
             {tr(label)}
@@ -96,6 +104,16 @@ export function ResponseOptions({ card }: { card: Card }) {
           </button>
         );
       })}
+      {!spec.emergency && !remember && (
+        <MuteMessage kind={"request:" + card.type} />
+      )}
+      {muted && (
+        <p>
+          {tr(
+            "Future requests will use the default response when time runs out.",
+          )}
+        </p>
+      )}
     </div>
   );
 }
@@ -142,7 +160,13 @@ export function StandingResponses() {
   );
 }
 
-export function RoutineDecision({ card }: { card: Card }) {
+export function RoutineDecision({
+  card,
+  pending = 1,
+}: {
+  card: Card;
+  pending?: number;
+}) {
   const g = useGame();
   const open = reviewing === card.id;
   const days = card.due - g.day;
@@ -156,7 +180,7 @@ export function RoutineDecision({ card }: { card: Card }) {
             : "{0}, {1} days left, {2} pending",
           tr(card.title),
           days,
-          g.cards.length,
+          pending,
         )}
         title={tr(card.title)}
         onClick={() => reviewRequest(card.id)}

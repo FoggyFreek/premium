@@ -32,6 +32,7 @@ export function Legend({
   rep,
   look,
   policyMax,
+  compact,
 }: {
   g: Game;
   stat: Stat;
@@ -40,14 +41,17 @@ export function Legend({
   rep: Republic;
   look: Look;
   policyMax?: number;
+  compact?: boolean;
 }) {
-  const [collapsed, setCollapsed] = useState(() => window.innerWidth <= 1100);
+  const [collapsed, setCollapsed] = useState(
+    () => !!compact || window.innerWidth <= 1100,
+  );
   useEffect(() => {
     const narrow = window.matchMedia("(max-width: 1100px)");
-    const resize = () => setCollapsed(narrow.matches);
+    const resize = () => setCollapsed(!!compact || narrow.matches);
     narrow.addEventListener("change", resize);
     return () => narrow.removeEventListener("change", resize);
-  }, []);
+  }, [compact]);
   const event =
     stat !== "population" &&
     rep.regionalEvents.find(

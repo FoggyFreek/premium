@@ -1,18 +1,9 @@
-import { Minus, Plus } from "lucide-react";
 import { Help } from "../../components/Help";
-import {
-  regionFactor,
-  REGION_MIN,
-  REGION_MAX,
-  REGION_STEP,
-  world,
-  type Game,
-} from "../../engine/model";
+import { regionFactor, world, type Game } from "../../engine/model";
 import { basisOf, observedFactor, type Republic } from "../../engine/republic";
 import { perilShares } from "../../engine/risk";
 import { decimal, rounded } from "../../lib/format";
 import { translator } from "../../lib/i18n";
-import { dispatch } from "../../stores/game";
 
 const tr = translator("map");
 const multiple = (value: number) => decimal(value, 2) + "×";
@@ -145,31 +136,14 @@ function RegionPrice({
   const f = regionFactor(x, area),
     pct = Math.round((f - 1) * 100),
     product = tr(world.lines[line]),
-    province = tr(world.cities[area].label),
-    set = (v: number) => dispatch({ kind: "region", line, area, value: v });
+    province = tr(world.cities[area].label);
   return (
     <span
       className={"regionPrice" + (pct > 0 ? " up" : pct < 0 ? " down" : "")}
     >
-      <button
-        type="button"
-        aria-label={tr("Lower {0} price in {1}", product, province)}
-        disabled={f <= REGION_MIN + 1e-9}
-        onClick={() => set(f - REGION_STEP)}
-      >
-        <Minus size={12} />
-      </button>
       <output aria-label={tr("{0} price in {1}", product, province)}>
         {tr(pct > 0 ? "+" + pct : pct < 0 ? "−" + -pct : "±0")}%
       </output>
-      <button
-        type="button"
-        aria-label={tr("Raise {0} price in {1}", product, province)}
-        disabled={f >= REGION_MAX - 1e-9}
-        onClick={() => set(f + REGION_STEP)}
-      >
-        <Plus size={12} />
-      </button>
     </span>
   );
 }

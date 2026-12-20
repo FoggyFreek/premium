@@ -45,6 +45,35 @@ function formatValue(value: number, income: boolean, ratio: boolean) {
   return ratio ? pct(value * 100) : rounded(value);
 }
 
+export function demographicContext(data: DemographicData, scope: Scope) {
+  const { filter } = data;
+  const row =
+    typeof scope === "number"
+      ? data.sites[scope]
+      : data.provinces[scope.province];
+  const ratio = filter.mode === "concentration";
+  const [amount, share] = labels(filter);
+  const label = ratio && filter.metric === "income" ? share : amount;
+  const value = row.sample
+    ? formatValue(
+        ratio ? concentration(row) : row.amount,
+        filter.metric === "income",
+        ratio,
+      )
+    : tr("No data");
+  return [
+    label,
+    !ratio && row.sample && ["uninsured", "age", "size"].includes(filter.metric)
+      ? tr("{0} of {1} sampled", value, rounded(row.sample))
+      : value,
+    filter.metric !== "population" &&
+      smallSample(row.sample) &&
+      tr("Small sample"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function DemographicControls({
   data,
   change,

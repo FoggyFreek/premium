@@ -1,5 +1,3 @@
-import { CarrierText } from "../../components/Carrier";
-import { ModuleTerms } from "../../components/ModuleTerms";
 import { AssessmentFile } from "./AssessmentFile";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -24,9 +22,8 @@ import {
   type CaseEffect,
   type Judgement,
 } from "../../engine/interviewImpact";
-import { activeMeasures, segments } from "../../engine/risk";
 import { Screen } from "../../lib/screens";
-import { Dossier, FileNote } from "./Dossier";
+import { Dossier, FileNote, type DossierTab } from "./Dossier";
 import {
   availableQuestions,
   boardFine,
@@ -276,6 +273,7 @@ function Finding({
     checked ??
     c.questions.find((x) => x.after && c.asked.includes(x.after)) ??
     c.questions.find((x) => x.after)!;
+  const first = c.questions.find((x) => x.id === decisive.after)!;
   const proof = c.questions.find((x) => x.id === "proof")!;
   return (
     <section className="caseFinding">
@@ -310,8 +308,7 @@ function Finding({
       )}
       {c.conclusion && !checked && !c.asked.includes(decisive.after!) && (
         <p>
-          <b>{tr("Customer")}</b> ·{" "}
-          {tr(c.questions.find((x) => x.id === decisive.after)?.answer)}
+          <b>{tr(first.source)}</b> · <Answer item={first} />
         </p>
       )}
       {!checked && (
@@ -333,7 +330,9 @@ function Finding({
       {!checked && c.asked.includes(decisive.after!) && (
         <p>
           {tr(
-            "Follow up with “{0}” to check the customer’s answer.",
+            first.attachment
+              ? "Use “{0}” to compare the two records."
+              : "Follow up with “{0}” to check the customer’s answer.",
             tr(decisive.prompt),
           )}
         </p>
@@ -341,8 +340,10 @@ function Finding({
       {!checked && !c.asked.includes(decisive.after!) && (
         <p>
           {tr(
-            "Ask “{0}” to unlock this check.",
-            tr(c.questions.find((x) => x.id === decisive.after)?.prompt ?? ""),
+            first.attachment
+              ? "Start with “{0}” to unlock this check."
+              : "Ask “{0}” to unlock this check.",
+            tr(first.prompt),
           )}
         </p>
       )}
@@ -416,12 +417,23 @@ function InterviewFile({ file: c }: { file: Interview }) {
   const transcript = c.asked.map((key) =>
     c.questions.find((item) => item.id === key)!,
   );
-  const [evidence, showEvidence] = useState(transcript.length > 0);
+  // When either document can be opened first, offer the second only as
+  // a follow-up so the comparison counts towards the decision review.
+  const recordStart = (item: Question) =>
+    !item.after &&
+    (item.attachment?.kind === "identity" ||
+      item.attachment?.kind === "register");
+  const started = transcript.some(recordStart);
+  const questions = availableQuestions(c).filter(
+    (item) => !started || !recordStart(item),
+  );
+  const [tab, showTab] = useState<DossierTab>(
+    transcript.length ? "evidence" : "form",
+  );
   const active = !c.refusal && !c.result && !g.ending;
   const judgement = caseJudgement(c);
   const options = refusalReasons(c);
   const remaining = questionLimit - c.asked.length;
-  const extra = activeMeasures(x, q.line, c.segment).filter((m) => !m.flag);
   useEffect(() => {
     if (active || interviewFocus === id)
       ref.current?.scrollIntoView?.({ block: "start" });
@@ -449,59 +461,15 @@ function InterviewFile({ file: c }: { file: Interview }) {
       {judgement && <Verdict file={c} judgement={judgement} />}
       <div
         className={
-          "caseBody" + (evidence && active && !remaining ? " caseCompare" : "")
+          "caseBody" +
+          (tab === "evidence" && active && !remaining ? " caseCompare" : "")
         }
       >
         <div className="caseIntake">
-          <Dossier
-            file={c}
-            transcript={transcript}
-            evidence={evidence}
-            show={showEvidence}
-          />
+          <Dossier file={c} transcript={transcript} tab={tab} show={showTab} />
           <div className="caseTerms">
-            {evidence && <FileNote file={c} />}
-            <small>
-              {tr("Issued cover ·")} {tr(world.lines[q.line])}
-            </small>
-            <p>
-              {tr(segments[q.line][c.segment])} ·{" "}
-              {q.partner === undefined ? (
-                tr("Own book")
-              ) : (
-                <CarrierText>{world.partners[q.partner].name}</CarrierText>
-              )}{" "}
-              {(!c.conclusion || c.result) &&
-                (c.screened
-                  ? tr(" · Risk {0}/100", q.score)
-                  : tr(" · Screening offline"))}
-            </p>
+            {tab === "evidence" && <FileNote file={c} />}
             {c.event && <p className="amber">{tr(c.event)}</p>}
-            <p>
-              {scoreMoney(c.loss)} × {Math.round(x.cover * 100)}%{" "}
-              {tr(x.modules ? "subject to limits" : "")} − {money(x.excess)}{" "}
-              {tr("deductible")}
-            </p>
-            <ModuleTerms x={x} line={q.line} />
-            <p>
-              {tr(
-                x.proof
-                  ? "Receipt or valuation report required to confirm the amount."
-                  : "No proof of value required.",
-              )}{" "}
-              {tr(x.frame && "Frame registration required.")}{" "}
-              {tr(x.wait && "Waiting period served.")}
-            </p>
-            <details>
-              <summary>{tr("Policy details")}</summary>
-              <p>
-                {tr("Customer since")} {date(Math.max(0, c.joined - 1))}{" "}
-                {tr("· Current term from")} {date(Math.max(0, c.renewed - 1))}
-              </p>
-              {extra.map((m) => (
-                <p key={m.id}>{tr(m.name)}</p>
-              ))}
-            </details>
             {active && c.conclusion && (
               <CaseStakes line={q.line} proof={x.proof} />
             )}
@@ -539,7 +507,9 @@ function InterviewFile({ file: c }: { file: Interview }) {
                 {remaining ? (
                   <>
                     {tr(
-                      "Ask a question, then follow up to check the answer against a record. Each costs one turn. Review answers and records in Evidence for free.",
+                      c.questions.some(recordStart)
+                        ? "Checking each record costs one turn. You can reopen Evidence and Cover for free."
+                        : "Ask a question, then check the answer against a record. Each step costs one turn. You can browse Evidence and Cover for free.",
                     )}
                     {tr(
                       x.proof &&
@@ -551,14 +521,14 @@ function InterviewFile({ file: c }: { file: Interview }) {
                   tr("Compare the answers with the evidence before deciding.")
                 )}
               </p>
-              {availableQuestions(c).map((item) => (
+              {questions.map((item) => (
                 <button
                   className={"caseQuestion" + (item.after ? " follow" : "")}
                   key={item.id}
                   disabled={!!choice}
                   onClick={() => {
                     dispatch({ kind: "askClaim", id, question: item.id });
-                    showEvidence(true);
+                    showTab("evidence");
                   }}
                 >
                   <span>

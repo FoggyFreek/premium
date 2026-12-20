@@ -1,5 +1,6 @@
 import {expectedLoss, extraPrice, protectionShare, selectTerms} from "./coverage";
 import { customerEffect } from "./prevention";
+import { customerReason } from "./renewalReviews";
 import { caseModifier } from "./interviewImpact";
 import { awarenessForecast } from "./awareness";
 import { catalogueSize, costPressure, specialist } from "./growth";
@@ -245,7 +246,34 @@ export function buyer(
   );
   return {
     adjust,
-    terms:x,
+    terms: x,
+    review(roll: number, chance: number) {
+      const offered = (x.base + extras) * factor;
+      const { perceived, willing } = comparePrice(
+        p,
+        offered,
+        market.average,
+        rep,
+      );
+      if (!willing) return "expensive";
+      const penalty =
+        perceived > market.rival * market.tolerance ? p.renewalLoss : 0;
+      return customerReason(
+        roll,
+        chance,
+        service * value,
+        (offered - perceived) / market.average + renewal,
+        {
+          value,
+          loyalty,
+          propensity,
+          priceEdge:
+            (1 - offered / market.average) * a.sensitivity -
+            penalty -
+            (1 - willing),
+        },
+      );
+    },
     probability: lift
       ? (price: number, change = 0) => clamp(probability(price, change) * (1 + lift))
       : probability,

@@ -57,12 +57,15 @@ test("tree cards preview benefits and add projects to the editable backlog", asy
   assert.deepEqual(g.rd.backlog, ["rules", "databank", "refactor0"]);
   fireEvent.click(ui.getByLabelText("Remove Policy administration sprint"));
   assert.deepEqual(g.rd.backlog, ["rules", "databank"]);
-  const card = ui.getByRole("group", { name: "Instant settlement" });
+  const card = ui.getByRole("group", { name: "Instant settlement (STP)" });
   assert.match(card.textContent!, /[\d.]+ wk/);
-  assert.match(card.textContent!, /Needs 1/);
+  assert.match(card.textContent!, /Needs 2/);
   fireEvent.mouseEnter(card);
   assert.match(ui.getByRole("tooltip").textContent!, /paid the same day/);
-  assert.match(ui.getByRole("tooltip").textContent!, /Digital claims intake/);
+  assert.match(
+    ui.getByRole("tooltip").textContent!,
+    /Automatic coverage check, Sanctions screening/,
+  );
   assert.doesNotMatch(ui.getByRole("tooltip").textContent!, /Annual upkeep/);
   assert.ok(ui.container.querySelector("path.incoming"));
   fireEvent.click(ui.getByRole("button", { name: /^Instant settlement/ }));
@@ -70,18 +73,20 @@ test("tree cards preview benefits and add projects to the editable backlog", asy
   fireEvent.mouseLeave(card);
   assert.ok(!ui.queryByRole("tooltip"));
   assert.ok(!ui.container.querySelector("path.incoming"));
-  const target = "Add to backlog · Instant settlement";
+  const target = "Add to backlog · Instant settlement (STP)";
   assert.ok(!ui.queryByLabelText(target));
   assert.ok(!ui.queryByLabelText("Add to backlog · Digital claims intake"));
   fireEvent.click(ui.getByLabelText("Add to backlog · Ticket system"));
   assert.deepEqual(g.rd.backlog, ["rules", "databank", "tickets"]);
   assert.ok(!ui.queryByLabelText(target));
   fireEvent.click(ui.getByLabelText("Add to backlog · Digital claims intake"));
-  assert.ok(ui.queryByLabelText(target));
-  fireEvent.click(ui.getByLabelText("Remove Fraud databank"));
+  assert.ok(!ui.queryByLabelText(target));
+  fireEvent.click(
+    ui.getByLabelText("Add to backlog · Automatic coverage check"),
+  );
   assert.ok(!ui.queryByLabelText(target));
   assert.match(card.textContent!, /Needs 1/);
-  fireEvent.click(ui.getByLabelText("Add to backlog · Fraud databank"));
+  fireEvent.click(ui.getByLabelText("Add to backlog · Sanctions screening"));
   const add = ui.getByLabelText(target);
   assert.ok(card.contains(add));
   fireEvent.focus(add);
@@ -90,13 +95,15 @@ test("tree cards preview benefits and add projects to the editable backlog", asy
   fireEvent.keyDown(document, { key: "Escape" });
   assert.ok(!ui.queryByRole("tooltip"));
   fireEvent.click(add);
-  assert.match(card.textContent!, /Queued · #5/);
+  assert.match(card.textContent!, /Queued · #7/);
   assert.equal(card.contains(add), false);
   assert.deepEqual(g.rd.backlog, [
     "rules",
+    "databank",
     "tickets",
     "claimsapp",
-    "databank",
+    "coverage",
+    "sanctions",
     "instant",
   ]);
   assert.equal(g.cash, cash);
@@ -113,7 +120,9 @@ test("tree cards preview benefits and add projects to the editable backlog", asy
   assert.equal(g.y.items.projects, 50000);
   assert.equal(ui.queryByLabelText("Remove Fraud rules engine"), null);
   assert.ok(!ui.queryByLabelText("Add to backlog · Fraud rules engine"));
-  fireEvent.click(ui.getByLabelText("Remove Instant settlement"));
+  fireEvent.click(ui.getByLabelText("Remove Instant settlement (STP)"));
+  fireEvent.click(ui.getByLabelText("Remove Sanctions screening"));
+  fireEvent.click(ui.getByLabelText("Remove Automatic coverage check"));
   fireEvent.click(ui.getByLabelText("Remove Fraud databank"));
   fireEvent.click(ui.getByLabelText("Remove Digital claims intake"));
   assert.match(card.textContent!, /Needs 2/);

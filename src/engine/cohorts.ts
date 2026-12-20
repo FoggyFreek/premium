@@ -39,7 +39,8 @@ export function matches(filters: Filters, slots: Record<FilterDim, number>) {
 // Closed months are kept in localStorage. Encode unsigned integers using
 // 14 payload bits per UTF-16 unit, avoiding JSON escapes and surrogates.
 // Monetary values in cents, exposure in days, expected counts in millionths.
-const scales = [100, 365, 1, 1, 1, 1, 100, 1e6, 100];
+// The final two stocks are whole euros and policies with a valuation.
+const scales = [100, 365, 1, 1, 1, 1, 100, 1e6, 100, 1, 1];
 export function packGroups(groups: Groups) {
   let out = "";
   function write(n: number) {

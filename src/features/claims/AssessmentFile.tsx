@@ -3,7 +3,7 @@ import { useState } from "react";
 import {
   amountFor,
   defaultRuling,
-  solution,
+  evidenceIssues,
   type Ruling,
 } from "../../engine/assessment";
 import {
@@ -15,7 +15,7 @@ import { interviewDue, world } from "../../engine/model";
 import { ModuleTerms } from "../../components/ModuleTerms";
 import { dispatch, useGame } from "../../stores/game";
 import { money, date, decimal } from "../../lib/format";
-import { assessmentReport, Dossier } from "./Dossier";
+import { assessmentReport, Dossier, type DossierTab } from "./Dossier";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("claims");
@@ -42,12 +42,70 @@ function Figure({
   );
 }
 
+function EvidenceReview({ file }: { file: Interview }) {
+  const d = file.assessment!;
+  const ruling = d.signed!;
+  const issues = evidenceIssues(file, ruling);
+  if (!issues.length) return null;
+  const source = (id: string) =>
+    tr(
+      id === "form"
+        ? "Claim form"
+        : file.questions.find((q) => q.id === id)!.source,
+    );
+  return (
+    <ul className="evidenceIssues">
+      {issues.map((issue, i) => {
+        if (issue.kind === "proof")
+          return (
+            <li key={i}>
+              <b>{tr("Proof of value")}</b> ·{" "}
+              {tr(
+                "The policy required receipts, but you did not collect them.",
+              )}
+            </li>
+          );
+        const { line } = issue;
+        const label =
+          line === undefined ? "Incident finding" : d.lines[line].name;
+        return (
+          <li key={i}>
+            <b>{tr(label)}</b> ·{" "}
+            {issue.kind === "finding"
+              ? tr(
+                  "You chose “{0}”. The evidence supports “{1}”.",
+                  tr(
+                    d.lines[issue.line].options[ruling.lines[issue.line].option]
+                      .label,
+                  ),
+                  tr(
+                    d.lines[issue.line].options[d.lines[issue.line].answer]
+                      .label,
+                  ),
+                )
+              : tr(
+                  issue.required === "form" ||
+                    file.asked.includes(issue.required)
+                    ? "You cited “{0}” instead of “{1}”."
+                    : "You cited “{0}”. You needed “{1}” but did not collect it.",
+                  source(issue.cited),
+                  source(issue.required),
+                )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function AssessmentFile({ file: c }: { file: Interview }) {
   const g = useGame(),
     q = c.claim,
     d = c.assessment!;
   const [draft, set] = useState<Ruling>(() => d.signed ?? defaultRuling(d));
-  const [evidenceOpen, showEvidence] = useState(c.asked.length > 0);
+  const [tab, showTab] = useState<DossierTab>(
+    c.asked.length ? "evidence" : "form",
+  );
   const transcript = c.asked.map((id) =>
     c.questions.find((item) => item.id === id)!,
   );
@@ -97,6 +155,10 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
   });
   const accepted = items.reduce((sum, item) => sum + item.eligible, 0);
   const reimbursed = Math.round(accepted * c.terms.cover);
+  const eligible =
+    result && d.reason === "pay"
+      ? d.lines.reduce((sum, line) => sum + line.options[line.answer].value, 0)
+      : 0;
   return (
     <article className="caseFile assessment">
       <header className="caseHead">
@@ -112,14 +174,141 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
           <h2>{money(c.loss)}</h2>
         </div>
       </header>
+
+      {result && (
+        <section
+          className="coverageReview"
+          aria-label={tr("Decision review")}
+          data-grade={d.grade}
+        >
+          <div>
+            <small>{tr("Decision review")}</small>
+            <h3>
+              {tr(q.status)} ·{" "}
+              {tr(
+                d.grade === "supported"
+                  ? "Well investigated"
+                  : d.grade === "uncited"
+                    ? "Correct outcome, insufficient evidence"
+                    : "Incorrect decision",
+              )}
+            </h3>
+            <dl className="assessmentFigures">
+              <Figure
+                label={tr("Your decision · {0}", tr(labels[r.reason]))}
+                value={money(d.initial!)}
+              />
+              <Figure
+                label={tr("Correct decision · {0}", tr(labels[d.reason]))}
+                value={money(d.due!)}
+              />
+            </dl>
+            <EvidenceReview file={c} />
+            <p>
+              {tr(d.cause)}{" "}
+              {assessmentReport(
+                c.questions.find((v) => v.id === "value")?.answer ?? "",
+              )}
+            </p>
+
+            {d.reason === "pay" && (
+              <p>
+                {d.lines
+                  .map(
+                    (line) =>
+                      tr(line.name) +
+                      " " +
+                      money(line.options[line.answer].value),
+                  )
+                  .join(" · ")}
+                {eligible > d.due! && (
+                  <>
+                    <br />
+                    {tr(
+                      "{0} eligible − {1} under policy terms = {2} owed",
+                      money(eligible),
+                      money(eligible - d.due!),
+                      money(d.due!),
+                    )}
+                  </>
+                )}
+              </p>
+            )}
+          </div>
+          <div>
+            <small>{tr("Consequences")}</small>
+            <dl className="assessmentFigures">
+              {!!d.corrected && (
+                <Figure
+                  label={tr("Additional payment")}
+                  value={money(d.corrected)}
+                />
+              )}
+              {d.total! > d.due! && (
+                <Figure
+                  label={tr("Overpayment")}
+                  value={money(d.total! - d.due!)}
+                />
+              )}
+              <Figure
+                label={tr("Final payment to customer")}
+                value={money(d.total!)}
+              />
+              <Figure label={tr("Fine")} value={money(result.fine)} />
+              {!!result.recovered && (
+                <Figure
+                  label={tr("Recovered")}
+                  value={money(result.recovered)}
+                />
+              )}
+
+              <Figure
+                label={tr("Reputation")}
+                value={
+                  (d.before !== undefined && d.after !== undefined
+                    ? decimal(d.before, 1) + " → " + decimal(d.after, 1) + " · "
+                    : "") +
+                  (result.reputation > 0 ? "+" : "") +
+                  decimal(result.reputation, 1)
+                }
+              />
+              {!!result.effect?.renewal && (
+                <Figure
+                  label={tr(
+                    "{0} renewals for one year",
+                    tr(world.lines[q.line]),
+                  )}
+                  value={tr(
+                    "{0} pp",
+                    (result.effect.renewal > 0 ? "+" : "") +
+                      Math.round(result.effect.renewal * 100),
+                  )}
+                />
+              )}
+              {!!result.effect?.detection && (
+                <Figure
+                  label={tr("Fraud detection for one year")}
+                  value={tr(
+                    "{0} pp",
+                    Math.round(result.effect.detection * 100),
+                  )}
+                />
+              )}
+              {result.effect?.scrutiny && (
+                <Figure
+                  label={tr("Repeat offence · Audit risk for one year")}
+                  value={tr("{0} pp", "+10")}
+                />
+              )}
+
+              <Figure label={tr("Net cost")} value={money(actualCost)} total />
+            </dl>
+          </div>
+        </section>
+      )}
       <div className="caseBody">
         <section className="caseIntake">
-          <Dossier
-            file={c}
-            transcript={transcript}
-            evidence={evidenceOpen}
-            show={showEvidence}
-          />
+          <Dossier file={c} transcript={transcript} tab={tab} show={showTab} />
           <aside className="caseClue" aria-label={tr("File context")}>
             <b>{tr(d.public ? "Public dispute" : "Large loss")}</b>
             <p>
@@ -179,7 +368,7 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
                           id: q.id,
                           question: v.id,
                         });
-                        showEvidence(true);
+                        showTab("evidence");
                       }}
                     >
                       <span>{tr(v.prompt)}</span>
@@ -197,7 +386,9 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
               )}
             </div>
           )}
-          <h3>{tr("Settlement sheet")}</h3>
+          <h3>
+            {tr(result ? "Your original settlement" : "Settlement sheet")}
+          </h3>
           {active && (
             <p>
               {tr(
@@ -339,23 +530,7 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
           )}
           {result && (
             <div className="caseOutcome">
-              <h3>
-                {tr(q.status)} ·{" "}
-                {tr(
-                  d.grade === "supported"
-                    ? "Well investigated"
-                    : d.grade === "uncited"
-                      ? "Check the evidence"
-                      : "Incorrect decision",
-                )}
-              </h3>
-              <p>
-                {tr(d.cause)}{" "}
-                {assessmentReport(
-                  c.questions.find((v) => v.id === "value")?.answer ?? "",
-                )}
-              </p>
-              <b>{tr(labels[solution(d).reason])}</b>
+              <h3>{tr("Settlement costs")}</h3>
               <dl className="assessmentFigures">
                 <Figure label={tr("Owed")} value={money(d.due!)} />
                 <Figure
@@ -393,49 +568,6 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
                   "Reinsurance covers entitlement only, so recoveries are unchanged.",
                 )}
               </p>
-              <dl className="assessmentFigures">
-                <Figure
-                  label={tr("Reputation")}
-                  value={
-                    (d.before !== undefined && d.after !== undefined
-                      ? decimal(d.before, 1) +
-                        " → " +
-                        decimal(d.after, 1) +
-                        " · "
-                      : "") +
-                    (result.reputation > 0 ? "+" : "") +
-                    decimal(result.reputation, 1)
-                  }
-                />
-                {!!result.effect?.renewal && (
-                  <Figure
-                    label={tr(
-                      "{0} renewals for one year",
-                      tr(world.lines[q.line]),
-                    )}
-                    value={tr(
-                      "{0} pp",
-                      (result.effect.renewal > 0 ? "+" : "") +
-                        Math.round(result.effect.renewal * 100),
-                    )}
-                  />
-                )}
-                {!!result.effect?.detection && (
-                  <Figure
-                    label={tr("Fraud detection for one year")}
-                    value={tr(
-                      "{0} pp",
-                      Math.round(result.effect.detection * 100),
-                    )}
-                  />
-                )}
-                {result.effect?.scrutiny && (
-                  <Figure
-                    label={tr("Repeat offence · Audit risk for one year")}
-                    value={tr("{0} pp", "+10")}
-                  />
-                )}
-              </dl>
             </div>
           )}
         </section>

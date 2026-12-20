@@ -1,4 +1,5 @@
 import type { Game, Person } from "./model";
+import type { Reviews } from "./renewalReviews";
 import world from "../config/world.json";
 
 function newLine(active = 0, annual = 0) {
@@ -11,6 +12,7 @@ function newLine(active = 0, annual = 0) {
     policyDays: 0,
     renewals: 0,
     eligible: 0,
+    reviews: null as Reviews | null,
     claims: 0,
     claimed: 0,
     // Commission paid to partners for their books in this line.
@@ -104,10 +106,10 @@ export function lineResults(g: Game, year?: LineYear) {
 }
 
 export function tenure(g: Game, line: number) {
-  const buckets = [0, 0, 0, 0],
-    members = [];
+  const buckets = [0, 0, 0, 0];
   let days = 0,
     count = 0,
+    oldest = 0,
     loyal = 0;
   for (const id of g.book) {
     const a = g.agents[id];
@@ -118,15 +120,7 @@ export function tenure(g: Game, line: number) {
     count += a.count;
     days += age * a.count;
     if (years >= 1) loyal += a.count;
-    members.push({
-      id,
-      age,
-      joined: a.joined,
-      count: a.count,
-      renewals: Math.max(0, a.years - 1),
-      premium: a.premium,
-    });
+    oldest = Math.max(oldest, age);
   }
-  members.sort((a, b) => b.age - a.age || a.id - b.id);
-  return { count, loyal, buckets, members, average: count ? days / count : 0 };
+  return { count, loyal, buckets, oldest, average: count ? days / count : 0 };
 }

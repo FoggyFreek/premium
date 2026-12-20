@@ -25,6 +25,7 @@ function company() {
   act(g, { kind: "office", city: 0 });
   g.teams[ictTeam].count = 4;
   g.teams[ictTeam].skill = 3;
+  act(g, { kind: "sprintCapacity", value: 100 });
   g.p.rdSuccess = 5;
   return g;
 }
@@ -45,13 +46,16 @@ test("dependency chains can be reordered before payment, never ahead of prerequi
   assert.deepEqual(ids, [
     "tickets",
     "claimsapp",
+    "coverage",
     "rules",
     "databank",
+    "sanctions",
     "instant",
   ]);
   queue(g, ...ids);
   for (const bad of [
     ["instant"],
+    ["tickets", "claimsapp", "rules", "databank", "instant"],
     ["rules", "rules"],
     ["bogus"],
     ["databank", "rules"],
@@ -195,6 +199,21 @@ test("sprint capacity scales active work and workload for new and experienced de
   }
 });
 
+test("the first developer hires start at Safe unless the player already set a pace", () => {
+  for (const city of [0, 1, 2, 3]) {
+    const g = create(42);
+    act(g, { kind: "office", city });
+    act(g, { kind: "staff", team: ictTeam, delta: 2 });
+    assert.equal(g.rd.sprintCapacity, safeSprintCapacity(g));
+    assert.ok(sprintWorkload(g) <= g.p.load);
+  }
+  const g = create(42);
+  act(g, { kind: "office", city: 3 });
+  act(g, { kind: "sprintCapacity", value: 110 });
+  act(g, { kind: "staff", team: ictTeam, delta: 1 });
+  assert.equal(g.rd.sprintCapacity, 110);
+});
+
 test("the safe marker moves with recovery without changing the slider", () => {
   const g = company();
   const t = g.teams[ictTeam];
@@ -238,17 +257,18 @@ test("overtime advances delivery and sustained overload raises sick leave", () =
 });
 
 test("manual sprint pace trades delivery speed for exposure to overload", () => {
-  function run(seed: number, staff: number, days: number, value: number) {
+  function run(seed: number, staff: number, days: number, value?: number) {
     const g = create(seed);
     if (seed === 42) g.p.turnover = 0;
     act(g, { kind: "office", city: 3 });
     act(g, { kind: "staff", team: ictTeam, delta: staff });
     queue(g, ...chain(g, "instant"));
-    act(g, { kind: "sprintCapacity", value });
+    if (value !== undefined) act(g, { kind: "sprintCapacity", value });
     for (let i = 0; i < days; i++) tick(g);
     return g;
   }
-  const results = [75, 100, 150].map((value) => run(42, 1, 180, value));
+  const results = [undefined, 100, 150].map((value) => run(42, 1, 180, value));
+  assert.equal(results[0].rd.sprintCapacity, 75);
   assert.deepEqual(
     results.map((g) => g.rd.done.tickets),
     [161, 145, 90],

@@ -1,6 +1,11 @@
 import type { Claim, Game, Product } from "./model";
 import { capital, openInterview } from "./model";
-import type { Interview, Question } from "./interviews";
+import {
+  interviewSpacing,
+  modularInterview,
+  type Interview,
+  type Question,
+} from "./interviews";
 import { catalogue, limitOf, settleLoss, itemName } from "./coverage";
 import { perils, activeMeasures } from "./risk";
 import { republic } from "./republic";
@@ -102,22 +107,47 @@ export function validRuling(c: Interview, r: Ruling) {
     )
   );
 }
+type EvidenceIssue =
+  | { kind: "proof" }
+  | { kind: "citation"; line?: number; cited: string; required: string }
+  | { kind: "finding"; line: number };
+
+export function evidenceIssues(
+  c: Interview,
+  r: Ruling,
+  answer = solution(c.assessment!),
+) {
+  const issues: EvidenceIssue[] = [];
+  if (r.source !== answer.source)
+    issues.push({ kind: "citation", cited: r.source, required: answer.source });
+  if (r.reason !== "pay") return issues;
+  if (c.terms.proof && !c.asked.includes("proof"))
+    issues.push({ kind: "proof" });
+  r.lines.forEach((finding, line) => {
+    const expected = answer.lines[line];
+    if (finding.option !== expected.option)
+      issues.push({ kind: "finding", line });
+    if (
+      finding.source !== expected.source &&
+      !(expected.source === "form" && finding.source === "proof")
+    )
+      issues.push({
+        kind: "citation",
+        line,
+        cited: finding.source,
+        required: expected.source,
+      });
+  });
+  return issues;
+}
+
 export function evaluate(c: Interview, r: Ruling) {
   const d = c.assessment!,
     answer = solution(d);
   const due = amountFor(c.terms, d, answer),
     initial = amountFor(c.terms, d, r);
   const wrong = r.reason !== answer.reason || initial !== due;
-  const supported =
-    (!c.terms.proof || r.reason !== "pay" || c.asked.includes("proof")) &&
-    r.source === answer.source &&
-    (r.reason !== "pay" ||
-      r.lines.every(
-        (f, i) =>
-          f.option === answer.lines[i].option &&
-          (f.source === answer.lines[i].source ||
-            (answer.lines[i].source === "form" && f.source === "proof")),
-      ));
+  const supported = evidenceIssues(c, r, answer).length === 0;
   const grade = wrong ? "wrong" : supported ? "supported" : "uncited";
   return { due, initial, grade } as const;
 }
@@ -147,14 +177,16 @@ export function canAssess(
   return (
     !!g.interviews &&
     !openInterview(g) &&
-    (!c || g.day - c.claim.day >= 183) &&
+    // Give a fraud interview first chance after a coverage review. Reopen
+    // reviews after a month even if the book has no eligible fraud stories.
+    (!c || g.day - c.claim.day >= interviewSpacing + (c.assessment ? 30 : 0)) &&
     g.day % 365 !== 0 &&
     g.day + 21 <= g.p.years * 365 &&
     (id === undefined || id >= 0) &&
     a.count > 0 &&
     a.joined <= g.day &&
-    gross >= g.p["sev" + a.line] * 1.3 &&
-    sample(g, agent, k, 6) < 0.35
+    gross >= g.p["sev" + a.line] * modularInterview.severity &&
+    sample(g, agent, k, 6) < modularInterview.chance
   );
 }
 const euro = (n: number) => "€" + Math.round(n).toLocaleString("en-IE");

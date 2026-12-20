@@ -12,6 +12,7 @@ import { republic } from "./republic";
 
 export const questionLimit = 3;
 export const interviewSpacing = 183;
+export const modularInterview = { severity: 1.3, chance: 0.35 };
 export const boardFine = (q: Claim) => Math.round(q.amount / 2);
 export type Attachment =
   | { kind: "register"; entries: RecordEntry[] }
@@ -82,8 +83,12 @@ export function startInterview(g: Game, q: Claim, loss: number) {
     !g.products[q.line] ||
     g.day % 365 === 0 ||
     g.day + 21 > g.p.years * 365 ||
-    q.amount < 3 * g.p["sev" + q.line] ||
-    roll(g.seed, q, 1) >= 0.2
+    // Modular claims compete with coverage reviews on the same gross loss
+    // basis, before deductibles and limits reduce the payable amount.
+    (q.filed === undefined
+      ? q.amount < 3 * g.p["sev" + q.line] || roll(g.seed, q, 1) >= 0.2
+      : loss < modularInterview.severity * g.p["sev" + q.line] ||
+        roll(g.seed, q, 1) >= modularInterview.chance)
   )
     return false;
   const a = g.agents[q.agent],

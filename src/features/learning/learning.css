@@ -293,8 +293,9 @@
   right: 20px;
   bottom: 55px;
   max-width: min(360px, 92vw);
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
   gap: 4px;
   background: #203047;
   border: 1px solid #796139;
@@ -302,6 +303,10 @@
   padding: 14px;
   box-shadow: 0 12px 35px #0a101e94;
   z-index: 6;
+}
+.kitToast .muteMessage {
+  grid-column: 1 / -1;
+  margin-top: 6px;
 }
 .kitToast button {
   text-align: left;

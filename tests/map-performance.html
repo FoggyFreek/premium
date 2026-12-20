@@ -13,6 +13,9 @@
   import { Country } from "/src/features/map/Country.tsx";
   import { republic } from "/src/engine/republic.ts";
   import { game } from "/src/stores/game.ts";
+  import { setLanguage } from "/src/lib/i18n.ts";
+
+  if (new URLSearchParams(location.search).get("lang") === "nl") setLanguage("nl");
 
   // WheelEvent coordinates can be rounded to integers. Keep the centre on a whole pixel.
   const map = document.querySelector("#map");
@@ -27,7 +30,7 @@
     await frame();
   }
   // An active interview opens the atlas focused on its town.
-  document.querySelector('button[title="Fit country"]').click();
+  document.querySelector(".zoom button:last-child").click();
   // Use ?demographics=density or ?demographics=concentration to include
   // the overlay before measuring the first frame of wheel input.
   const overlay = new URLSearchParams(location.search).get("demographics");
@@ -44,11 +47,30 @@
   const sites = republic(game.seed).sites;
   const { width, height, x, y } = terrain.getBoundingClientRect();
   const cx = x + width / 2, cy = y + height / 2;
-  const base = Math.min(width / 1200, height / 800);
+  const base = width / 1200;
   const intervals = [];
   let zoom = 1, error = 0;
   output.textContent = "Running 180 frames of wheel input…";
   for (let i = 0; i < 15; i++) await frame();
+  // Zoom back out from a different anchor. Fit must discard the previous pan.
+  terrain.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: cx - 100, clientY: cy, deltaY: -180 }));
+  // With an HQ, exercise both side panels at an off-centre zoom before measuring drift.
+  if (game.office >= 0 && !claim && width >= 1000) {
+    await frame();
+    await frame();
+    const markers = document.querySelector(".mapMarkers");
+    const camera = markers.style.cssText;
+    for (const selector of [".site.city", ".actionTitle", ".minimizeStats", ".restoreStats", ".actionTitle"]) {
+      document.querySelector(selector).click();
+      await frame();
+      await frame();
+      if (markers.style.cssText !== camera) {
+        throw Error(output.textContent = "FAIL · camera moved after clicking " + selector);
+      }
+    }
+  }
+  terrain.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: cx + 100, clientY: cy, deltaY: 240 }));
+  await frame();
   let last = await frame();
   for (let i = 0; i < 180; i++) {
     const deltaY = i % 60 < 30 ? -8 : 8;

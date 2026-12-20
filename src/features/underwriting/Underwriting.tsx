@@ -93,7 +93,18 @@ export function Underwriting() {
             }
           >
             <Scale size={19} />
-            <span>{tr("Regulator action")}</span>
+            <span>
+              {tr("Regulator action")}
+              <Help label={tr("Regulator audits")}>
+                {tr(
+                  "Low ethics, complaints and short positions worth at least",
+                )}{" "}
+                {shortWatch * 100}
+                {tr(
+                  "% of capital raise audit risk. Compliance staff lower it. Legal trades alone are allowed. Stopping misconduct leaves past evidence on file.",
+                )}
+              </Help>
+            </span>
             <strong>{tr(world.steps[g.step])}</strong>
           </div>
           <div className={violations ? "bad" : "good"}>
@@ -102,30 +113,13 @@ export function Underwriting() {
             <strong>{violations}</strong>
           </div>
         </div>
-        <div className={warned ? "uwAudit warned" : "uwAudit"}>
-          <b>
-            {tr("Regulator audits")}
-            <Help label={tr("Regulator audits")}>
-              {tr("Low ethics, complaints and short positions worth at least")}{" "}
-              {shortWatch * 100}
-              {tr(
-                "% of capital raise audit risk. Compliance staff lower it. Legal trades alone are allowed. Stopping misconduct leaves past evidence on file.",
-              )}
-            </Help>
-          </b>
-          <p>
+        {warned && (
+          <p className="uwAudit bad" role="alert">
             {tr(
-              "First violation → warning · Further violations → licence revoked",
+              "Formal warning on file. Correct any ongoing violations before resuming.",
             )}
           </p>
-          {warned && (
-            <p className="bad" role="alert">
-              {tr(
-                "Formal warning on file. Correct any ongoing violations before resuming.",
-              )}
-            </p>
-          )}
-        </div>
+        )}
         {g.audit.reports.length > 0 && (
           <details className="uwReports">
             <summary>

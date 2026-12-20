@@ -49,6 +49,11 @@ test("annual snapshots survive rollover while loyalty and renewal rates count po
   const t = tenure(g, 0),
     r = lineResults(g)[0];
   assert.equal(t.count, r.active);
+  const oldest = g.book.reduce((max, id) => {
+    const a = g.agents[id];
+    return a.line === 0 ? Math.max(max, g.day - a.joined) : max;
+  }, 0);
+  assert.equal(t.oldest, oldest);
   assert.equal(t.loyal, r.renewals);
   assert.ok(t.loyal > 0 && r.eligible >= r.renewals);
   assert.equal(r.retention, (100 * r.renewals) / r.eligible);

@@ -1,3 +1,4 @@
+import type { Contract } from "./insuredValue";
 import {extraPrice, type Module} from "./coverage";
 import { underwritingRatio, lineLedger, type LineYear } from "./performance";
 import { background, desk } from "./underwriting";
@@ -343,6 +344,7 @@ export type Active = {
   incident?: string;
 };
 export type Claim = {
+  instant?: boolean;
   filed?: number;
   valuation?: {eligible:number; share:number; limit:number; excess:number; due:number};
   roof?: {limit:number;cover:number;excess:number;proof:boolean};
@@ -580,7 +582,7 @@ export function create(seed: number, params = defaults) {
     })),
     period: 0,
     desk: desk(),
-    contracts: {} as Record<number, Product>,
+    contracts: {} as Record<number, Contract>,
     lines: lineLedger(),
     lineHistory: [] as LineYear[],
     y: ledger(),

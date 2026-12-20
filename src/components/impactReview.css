@@ -11,7 +11,8 @@
 .impactReview > * + * {
   margin-top: 12px;
 }
-.impactTitle, .impactMeasure {
+.impactTitle,
+.impactMeasure {
   display: flex;
   gap: 12px;
   justify-content: space-between;
@@ -27,13 +28,23 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 188px), 1fr));
   gap: 14px;
 }
-.impactGrid span, .impactReview summary, .impactMeasure {
+.impactGrid span,
+.impactReview summary,
+.impactMeasure {
   font-size: 13px;
 }
 .impactGrid strong {
   display: block;
   font-size: 19px;
   margin: 4px 0;
+}
+.stpReview {
+  container-type: inline-size;
+}
+@container (min-width: 430px) and (max-width: 850px) {
+  .stpReview .impactGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .impactReview p {
   font-size: 12.5px;
@@ -55,4 +66,68 @@
 .impactMeasure {
   border-top: 1px solid var(--line);
   padding-top: 8px;
+}
+.decisionTrends {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.decisionTrends :is(th, td) {
+  padding: 6px 12px;
+  text-align: right;
+}
+.decisionTrends th:first-child {
+  text-align: left;
+  white-space: normal;
+}
+.decisionTrends th[scope="row"] {
+  font-size: 13px;
+  letter-spacing: normal;
+  color: var(--text);
+  min-width: 150px;
+}
+.decisionTrends thead,
+.decisionTrends th[scope="rowgroup"] {
+  background: var(--bg);
+}
+.decisionTrends th[scope="rowgroup"],
+.decisionTrends thead th:first-child {
+  font-size: 13px;
+  color: var(--gold);
+  font-weight: 600;
+  padding-block: 10px;
+}
+.decisionTrends small {
+  display: block;
+  letter-spacing: normal;
+  font-size: 11px;
+}
+.decisionTrends tbody tr:hover {
+  background: #ffffff06;
+}
+.decisionTrends td:has(strong) {
+  background: #f2b33d09;
+  font-size: 14px;
+}
+.quarterBars {
+  display: flex;
+  justify-content: flex-end;
+  gap: 3px;
+  height: 22px;
+}
+.quarterBars span {
+  position: relative;
+  width: 12px;
+}
+.quarterBars i {
+  position: absolute;
+  inset-inline: 0;
+  min-height: 1px;
+  background: var(--muted);
+  border-radius: 2px;
+}
+.quarterBars span:last-child i {
+  background: var(--gold);
+}
+.quarterBars span:hover i {
+  background: var(--text);
 }

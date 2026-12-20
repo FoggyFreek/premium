@@ -340,3 +340,75 @@ For seed 8, book a standard Aurel campaign on day 711. Storm Kaja arrives on day
 A standard storm, flood, frost or heat alert now costs €350 plus €0.15 per thousand residents before research. The price increase brings a short alert in the largest province close to the cost of a two-week public campaign. Duration, protection, budget multipliers and regular campaign prices are unchanged.
 
 Run `node --import tsx scripts/weatherTrials.ts` with the same seed 8 company and day 711 booking as in 0.37.0. The Aurel alert rose from €405.40 to €583.10. Weather Ready stayed at €593.24. Both versions recorded 95 Storm Kaja claims and €5,040,561 in gross losses with the alert. The reduction in gross losses against no campaign remained €57,437 in this example.
+
+## 0.39.0 · Straight-through processing limits by product
+
+The early project is now called Policy automation and keeps its efficiency bonuses for underwriting and customer service. Instant settlement (STP) now requires Automatic coverage check after Digital claims intake (12 developer-weeks, €90,000, +10% handler efficiency) and Sanctions screening after Fraud databank (8 developer-weeks, €60,000, 10% fewer mistaken flags relative to the base rate). STP settles new in-house claims with a risk score below 50 within each product's limit after cover and excess. The default is €750, the ceiling is four times the default and €0 disables STP for that product.
+
+Before implementation, four one-year runs on 0.38.0 used the existing Instant settlement project to simulate uniform limits. Off, €750 and €3,000 produced 0, 603 and 987 same-day decisions. At €750, 308 of 630 queued travel claims and 77 of 499 queued car claims in the control met the criteria. Immediate screening can change later random draws within a day, so the control counts are estimates.
+
+Run `node --import tsx scripts/stpTrials.ts`. Seeds 42, 173, 36489 and 36975 each start in Aurel with turnover disabled. First hire four developers, queue the entire Instant settlement chain at opening and leave the company unattended. Compared with 0.38.0, required work rose from 68 to 88 developer-weeks and project fees from €625,000 to €775,000. Delivery days changed from 324, 303, 288 and 316 to 429, 401, 378 and 437 respectively.
+
+The second experiment isolates limits with the full new chain marked delivered at opening for every run. Each company sells eight standard products and hires one handler and two employees each in teams 0, 2, 3 and 5. Each trial runs 365 unattended days. Queue size is averaged over 1,460 end-of-day observations. Counts are totals across all four companies. The earlier uniform-limit simulation included only Policy automation plus Instant settlement for nonzero limits, so the new prerequisites also change the baseline.
+
+| Limit | Instant decisions | Mean queue | Overdue claim-days |
+| --- | ---: | ---: | ---: |
+| Off | 0 | 2.86 | 0 |
+| €750 travel, €250 elsewhere | 481 | 2.24 | 0 |
+| €750 all | 660 | 1.99 | 0 |
+| €3,000 all | 1,087 | 1.41 | 0 |
+
+## 0.40.0 · Safe starting sprint capacity
+
+New companies apply Safe once when the first developers join, unless the player already set a pace. Later hires and changes in team efficiency leave the slider alone.
+
+Run `node --import tsx --test tests/backlog.test.ts`. On seed 42 with one Saltmere developer, no HR, zero turnover and the Instant settlement chain, the new default (75%) delivered Ticket system on day 161 with 0% sick leave on day 180. The previous default (100%) delivered on day 145 with 38% sick leave on day 180.
+
+## 0.41.0 · STP workload and payback
+
+The rolling 90-day share of in-house reports settled by STP reduces the expected intake component of handler workload. Actual queue pressure keeps its full weight. Reports count when filed, including open manual cases. Partner-settled claims are excluded. The first observation follows STP delivery. The main strategy and stress bots also allow for automation when planning hires.
+
+Run `node --import tsx scripts/stpWorkforce.ts` on seeds 42, 173, 36489 and 36975. The comparison uses five unattended years in Brennick with the full chain marked delivered, €10M less the STP price at opening, no turnover or training, and eight standard products priced 13% above base. All companies start with one handler. Two-handler trials add a hire at the start of year three. The comparison below holds the claims rules and staffing fixed and changes only the load calculation. The old model used full in-house exposure. The queue is the mean of daily closing counts in year five.
+
+| Limit | Handlers from year three | Old queue | New queue | New overload days in years 3–5, four companies combined |
+| --- | ---: | ---: | ---: | ---: |
+| €750 | 1 | 637.8 | 321.1 | 1,669 |
+| €750 | 2 | 6.9 | 6.9 | 0 |
+| €3,000 | 1 | 304.2 | 5.3 | 20 |
+| €3,000 | 2 | 4.5 | 4.5 | 0 |
+
+At €750 even a single handler below 90% expected load could struggle with spikes. The payroll estimate plans at 80% load or the configured overload threshold if lower, with a minimum of one handler for positive exposure. It compares normal staffing levels at current skill and project bonuses. Each whole position avoided saves €55,000 a year under standard settings. After upkeep this would repay the €300,000 project in 7.5 years or the €775,000 chain in 47.7 years. These are projections at a steady saving, excluding developer pay, changes in staffing costs and other project benefits. The trials do not establish realized payback.
+
+## 0.42.0 · Later research tiers and STP payback
+
+Tier 3 projects cost 20% less and tier 4 projects cost 30% less. Projects over ten developer-weeks in those tiers now require 75% and 65% of the previous effort respectively, rounded to the nearest week with a ten-week floor. Earlier tiers, maintenance sprints, dependencies and claims eligibility are unchanged.
+
+Run `node --import tsx scripts/stpTrials.ts` with the 0.41.0 and 0.42.0 project settings. Each path starts from scratch in Aurel with €50M, zero turnover, no products and the default starting sprint pace. Days are averages across seeds 42, 173, 36489 and 36975. Fees include all prerequisites once.
+
+| Full path | Old fees | New fees | Days with two developers | Days with four developers |
+| --- | ---: | ---: | ---: | ---: |
+| Instant settlement | €775,000 | €655,000 | 1,598.5 → 1,056.5 | 463 → 398.75 |
+| Core platform replacement | €1,250,000 | €1,025,000 | 2,565.75 → 1,760.25 | 588.25 → 504.75 |
+| Cloud platform | €1,140,000 | €913,000 | 2,041.5 → 1,137 | 534 → 435.25 |
+| Real-time screening | €1,270,000 | €1,040,000 | 3,192.25 → 2,078.25 | 625.25 → 507.75 |
+| Self-service analytics | €855,000 | €715,000 | 2,000 → 1,218.25 | 530 → 437.5 |
+
+Run `node --import tsx scripts/stpWorkforce.ts` under the 0.41.0 staffing scenarios above. At the end of year five, every €3,000 run estimated three handlers before research, two with the prerequisites and one with STP. The old estimate charged for the entire path but counted only the last position. Holding two saved positions constant gives 10.9 years at the old price and 8.5 years at the new price (€655,000 divided by €110,000 less €32,750 annual upkeep). STP alone takes 4.7 years for one hire. Every €750 run saved only one position across the whole path, giving 29.4 years. Queues and overload days matched 0.41.0. These are steady staffing projections after delivery, excluding developer pay and any benefits outside claims staffing.
+
+## 0.43.0 · Fraud interviews on modular policies
+
+Fraud interviews and coverage reviews now use the same minimum gross loss (1.3 times line severity) and 35% selection chance for modular policies. Previously the fraud interview required a payment of at least three times line severity and passed a 20% draw. After a coverage review, fraud interviews get the first 30 days after the shared 183-day cooldown. If none qualifies, coverage reviews can resume.
+
+For seeds 1–8, call `create(seed)`, open city 1 and issue `schedule(g.p, line)` for lines 0–7 in order on day zero. Tick unattended until day 1,095 or company failure. Count files without an assessment in `g.interviews`. Fraud interview counts by seed rose from 1, 1, 0, 1, 0, 1, 0, 1 to 2, 4, 2, 3, 3, 3, 3, 5 (5 of 47 files to 25 of 48). Seed 5 ended on day 1,022 before and 1,011 after. All others reached day 1,095.
+
+## 0.44.0 · Provincial temperatures
+
+Daily lows below −1 °C increase ordinary water damage frequency by 30% per degree (maximum 3.4×). Highs above 28 °C increase ordinary building fire frequency by 40% per degree (maximum 4.6×). Annual ordinary weights still normalize around catastrophe days. The main province's weather at onset raises storm power by 1% per degree of frost and wildfire power by 1% per degree above 26 °C. Thaw increases flood power by 2% per degree, limited by both the previous night's frost and the current positive high.
+
+Run `node --import tsx scripts/weatherTrials.ts` with the unchanged 0.37.0 setup. The first two years had identical hazard dates before and after the change. Results without prevention follow. Individual claims and later business can change when daily sampling rates shift.
+
+| Seed | Policies on day 730 | Year 1 incurred claims | Year 2 incurred claims |
+| --- | ---: | ---: | ---: |
+| 8 | 13,449 → 13,429 | €469,934 → €464,451 | €4,170,352 → €3,292,536 |
+| 91 | 15,775 → 15,775 | €1,188,670 → €1,198,821 | €2,794,541 → €2,864,590 |
+| 501 | 18,375 → 18,397 | €1,174,945 → €1,258,225 | €4,009,166 → €3,920,948 |

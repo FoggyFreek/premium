@@ -156,6 +156,7 @@ export function Terrain({
       markers.classList.toggle("detailed", zoom >= 1.8);
       // On short screens the same zoom leaves less room between settlements.
       markers.classList.toggle("crowded", s < 1.7 && zoom < 3);
+      markers.classList.toggle("compactLabels", s < 0.68);
       markers.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       if (s !== scale.current || !drawn.current) {
         map.scale.set(s);

@@ -1,6 +1,8 @@
+import { Help } from "../../components/Help";
+import { CustomerReviews } from "./CustomerReviews";
 import { CarrierText } from "../../components/Carrier";
 import { Fragment, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   lineResults,
   tenure,
@@ -9,7 +11,7 @@ import {
 import { partnerResults } from "../../engine/partners";
 import { world } from "../../engine/model";
 import { useGame } from "../../stores/game";
-import { money, pct, date, grouped, decimal } from "../../lib/format";
+import { money, pct, grouped, decimal } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("products");
@@ -120,20 +122,55 @@ export function ProductPerformance({
             <thead>
               <tr>
                 {[
-                  "Product",
-                  "Active policies",
-                  "Earned premium",
-                  "Claims paid",
-                  "Incurred",
-                  "Allocated costs",
-                  "Claims",
-                  "Claim frequency",
-                  "Avg claim",
-                  "Combined ratio",
-                  "Result",
-                  "Renewal rate",
-                ].map((h) => (
-                  <th key={h}>{tr(h)}</th>
+                  [
+                    "Product",
+                    "Product totals include partner portfolios. Each partner row shows its share of the product total.",
+                  ],
+                  [
+                    "Active policies",
+                    "Policies in force at the end of the reporting period.",
+                  ],
+                  [
+                    "Earned premium",
+                    "The share of premiums that covers the days insured during this period.",
+                  ],
+                  [
+                    "Claims paid",
+                    "Payments made during this period, including payments on earlier claims.",
+                  ],
+                  [
+                    "Incurred",
+                    "Incurred claims include payments and changes in outstanding claim reserves. Partner rows show reported claim amounts.",
+                  ],
+                  [
+                    "Allocated costs",
+                    "Partner portfolios carry their own commissions and targeted campaign costs. Shared costs are allocated by insured policy-days.",
+                  ],
+                  ["Claims", "Number of claims reported during this period."],
+                  ["Claim frequency", "Number of claims per 100 policy-years."],
+                  [
+                    "Avg claim",
+                    "Average reported amount per claim, before settlement.",
+                  ],
+                  [
+                    "Combined ratio",
+                    "Incurred claims plus allocated costs divided by earned premium. Below 100% means an underwriting profit.",
+                  ],
+                  [
+                    "Result",
+                    "Earned premium minus incurred claims and allocated costs. Investment income is excluded.",
+                  ],
+                  [
+                    "Renewal rate",
+                    "Percentage of policies renewed out of all policies due for renewal.",
+                  ],
+                ].map(([label, help]) => (
+                  <th key={label} scope="col">
+                    <span className="metricHeading">
+                      {tr(label)}
+                      <Help label={tr(label)}>{tr(help)}</Help>
+                    </span>
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -267,40 +304,19 @@ export function ProductPerformance({
             </tbody>
           </table>
         </div>
-        <details className="gameNotes">
-          <summary>{tr("Performance metrics")}</summary>
-          <p>
-            {tr(
-              "Frequency counts claims per 100 policy-years. Average claim uses reported values. Active policies are counted at period end. Renewal rate counts policies retained when due.",
-            )}
-          </p>
-          <p>
-            {tr(
-              "Incurred claims include payments and changes in outstanding claims. Combined ratio divides incurred claims plus costs by earned premium. Below 100% means an underwriting profit.",
-            )}
-          </p>
-          <p>
-            {tr(
-              "Partner books count toward their product line and carry their own commission and targeted campaign costs. Shared costs follow insured policy-days. Investment income is excluded.",
-            )}
-          </p>
-        </details>
       </section>
-      <Loyalty line={selected} key={selected} />
+      <CustomerReviews
+        product={tr(world.lines[selected])}
+        year={snapshot ? 2024 + snapshot.year : 2025 + Math.floor(g.day / 365)}
+        reviews={rows[selected].reviews}
+      />
+      <Loyalty line={selected} />
     </div>
   );
 }
 
 function Loyalty({ line }: { line: number }) {
-  const g = useGame(),
-    [page, move] = useState(0),
-    t = tenure(g, line);
-  const size = 8,
-    current = Math.min(
-      page,
-      Math.max(0, Math.ceil(t.members.length / size) - 1),
-    );
-  const start = current * size;
+  const t = tenure(useGame(), line);
   return (
     <section className="box productBook">
       <h3>
@@ -327,7 +343,7 @@ function Loyalty({ line }: { line: number }) {
             </div>
             <div>
               <small>{tr("Oldest policy")}</small>
-              <strong>{duration(t.members[0].age)}</strong>
+              <strong>{duration(t.oldest)}</strong>
             </div>
           </div>
           <div className="tenureBands">
@@ -345,61 +361,7 @@ function Loyalty({ line }: { line: number }) {
               ),
             )}
           </div>
-          <p>
-            {tr(
-              "Tenure resets after a lapse. Rows group matching policy terms.",
-            )}
-          </p>
-          <div className="table">
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    "Policy group",
-                    "Policies",
-                    "Joined",
-                    "Time insured",
-                    "Renewals",
-                    "Annual price each",
-                  ].map((h) => (
-                    <th key={h}>{tr(h)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {t.members.slice(start, start + size).map((m) => (
-                  <tr key={m.id}>
-                    <td>#{m.id + 1}</td>
-                    <td>{m.count}</td>
-                    <td>{date(m.joined - 1)}</td>
-                    <td>{duration(m.age)}</td>
-                    <td>{m.renewals}</td>
-                    <td>{money(m.premium)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="regFooter">
-            <span>
-              {start + 1}–{Math.min(start + size, t.members.length)} {tr("of")}{" "}
-              {grouped(t.members.length)} {tr("groups · Oldest first")}
-            </span>
-            <button
-              aria-label={tr("Previous policy groups")}
-              disabled={!current}
-              onClick={() => move(current - 1)}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              aria-label={tr("Next policy groups")}
-              disabled={start + size >= t.members.length}
-              onClick={() => move(current + 1)}
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
+          <p>{tr("Tenure resets after a lapse.")}</p>
         </>
       )}
     </section>

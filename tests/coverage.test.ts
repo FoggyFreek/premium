@@ -11,6 +11,8 @@ import {
 } from "../src/engine/model";
 import { act, resolveReview } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
+import { modulePeriod } from "../src/engine/moduleBook";
+import { closeMonth } from "../src/engine/analytics";
 import {
   schedule,
   settleLoss,
@@ -33,6 +35,44 @@ import { productResearch } from "../src/engine/productResearch";
 import { replay } from "../src/engine/replay";
 import { archive, snapshot } from "../src/stores/archive";
 import { startCompany } from "../src/engine/campaign";
+
+test("module margin trends compare equal periods including the live month", () => {
+  const g = create(537);
+  const row = {
+    line: 2,
+    segment: 0,
+    id: "p0",
+    active: 1,
+    annual: 0,
+    rate: 0,
+    expected: 0,
+    days: 0,
+    earned: 0,
+    reports: 0,
+    limited: 0,
+    paid: 0,
+  };
+  g.moduleRows["2/0/p0"] = row;
+  const trend = (from: number) => modulePeriod(g, 2, from)!.rows[0].trend;
+  row.earned = 100;
+  closeMonth(g, 1);
+  row.paid += 200;
+  closeMonth(g, 2);
+  closeMonth(g, 3);
+  row.paid += 50;
+  assert.equal(trend(2), 50);
+  assert.equal(trend(1), null);
+  assert.equal(trend(0), null);
+  closeMonth(g, 4);
+  row.earned += 100;
+  assert.equal(trend(4), 300);
+  closeMonth(g, 5);
+  row.earned += 75;
+  assert.equal(trend(5), -25);
+  closeMonth(g, 6);
+  closeMonth(g, 7);
+  assert.equal(trend(7), null);
+});
 
 function start() {
   const g = create(537);
@@ -327,6 +367,19 @@ test("the archive preserves issued modules, historical claims and premium alloca
   const copy = await snapshot("terms");
   assert.deepEqual(copy.moduleRows, g.moduleRows);
   assert.deepEqual(copy.coverageTotals, g.coverageTotals);
+  for (const line of [2, 3, 5]) {
+    const recent = modulePeriod(copy, line, 6)!;
+    const lifetime = modulePeriod(copy, line, 0)!;
+    const earned = (rows: typeof recent.rows) =>
+      rows.reduce((sum, r) => sum + r.earned, 0);
+    assert.ok(earned(recent.rows) < earned(lifetime.rows));
+    assert.ok(earned(recent.rows) > 0);
+    assert.equal(
+      recent.rows.reduce((sum, r) => sum + r.paid, 0),
+      recent.totals?.paid ?? 0,
+    );
+    assert.deepEqual(recent, modulePeriod(g, line, 6));
+  }
   assert.deepEqual(copy.contracts, JSON.parse(JSON.stringify(g.contracts)));
 });
 

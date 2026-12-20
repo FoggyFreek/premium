@@ -6,10 +6,12 @@ import { create, defaults, standard, type Game } from "../src/engine/model";
 import { republic, steady, hazardDay } from "../src/engine/republic";
 import {
   temperatureSpells,
-  temperatureLift,
+  temperaturesOn,
+  temperatureRisk,
+  weatherPower,
   temperaturePerils,
 } from "../src/engine/temperature";
-import { weatherForecast } from "../src/engine/weather";
+import { provinceWeather, weatherForecast } from "../src/engine/weather";
 import { tick } from "../src/engine/tick";
 import { claimSeason, seasonOn } from "../src/engine/seasonality";
 import { localPerils } from "../src/engine/claims";
@@ -54,6 +56,11 @@ test("a forecast is bounded, deterministic and separate from unpublished damage 
     w = watches.find((w) => w.name === "Storm Kaja")!;
   assert.ok(w.from >= 712 && w.to <= 718 && w.areas.length > 1);
   assert.ok(w.path && !("sites" in w) && !("severity" in w) && !("homes" in w));
+  for (const area of w.areas) {
+    const reading = provinceWeather(rep, w.to, watches)[area];
+    assert.equal(reading.condition, "Windy");
+    assert.equal(reading.high, temperaturesOn(rep, w.to)[area].high);
+  }
   assert.deepEqual(weatherForecast(g), watches);
   assert.equal(serializeGame(g), before);
   assert.equal(JSON.stringify(rep.hazards), hazards);
@@ -71,8 +78,56 @@ test("a forecast is bounded, deterministic and separate from unpublished damage 
   steady(calm.seed);
   assert.deepEqual(temperatureSpells(republic(calm.seed)), []);
   assert.deepEqual(weatherForecast(calm), []);
+  assert.deepEqual(claimSeason(republic(calm.seed), calm.p, 1).weather, []);
   g.day = g.p.years * 365;
   assert.deepEqual(weatherForecast(g), []);
+});
+test("daily readings are seasonal, local and repeatable across the year boundary", () => {
+  const g = company(),
+    rep = republic(g.seed);
+  const before = serializeGame(g);
+  const week = Array.from({ length: 7 }, (_, i) =>
+    provinceWeather(rep, 362 + i),
+  );
+  assert.deepEqual(provinceWeather(rep, 366), week[4]);
+  assert.notDeepEqual(week[4], provinceWeather(rep, 1));
+  assert.notDeepEqual(week[4], provinceWeather(republic(91), 366));
+  const average = (first: number, area: number) =>
+    Array.from(
+      { length: 30 },
+      (_, i) => provinceWeather(rep, first + i)[area].temperature,
+    ).reduce((a, b) => a + b, 0) / 30;
+  for (let area = 0; area < 4; area++) {
+    assert.ok(average(185, area) > average(1, area) + 10);
+  }
+  assert.ok(average(1, 2) < average(1, 3));
+  for (const rows of week)
+    for (const { low, high, temperature } of rows) {
+      assert.ok(low <= temperature && temperature <= high);
+    }
+  assert.equal(serializeGame(g), before);
+});
+
+test("temperature changes ordinary risk and the intensity of weather events", () => {
+  const rep = republic(8);
+  const cold = temperatureSpells(rep)[0],
+    heat = temperatureSpells(rep)[1];
+  const power = (kind: "fire" | "storm" | "flood" | "theft", day: number) =>
+    weatherPower(rep, day, { ...rep.hazards[0], area: 2, kind, severity: 1 });
+  assert.ok(power("storm", cold.start) > 1);
+  assert.equal(power("storm", heat.start), 1);
+  assert.ok(power("fire", heat.start) > 1);
+  assert.equal(power("fire", cold.start), 1);
+  assert.equal(power("theft", cold.start), 1);
+  assert.ok(power("flood", cold.end + 1) > 1);
+  assert.equal(power("flood", heat.start), 1);
+  assert.equal(temperatureRisk({ low: 8, high: 18 }), undefined);
+  for (const s of [cold, heat]) {
+    const lift = (day: number) =>
+      temperatureRisk(temperaturesOn(rep, day)[2])?.lift ?? 1;
+    assert.ok(lift(s.start + 1) > lift(s.start));
+    assert.ok(lift(s.start) > lift(s.start - 1));
+  }
 });
 test("cold and heat change only their local ordinary perils and preserve annual weight", () => {
   const g = company(),
@@ -104,16 +159,18 @@ test("cold and heat change only their local ordinary perils and preserve annual 
         g.day = d;
         return localPerils(g, rep, a).local[k] / seasonOn(d)[line][i];
       };
-      const ordinary = at(s.start - 1);
-      assert.ok(
-        Math.abs(at(s.start) / ordinary - temperatureLift[s.kind]) < 1e-8,
-      );
-      assert.equal(
-        claimSeason(rep, g.p, s.start).weather[
-          rep.sites.find((v) => !s.areas.includes(v.area))!.area
-        ],
-        undefined,
-      );
+      const ordinary = at(100);
+      for (let day = s.start; day <= s.end; day++) {
+        const reading = temperaturesOn(rep, day)[site.area];
+        assert.ok(s.kind === "cold" ? reading.low <= -5 : reading.high >= 32);
+        const risk = temperatureRisk(reading)!;
+        assert.equal(risk.kind, s.kind);
+        assert.ok(Math.abs(at(day) / ordinary - risk.lift) < 1e-8);
+        const other = rep.sites.find((v) => !s.areas.includes(v.area))!.area;
+        const elsewhere =
+          claimSeason(rep, g.p, day).weather[other]?.[line * PERILS + k] ?? 1;
+        assert.ok(elsewhere < risk.lift);
+      }
       let sum = 0;
       for (let day = 1; day <= 365; day++) {
         const season = claimSeason(rep, g.p, day);

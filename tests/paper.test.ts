@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { JSDOM } from "jsdom";
+import { deserializeGame, serializeGame } from "../src/stores/save";
 
 test("the Daily Paper freezes fast play and bundles shocks into one edition", async () => {
   const { window } = new JSDOM("<!doctype html><body></body>", {
@@ -59,13 +60,19 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     );
     fireEvent.click(ui.getByText("Offer advice"));
     ui.getByText(/1 emergency response required/);
+    assert.equal(ui.queryByText("Oil supply shock"), null);
+    assert.deepEqual(
+      store
+        .paperContent(deserializeGame(serializeGame(g)))
+        .stories.map(({ item }) => item.title),
+      ["Climate deal"],
+    );
     advance();
     assert.equal(g.day, 1);
     fireEvent.click(ui.getByText("Fund a relief team"));
     assert.equal(g.cards.length, 1);
-    ui.getByText("Oil supply shock");
-    ui.getByText("Climate deal");
-    fireEvent.click(ui.getByText(/Continue at/));
+    assert.equal(paperDue(g), false);
+    assert.equal(ui.queryByText(/Continue at/), null);
     assert.equal(store.speed, 8);
     ui.getByText(/LexAid/);
     advance();
@@ -85,8 +92,8 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     assert.equal(g.day, 2);
     fireEvent.click(await ui.findByText("Offer advice"));
     fireEvent.click(ui.getByText("Offer advice"));
-    fireEvent.click(ui.getByText("Stay paused"));
-    assert.equal(store.speed, 0);
+    assert.equal(ui.queryByRole("dialog"), null);
+    assert.equal(store.speed, 8);
     assert.equal(paperDue(g), false);
     cleanup();
 
@@ -110,7 +117,49 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     assert.equal(store.editionDue(g), false);
     cleanup();
 
-    // A delivery alone prompts once. Continuing keeps the previous speed.
+    // Two storms share an edition with an unrelated story. Reinforcement
+    // and ordinary choices each clear just the matching storm.
+    g.day++;
+    const type = events.cards.findIndex((spec) => spec.emergency);
+    for (const [hazard, title] of ["Storm Iris", "Storm Jules"].entries()) {
+      g.active.push({ hazard, kind: "storm", end: g.day + 3, area: 0 });
+      g.cards.push({
+        type,
+        hazard,
+        id: ++g.serial,
+        day: g.day,
+        due: g.day + 5,
+        title: "Severe · " + title + " · Aurel, Brennick",
+      });
+      g.marketNews.headlines.unshift({
+        day: g.day,
+        title,
+        moves: "",
+        gain: 0,
+        article: title + " damage",
+      });
+    }
+    g.marketNews.headlines.unshift({
+      day: g.day,
+      title: "Community campaign",
+      moves: "",
+      gain: 0,
+      article: "Completed",
+    });
+    const mixed = render(createElement(Edition));
+    mixed.getByText("Storm Iris");
+    fireEvent.click(mixed.getByText(/Add a handler/));
+    assert.equal(mixed.queryByText("Storm Iris"), null);
+    mixed.getByText("Storm Jules");
+    fireEvent.click(mixed.getByText("Offer advice"));
+    assert.equal(mixed.queryByText("Storm Jules"), null);
+    mixed.getByText("Community campaign");
+    fireEvent.click(mixed.getByText("Stay paused"));
+    assert.equal(store.speed, 0);
+    assert.equal(store.editionDue(g), false);
+    cleanup();
+
+    // A delivery still needs acknowledgement after an emergency response.
     const { ictTeam, develop } = await import("../src/engine/systems");
     g.p.rdSuccess = 5;
     g.teams[ictTeam].count = 4;
@@ -121,7 +170,24 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     }
     const delivered = g.day;
     assert.ok(paperDue(g));
+    g.cards.push({
+      type,
+      id: ++g.serial,
+      day: g.day,
+      due: g.day + 5,
+      title: "Oil supply shock",
+    });
+    g.marketNews.headlines.unshift({
+      day: g.day,
+      title: "Oil supply shock",
+      moves: "",
+      gain: 0,
+      article: "Oil supply",
+    });
+    store.changeSpeed(4);
     const delivery = render(createElement(Edition));
+    fireEvent.click(delivery.getByText("Offer advice"));
+    assert.equal(delivery.queryByText("Oil supply shock"), null);
     delivery.getByText("Claims data mart delivered");
     delivery.getByText(/Data room.*object type and peril/);
     delivery.getByText(/Historical archive · Campaign analytics/);

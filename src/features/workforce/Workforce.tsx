@@ -1,4 +1,4 @@
-import { CircleAlert, Plus, Minus } from "lucide-react";
+import { Bell, BellOff, CircleAlert, Plus, Minus } from "lucide-react";
 import {
   annualSkillLoss,
   hrSupport,
@@ -11,17 +11,44 @@ import {
 import { Help } from "../../components/Help";
 import { officeBenefits } from "../../engine/growth";
 import { efficiency, satisfaction } from "../../engine/systems";
-import { salary } from "../../engine/markets";
-import { useGame, dispatch, rule } from "../../stores/game";
+import {
+  consultantTeam,
+  consultantTrainingDays,
+  salary,
+} from "../../engine/markets";
+import {
+  useGame,
+  dispatch,
+  rule,
+  sickLeaveAlerts,
+  toggleSickLeaveAlerts,
+  workloadAlerts,
+  toggleWorkloadAlerts,
+} from "../../stores/game";
 import { money, pct, decimal } from "../../lib/format";
 import { world } from "../../engine/model";
 import { Summary } from "../../components/Summary";
+import { StpReview } from "../../components/StpReview";
 import { Box } from "../../components/Box";
 import { Table } from "../../components/Table";
 import { Slider } from "../../components/Slider";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("workforce");
+
+function alertBell(label: string, enabled: boolean, toggle: () => void) {
+  return (
+    <button
+      className="workforceBell"
+      title={label}
+      aria-label={label}
+      aria-pressed={enabled}
+      onClick={toggle}
+    >
+      {enabled ? <Bell size={15} /> : <BellOff size={15} />}
+    </button>
+  );
+}
 
 export function Workforce() {
   const g = useGame(),
@@ -35,9 +62,12 @@ export function Workforce() {
   const training = trainees * g.rules.training;
   const net = yearlyDevelopment(g, support) - annualSkillLoss;
   const maintain = maintenanceSetting(g);
+  const department = (i: number) =>
+    i === consultantTeam ? tr("Investment team") : tr(world.teams[i]);
   return (
     <>
       <Summary
+        help={{ "Base hiring skill": tr(officeBenefits[g.office]) }}
         items={{
           Employees: t.reduce((s, x) => s + x.count, 0),
           "Annual payroll": money(
@@ -49,11 +79,13 @@ export function Workforce() {
       />
       <Box title={tr("Departments")}>
         <p>
-          {tr("Hiring · 7 days’ pay")}{" "}
-          <span> {tr("· Severance · 30 days’ pay")}</span>
-          <Help label={tr("staffing")}>
-            {tr("Consultants advise after 30 days on staff.")}{" "}
-            {tr(officeBenefits[g.office])}
+          {tr(
+            "Recruitment costs · 7 days’ pay · Dismissal costs · 30 days’ pay",
+          )}
+          <Help label={tr("recruitment and dismissal costs")}>
+            {tr(
+              "Hiring (+) costs 7 days of the employee’s salary. Dismissal (−) costs 30 days. You pay this one-time fee immediately from cash, in addition to regular payroll.",
+            )}
           </Help>
         </p>
         <Table
@@ -66,12 +98,24 @@ export function Workforce() {
             "Sick leave",
             "Salary / yr",
           ]}
+          headerActions={{
+            Workload: alertBell(
+              tr("Alert on high workload for 2 consecutive weeks"),
+              workloadAlerts,
+              toggleWorkloadAlerts,
+            ),
+            "Sick leave": alertBell(
+              tr("Alert on high sick leave (>10%)"),
+              sickLeaveAlerts,
+              toggleSickLeaveAlerts,
+            ),
+          }}
         >
           {t.map((x, i) => (
             <tr key={i}>
               <td>
-                {tr(world.teams[i])}
-                <Help label={tr(world.teams[i])}>
+                {department(i)}
+                <Help label={department(i)}>
                   {tr(
                     [
                       "Risk selection",
@@ -81,16 +125,17 @@ export function Workforce() {
                       "Customer approval",
                       "Regulator risk",
                       "Each HR employee supports 20 staff. Skill and sick leave affect recruitment, retention, development and onboarding.",
-                      "More precise market forecasts",
+                      "After {0} days on staff, each investment team member starts giving advice and helps make market forecasts more accurate.",
                       "Adjust sprint capacity in R&D to change development speed and workload. Click Safe there to give the team time to recover.",
                     ][i],
+                    consultantTrainingDays,
                   )}
                 </Help>
               </td>
               <td>
                 <div className="count">
                   <button
-                    title={tr("Remove {0}", tr(world.teams[i]))}
+                    title={tr("Dismiss an employee from {0}", department(i))}
                     disabled={!x.count}
                     onClick={() =>
                       dispatch({ kind: "staff", team: i, delta: -1 })
@@ -100,7 +145,7 @@ export function Workforce() {
                   </button>
                   {x.count}
                   <button
-                    title={tr("Hire {0}", tr(world.teams[i]))}
+                    title={tr("Hire for {0}", department(i))}
                     onClick={() =>
                       dispatch({ kind: "staff", team: i, delta: 1 })
                     }
@@ -131,12 +176,15 @@ export function Workforce() {
               >
                 {Math.round(100 * efficiency(g, i))}%
               </td>
-              <td>{pct(100 * x.sick)}</td>
+              <td className={x.count && x.sick > 0.1 ? "bad" : ""}>
+                {pct(100 * x.sick)}
+              </td>
               <td>{money(pay(i))}</td>
             </tr>
           ))}
         </Table>
       </Box>
+      <StpReview />
       <Box
         title={tr("Professional development")}
         helpIcon={CircleAlert}

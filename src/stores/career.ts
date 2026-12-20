@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Game } from "../engine/model";
+import { isMuted } from "./messages";
 import {
   badgeIds,
   emptyProgress,
@@ -98,7 +99,7 @@ function grant(g: Game, ids: Badge[], quiet = false) {
   if (!fresh.length) return false;
   for (const id of fresh)
     career.earned[id] = { company: g.campaign?.name ?? "Company", day: g.day };
-  if (!quiet) notices = [...notices, ...fresh];
+  if (!quiet && !isMuted("achievement")) notices = [...notices, ...fresh];
   return true;
 }
 export function viewedForecast(g: Game) {

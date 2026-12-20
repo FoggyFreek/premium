@@ -1,4 +1,5 @@
 import { advancePrevention, closePrevention } from "./prevention";
+import { claimsWork } from "./stp";
 import {
   hrSupport,
   hrTeam,
@@ -31,6 +32,7 @@ import { bind, renewalReminderDay, needsRenewal } from "./reinsurance";
 import { incidents, incidentLosses } from "./concentration";
 import { inspectRecords, insiderDays, insiderFineRate } from "./audit";
 import { rolloverLines } from "./performance";
+import { recordReview } from "./renewalReviews";
 import { consultantTeam, regularMove, reportDays, salary } from "./markets";
 import { marketImpact, marketBulletin, impulseDecay, movePrice } from "./marketNews";
 import {
@@ -58,6 +60,7 @@ import {
 } from "./model";
 import { excluded, trendTemplates } from "./risk";
 import { hazardDuration } from "./seasonality";
+import { weatherPower } from "./temperature";
 import {
   accrue,
   closeMonth,
@@ -133,7 +136,7 @@ function renew(g: Game, a: Person) {
   if (partnerTurn(g, a)) return;
   const ours = a.owner === 0,
     via = g.contracts[a.id]?.partner ?? -1;
-  if (ours) g.lines[l].eligible += a.count;
+  const expiring = a.count;
   if (a.owner < 0 && random(g) > p.populationGrowth) return;
   const market = competition(g, l);
   const { competitor, rival, tolerance } = market;
@@ -141,6 +144,12 @@ function renew(g: Game, a: Person) {
     a.owner = competitor;
   if (!x || g.suspended > g.day || excluded(x, l, a.segment)) {
     if (ours) {
+      recordReview(
+        g,
+        l,
+        expiring,
+        !x ? "retired" : g.suspended > g.day ? "suspended" : "excluded",
+      );
       trackLapse(g, a, a.count, via);
       adjustBook(g, a, -1);
       a.owner = competitor;
@@ -154,11 +163,12 @@ function renew(g: Game, a: Person) {
     a.owner = competitor;
     return;
   }
-  const { adjust, probability, terms } = buyer(g, a, x, market);
+  const { adjust, probability, terms, review } = buyer(g, a, x, market);
   const chance = probability(x.base) * (!ours && networkDown(g) ? 0.5 : 1);
   if (ours) adjustBook(g, a, -1);
   let issued = false;
-  if (random(g) < chance) {
+  const roll = random(g);
+  if (roll < chance) {
     const q: Request = {
       id: ++g.desk.serial,
       agent: a.id,
@@ -178,6 +188,13 @@ function renew(g: Game, a: Person) {
     if (g.rules.bias && a.age > 55) g.audit.evidence.surcharge += q.count;
     issued = underwrite(g, a, q, ours);
   }
+  if (ours)
+    recordReview(
+      g,
+      l,
+      expiring,
+      roll < chance && !issued ? "declined" : review(roll, chance),
+    );
   if (!issued) {
     if (ours) trackLapse(g, a, a.count, via);
     a.owner = competitor;
@@ -206,17 +223,9 @@ function workforce(g: Game) {
     study = partnerWork(g);
   // Policies a partner binds, and claims it settles, are not your teams' work.
   const volume = g.policies / p.claimCapacity,
-    own = Math.max(0, g.exposure - g.delegated[1]),
     work = [
       Math.max(0, g.policies - g.delegated[0]) / p.claimCapacity,
-      (own * 1.35) / 365 / p.capacity +
-        Math.max(
-          0,
-          g.queue.length -
-            ((own * 1.5) / 365) *
-              (g.rules.delay ? p.delayDays + 1 : p.normalDays + 1),
-        ) /
-          40,
+      claimsWork(g).load,
       volume * 0.55,
       volume * 0.45 +
         study +
@@ -366,12 +375,13 @@ function calendar(rep: Republic) {
 // A storm, flood, theft wave or wildfire strikes the settlements the calendar names.
 function strike(g: Game, rep: Republic, h: Hazard) {
   const p = g.p;
+  const power = weatherPower(rep, g.day, h);
   g.active.push({
     kind: h.kind,
     area: h.area,
     end: g.day + hazardDuration(p, h),
     sites: h.sites,
-    power: h.severity,
+    power,
     hazard: h.id,
   });
   if (h.kind === "storm" || h.kind === "flood") {
@@ -388,7 +398,7 @@ function strike(g: Game, rep: Republic, h: Hazard) {
   } else if (h.kind === "fire") {
     marketImpact(g, h.name, [0, 0, 0, 0, 0, -0.004, 0, -0.008]);
   }
-  const intensity = damageFactor(h.severity, p.catSeverity ?? 0);
+  const intensity = damageFactor(power, p.catSeverity ?? 0);
   const warning =
     intensity >= 4 ? "Extreme · " : intensity >= 2 ? "Severe · " : "";
   const worst = [...h.sites]

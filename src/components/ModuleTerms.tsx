@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Product } from "../engine/model";
 import { catalogue } from "../engine/coverage";
 import { money } from "../lib/format";
@@ -9,10 +10,12 @@ export function ModuleTerms({
   x,
   line,
   tabular = false,
+  renderExclusions,
 }: {
   x: Product;
   line: number;
   tabular?: boolean;
+  renderExclusions?: (omitted: string, declined: string) => ReactNode;
 }) {
   if (!x.modules) return null;
   const rows = x.modules.map((m) => ({
@@ -28,6 +31,9 @@ export function ModuleTerms({
     .slice(0, 3)
     .filter((s) => !rows.some((row) => row.id === s.id))
     .map((s) => tr(s.name))
+    .join(", ");
+  const declined = (x.declined ?? [])
+    .map((id) => tr(catalogue[line].find((s) => s.id === id)?.name))
     .join(", ");
   return (
     <div>
@@ -57,18 +63,21 @@ export function ModuleTerms({
           </p>
         ))
       )}
-      {!!x.declined?.length && (
-        <p>
-          {tr("Declined ·")}{" "}
-          {x.declined
-            .map((id) => tr(catalogue[line].find((s) => s.id === id)?.name))
-            .join(", ")}
-        </p>
-      )}
-      {(!tabular || omitted) && (
-        <p>
-          {tr("Outside cover ·")} {omitted || tr("No omitted main perils")}
-        </p>
+      {renderExclusions ? (
+        renderExclusions(omitted, declined)
+      ) : (
+        <>
+          {declined && (
+            <p>
+              {tr("Declined ·")} {declined}
+            </p>
+          )}
+          {(!tabular || omitted) && (
+            <p>
+              {tr("Outside cover ·")} {omitted || tr("No omitted main perils")}
+            </p>
+          )}
+        </>
       )}
     </div>
   );

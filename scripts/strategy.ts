@@ -7,6 +7,7 @@ import {
   required,
 } from "../src/engine/model";
 import { act } from "../src/engine/actions";
+import { stpActivity } from "../src/engine/stp";
 import { research } from "./research";
 import {
   ARCHITECTURE,
@@ -47,6 +48,8 @@ const order = [
   "devops",
   "ai",
   "radar",
+  "coverage",
+  "sanctions",
   "instant",
   "cloud",
   "core",
@@ -124,7 +127,7 @@ export function bot(g: Game, s: string, opening: Opening = {}) {
     Math.max(
       1,
       Math.ceil(
-        (g.exposure * 1.85) /
+        (g.exposure * (1 - stpActivity(g).share) * 1.85) /
           365 /
           p.capacity /
           Math.max(0.8, efficiency(g, 1)) +

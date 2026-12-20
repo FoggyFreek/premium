@@ -114,7 +114,8 @@ export function MarketDesk() {
             className="secondary small"
             onClick={() => go(Screen.Workforce)}
           >
-            {tr(team.count ? "Manage consultants" : "Hire consultants")} ↗
+            {tr(team.count ? "Manage investment team" : "Hire investment team")}{" "}
+            ↗
           </button>
         </div>
         <div
@@ -124,7 +125,7 @@ export function MarketDesk() {
         >
           <button aria-pressed={!insider} onClick={() => choose(0)}>
             <span>
-              <strong>{tr("Good · Consultant research")}</strong>
+              <strong>{tr("Good · Investment team research")}</strong>
               <p>
                 {tr(
                   team.count
@@ -173,7 +174,7 @@ export function MarketDesk() {
               )}
               <Help label={tr("forecast accuracy")}>
                 {tr(
-                  "More consultants and higher skill narrow forecast errors. Unexpected events can still move prices.",
+                  "A larger, more skilled investment team makes more accurate forecasts. Unexpected events can still move prices.",
                 )}
               </Help>
             </>

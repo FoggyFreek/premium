@@ -37,7 +37,7 @@
     {
       "id": "stp",
       "system": 0,
-      "name": "Straight-through processing",
+      "name": "Policy automation",
       "info": "Standard applications and renewals run from quote to policy without anyone touching them.",
       "col": 0,
       "row": 0,
@@ -93,13 +93,13 @@
     {
       "id": "instant",
       "system": 0,
-      "name": "Instant settlement",
-      "info": "Small claims with a low risk score are paid the same day without a handler.",
-      "col": 2,
+      "name": "Instant settlement (STP)",
+      "info": "Straight-through processing settles low-risk claims as soon as they arrive. Set a limit for each product in Claims & fraud.",
+      "col": 3,
       "row": 1,
-      "requires": ["claimsapp", "databank"],
-      "weeks": 26,
-      "cost": 300000,
+      "requires": ["coverage", "sanctions"],
+      "weeks": 17,
+      "cost": 210000,
       "difficulty": 0.15,
       "quality": 12,
       "effects": { "instant": 1 }
@@ -112,8 +112,8 @@
       "col": 3,
       "row": 0,
       "requires": ["portal", "claimsapp", "apis"],
-      "weeks": 48,
-      "cost": 750000,
+      "weeks": 31,
+      "cost": 525000,
       "difficulty": 0.22,
       "quality": 28,
       "debt": 40,
@@ -155,8 +155,8 @@
       "col": 2,
       "row": 0,
       "requires": ["databank"],
-      "weeks": 22,
-      "cost": 220000,
+      "weeks": 17,
+      "cost": 176000,
       "difficulty": 0.12,
       "quality": 14,
       "effects": { "detect": 0.75, "ring": 0.5 }
@@ -169,8 +169,8 @@
       "col": 2,
       "row": 1,
       "requires": ["databank", "mart"],
-      "weeks": 30,
-      "cost": 400000,
+      "weeks": 23,
+      "cost": 320000,
       "difficulty": 0.17,
       "quality": 20,
       "effects": { "detect": 1.25, "team2": 0.3 }
@@ -183,8 +183,8 @@
       "col": 3,
       "row": 1,
       "requires": ["ai", "claimsapp"],
-      "weeks": 38,
-      "cost": 500000,
+      "weeks": 25,
+      "cost": 350000,
       "difficulty": 0.2,
       "quality": 18,
       "effects": { "detect": 1, "deter": 0.12 }
@@ -253,8 +253,8 @@
       "col": 2,
       "row": 1,
       "requires": ["apis"],
-      "weeks": 22,
-      "cost": 160000,
+      "weeks": 17,
+      "cost": 128000,
       "difficulty": 0.1,
       "quality": 12,
       "effects": { "success": 0.08, "stability": 0.3, "mood": 4 }
@@ -267,8 +267,8 @@
       "col": 3,
       "row": 0,
       "requires": ["soc", "devops"],
-      "weeks": 46,
-      "cost": 650000,
+      "weeks": 30,
+      "cost": 455000,
       "difficulty": 0.2,
       "quality": 28,
       "debt": 35,
@@ -327,8 +327,8 @@
       "col": 2,
       "row": 0,
       "requires": ["archive", "segments"],
-      "weeks": 24,
-      "cost": 220000,
+      "weeks": 18,
+      "cost": 176000,
       "difficulty": 0.12,
       "quality": 16,
       "effects": { "study": 0.35 },
@@ -342,8 +342,8 @@
       "col": 3,
       "row": 0,
       "requires": ["radar", "apis"],
-      "weeks": 34,
-      "cost": 320000,
+      "weeks": 22,
+      "cost": 224000,
       "difficulty": 0.15,
       "quality": 22,
       "effects": { "slots": 1, "team3": 0.4 }
@@ -359,7 +359,7 @@
         "portal"
       ],
       "weeks": 10,
-      "cost": 40000,
+      "cost": 32000,
       "difficulty": 0.08,
       "quality": 4,
       "effects": {
@@ -376,8 +376,8 @@
       "requires": [
         "claimsapp"
       ],
-      "weeks": 14,
-      "cost": 65000,
+      "weeks": 11,
+      "cost": 52000,
       "difficulty": 0.08,
       "quality": 4,
       "effects": {
@@ -394,8 +394,8 @@
       "requires": [
         "outreach"
       ],
-      "weeks": 18,
-      "cost": 95000,
+      "weeks": 12,
+      "cost": 66500,
       "difficulty": 0.08,
       "quality": 4,
       "effects": {
@@ -448,8 +448,8 @@
       "requires": [
         "forecast"
       ],
-      "weeks": 17,
-      "cost": 100000,
+      "weeks": 13,
+      "cost": 80000,
       "difficulty": 0.08,
       "quality": 4,
       "effects": {
@@ -467,13 +467,41 @@
         "radar",
         "audience"
       ],
-      "weeks": 23,
-      "cost": 165000,
+      "weeks": 15,
+      "cost": 115500,
       "difficulty": 0.08,
       "quality": 4,
       "effects": {
         "predict": 60
       }
+    },
+    {
+      "id": "coverage",
+      "system": 0,
+      "name": "Automatic coverage check",
+      "info": "Check the reported loss against the issued cover, limits and excess before a handler opens the file.",
+      "col": 2,
+      "row": 1,
+      "requires": ["claimsapp"],
+      "weeks": 10,
+      "cost": 72000,
+      "difficulty": 0.08,
+      "quality": 6,
+      "effects": { "team1": 0.1 }
+    },
+    {
+      "id": "sanctions",
+      "system": 1,
+      "name": "Sanctions screening",
+      "info": "Cross-check payees against sanctions lists and the fraud databank to reduce false matches.",
+      "col": 2,
+      "row": 2,
+      "requires": ["databank"],
+      "weeks": 8,
+      "cost": 48000,
+      "difficulty": 0.05,
+      "quality": 5,
+      "effects": { "flags": 0.1 }
     }
   ],
   "refactor": {

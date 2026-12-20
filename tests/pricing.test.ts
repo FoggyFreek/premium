@@ -517,9 +517,66 @@ test("coverage interview keeps private facts hidden until asked and supports an 
   fireEvent.click(ui.getByRole("button", { name: /Sign decision · Pay €750/ }));
   assert.equal(file.claim.paid, 750);
   assert.match(ui.container.textContent!, /Independent review due/);
+  assert.equal(ui.queryByRole("region", { name: "Decision review" }), null);
   game.day = file.reviewDay;
   resolveReview(game);
   ui.rerender(createElement(AssessmentFile, { file }));
   assert.match(ui.container.textContent!, /Well investigated/);
   assert.match(ui.container.textContent!, /Owed €750/);
+  const review = ui.getByRole("region", { name: "Decision review" });
+  assert.match(
+    review.textContent!,
+    /Your decision · Settle under issued terms €750/,
+  );
+  assert.match(
+    review.textContent!,
+    /Correct decision · Settle under issued terms €750/,
+  );
+  assert.match(review.textContent!, /Final payment to customer €750/);
+  assert.equal(review.querySelector("li"), null);
+
+  const { evaluate } = await import("../src/engine/assessment");
+  const disputed = structuredClone(file);
+  const d = disputed.assessment!;
+  const signed = d.signed!;
+  disputed.terms.proof = true;
+  disputed.asked = ["value"];
+  signed.source = "form";
+  signed.lines[0].source = "form";
+  signed.lines[2].source = "form";
+  Object.assign(d, evaluate(disputed, signed));
+  assert.equal(d.grade, "uncited");
+  ui.rerender(createElement(AssessmentFile, { file: disputed }));
+  assert.equal(review.querySelectorAll("li").length, 3);
+  assert.match(
+    review.textContent!,
+    /Incident finding · You cited “Claim form”. You needed “Incident report” but did not collect it/,
+  );
+  assert.match(review.textContent!, /policy required receipts/);
+  assert.match(
+    review.textContent!,
+    /Camera · You cited “Claim form” instead of “Asset register”/,
+  );
+  try {
+    setLanguage("nl");
+    ui.rerender(createElement(AssessmentFile, { file: disputed }));
+    assert.match(review.textContent!, /Je had ‘Incidentrapport’ nodig/);
+    assert.match(
+      review.textContent!,
+      /in plaats van ‘Bedrijfsmiddelenregister’/,
+    );
+  } finally {
+    setLanguage("en");
+  }
+
+  // A low limit masks an incorrect finding in the final payment.
+  d.limit = 200;
+  signed.lines[2].option = 0;
+  Object.assign(d, evaluate(disputed, signed));
+  assert.equal(d.grade, "uncited");
+  ui.rerender(createElement(AssessmentFile, { file: disputed }));
+  assert.match(
+    review.textContent!,
+    /Camera · You chose “Personal camera”. The evidence supports “B1 · Employer asset”/,
+  );
 });

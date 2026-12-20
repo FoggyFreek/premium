@@ -13,6 +13,31 @@ test("professional development explains training on hover or activation", async 
   store.restart(42);
   store.dispatch({ kind: "office", city: 0 });
   const ui = render(createElement(Workforce));
+  for (const [label, expected] of [
+    ["recruitment and dismissal costs", /7 days.*30 days.*one-time.*payroll/],
+    ["Base hiring skill", /Talent 4 across all teams/],
+    ["Investment team", /After 30 days.*advice.*forecasts/],
+  ] as const) {
+    const button = ui.getByRole("button", { name: "About " + label });
+    fireEvent.click(button);
+    assert.match(ui.getByRole("tooltip").textContent!, expected);
+    fireEvent.click(button);
+  }
+  const label = "Alert on high sick leave (>10%)";
+  const workloadLabel = "Alert on high workload for 2 consecutive weeks";
+  const workload = ui.getByRole("button", { name: workloadLabel });
+  assert.equal(workload.closest("th")?.textContent, "Workload");
+  assert.equal(workload.title, workloadLabel);
+  assert.equal(workload.getAttribute("aria-pressed"), "false");
+  fireEvent.click(workload);
+  assert.equal(workload.getAttribute("aria-pressed"), "true");
+  const bell = ui.getByRole("button", { name: label });
+  assert.equal(bell.closest("th")?.textContent, "Sick leave");
+  assert.equal(bell.title, label);
+  assert.equal(bell.getAttribute("aria-pressed"), "true");
+  fireEvent.click(bell);
+  assert.equal(bell.getAttribute("aria-pressed"), "false");
+  fireEvent.click(bell);
   const help = ui.getByRole("button", {
     name: "About Professional development",
   });

@@ -4,19 +4,21 @@ import { Help } from "./Help";
 
 export function Box({
   title,
+  className,
   help,
   helpIcon,
   icon,
   children,
 }: {
   title: string;
+  className?: string;
   help?: ReactNode;
   helpIcon?: LucideIcon;
   icon?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="box">
+    <section className={className ? `box ${className}` : "box"}>
       <h3 className={icon ? "withIcon" : undefined}>
         {icon}
         {title}

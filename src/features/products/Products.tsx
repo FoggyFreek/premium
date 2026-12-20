@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LaunchResearch } from "./LaunchResearch";
 import { ProductPerformance } from "./ProductPerformance";
 import { lineResults } from "../../engine/performance";
@@ -13,15 +13,25 @@ const tr = translator("products");
 
 export function Products() {
   const g = useGame(),
-    [line, pick] = useState(productFocus),
+    [line, pick] = useState(productFocus.line),
     [viewName, view] = useState("Pricing");
+  // A reminder can target another product while this screen is already open.
+  useEffect(() => {
+    pick(productFocus.line);
+    view("Pricing");
+  }, [productFocus]);
   const performance = viewName === "Performance & loyalty";
   const rows = lineResults(g);
+  const SelectedIcon = lineIcons[line];
   return (
     <>
       <div className="productBar">
         <details className="pickLine">
-          <summary>{tr(world.lines[line])} ▾</summary>
+          <summary>
+            <SelectedIcon size={16} />
+            {tr(world.lines[line])}
+            <span aria-hidden="true">▾</span>
+          </summary>
           <div className="box list">
             {world.lines.map((l, i) => {
               const Icon = lineIcons[i],

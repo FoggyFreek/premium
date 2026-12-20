@@ -34,7 +34,7 @@ import {
 import { perilProfile, riskCeiling, PERILS } from "./risk";
 import { claimSeason } from "./seasonality";
 import {
-  bonus,
+  stpLimit,
   efficiency,
   fraudDown,
   fraudFactors,
@@ -43,6 +43,7 @@ import {
 } from "./systems";
 import { batchSize } from "./underwriting";
 import { startInterview } from "./interviews";
+import { recordStp } from "./stp";
 
 // Claim multiplier of a hazard at one settlement.
 function lift(
@@ -243,8 +244,7 @@ export function fileLoss(
   const { p } = g,
     l = a.line,
     x = g.contracts[a.id],
-    level = fraudLevel(g),
-    instant = bonus(g, "instant") > 0 && !fraudDown(g);
+    level = fraudLevel(g);
   const covered =
     p["sev" + l] *
     (x.partner === undefined ? 1 : partnerSeverity(g.seed, x.partner, g.day)) *
@@ -376,8 +376,10 @@ export function fileLoss(
     if (id !== undefined) impact.hazards[id].settled++;
   } else if (x.settles) partnerClaim(g, claim);
   else if (operationsPaused(g)) g.queue.push(claim);
-  else if (instant && amount <= p.instant && claim.score < 50) settle(g, claim);
-  else if (
+  else if (claim.score < 50 && amount <= stpLimit(g, l) && !fraudDown(g)) {
+    claim.instant = true;
+    settle(g, claim);
+  } else if (
     !investigateCoverage &&
     startInterview(g, claim, covered / x.cover)
   ) {
@@ -389,6 +391,7 @@ export function fileLoss(
       claim.id,
     );
   } else g.queue.push(claim);
+  if (!x.settles) recordStp(g, !!claim.instant);
 }
 
 export function processClaimQueue(g: Game) {

@@ -3,7 +3,6 @@ import {
   CarrierText,
   PartnerLogo,
 } from "../../components/Carrier";
-import { SolvencyInsight } from "../../components/SolvencyInsight";
 import { useState } from "react";
 import { acquisitionPreview } from "../../engine/review";
 import {
@@ -303,15 +302,6 @@ export function Partners() {
                     grade={grade?.claims}
                   />
                 </div>
-                {open &&
-                  !analysed &&
-                  (t.accept !== "none" || t.claims !== "none") && (
-                    <p className="muted">
-                      {tr(
-                        "Analyse the offer to have your analysts grade these services.",
-                      )}
-                    </p>
-                  )}
               </>
             ),
             Commission: (
@@ -361,14 +351,6 @@ export function Partners() {
               {tr("/year on opening premium")}
             </span>
           </div>
-          {open && (
-            <p className={preview.margin < 0 ? "bad" : ""}>
-              <SolvencyInsight />
-              {tr("Estimated")} {money(Math.abs(preview.margin))}{" "}
-              {tr(preview.margin < 0 ? "below" : "above")}{" "}
-              {tr("the solvency minimum after purchase.")}
-            </p>
-          )}
           {open && (
             <div className="actions">
               <button

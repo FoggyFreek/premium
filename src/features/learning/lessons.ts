@@ -224,7 +224,7 @@ export const lessons: Record<Topic, Lesson> = {
         ".pvTabs",
       ],
       [
-        "Compare costs and savings",
+        "Check the net claims benefit",
         "Set the audience, duration and budget. A scheduled campaign earns its badge when it starts.",
         ".pvLaunch",
       ],

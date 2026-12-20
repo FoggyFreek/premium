@@ -1,5 +1,6 @@
 @import "./history.css";
 @import "./demographics.css";
+@import "./actions.css";
 /* Republic atlas: settlements, data legend, timeline and records panel. */
 .atlas .legend {
   bottom: 100px;
@@ -426,13 +427,10 @@
   --site-width: 382px;
 }
 .atlas:has(.sitePanel .regionPrice) {
-  --site-width: 450px;
+  --site-width: 408px;
 }
 .atlas:has(.sitePanel) .zoom {
   right: calc(var(--site-width) + 26px);
-}
-.atlas .prompt {
-  bottom: 100px;
 }
 .timeline {
   position: absolute;
@@ -649,10 +647,6 @@
   width: 100%;
   margin-top: 10px;
 }
-.sitePanel .book {
-  margin-top: 10px;
-  color: var(--teal);
-}
 .pricingScroll {
   overflow-x: auto;
 }
@@ -711,25 +705,6 @@
 }
 .regionPrice.down output {
   color: var(--teal);
-}
-.regionPrice button {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--panel);
-  color: #d8dfeb;
-  cursor: pointer;
-}
-.regionPrice button:hover:not(:disabled) {
-  border-color: var(--teal);
-}
-.regionPrice button:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 .records {
   display: grid;
@@ -846,13 +821,17 @@
   }
 }
 .atlas .prompt {
-  left: 342px;
+  --prompt-width: 480px;
+  --legend-clearance: 342px;
+  bottom: 140px;
+  left: max(var(--legend-clearance), 50% - var(--prompt-width) / 2);
   right: 76px;
   padding: 8px 12px;
   gap: 9px;
+  justify-content: center;
+  text-align: center;
   transform: none;
-  max-width: 480px;
-  margin: 0 auto;
+  max-width: var(--prompt-width);
 }
 .atlas .prompt h2 {
   font-size: 14px;
@@ -869,7 +848,7 @@
     display: none;
   }
   .atlas .prompt {
-    left: 162px;
+    --legend-clearance: 162px;
   }
 }
 @media (max-width: 660px) {

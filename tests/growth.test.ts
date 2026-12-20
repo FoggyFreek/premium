@@ -65,6 +65,7 @@ test("Highfold improves both planned and delivered capacity", () => {
   for (const g of [local,control]) {
     act(g,{kind:"staff",team:ictTeam,delta:1});
     g.teams[ictTeam].skill = 5;
+    act(g, { kind: "sprintCapacity", value: 100 });
     tick(g);
   }
   assert.ok(Math.abs(local.rd.worked - control.rd.worked * 1.2) < 1e-8);

@@ -42,6 +42,7 @@
   "Prevention recommendations up to {0} days before a trend starts": "Preventieadvies tot {0} dagen vóór het begin van een trend",
   "+{0} chance to win or keep a customer": "+{0} kans om een klant te winnen of te behouden",
   "Claims under €{0} paid the same day": "Claims onder €{0} worden dezelfde dag betaald",
+  "Low-risk claims up to €{0} paid the same day by default": "Claims met een laag risico tot en met €{0} worden standaard dezelfde dag betaald",
   "+{0} pts fraud detection": "+{0} procentpunt fraudedetectie",
   "−{0} mistaken fraud flags": "−{0} onterechte fraudemeldingen",
   "−{0} extra fraud from organised rings": "−{0} extra fraude door georganiseerde bendes",

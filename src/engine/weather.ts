@@ -1,8 +1,8 @@
 import { historySeed } from "./eras";
 import { rivers, type Point } from "./geo";
 import type { Game } from "./model";
-import { hazardDay, republic, type Republic } from "./republic";
-import { temperatureSpells } from "./temperature";
+import { hazardDay, republic, yearOf, type Republic } from "./republic";
+import { temperatureSpells, temperaturesOn } from "./temperature";
 
 export type WeatherKind = "storm" | "flood" | "cold" | "heat";
 export type Watch = {
@@ -48,6 +48,38 @@ function corridor(
 }
 
 type Clock = Pick<Game, "day" | "seed" | "p">;
+
+// The game has one tick per day. Use a representative daytime reading
+// between the overnight low and afternoon high, including on quiet days.
+export function provinceWeather(
+  rep: Republic,
+  day: number,
+  watches: readonly Watch[] = [],
+) {
+  const rows = rep.economy[yearOf(day)];
+  return temperaturesOn(rep, day).map(({ low, high }, area) => {
+    const temperature = Math.round(low + (high - low) * 0.65) || 0;
+    const sky =
+      historySeed(rep.seed, "sky-" + area, day) / 4294967296 -
+      0.12 * rows[area].wet;
+    function conditions() {
+      // Even a front that passes offshore brings wind. Use only its public
+      // corridor, never the settlements that will eventually report losses.
+      const local = watches.filter(
+        (w) => w.from <= day && day <= w.to && w.areas.includes(area),
+      );
+      if (local.some((w) => w.kind === "storm")) return "Windy";
+      if (high >= 32) return "Hot";
+      if (local.some((w) => w.kind === "flood") || sky < 0.26)
+        return temperature <= 0 ? "Snow" : "Rain";
+      if (temperature <= 0) return "Frost";
+      return sky < 0.56 ? "Cloudy" : "Sunny";
+    }
+    const condition = conditions();
+    return { low, high, temperature, condition } as const;
+  });
+}
+
 // Dates are 1-based simulation ticks. The header shows the date of the
 // next tick. Do not mix this seven-day window with published atlas years.
 export function weatherForecast(g: Clock): Watch[] {
