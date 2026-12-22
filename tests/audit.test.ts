@@ -2,8 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { create, defaults, type Claim } from "../src/engine/model";
 import { act, settle } from "../src/engine/actions";
-import { auditChance, inspectRecords } from "../src/engine/audit";
-import { tick } from "../src/engine/tick";
+import {
+  auditChance,
+  complaintPressure,
+  inspectRecords,
+  recentComplaints,
+} from "../src/engine/audit";
+import { report, tick } from "../src/engine/tick";
 import { replay } from "../src/engine/replay";
 
 test("scrutiny raises audit odds but complaints alone cannot prove wrongdoing", () => {
@@ -21,6 +26,44 @@ test("scrutiny raises audit odds but complaints alone cannot prove wrongdoing", 
   assert.equal(inspectRecords(g), "Clear");
   assert.equal(g.step, 0);
   assert.equal(g.audit.pending, false);
+});
+
+test("complaints fade from regulatory risk over the following year", () => {
+  const g = create(22);
+  const close = (complaints: number) => {
+    g.complaints = complaints;
+    g.reports.push(report(g));
+    g.period++;
+    g.day = g.period * 365;
+  };
+  g.complaints = 80;
+  g.day = 200;
+  assert.equal(recentComplaints(g), 80);
+  close(100);
+  // The annual close itself changes nothing.
+  assert.equal(recentComplaints(g), 100);
+  assert.equal(complaintPressure(g), 1 + 100 / g.p.complaints);
+  g.day += 73;
+  assert.ok(Math.abs(recentComplaints(g) - 80) < 1e-9);
+  g.complaints += 10;
+  assert.ok(Math.abs(recentComplaints(g) - 90) < 1e-9);
+  close(110);
+  assert.equal(recentComplaints(g), 10);
+  close(110);
+  assert.equal(recentComplaints(g), 0);
+  assert.equal(complaintPressure(g), 1);
+  assert.equal(g.complaints, 110);
+  g.complaints += 10_000;
+  assert.equal(complaintPressure(g), 3);
+});
+
+test("a failed company keeps its recent complaints on screen", () => {
+  const g = create(22);
+  g.day = 100;
+  g.complaints = 40;
+  g.ending = "Bankrupt";
+  g.reports.push(report(g));
+  assert.equal(recentComplaints(g), 40);
 });
 
 test("an audit catches wrongful refusals after a rule is disabled and never counts a case twice", () => {

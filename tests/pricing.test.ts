@@ -246,6 +246,25 @@ test("module sliders scale to the peril and show the draft in euros", () => {
   assert.equal(glass.value, "1200");
 });
 
+test("launch skips the renewal forecast and a later price change opens it", () => {
+  const prior = game.products[0];
+  const office = game.office;
+  game.office = 0;
+  game.products[0] = null;
+  try {
+    const ui = editor();
+    fireEvent.click(ui.getByRole("button", { name: "Launch product" }));
+    assert.ok(game.products[0]);
+    assert.equal(ui.container.querySelector("dialog.repricing"), null);
+    ui.change("700");
+    fireEvent.click(ui.getByRole("button", { name: "Save pricing" }));
+    assert.ok(ui.container.querySelector("dialog.repricing"));
+  } finally {
+    game.products[0] = prior;
+    game.office = office;
+  }
+});
+
 test("saving a legacy product replaces object prices with the displayed surcharge", () => {
   const prior = game.products[0];
   const office = game.office;
@@ -265,6 +284,7 @@ test("saving a legacy product replaces object prices with the displayed surcharg
     fireEvent.input(slider, { target: { value: "25" } });
     assert.deepEqual(glass.byObject, [1, 2, 3, 4]);
     fireEvent.click(ui.getByRole("button", { name: "Save pricing" }));
+    assert.ok(ui.getByText("No current policies are due for direct renewal."));
     const saved = game.products[0]?.modules?.[1];
     assert.equal(saved?.price, 25);
     assert.equal(saved?.byObject, undefined);

@@ -17,6 +17,7 @@ import {
 import { closeAllocation, settleShorts } from "./allocation";
 import { countryStatistics, recordAwareness, rivalSavings } from "./awareness";
 import { overhead, costPressure } from "./growth";
+import { marketMovers } from "./marketOutlook";
 import {
   buyer,
   salesOutlook,
@@ -36,7 +37,12 @@ import {
 } from "./claims";
 import { bind, renewalReminderDay, needsRenewal } from "./reinsurance";
 import { incidents, incidentLosses } from "./concentration";
-import { inspectRecords, insiderDays, insiderFineRate } from "./audit";
+import {
+  complaintPressure,
+  inspectRecords,
+  insiderDays,
+  insiderFineRate,
+} from "./audit";
 import { rolloverLines } from "./performance";
 import { recordReview } from "./renewalReviews";
 import { consultantTeam, regularMove, reportDays, salary } from "./markets";
@@ -597,7 +603,7 @@ function monthly(g: Game) {
   else g.easy = 0;
   const detectionRate =
     p.investigate *
-    (1 + g.complaints / p.complaints) *
+    complaintPressure(g) *
     (1 - skill(g, 5) * p.compliance) *
     (1 + g.press * 0.1 + g.whistle);
   if (g.cooldown > 0) g.cooldown--;
@@ -733,6 +739,22 @@ function beginDay(g: Game, dayOfYear: number) {
     const event = rep.regionalEvents.find(e => e.t === t);
     if (event)
       news(g, world.cities[event.area].label + " · " + event.title + " · " + event.detail);
+    const movers = g.period ? marketMovers(g) : null;
+    if (movers) {
+      const signed = (n: number) => (n > 0 ? "+" : "") + n + "%";
+      news(
+        g,
+        "Market rates in one year · " +
+          movers.top.name +
+          " " +
+          signed(movers.top.change) +
+          ", " +
+          movers.bottom.name +
+          " " +
+          signed(movers.bottom.change) +
+          " · Compare your prices",
+      );
+    }
     if (g.period >= 5) {
       const rates = world.lines.map((_, l) => costPressure(g, l));
       const highest = Math.max(...rates);
@@ -824,20 +846,30 @@ function repriceRivals(g: Game) {
   if (g.day % Math.round(p.reprice) !== 0) return;
   stream(g, 6);
   const savings = rivalSavings(g);
+  let war = -1,
+    strongest = 0.5;
   g.rivals.forEach((prices, j) => {
     const aggression = j ? p.harbour : p.veritas;
     let loss = 0;
     for (let l = 0; l < prices.length; l++) {
-      const base = marketBase(p, g.seed, l, g.period),
+      const base = marketBase(p, g.seed, l, g.period, g.day),
         product = g.products[l],
         tariff = product ? effectiveBase(product) : base,
         // A small carrier cannot pull the whole market up by raising its
         // asking price. A 5% market share restores the full rival response.
+        // Rivals answer lower rates once they lose enough customers to them.
         influence =
           tariff > base
             ? clamp(g.policies / (0.05 * p.population))
-            : 1,
+            : clamp(
+                g.lines[l].active / ((p.priceWar ?? 0) * p.population || 1),
+              ),
         target = influence === 1 ? tariff : base + (tariff - base) * influence;
+      // Report the hardest-fought product once rivals follow at least halfway.
+      if (tariff < base * 0.97 && influence >= strongest) {
+        war = l;
+        strongest = influence;
+      }
       const saved = savings?.[j][l] ?? 0;
       const rate =
         g.rivalRatios[j] > p.raise
@@ -853,6 +885,11 @@ function repriceRivals(g: Game) {
     g.rivalRatios[j] = loss / prices.length;
   });
   news(g, "Veritas and Harbour Mutual publish new rates");
+  if (war >= 0)
+    news(
+      g,
+      "Price war · Rivals answer your low rates for " + world.lines[war],
+    );
 }
 
 function renewPolicies(g: Game, dayOfYear: number) {

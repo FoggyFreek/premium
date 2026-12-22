@@ -44,6 +44,7 @@ import {
 
 import { customerEffect } from "./prevention";
 import { advanceDeal, newDeal, signDeal } from "./partnerDeals";
+import { tightness } from "./marketCycle";
 import { demandFactor, excluded, flagMeasure } from "./risk";
 import { caseModifier } from "./interviewImpact";
 export type Partner = (typeof world.partners)[number];
@@ -288,11 +289,12 @@ export function publishOffer(g: Game, i: number) {
   const trust = (g.rep - 50) / 50;
   const bonus = trust > 0;
   const tariff = 1 + (bonus ? 0.2 : 0.12) * trust;
-  const factor = partnerIndex(g.day) * tariff;
+  const cycle = partnerCycle(g, o.line, g.day);
+  const factor = partnerIndex(g.day) * cycle * tariff;
   o.price = Math.round(o.price * (1 - (bonus ? 0.5 : 0.35) * trust));
   o.base *= factor;
   o.premium *= factor;
-  o.loss /= tariff;
+  o.loss /= tariff * cycle;
 }
 
 // Recurring tenders use the same source ID for reporting. Wait for old
@@ -350,6 +352,11 @@ function partnerIndex(day: number) {
   return 1 + Math.min(0.6, 0.04 * Math.max(0, Math.floor((day - 1) / 365) - 4));
 }
 
+// Partners sell in the same market. A book bought in a hard year earns less
+// once rates soften, so its terms need another look at review time.
+const partnerCycle = (g: Game, line: number, day: number) =>
+  1 + (g.p.cycle ?? 0) * tightness(g.seed, line, day);
+
 // Independent of the order in which offers are inspected or signed.
 export function partnerSeverity(seed: number, i: number, day: number) {
   const year = Math.floor((day - 1) / 365);
@@ -369,8 +376,11 @@ export function partnerSeverity(seed: number, i: number, day: number) {
 export function agreementTerms(g: Game, i: number) {
   const o = g.offers[i];
   const terms = partnerTerms(
-    (o.base * partnerPlans[o.plan].rate * partnerIndex(g.day)) /
-      partnerIndex(o.arrives),
+    (o.base *
+      partnerPlans[o.plan].rate *
+      partnerIndex(g.day) *
+      partnerCycle(g, o.line, g.day)) /
+      (partnerIndex(o.arrives) * partnerCycle(g, o.line, o.arrives)),
     i,
     o.services,
     o.deal.fees,

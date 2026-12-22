@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import {
   create,
   defaults as p,
@@ -17,6 +18,7 @@ import {
   combined,
   capital,
   balance,
+  events,
 } from "../src/engine/model";
 import { tick } from "../src/engine/tick";
 import { act } from "../src/engine/actions";
@@ -161,11 +163,35 @@ test("office is required and expired decisions get a default outcome", () => {
   assert.ok(!g.cards.some((v) => v.id === c.id));
   assert.ok(g.news.some((n) => n.startsWith(c.title + " —")));
 });
-test("config values carry documented ranges with experimental flags", () => {
+test("config values carry documented ranges", () => {
   for (const [key, v] of Object.entries(balance.values)) {
     assert.ok(v.start >= v.min && v.start <= v.max, key);
-    assert.ok(v.comment && v.experimental);
+    assert.ok(v.comment, key);
   }
+});
+test("the engine reads every config value", () => {
+  const folder = new URL("../src/engine/", import.meta.url);
+  const code = readdirSync(folder)
+    .map((name) => readFileSync(new URL(name, folder), "utf8"))
+    .join("\n");
+  const named = new Set(
+    [...code.matchAll(/\bp\.(\w+)/g)].map((match) => match[1]),
+  );
+  // Numbered values such as rate0 are read as p["rate" + line].
+  const numbered = new Set(
+    [...code.matchAll(/\bp\[\s*"(\w+)" \+/g)].map((match) => match[1]),
+  );
+  const eventKeys = new Set([
+    ...events.shocks.map(([key]) => String(key)),
+    ...["pileup", "spree", "epidemic"].map((kind) => kind + "Chance"),
+  ]);
+  const unread = Object.keys(balance.values).filter(
+    (key) =>
+      !named.has(key) &&
+      !numbered.has(key.replace(/\d+$/, "")) &&
+      !eventKeys.has(key),
+  );
+  assert.deepEqual(unread, []);
 });
 import { replay } from "../src/engine/replay";
 test("telemetry replay preserves the action order and exact tick", () => {

@@ -8,6 +8,7 @@ import {
 import { Help } from "../../components/Help";
 import { Acceptance } from "./Acceptance";
 import { Findings } from "../../components/Findings";
+import { recentComplaints } from "../../engine/audit";
 import { biased } from "../../engine/underwriting";
 import { operationsPaused, operationsResume } from "../../engine/systems";
 import { useGame, rule } from "../../stores/game";
@@ -64,6 +65,7 @@ export function Underwriting() {
     r = g.rules;
   const exclusions = biased(r);
   const practices = world.illegal.filter(([k]) => r[k]).length;
+  const recent = Math.round(recentComplaints(g));
   const violations = practices + Number(exclusions);
   const warned =
     !g.ending && g.audit.reports.some((report) => report.outcome === "Warning");
@@ -82,10 +84,15 @@ export function Underwriting() {
     <div className="underwriting">
       <section className="box uwCompliance" aria-label={tr("Compliance")}>
         <div className="uwMetrics">
-          <div className={g.complaints ? "amber" : ""}>
+          <div className={recent ? "amber" : ""}>
             <MessageSquareWarning size={19} />
             <span>{tr("Complaints")}</span>
             <strong>{grouped(g.complaints)}</strong>
+            {g.complaints > 0 && (
+              <small>
+                {tr("about {0} in the last 12 months", grouped(recent))}
+              </small>
+            )}
           </div>
           <div
             className={
@@ -97,7 +104,7 @@ export function Underwriting() {
               {tr("Regulator action")}
               <Help label={tr("Regulator audits")}>
                 {tr(
-                  "Low ethics, complaints and short positions worth at least",
+                  "Low ethics, complaints from the last 12 months and short positions worth at least",
                 )}{" "}
                 {shortWatch * 100}
                 {tr(

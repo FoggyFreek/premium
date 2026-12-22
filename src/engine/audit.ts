@@ -36,6 +36,17 @@ export function createAudit(seed: number) {
   };
 }
 
+// The past 12 months: this year's complaints plus a share of last year's that
+// shrinks to nothing by year end. Annual reports hold cumulative totals.
+export function recentComplaints(g: Game) {
+  const start = g.reports[g.period - 1]?.complaints ?? 0;
+  const previous = start - (g.reports[g.period - 2]?.complaints ?? 0);
+  const left = clamp(1 - (g.day - g.period * 365) / 365);
+  return g.complaints - start + previous * left;
+}
+export const complaintPressure = (g: Game) =>
+  1 + Math.min(2, recentComplaints(g) / g.p.complaints);
+
 // A clean file can be inspected. Suspicion alone never substantiates a finding.
 export function auditChance(g: Game, scrutiny = caseModifier(g, "scrutiny")) {
   const attention = { Calm: 0.25, Watching: 2, Investigating: 4 }[mood(g)];
@@ -43,7 +54,7 @@ export function auditChance(g: Game, scrutiny = caseModifier(g, "scrutiny")) {
   return clamp(
     g.p.investigate *
       (attention + risk) *
-      (1 + Math.min(2, g.complaints / g.p.complaints)) *
+      complaintPressure(g) *
       (1 - skill(g, 5) * g.p.compliance) +
       scrutiny,
   );

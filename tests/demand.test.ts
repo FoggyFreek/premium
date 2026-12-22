@@ -7,6 +7,7 @@ import {
   balance,
   standard,
   demand,
+  comparePrice,
   protection,
   expectedPayout,
 } from "../src/engine/model";
@@ -84,15 +85,17 @@ test("local sales bonuses cannot rescue low protection and existing buyers recon
 });
 
 test("reputation breaks close ties but never reverses the price curve", () => {
-  for (const rep of [0, 50, 100]) {
-    let previous = 1;
-    for (let price = 50; price <= 160; price++) {
-      const n = demand(p, price, 100, rep, 1);
-      assert.ok(n <= previous, String(price));
-      previous = n;
-      if (price >= 150) assert.equal(n, 0);
+  const { min, max } = balance.values.reputationEdge;
+  for (const reputationEdge of [min, p.reputationEdge, max])
+    for (const rep of [0, 50, 100]) {
+      let previous = 1;
+      for (let price = 50; price <= 160; price++) {
+        const n = demand({ ...p, reputationEdge }, price, 100, rep, 1);
+        assert.ok(n <= previous, String(price));
+        previous = n;
+        if (price >= 150) assert.equal(n, 0);
+      }
     }
-  }
   assert.ok(demand(p, 100, 100, 100, 1) > demand(p, 100, 100, 0, 1));
   for (const price of [75, 90, 110, 120, 150]) {
     assert.ok(
@@ -100,4 +103,13 @@ test("reputation breaks close ties but never reverses the price curve", () => {
         1e-12,
     );
   }
+});
+
+test("the price edge grows evenly up to full reputation", () => {
+  const edge = (rep: number) =>
+    1 - comparePrice(p, 100, 100, rep).perceived / 100;
+  assert.ok(Math.abs(edge(100) - p.reputationEdge) < 1e-12);
+  assert.ok(Math.abs(edge(75) - p.reputationEdge / 2) < 1e-12);
+  assert.ok(Math.abs(edge(0) + p.reputationEdge) < 1e-12);
+  assert.ok(edge(100) > edge(98));
 });

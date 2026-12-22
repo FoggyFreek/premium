@@ -65,6 +65,8 @@ import {
 import { Slider } from "../../components/Slider";
 import { Toggle } from "../../components/Toggle";
 import { translator } from "../../lib/i18n";
+import { Repricing } from "./Repricing";
+import { repricingSchedule } from "../../engine/repricing";
 
 const tr = translator("products");
 
@@ -204,6 +206,9 @@ export function Editor({ line }: { line: number }) {
     base: clamp(Math.round(baseline.base), min, max),
   }));
   const [note, notify] = useState("");
+  const [renewals, setRenewals] = useState<ReturnType<
+    typeof repricingSchedule
+  > | null>(null);
   const review = useRef<HTMLDivElement>(null);
   const lead =
     productFocus.line === line && productFocus.area !== undefined
@@ -307,6 +312,7 @@ export function Editor({ line }: { line: number }) {
       line,
       value: regionalOnly ? { ...product, regions: x.regions } : x,
     });
+    if (product) setRenewals(repricingSchedule(g, line));
     notify(product ? "Changes saved" : "Product launched");
   }
   return (
@@ -536,6 +542,13 @@ export function Editor({ line }: { line: number }) {
               {tr(product ? "Save pricing" : "Launch product")}{" "}
               <ArrowUpRight size={18} />
             </button>
+            {renewals && (
+              <Repricing
+                line={line}
+                data={renewals}
+                close={() => setRenewals(null)}
+              />
+            )}
           </section>
           <section>
             <div className="tariffTitle">

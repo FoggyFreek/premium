@@ -567,3 +567,69 @@
 .launchResearch .lineContribution {
   margin: 10px 0 5px;
 }
+.dialog.repricing {
+  width: min(990px, 94vw);
+  font-variant-numeric: tabular-nums;
+}
+.premiumHeading,
+.premiumStats,
+.premiumKey {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.premiumStats,
+.premiumKey,
+.repricing p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.premiumStats {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 14px 18px;
+  flex-wrap: wrap;
+}
+.premiumStats strong,
+.premiumStats b {
+  font-size: 18px;
+  color: var(--text);
+  display: block;
+}
+.premiumStats b.bad {
+  color: var(--red);
+}
+.premiumStats b.good {
+  color: var(--teal);
+}
+.premiumKey {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.premiumKey span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  background: #506889;
+  margin-right: 6px;
+}
+.premiumKey span:nth-child(2)::before {
+  background: var(--teal);
+}
+.premiumKey span:nth-child(3)::before {
+  height: 3px;
+  background: var(--gold);
+  vertical-align: middle;
+}
+.premiumChart {
+  display: block;
+  width: 100%;
+  fill: var(--text);
+  font-size: 12px;
+}
+.premiumChart rect[role="button"] {
+  cursor: pointer;
+}

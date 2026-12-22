@@ -38,7 +38,7 @@ test("claim decisions and later findings resume their own clock speed only on cl
     return file;
   }
 
-  const coverage = arrive(11, 4);
+  const coverage = arrive(17, 4);
   assert.ok(coverage.assessment);
   const id = coverage.claim.id;
   store.closeInterviewFile();
@@ -55,14 +55,14 @@ test("claim decisions and later findings resume their own clock speed only on cl
   assert.equal(store.speed, 4);
   now += 411;
   advance();
-  assert.equal(g.day, 12);
+  assert.equal(g.day, 18);
 
   assert.equal(arrive(coverage.reviewDay, 2), coverage);
   assert.ok(coverage.result);
   store.closeInterviewFile();
   assert.equal(store.speed, 2);
 
-  const fraud = arrive(205, 4);
+  const fraud = arrive(209, 4);
   assert.equal(fraud.assessment, undefined);
   store.dispatch({ kind: "decideClaim", id: fraud.claim.id, verdict: "grant" });
   assert.ok(fraud.result);

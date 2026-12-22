@@ -135,6 +135,13 @@ node --import tsx scripts/priceSweep.ts live 24 "0,5,10,15,20,25,30,50" managed
 
 The [price sweep](scripts/priceSweep.ts) takes market mode, seed count, percentage markups and strategy. It holds starting rates constant for five years. `fixed` freezes rivals and starts with €30M and `live` uses normal capital and repricing. Compare `managed` with `plain`, `lean`, `backlog`, `noFraud` or `overstaffed`. The net column deducts opening cash and unpaid in-house claims from closing capital. Check completion counts in `reports/price-response/` before comparing averages.
 
+Two scripts measure whether reading the market pays. The [market landscape](scripts/marketLandscape.ts) reports how much of the best estimated contribution one memorised price or product pair keeps across worlds. The [economy lab](scripts/economyLab.ts) plays whole games with a fixed plan, a market follower and a player who compares products each quarter. `--set key=value` overrides balance settings.
+
+```sh
+node --import tsx scripts/marketLandscape.ts --seeds 24 --from 7001
+node --import tsx scripts/economyLab.ts --runs 12 --from 90210 --years 10
+```
+
 The original challenge search prints JSON lines. These are larger experiments.
 
 ```sh

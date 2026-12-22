@@ -16,6 +16,7 @@ import { createOffers } from "./partners";
 import { published, republic, siteOf, yearOf } from "./republic";
 import { createSystems, fraudDown, fraudLevel, operationsPaused } from "./systems";
 import { createMarketNews } from "./marketNews";
+import { marketLevel } from "./marketCycle";
 import { createAudit } from "./audit";
 import { caseModifier } from "./interviewImpact";
 import { impactHistory } from "./impact";
@@ -102,9 +103,19 @@ export function marketFrequency(seed: number, line: number, period: number) {
 
 // Competitors pass through part of a persistent change in claims costs.
 // Player tariffs remain under the player's control.
-export function marketBase(p: Params, seed: number, line: number, period: number) {
+export function marketBase(
+  p: Params,
+  seed: number,
+  line: number,
+  period: number,
+  day = period * 365,
+): number {
   const risk = marketFrequency(seed, line, period);
-  return p["rate" + line] * clamp(1 + 0.65 * (risk - 1), 0.88, 1.18);
+  return (
+    p["rate" + line] *
+    clamp(1 + 0.65 * (risk - 1), 0.88, 1.18) *
+    marketLevel(p, seed, line, day)
+  );
 }
 
 export function marketDemand(g: Game, a: Person) {
@@ -141,7 +152,7 @@ export function people(seed: number, p: Params) {
       true,
     ];
     const line = Math.floor(r() * 8);
-    const channel = r() < p.channelBroker ? 0 : r() < 0.8 ? 1 : 2;
+    const channel = r() < p.directShare ? 0 : r() < 0.8 ? 1 : 2;
     const insured = owns[line] && r() < penetration[line];
     return {
       id,
@@ -299,7 +310,8 @@ export function comparePrice(
 ) {
   const gap = price / market - 1;
   const close = Math.max(0, 1 - Math.abs(gap) / 0.1);
-  const edge = clamp((p.brand * (rep - 50)) / 200, -0.06, 0.06);
+  // An edge of 0.1 or more would cancel price cuts inside the 10% window.
+  const edge = (p.reputationEdge * (rep - 50)) / 50;
   const perceived = price - market * edge * close;
   const willing =
     price >= 1.5 * market ? 0 : (1 - (Math.max(0, gap) / 0.5) ** 2) ** 2;
@@ -316,24 +328,20 @@ export function demand(
   if (price <= 0 || market <= 0) return 0;
   const { perceived, willing } = comparePrice(p, price, market, rep);
   return (
-    willing * baseDemand(p, perceived, market, 50, value, propensity + 0.07)
+    willing * baseDemand(p, perceived, market, value, propensity + 0.07)
   );
 }
 export function baseDemand(
   p: Params,
   price: number,
   market: number,
-  rep: number,
   value: number,
   propensity = 0.4,
 ) {
   if (price <= 0 || market <= 0 || value <= 0) return 0;
   // Compare against a full-cover market quote. Full protection preserves baseline demand.
   const comparable = price / market / Math.pow(value, 0.8 + p.quality);
-  return clamp(
-    propensity * Math.pow(comparable, (p.elasticity * p.price) / 0.55) +
-      (value * p.brand * (rep - 50)) / 100,
-  );
+  return clamp(propensity * Math.pow(comparable, p.elasticity));
 }
 export type Active = {
   kind: string;

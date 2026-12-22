@@ -26,7 +26,9 @@ function close(actual: number, expected: number) {
 test("rivals and forecasts price only completed years and leave player terms alone", () => {
   const seed = 71661;
   const rep = steady(seed);
-  const g = create(seed);
+  // Hold the underwriting cycle flat to isolate the published frequency.
+  const flat = { ...defaults, cycle: 0 };
+  const g = create(seed, flat);
   const terms = standard(g.p, 0);
   close(market(g, 0), terms.base);
   const before = opportunity(g, 0, terms);
@@ -43,7 +45,7 @@ test("rivals and forecasts price only completed years and leave player terms alo
   rep.national[HISTORY - 1][0] = 1.4;
   rep.national[HISTORY - 2][0] = 1.4;
   close(marketBase(g.p, seed, 0, 1), terms.base * 1.18);
-  close(market(create(seed), 0), terms.base * 1.18);
+  close(market(create(seed, flat), 0), terms.base * 1.18);
   assert.equal(standard(g.p, 0).base, defaults.rate0);
 });
 

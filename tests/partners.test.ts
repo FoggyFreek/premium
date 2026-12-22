@@ -74,6 +74,8 @@ test("saved companies and telemetry retain their original offer rules", () => {
 
 test("top reputation earns a 20% tariff uplift and half-price purchase", () => {
   const g = company(false);
+  // Hold the market flat to isolate the effect of reputation.
+  g.p.cycle = 0;
   g.rep = 100;
   g.day = 1;
   const { premium, price, loss } = g.offers[0];
@@ -267,6 +269,8 @@ test("annual loss experience is stable within a year and varies by partner, year
 
 test("paid reviews share analyst capacity, survive saves and only reprice future policies", () => {
   const g = company(false);
+  // Hold the market flat so that only the chosen plan moves the tariff.
+  g.p.cycle = 0;
   advance(g, 1);
   act(g, { kind: "accept", id: 0, services: { accept: true, claims: true } });
   act(g, { kind: "staff", team: 3, delta: 1 });

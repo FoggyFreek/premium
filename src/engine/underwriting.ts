@@ -241,7 +241,6 @@ export function buyer(
     market.rival * market.tolerance < current ? market.rival : current;
   const bundle = x.bundle && a.owns.filter(Boolean).length > 3;
   const factor = regionFactor(x, a.area) * adjust * (bundle ? 1 - p.bundle : 1);
-  const reputation = 50;
   // Keep the baseline take-up of an established insurer. Reputation now
   // influences close comparisons instead of adding sales at every price.
   const propensity = buying[l].propensity + 0.07;
@@ -264,7 +263,7 @@ export function buyer(
       a.sensitivity * buying[l].elasticity,
     );
     const base =
-      baseDemand(p, relative, 1, reputation, value, propensity) + bonus;
+      baseDemand(p, relative, 1, value, propensity) + bonus;
     if (ours)
       return (
         willing *

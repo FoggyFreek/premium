@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { LaunchResearch } from "./LaunchResearch";
+import { MarketCycle } from "./MarketCycle";
 import { ProductPerformance } from "./ProductPerformance";
 import { lineResults } from "../../engine/performance";
 import { productFocus, useGame } from "../../stores/game";
@@ -88,6 +89,7 @@ export function Products() {
         <LaunchResearch line={line} pick={pick} edit={() => view("Pricing")} />
       )}
       <div hidden={viewName !== "Pricing"}>
+        <MarketCycle line={line} pick={pick} />
         <Editor line={line} key={line} />
       </div>
     </>

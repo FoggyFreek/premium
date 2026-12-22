@@ -45,14 +45,18 @@ The **Daily Paper** pauses play 30 days before a product’s first renewal month
 
 Open **Launch research** before setting a price. Compare each line’s most recent published year with its own three-year mean. An analyst unlocks the change against the preceding three years. Pick a line and a risk to compare provinces in the same units. The last twelve closed months of your own reports, earned premiums and loss ratios appear alongside those figures. The data mart adds peril costs, exposure in policy-years and average reported severity. A handful of claims can distort the averages.
 
+**Market cycle** at the top of the pricing screen shows where each product stands. Benchmark rates drift up to 20% either side of their usual level over four to eight years, on a different path in every world. A **hard** market leaves extra room for claims, a **soft** one squeezes margins. The phase compares a product’s rate and claims costs with an average product in the same year. Pick another product to see its three-year trend. With an analyst you also get a 12-month outlook. Skilled teams forecast more closely. Each January the news names the largest rise and fall.
+
+Rivals ignore low prices from a small company. Once you insure about 0.4% of the population on one product, they match your lower rates in full and the news reports a **price war**. Growing in several products delays that response.
+
 **Included** modules share the base price. **Optional** modules add an annual surcharge only for buyers who choose them. Set one annual surcharge per optional module using the **Extra €/yr** slider. At least one main peril must be included. Upgrades need the corresponding peril. Removing a peril also removes its upgrades. Compare the draft curve, expected take-up and sales with the saved offer before launching. The Data room shows actual premium, estimated losses and payments by module and object since launch.
 
 A claim uses the customer’s purchased cover. Apply exclusions and item sublimits first, then the reimbursement percentage, the incident maximum and one excess. The limit resets for the next incident. A valid claim below the excess can pay zero. Pending applications keep their quoted premium and terms, even after you edit the product.
 
 - Set provincial prices from −30% to +50% in 5% steps in the editor or on the map. The local tariff table compares the location factor used for pricing with the last three years.
-- Direct customers compare your price with the average for Veritas and Harbour Mutual. Regional adjustments, individual surcharges and eligible discounts count. Reputation matters most near the market price and loses its influence at a 10% gap. At 50% above market or more, direct applications and renewals stop.
+- Direct customers compare your price with the average for Veritas and Harbour Mutual. Regional adjustments, individual surcharges and eligible discounts count. Reputation matters most near the market price and loses its influence at a 10% gap. At equal prices, a reputation of 100 is worth a 6% discount and 75 is worth 3%. Below 50 it counts against you by the same amounts. At 50% above market or more, direct applications and renewals stop.
 - Changes take effect on new contracts and at renewal. **Retiring a product immediately removes its direct policies** and closes pending direct applications. Partner policies keep their own terms.
-- From year six, review rising claims costs. Two lines at a time face extra pressure on top of general inflation.
+- From year six, review rising claims costs. Two lines at a time face extra pressure on top of general inflation. Market rates don’t follow those costs, so use risk measures, prevention and terms to protect your margin.
 
 By default, 20,000 sampled households represent groups in a population of 4.2 million. Each has one focal line and object type. Each household can represent several identical policies. Historical reports retain expired business.
 
@@ -208,7 +212,7 @@ At renewal you can require measures you’ve unlocked for that product line. Rev
 - After 90 days on a continuing agreement, choose **Review performance**. Reviews cost €20,000 at the default settings and take 50% more analyst time than diligence before rounding. Both reserve Data room study capacity and pause during a warehouse outage.
 - The grade compares reported claims and allocated expenses with earned premiums over up to twelve months, including the current partial month. A is below 80%, B is 80% to under 95%, C is 95% through 100% and D is above 100%.
 
-Choose one replacement plan within 180 days of a completed review. Another review becomes available after that window. Changes apply to new sales and renewals. Tariffs follow broad inflation from year six.
+Choose one replacement plan within 180 days of a completed review. Another review becomes available after that window. Changes apply to new sales and renewals. Tariffs follow broad inflation from year six. New offers and running agreements also move with the product’s market cycle, so a book bought in a hard market can earn less when rates soften.
 
 | Plan | Indexed premium | Retention change | Sales reach |
 | --- | ---: | ---: | ---: |
@@ -258,7 +262,7 @@ For background on the accounting concepts, see [EIOPA's combined ratio note](htt
 
 Under standard rules, solvency below 100% causes bankruptcy. A company with less than 5% market share and solvency between 100% and 110% for twelve consecutive monthly checks faces takeover.
 
-Misleading sales, discrimination, wrongful refusals, understated reserves and insider access can leave audit evidence. A warning followed by fresh findings can cost the licence. The final audit checks outstanding evidence even during a cooldown. Each insider access day costs 1% of closing capital before the fine, capped at 30%. Thirty days across the term revoke the licence at the final audit.
+Misleading sales, discrimination, wrongful refusals, understated reserves and insider access can leave audit evidence. Complaints from roughly the last 12 months raise the chance of an audit and of active violations being caught. Fifty double it and one hundred or more triple it. Older complaints stay in your total but no longer count. A warning followed by fresh findings can cost the licence. The final audit checks outstanding evidence even during a cooldown. Each insider access day costs 1% of closing capital before the fine, capped at 30%. Thirty days across the term revoke the licence at the final audit.
 
 ## Reinsurance
 

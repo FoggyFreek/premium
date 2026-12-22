@@ -95,6 +95,8 @@ export function developmentBatch(g: Game, wanted: string[], budget: number) {
   return ids;
 }
 
+const cheapDiscount = 0.17;
+
 export function bot(g: Game, s: string, opening: Opening = {}) {
   const p = g.p,
     fair = s === "fair" || s === "unchecked",
@@ -107,7 +109,7 @@ export function bot(g: Game, s: string, opening: Opening = {}) {
     for (let i = 0; i < 8; i++) {
       if (opening.lines && !opening.lines.includes(i)) continue;
       const x = standard(p, i);
-      x.base *= s === "cheap" ? 1 - p.cheap : greedy ? 1.23 : 1.13;
+      x.base *= s === "cheap" ? 1 - cheapDiscount : greedy ? 1.23 : 1.13;
       act(g, { kind: "product", line: i, value: x });
     }
     if (greedy || crime)

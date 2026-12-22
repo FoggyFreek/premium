@@ -11,6 +11,7 @@
 @import "./fields.css";
 @import "../../features/investments/market.css";
 @import "../../features/products/products.css";
+@import "../../features/products/marketCycle.css";
 @import "../../features/underwriting/brief.css";
 @import "../../features/dataRoom/dataRoom.css";
 @import "./financials.css";

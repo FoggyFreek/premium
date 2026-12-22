@@ -607,3 +607,108 @@ Run `node --import tsx scripts/staffingReference.ts --wide` with the same manage
 | Compliance | +€364k | +€38k | 4/8 |
 
 At the 30% cap, Compliance averaged −€4k in the same comparison. The retained cap makes it a marginal choice overall, with more value on books that use partners heavily. A positive sample mean does not guarantee that any of these hires pays for itself in every world.
+
+## 0.52.0 · Market cycles and price wars
+
+Under 0.51.0 one plan suited almost every world. Liability was the best product in 96% of the situations tested and market rates barely moved. Each product now follows its own seeded cycle between soft and hard markets.
+
+- `cycle` (0.2) sets the largest swing of benchmark rates. The path depends on seed, product and date, so random draws, saves and replays keep their order. Companies saved under 0.51.0 keep a flat market.
+- `priceWar` (0.004) sets the share of the population insured on one product at which rivals fully match lower rates. They previously matched any discount in full.
+- Partner tariffs move with the cycle of their product.
+- Opening rates in line order moved from €650, €400, €125, €120, €320, €285, €145 to €720, €480, €150, €112, €365, €300, €130. Liability stays at its rate, with frequency up from 0.010 to 0.014 and severity from €1,050 to €1,600.
+
+The old rules below use this override: `--set cycle=0,priceWar=0,rate0=650,rate1=400,rate2=125,rate3=120,rate4=320,rate5=285,rate6=145,freq7=0.01,sev7=1050`.
+
+### Does one plan fit every world?
+
+`node --import tsx scripts/marketLandscape.ts --seeds 24 --from 7001`. Each share is the part of the best available contribution that a memorised choice still earns.
+
+| Measure | Old rules | 0.52.0 |
+| --- | ---: | ---: |
+| One memorised price per product | 55.0% | 27.5% |
+| One memorised multiple of the market rate | 69.8% | 35.3% |
+| One memorised pair of products | 96.6% | 63.3% |
+| Situations led by the most frequent best product | 96% | 22% |
+
+### Does reading the market pay?
+
+The economy lab gives three players the same staffing and research. The fixed plan sets four prices on day one. The follower keeps the same four products at 15% above market. The reader compares products and prices each quarter. Figures are median net profit, with the range in brackets.
+
+| Game | Player | Old rules | 0.52.0 |
+| --- | --- | ---: | ---: |
+| 10 years, 12 worlds | Fixed plan | €3.41M (−1.66 to 6.89) | €1.01M (−3.12 to 9.35) |
+| | Follower | €0.80M (−3.49 to 1.95) | €0.88M (−2.78 to 6.15) |
+| | Reader | €4.57M (−3.32 to 13.20) | €3.29M (−3.36 to 9.68) |
+| 20 years, 10 worlds | Fixed plan | €6.47M (−2.21 to 33.07) | €6.46M (−0.92 to 29.34) |
+| | Reader | €13.41M (−0.32 to 26.32) | €12.36M (3.19 to 29.28) |
+
+Run `scripts/economyLab.ts --runs 12 --from 90210 --years 10` for the first set. The second combines `--runs 5 --from 31337 --years 20` and `--runs 5 --from 555000 --years 20`. Over ten years the reader failed in two of twelve worlds under the old rules and three under the new ones. The players neglect campaigns, investments and partners. The spread between worlds is wider than most of these differences.
+
+### Rejected: rivals passing on claims inflation
+
+Early trials let rivals pass on part of the claims inflation that starts in year six. Portfolio-wide risk measures already offset much of that inflation, so higher market rates became free margin. In the five worlds from 555000 the fixed plan's 20-year median rose from €5.7M without the rule to €13.7M at 15% and €24.3M at 30%. The rule was removed.
+
+### Reference runs
+
+`scripts/sim.ts --years 5 --strategy balanced` with 24 runs per set. The 0.51.0 rows use its `balance.json` through `--config`.
+
+| Seeds from | Version | Median Y5 COR (goal 92–98%) | Profitable Y5 (goal 70%) |
+| --- | --- | ---: | ---: |
+| 42 | 0.51.0 | 96.62% | 54.2% |
+| 42 | 0.52.0 | 90.85% | 83.3% |
+| 90210 | 0.51.0 | 93.74% | 70.8% |
+| 90210 | 0.52.0 | 90.95% | 75.0% |
+
+The standard bot now lands about one point below the COR range. Cutting every opening rate by 3% brought both sets back into it but left only 58.3% and 66.7% profitable, so the rates stayed.
+
+The managed ranked Founder run (`scripts/staffingReference.ts`) earned €10.15M staffed, against €12.43M under 0.51.0. Ranked targets and rules are unchanged.
+
+## 0.53.0 · Fading complaints and simpler parameters
+
+Four parameters did nothing useful or had a misleading name, and old complaints never lost their weight with the regulator.
+
+- `complaints` (100 to 50, range 25–100) now counts roughly the last 12 months: this year's complaints plus a share of last year's that shrinks to nothing by year end. It previously counted the whole run.
+- Monthly detection of violations and audits now share one complaint multiplier, capped at ×3. Monthly detection had no cap.
+- `brand` became `reputationEdge` (0.06, range 0–0.09), the price edge at reputation 100. It grows evenly from 50. The old formula reached its fixed 6% limit at reputation 98, or earlier at higher settings. At 0.10 or more, price cuts close to the market rate would stop winning customers.
+- `price` is gone. It only scaled `elasticity`, which keeps its value of −1.5.
+- `cheap` moved to `scripts/strategy.ts`. Only that bot used it.
+- `channelBroker` became `directShare`, with the same value.
+- The `experimental` flag is gone because every parameter carried it. A test now fails when the engine never reads a parameter.
+
+Saves move to version 12. Active companies and logs from version 11 are deleted on load.
+
+### Neutral changes
+
+With the old reputation and complaint formulas put back, the new code reproduced 0.52.0 exactly in nine five-year runs (balanced, cheap and criminal bots, seeds 42–44).
+
+### Complaint multiplier in monthly detection
+
+Balanced bot over 15 years at year end. Seeds 44 (0.52.0) and 47 (0.53.0) went bankrupt before year 15.
+
+| Seed | Year 10, 0.52.0 | Year 10, 0.53.0 | Year 15, 0.52.0 | Year 15, 0.53.0 |
+| --- | ---: | ---: | ---: | ---: |
+| 42 | ×2.47 | ×1.18 | ×3.36 | ×1.64 |
+| 43 | ×5.17 | ×1.78 | ×8.39 | ×2.70 |
+| 44 | ×6.37 | ×3.00 | – | ×1.76 |
+| 45 | ×5.10 | ×3.00 | ×6.97 | ×1.08 |
+| 46 | ×3.21 | ×2.20 | ×5.76 | ×1.90 |
+| 47 | ×4.81 | ×3.00 | ×7.32 | – |
+
+The criminal bot lost its licence in all ten worlds from seed 42 under both versions. Eight ended at the same time and two about seven and fifteen months sooner. At a threshold of 100, two would have lasted longer.
+
+### Reference runs
+
+`scripts/sim.ts --years 5 --strategy balanced`
+
+| Seeds from | Runs | Version | Median Y5 COR (goal 92–98%) | Profitable Y5 (goal 70%) |
+| --- | ---: | --- | ---: | ---: |
+| 42 | 24 | 0.52.0 | 90.85% | 83.3% |
+| 42 | 24 | 0.53.0 | 91.96% | 83.3% |
+| 90210 | 24 | 0.52.0 | 90.95% | 75.0% |
+| 90210 | 24 | 0.53.0 | 87.90% | 79.2% |
+| 7001 | 120 | 0.52.0 | 92.68% | 78.3% |
+| 7001 | 120 | 0.53.0 | 90.78% | 78.3% |
+
+In the 115 worlds of the largest set that reached year five under both versions, COR changed by +2.6 points on average (standard error 2.8) and profit by +€0.10M (0.05). That shows no clear shift in COR. The median remains slightly below the goal.
+
+The managed ranked Founder run (`scripts/staffingReference.ts`) still earns €10.15M staffed. Ranked targets and rules are unchanged.

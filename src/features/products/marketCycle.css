@@ -1,0 +1,79 @@
+.marketCycle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px minmax(0, 1.7fr);
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.marketCycle h3 {
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+.marketCycle p {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 3px 0;
+}
+.marketCycle p b {
+  color: var(--text);
+}
+.marketCycle b.good {
+  color: var(--teal);
+}
+.marketCycle b.bad {
+  color: var(--red);
+}
+.cycleTrend svg {
+  display: block;
+  width: 100%;
+}
+.cycleTrend polyline {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+.cycleTrend circle {
+  fill: var(--gold);
+}
+.cycleProducts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+.cycleProducts button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+}
+.cycleProducts button.onSale {
+  color: var(--text);
+}
+.cycleProducts button[aria-pressed="true"] {
+  border-color: var(--gold);
+}
+.cycleProducts span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cycleProducts b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@container (max-width: 900px) {
+  .marketCycle {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .cycleProducts {
+    grid-column: 1 / -1;
+  }
+}

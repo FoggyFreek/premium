@@ -16,6 +16,7 @@
 .uwMetrics {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  align-items: start;
   gap: 12px;
 }
 .uwMetrics > div {
@@ -35,6 +36,14 @@
 .uwMetrics strong {
   font-size: var(--metric-size);
   font-variant-numeric: tabular-nums;
+}
+.uwMetrics small {
+  grid-column: 2 / -1;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .uwDeadline,
 .uwDeadline b,

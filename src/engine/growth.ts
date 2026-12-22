@@ -46,9 +46,11 @@ export function costPressure(g: Game, line: number, year = g.period) {
   const cycle = Math.floor((year - 5) / 2);
   const first = ((g.seed >>> 0) + cycle * 3) % world.lines.length;
   const exposed = line === first || line === (first + 5) % world.lines.length;
-  // Broad inflation continues through year 20, with steeper rotating shocks after year 10.
-  return Math.min(60, 4 * (year - 4)) + (exposed ? (year >= 10 ? 40 : 30) : 0);
+  return broadInflation(year) + (exposed ? (year >= 10 ? 40 : 30) : 0);
 }
+// Broad inflation continues through year 20, with steeper rotating shocks after year 10.
+export const broadInflation = (year: number) =>
+  year < 5 ? 0 : Math.min(60, 4 * (year - 4));
 
 export function introLine(g: Game) {
   if (
