@@ -160,6 +160,13 @@ function Report({
         </div>
       )}
       <p>{tr(result.text)}</p>
+      {result.kind === "event" && (
+        <p>
+          {tr(
+            "If losses stay high, study the product over at least four complete months. Analysts check whether the same risk stands out in both halves.",
+          )}
+        </p>
+      )}
       {result.measures.length > 0 && (
         <>
           <div className="reportMeasures">

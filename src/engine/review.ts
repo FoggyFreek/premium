@@ -1,7 +1,7 @@
 import { world, collectionFee, capital, required, type Game } from "./model";
 import { salary } from "./markets";
 import { overhead } from "./growth";
-import { trainingRate } from "./hr";
+import { partnerCostFactor, trainingRate } from "./hr";
 import {
   bonus,
   ictTeam,
@@ -50,7 +50,10 @@ export function acquisitionPreview(g: Game, id: number, wanted: Services) {
     concentration:
       (g.lines[o.line].annual + o.premium) / Math.max(1, g.annual + o.premium),
     claims: services.claims ? 0 : (o.policies * g.p["freq" + o.line]) / 12,
-    commission: o.premium * commissionOf(info, services, o.deal.fees),
+    commission:
+      partnerCostFactor(g) *
+      o.premium *
+      commissionOf(info, services, o.deal.fees),
   };
 }
 

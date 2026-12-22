@@ -25,6 +25,7 @@ import {
 function portfolio() {
   const g = create(211, defaults);
   act(g, { kind: "office", city: 0 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   world.lines.forEach((_, line) =>
     act(g, { kind: "product", line, value: standard(g.p, line) }),
   );

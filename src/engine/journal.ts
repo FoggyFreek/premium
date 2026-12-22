@@ -139,6 +139,8 @@ function describe(a: Action, g?: Game): string {
     case "forgetResponse":
       return "Clear automatic response · " + events.cards[a.type].title;
     case "decide":
+      if (a.accept && a.condition)
+        return "Accept with conditions · application #" + a.id;
       return (a.accept ? "Accept" : "Decline") + " application #" + a.id;
     case "assess":
       return (

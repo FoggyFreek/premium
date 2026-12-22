@@ -28,6 +28,7 @@ import { opportunity } from "../src/engine/underwriting";
 function open() {
   const g = create(23, { ...defaults, cash: 100000000, products: 0 });
   act(g, { kind: "office", city: 0 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   return g;
 }
 function advance(g: Game, days: number) {

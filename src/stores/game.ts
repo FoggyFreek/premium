@@ -13,7 +13,13 @@ import {
   defaults,
   interviewDue,
 } from "../engine/model";
-import { deserializeGame, serializeGame, saveKey, logKey, saveVersion } from "./save";
+import {
+  deserializeGame,
+  serializeGame,
+  saveKey,
+  logKey,
+  saveVersion,
+} from "./save";
 import { checkCareer } from "./career";
 import {
   emergencyKind,
@@ -165,13 +171,15 @@ function save(flush = false) {
   }
 }
 export let preventionDraft: Plan | undefined;
-export let productFocus = { line: 0 };
+export let productFocus: { line: number; area?: number } = { line: 0 };
+export let projectFocus: string | undefined;
 export let partnerFocus = -1;
 export function selectPartner(id: number) {
   partnerFocus = id;
   update();
 }
-export let claimsFocus: { line: number; area: number; age?: number } | undefined;
+export let claimsFocus:
+  { line: number; area: number; age?: number } | undefined;
 export let interviewFocus: number | undefined;
 // A new case or a later finding can stop play before the player opens its pin.
 let interviewPause: { id: number; speed: number } | undefined;
@@ -201,9 +209,13 @@ export function reviewClaims(line: number, area: number, age?: number) {
   claimsFocus = { line, area, ...(age !== undefined && { age }) };
   go(Screen.DataRoom);
 }
-export function reviewProduct(line: number) {
-  productFocus = { line };
+export function reviewProduct(line: number, area?: number) {
+  productFocus = { line, area };
   go(Screen.Products);
+}
+export function reviewProject(id: string) {
+  projectFocus = id;
+  go(Screen.Research);
 }
 export function openPrevention(plan: Plan) {
   preventionDraft = plan;
@@ -214,6 +226,7 @@ export function go(id: ScreenId) {
   if (id !== Screen.Partners) partnerFocus = -1;
   if (id !== Screen.DataRoom) claimsFocus = undefined;
   if (id !== Screen.Products) productFocus = { line: 0 };
+  if (id !== Screen.Research) projectFocus = undefined;
   if (id !== Screen.Campaigns) preventionDraft = undefined;
   if (game.office === -1 && id !== Screen.Country) return;
   trackScreen();
@@ -364,7 +377,8 @@ export function dispatch(a: Action) {
   }
   log("decision", { action: a });
   logDecision(game, a);
-  const launchLine = a.kind === "product" && !game.products[a.line] ? a.line : undefined;
+  const launchLine =
+    a.kind === "product" && !game.products[a.line] ? a.line : undefined;
   const before = investmentValue(a);
   const emergency =
     responding && emergencyCards(game).find((card) => card.id === a.id);
@@ -377,7 +391,7 @@ export function dispatch(a: Action) {
   )
     game.marketNews.readDay = game.day;
   checkCareer(game, "action", launchLine);
-  if (a.kind === "decideClaim" || a.kind==="assess") interviewFocus = a.id;
+  if (a.kind === "decideClaim" || a.kind === "assess") interviewFocus = a.id;
   if (a.kind === "office") speed = 1;
   // Keep the trading day open for follow-up orders until the player resumes.
   if (speed && before !== investmentValue(a)) changeSpeed(0);
@@ -472,6 +486,7 @@ function replace(next: Game) {
   interviewFocus = undefined;
   interviewPause = undefined;
   productFocus = { line: 0 };
+  projectFocus = undefined;
   preventionDraft = undefined;
   started = Date.now();
   screen = Screen.Country;
@@ -531,7 +546,9 @@ window.setInterval(() => {
     checkCareer(game, "day");
     opportunity = -1;
     if (!isMuted("offer")) {
-      opportunity = game.offers.findIndex((o) => o.deal.renewal?.day === game.day);
+      opportunity = game.offers.findIndex(
+        (o) => o.deal.renewal?.day === game.day,
+      );
       if (opportunity < 0)
         opportunity = game.offers.findIndex(
           (o) => o.arrives === game.day && o.state === "pending",
@@ -585,7 +602,8 @@ window.setInterval(() => {
       game.audit.pending ||
       editionDue(game) ||
       workforceAlertDue();
-    if (!game.ending && (game.day % 5 === 0 || breaking || departure)) scheduleSave();
+    if (!game.ending && (game.day % 5 === 0 || breaking || departure))
+      scheduleSave();
     update();
     if (breaking) {
       elapsed = 0;

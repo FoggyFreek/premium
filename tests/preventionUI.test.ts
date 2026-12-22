@@ -25,6 +25,7 @@ test("campaign desk filters, previews, schedules, cancels and shows active and h
   const { game } = await import("../src/stores/game");
   Object.assign(game, create(70));
   act(game, { kind: "office", city: 0 });
+  act(game, { kind: "staff", team: 0, delta: 1 });
   act(game, { kind: "product", line: 2, value: standard(game.p, 2) });
   for (let d = 0; d < 150; d++) tick(game);
   const ui = render(createElement(Prevention));

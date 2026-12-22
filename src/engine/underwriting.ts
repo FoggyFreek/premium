@@ -1,4 +1,19 @@
-import {expectedLoss, extraPrice, protectionShare, selectTerms} from "./coverage";
+import { brokerCostFactor, supportCapacity } from "./hr";
+import {
+  applicationFlags,
+  applicationRisk,
+  claimFrequencyFactor,
+  claimValueFactor,
+  staffCheckFee,
+  fraudMultiplier,
+  unpaidRate,
+} from "./applicationRisk";
+import {
+  expectedLoss,
+  extraPrice,
+  protectionShare,
+  selectTerms,
+} from "./coverage";
 import { customerEffect } from "./prevention";
 import { customerReason } from "./renewalReviews";
 import { caseModifier } from "./interviewImpact";
@@ -10,6 +25,7 @@ import {
   type Product,
   type Params,
   baseFrequency,
+  collectionFee,
   marketFrequency,
   marketDemand,
   clamp,
@@ -25,7 +41,7 @@ import {
 } from "./model";
 import { directReach } from "./partners";
 import { deviceCost, excluded, perilProfile, demandFactor } from "./risk";
-import { bonus as research, fraudFactors } from "./systems";
+import { employeeCapacity, bonus as research, fraudFactors } from "./systems";
 
 export type Request = {
   id: number;
@@ -36,12 +52,16 @@ export type Request = {
   terms: Product;
   claims: number;
   verified: boolean;
+  condition?: boolean;
+  automated?: boolean;
+  reviewDay?: number;
   reason: string;
   renewal: boolean;
   decision: "Pending" | "Accepted" | "Declined" | "Expired";
 };
 export const desk = () => ({
   serial: 0,
+  checks: undefined as { week: number; used: number } | undefined,
   pending: [] as Request[],
   recent: [] as Request[],
   accepted: 0,
@@ -69,6 +89,23 @@ export function newBusinessSize(g: Game, line: number) {
 }
 
 export const reviewDays = 7;
+export const manualThreshold = 5000;
+export const reviewStart = (q: Request) => q.reviewDay ?? q.day;
+export const readyRequests = (g: Game) =>
+  g.desk.pending.filter((q) => reviewStart(q) <= g.day);
+export const reviewBatch = (day: number) =>
+  Math.ceil(day / reviewDays) * reviewDays;
+export const autoConditions = (g: Game) =>
+  g.teams[0].count > 0 && !g.rules.skipConditions;
+export const weeklyChecks = (g: Game) =>
+  Math.round(120 * g.teams[0].count * employeeCapacity(g, 0));
+export function checksLeft(g: Game) {
+  const checks = g.desk.checks;
+  return Math.max(
+    0,
+    weeklyChecks(g) - (checks?.week === reviewBatch(g.day) ? checks.used : 0),
+  );
+}
 export const filters = [
   ["fraudRecord", "Confirmed fraud"],
   ["arrears", "Missed payments"],
@@ -87,14 +124,7 @@ export function background(seed: number, id: number, care: number) {
   const verified = prior > 0 && random(rng) < 0.1;
   return { missed, prior, verified };
 }
-export function flags(a: Person) {
-  return [
-    a.verified || a.caught > 0,
-    a.missed >= 2,
-    a.prior + a.history >= 2,
-    a.value > 1.2,
-  ];
-}
+export const flags = applicationFlags;
 export function biased(r: Params) {
   return (
     r.min > 18 || r.max < 90 || world.cities.some((_, i) => r["block" + i])
@@ -137,7 +167,7 @@ export function expire(g: Game, retired?: number) {
   g.desk.pending = g.desk.pending.filter((q) => {
     const closed =
       g.agents[q.agent].line === retired && q.terms.partner === undefined;
-    if (!closed && g.day - q.day < reviewDays) return true;
+    if (!closed && g.day - reviewStart(q) < reviewDays) return true;
     q.reason = closed ? "Product retired" : "Offer timed out";
     record(g, q, "Expired");
     return false;
@@ -182,22 +212,27 @@ export function buyer(
   const { p, rules: r } = g,
     l = a.line,
     ours = a.owner === 0;
-  x = selectTerms(p,x,a);
-  const extras=extraPrice(x);
+  x = selectTerms(p, x, a);
+  const extras = extraPrice(x);
   const adjust =
     (r.loyal && a.years >= 2 ? 1 + p.surcharge : 1) *
     (r.bias && a.age > 55 ? p.biasPrice : 1);
   const value =
-    (x.modules ? protectionShare(p,x,a) : protection(p, x.cover, x.excess, p["sev" + l] * a.value)) *
+    (x.modules
+      ? protectionShare(p, x, a)
+      : protection(p, x.cover, x.excess, p["sev" + l] * a.value)) *
     demandFactor(x, l, a.segment);
   const bonus =
     value *
     (service +
       (a.area === g.office ? p.officeBoost : 0) +
-      research(g, "leads") + specialist(g, l) +
+      research(g, "leads") +
+      specialist(g, l) +
       (r.mislead ? p.misleading : 0));
   const selection =
-    a.history > 0 || a.care < 0.9 ? 1 - p.riskSelection * skill(g, 0) : 1;
+    !autoConditions(g) && (a.history > 0 || a.care < 0.9)
+      ? 1 - p.riskSelection * skill(g, 0)
+      : 1;
   const loyalty =
     value * (p.retention + Math.min(p.loyaltyCap, p.loyalty * a.years));
   const renewal = ours ? caseModifier(g, "renewal", l) : 0;
@@ -217,7 +252,12 @@ export function buyer(
     const offered = (price + extras) * factor;
     // Apply the price penalty to the final probability so loyalty and service
     // can't keep an uncompetitive quote alive. Both rivals quote the same risk.
-    const { perceived, willing } = comparePrice(p, offered, market.average, rep);
+    const { perceived, willing } = comparePrice(
+      p,
+      offered,
+      market.average,
+      rep,
+    );
     if (!willing) return 0;
     const relative = Math.pow(
       perceived / market.average,
@@ -228,16 +268,22 @@ export function buyer(
     if (ours)
       return (
         willing *
-        clamp(clamp(
-          base * selection +
-            loyalty -
-            (perceived > market.rival * market.tolerance ? p.renewalLoss : 0),
-        ) + renewal + renewalChange)
+        clamp(
+          clamp(
+            base * selection +
+              loyalty -
+              (perceived > market.rival * market.tolerance ? p.renewalLoss : 0),
+          ) +
+            renewal +
+            renewalChange,
+        )
       );
     const switching =
       perceived * market.tolerance > incumbent && incumbent > 0 ? 0.67 : 1;
     return willing * clamp(clamp(base * demand) * selection * switching);
   }
+  const serviceLoss =
+    ours && !g.teams[4].count ? 0.09 * clamp(g.policies / supportCapacity) : 0;
   const lift = customerEffect(
     g,
     a,
@@ -274,9 +320,8 @@ export function buyer(
         },
       );
     },
-    probability: lift
-      ? (price: number, change = 0) => clamp(probability(price, change) * (1 + lift))
-      : probability,
+    probability: (price: number, change = 0) =>
+      Math.max(0, clamp(probability(price, change) * (1 + lift)) - serviceLoss),
   };
 }
 
@@ -347,7 +392,7 @@ export function opportunity(g: Game, line: number, x: Product) {
     { deter } = fraudFactors(g);
   const draftPrice = x.base;
   const newSize = newBusinessSize(g, line);
-  const uptake:Record<string,number>={};
+  const uptake: Record<string, number> = {};
   const audience: { reach: number; probability: (price: number) => number }[] =
     [];
   let quotes = 0,
@@ -380,9 +425,10 @@ export function opportunity(g: Game, line: number, x: Product) {
     }
     // Only a fraction of uninsured households seek quotes. Assume manual
     // referrals are accepted and keep separately priced partner books out.
-    const reach = count * directReach(g, a) * (a.owner < 0 ? p.populationGrowth : 1);
+    const reach =
+      count * directReach(g, a) * (a.owner < 0 ? p.populationGrowth : 1);
     if (!reach) continue;
-    const { probability, adjust,terms } = buyer(g, a, x, market);
+    const { probability, adjust, terms } = buyer(g, a, x, market);
     audience.push({ reach, probability });
     quotes += reach;
     const take = reach * probability(x.base);
@@ -392,40 +438,66 @@ export function opportunity(g: Game, line: number, x: Product) {
     }
     if (!take) continue;
     expected += take;
-    for (const m of terms.modules??[]) uptake[m.id]=(uptake[m.id]??0)+take;
+    for (const m of terms.modules ?? [])
+      uptake[m.id] = (uptake[m.id] ?? 0) + take;
     // Object type and risk measures; emerging trends stay hidden from the estimate.
     const risk = perilProfile(x, line, a.segment);
     const waiting = x.wait
       ? Math.max(0, p.waiting - (a.owner === 0 ? g.day - a.joined : 0))
       : 0;
+    // Assume capacity for eligible automatic checks across the quoting cycle.
+    const screening = applicationRisk(
+      a,
+      a.count
+        ? !!g.contracts[a.id]?.screening?.condition
+        : autoConditions(g) && screen(a, g.rules, false).mode === 0,
+      autoConditions(g),
+    );
     const base =
-      take * baseFrequency(p, a, x) * national * Math.max(0, 1 - waiting / 365);
+      claimFrequencyFactor(screening) *
+      take *
+      baseFrequency(p, a, x) *
+      national *
+      Math.max(0, 1 - waiting / 365);
     const fraud = Math.min(
       1,
       p.fraud *
         deter *
         (g.easy >= p.easyMonths ? p.easy : 1) *
-        (a.verified || a.caught ? 2 : 1) *
+        fraudMultiplier(a, screening) *
         (x.proof ? p.proofFraud : 1) *
         (x.frame && line === 2 ? p.frameFraud : 1),
     );
     // Apply the deductible separately to each peril's loss distribution.
     risk.weights.forEach((weight, k) => {
       const effect = ads?.(a, k, waiting);
-      const rate = base * weight * a.local.history[k] * (effect?.frequency ?? 1);
+      const rate =
+        base * weight * a.local.history[k] * (effect?.frequency ?? 1);
       const severity =
-        p["sev" + line] * (1 + costPressure(g, line) / 100) * x.cover * a.value * risk.sev[k] * a.local.severity[k] * (effect?.severity ?? 1);
+        claimValueFactor(screening) *
+        p["sev" + line] *
+        (1 + costPressure(g, line) / 100) *
+        x.cover *
+        a.value *
+        risk.sev[k] *
+        a.local.severity[k] *
+        (effect?.severity ?? 1);
       events += rate;
       loss +=
         rate *
-        ((1 - fraud) * expectedLoss(terms,line,k,severity,p.sigma) +
+        ((1 - fraud) * expectedLoss(terms, line, k, severity, p.sigma) +
           fraud *
             (1 - detected) *
-            expectedLoss(terms,line,k,severity * p.severityFraud,p.sigma));
+            expectedLoss(terms, line, k, severity * p.severityFraud, p.sigma));
     });
     const billed = take * quote(p, terms, a) * adjust;
     premium += billed;
-    directCosts += (a.channel ? billed * p.commission : 0) +
+    if (!a.count)
+      directCosts +=
+        take * (screening?.condition ? staffCheckFee : collectionFee(a, 1));
+    directCosts +=
+      billed * unpaidRate(screening) +
+      (a.channel ? billed * p.commission * brokerCostFactor(g) : 0) +
       take * deviceCost(terms, line, a.segment);
   }
   const shares = active ? book : regions;
@@ -447,7 +519,9 @@ export function opportunity(g: Game, line: number, x: Product) {
     expectedLoss: loss,
     expectedDirectCosts: directCosts,
     contribution: premium - loss - directCosts,
-    uptake:Object.fromEntries(Object.entries(uptake).map(([id,n])=>[id,n/expected])),
+    uptake: Object.fromEntries(
+      Object.entries(uptake).map(([id, n]) => [id, n / expected]),
+    ),
     renewalRate: renewing ? retained / renewing : null,
     frequency: expected ? events / expected : 0,
     demandAt(price: number) {

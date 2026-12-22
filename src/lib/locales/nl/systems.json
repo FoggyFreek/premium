@@ -1,4 +1,10 @@
 {
+  "Batch policy processing": "Polissen in bulk verwerken",
+  "Group routine policy changes and renewals to cut general overhead by 20%.": "Verwerk standaardwijzigingen en verlengingen samen om de algemene kosten met 20% te verlagen.",
+  "Duplicate invoice checks": "Dubbele facturen herkennen",
+  "Match invoices across claims to deter repeat fraud and reduce false alerts.": "Vergelijk facturen van verschillende claims om herhaalde fraude en onterechte meldingen te verminderen.",
+  "Provider network": "Netwerk van dienstverleners",
+  "Unlock contracted garages, international medical care and emergency drying crews. Add each service to the relevant product terms.": "Speel aangesloten garages, internationale zorg en droogploegen vrij. Voeg elke dienst toe aan de betreffende productvoorwaarden.",
   "Policy administration": "Polisadministratie",
   "Acceptance, policies and claims": "Acceptatie, polissen en claims",
   "New quotes stop or claims handling slows down": "Geen nieuwe offertes of tragere claimafhandeling",
@@ -53,6 +59,7 @@
   "Cloud platform": "Cloudplatform",
   "All systems move to scalable infrastructure with automatic failover.": "Alle systemen verhuizen naar een schaalbare omgeving die bij storingen automatisch overschakelt op een reservesysteem.",
   "Claims data mart": "Datamart voor claims",
+  "Combine object types with perils to investigate specific risks and unlock targeted measures and devices.": "Combineer objecttypen en schadeoorzaken om specifieke risico’s te onderzoeken en gerichte maatregelen en apparaten vrij te spelen.",
   "Claims are stored by object type and peril, so analysts can look below product level.": "Het systeem slaat claims op per objecttype en schadeoorzaak. Zo kunnen analisten binnen een product verder inzoomen.",
   "Customer and channel view": "Klant- en kanaaloverzicht",
   "Policies are linked to who bought them and through which channel or partner.": "Elke polis wordt gekoppeld aan de klant en het verkoopkanaal of de partner.",

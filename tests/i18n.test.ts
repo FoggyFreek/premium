@@ -93,6 +93,7 @@ test("Dutch uses local insurance vocabulary, units and nested saved text", (t) =
   assert.equal(insurance("Cover"), "Cover");
   setLanguage("nl");
   assert.equal(insurance("Cover"), "Dekking");
+  assert.equal(company("Accept with conditions · application #12"), "Accepteren onder voorwaarden · aanvraag #12");
   assert.equal(trading("Cover"), "Terugkopen");
   assert.equal(insurance("Combined ratio"), "COR");
   assert.equal(claims("Claim"), "Claim");

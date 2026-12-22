@@ -1,5 +1,5 @@
 import { monthLabel } from "../../engine/analytics";
-import { partnerAnalysisBlock } from "../../engine/actions";
+import { partnerAnalysisBlock, partnerAnalysisFee } from "../../engine/actions";
 import {
   agreementTerms,
   partnerPlans,
@@ -93,7 +93,8 @@ export function PartnerManagement({ id }: { id: number }) {
             disabled={!!block}
             onClick={() => dispatch({ kind: "reviewPartner", id })}
           >
-            {tr("Review performance ·")} {money(g.p.analysisFee, true)}
+            {tr("Review performance ·")}{" "}
+            {money(partnerAnalysisFee(g, id), true)}
           </button>
           <small>
             {tr(

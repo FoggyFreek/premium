@@ -83,9 +83,10 @@ function respond(o: Offer, cuts: BidCuts) {
     ? (renewal.loss ?? 0) - 0.7
     : o.estimate - reportedLoss(o);
   const evidence = clamp(Math.round(gap * 100), 0, 15);
-  const trust = Math.round((dealReputation(o) - 50) / 5);
+  const reputation = dealReputation(o);
+  const trust = Math.round((reputation - 50) / (reputation > 50 ? 4.5 : 5));
   const tolerance =
-    dealReputation(o) < 30
+    reputation < 30
       ? 0
       : Math.max(0, Math.floor(happiness / 8) + trust + evidence);
   const strain = Math.max(0, discount - evidence);
@@ -239,6 +240,7 @@ export function advanceDeal(g: Game, id: number) {
       ) / 10000;
     const independent = applicable(id).filter(
       (m) =>
+        !m.project &&
         !m.exclude &&
         !d.measures.includes(m.id) &&
         !playerKnows(g, o.line, m.id),

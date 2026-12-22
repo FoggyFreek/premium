@@ -65,6 +65,7 @@ test("specialist renewals keep their actual count after expansion, through saves
     act(g, action);
   };
   decide({ kind: "office", city: 3 });
+  decide({ kind: "staff", team: 0, delta: 1 });
   decide({ kind: "staff", team: 1, delta: 3 });
   const value = schedule(g.p, 2);
   decide({ kind: "product", line: 2, value });

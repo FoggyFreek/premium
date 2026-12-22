@@ -279,7 +279,7 @@ test("paid reviews share analyst capacity, survive saves and only reprice future
   act(g, { kind: "analyse", id: second });
   assert.equal(g.offers[second].analysis, 0);
   assert.equal(studySlots(g), 0);
-  assert.equal(g.cash, cash - g.p.analysisFee);
+  assert.equal(g.cash, cash - 20000);
   const days = g.offers[0].analysis;
   assert.ok(days > 0);
   act(g, { kind: "staff", team: 3, delta: -1 });
@@ -313,4 +313,27 @@ test("paid reviews share analyst capacity, survive saves and only reprice future
   assert.equal(saved.offers[0].plan, "standard");
   assert.equal(saved.offers[0].previousReviews.length, 1);
   assert.equal(canAdjust(saved, 0), false);
+});
+
+test("Compliance lowers daily partner costs across the statement, line and review without repricing a contract", () => {
+  const g = company(false);
+  tick(g);
+  act(g, { kind: "accept", id: 0, services: { accept: true, claims: true } });
+  const gross = g.partnerFees[0];
+  assert.ok(gross > 0);
+  const line = g.lines[g.offers[0].line];
+  act(g, { kind: "staff", team: 5, delta: 1 });
+  Object.assign(g.teams[5], { skill: 3, sick: 0, load: 0 });
+  tick(g);
+  const net = (g.partnerFees[0] * 0.65) / 365;
+  for (const fee of [
+    g.y.items.partners,
+    line.commission,
+    g.month.f[0],
+    g.offers[0].deal.year.commission,
+  ])
+    assert.ok(Math.abs(fee - net) < 1e-6);
+  act(g, { kind: "staff", team: 5, delta: -1 });
+  tick(g);
+  assert.ok(Math.abs(g.y.items.partners - net - g.partnerFees[0] / 365) < 1e-6);
 });

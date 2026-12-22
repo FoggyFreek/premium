@@ -1,3 +1,4 @@
+import { claimValueFactor, fraudMultiplier } from "./applicationRisk";
 import {modulePayment,moduleReport} from "./moduleBook";
 import {assessment,canAssess,lossDetail,sample} from "./assessment";
 import {limitOf} from "./coverage";
@@ -36,6 +37,7 @@ import { claimSeason } from "./seasonality";
 import {
   stpLimit,
   efficiency,
+  employeeCapacity,
   fraudDown,
   fraudFactors,
   fraudLevel,
@@ -179,7 +181,7 @@ export function generateClaims(g: Game) {
       p.fraud *
       checks.deter *
       fraudFactor(rep, a.site, g.day) *
-      (a.verified || a.caught ? 2 : 1) *
+      fraudMultiplier(a, x.screening) *
       (g.easy >= p.easyMonths ? p.easy : 1) *
       (g.ring ? 1 + (p.ringBoost - 1) * checks.ring : 1);
     if (x.measures?.length)
@@ -246,6 +248,7 @@ export function fileLoss(
     x = g.contracts[a.id],
     level = fraudLevel(g);
   const covered =
+    claimValueFactor(x.screening) *
     p["sev" + l] *
     (x.partner === undefined ? 1 : partnerSeverity(g.seed, x.partner, g.day)) *
     (1 + costPressure(g, l) / 100) *
@@ -394,6 +397,13 @@ export function fileLoss(
   if (!x.settles) recordStp(g, !!claim.instant);
 }
 
+export const investigationScore = 70;
+export const investigationMinimum = 1000;
+export function investigationCapacity(g: Game) {
+  if (g.rules.skipInvestigations || fraudDown(g) || operationsPaused(g))
+    return 0;
+  return Math.round(g.teams[2].count * employeeCapacity(g, 2));
+}
 export function processClaimQueue(g: Game) {
   const { p } = g;
   const handlers = g.teams[1];
@@ -409,6 +419,18 @@ export function processClaimQueue(g: Game) {
   const capacity = speed + relief + random(g);
   // Keep the capacity draw and overdue penalties even when relief staff cannot pay.
   let remaining = operationsPaused(g) ? 0 : Math.floor(capacity);
+  // Investigators use only the risk score and the amount visible to players.
+  // Leave the remaining files in arrival order for the regular claims team.
+  let checks = investigationCapacity(g);
+  for (let i = 0; checks > 0 && i < g.queue.length; i++) {
+    const q = g.queue[i];
+    if (q.score < investigationScore || q.amount < investigationMinimum)
+      continue;
+    g.queue.splice(i--, 1);
+    q.investigated = true;
+    settle(g, q, "Investigate");
+    checks--;
+  }
   const initial = g.queue.length;
   while (
     remaining-- > 0 &&

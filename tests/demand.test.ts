@@ -58,6 +58,7 @@ test("local sales bonuses cannot rescue low protection and existing buyers recon
     // Keep the deliberately underpriced book solvent through renewal.
     const g = create(42139, { ...p, cash: p.cash * 3 });
     act(g, { kind: "office", city: 0 });
+    act(g, { kind: "staff", team: 0, delta: 1 });
     return g;
   }
   function sell(g: ReturnType<typeof launch>, cover: number, excess: number) {

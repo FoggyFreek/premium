@@ -223,7 +223,7 @@ export function LaunchResearch({
             ))}
           </div>
         ) : (
-          <p>{tr("Requires an online Data room and the data mart upgrade.")}</p>
+          <p>{tr("Reported losses are unavailable while the Data room is offline.")}</p>
         )}
       </section>
     </div>

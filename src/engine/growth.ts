@@ -1,5 +1,6 @@
 import type { Game } from "./model";
 import { hrSupport, hrTeam } from "./hr";
+import { bonus } from "./systems";
 import world from "../config/world.json";
 
 export const officeBenefits = [
@@ -20,7 +21,7 @@ export function hireSkill(g: Game, team: number, hires = 1) {
 
 export function overhead(g: Game) {
   const scale = Math.min(1, Math.max(0, g.annual) / 5e6);
-  return g.p.overhead * (0.25 + 0.75 * scale) * (g.office === 3 ? 0.5 : 1);
+  return g.p.overhead * (0.25 + 0.75 * scale) * (g.office === 3 ? 0.5 : 1) * (1 - bonus(g, "admin"));
 }
 
 // Concentrated marketing for small catalogues. Count the quoted line once,

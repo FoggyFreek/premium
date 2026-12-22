@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ImpactReview } from "../../components/ImpactReview";
-import { dispatch, useGame } from "../../stores/game";
+import { dispatch, projectFocus, useGame } from "../../stores/game";
 import { systems, validBacklog } from "../../engine/systems";
 import { Plan } from "./Plan";
 import { Lane } from "./Lane";
@@ -8,6 +8,9 @@ import { Lane } from "./Lane";
 export function Research() {
   const g = useGame();
   const [preview, show] = useState<string>();
+  useEffect(() => {
+    if (projectFocus) pick(projectFocus);
+  }, [projectFocus]);
   function pick(id: string) {
     const card = document.getElementById("project-" + id);
     card?.scrollIntoView?.({ block: "center", inline: "nearest" });

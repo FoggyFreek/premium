@@ -199,9 +199,10 @@ test("the data room opens in steps", () => {
   assert.ok(focusReady(g, { ...blank(0), area: 1 }));
   const peril = { ...blank(0), peril: 1 },
     age = { ...blank(0), age: 1 };
-  assert.ok(!focusReady(g, peril) && !focusReady(g, age));
+  const targeted = { ...peril, segment: 1 };
+  assert.ok(focusReady(g, peril) && !focusReady(g, targeted) && !focusReady(g, age));
   g.rd.done.mart = 1;
-  assert.ok(focusReady(g, peril) && !focusReady(g, age));
+  assert.ok(focusReady(g, targeted) && !focusReady(g, age));
   g.rd.done.segments = 1;
   assert.ok(focusReady(g, age));
 });
@@ -272,6 +273,7 @@ test("seeded cyber incidents replay across a year boundary", () => {
   const g = create(36489);
   const logs: Playtest["logs"] = [
     { day: 0, kind: "decision", action: { kind: "office", city: 1 } },
+    { day: 0, kind: "decision", action: { kind: "staff", team: 0, delta: 1 } },
     ...world.lines.map((_, line) => ({
       day: 0, kind: "decision",
       action: { kind: "product" as const, line, value: standard(g.p, line) },
@@ -285,4 +287,13 @@ test("seeded cyber incidents replay across a year boundary", () => {
   assert.deepEqual(copy.rd.disruptions, g.rd.disruptions);
   assert.equal(copy.cash, g.cash);
   assert.equal(inHouseReserve(copy), inHouseReserve(g));
+});
+
+test("staff productivity and ICT delivery use separate base rates", () => {
+  const g = create(42);
+  assert.deepEqual(
+    g.teams.map((_, i) => efficiency(g, i)),
+    [1.2, 1, 1.2, 1, 1.2, 1.2, 1.2, 1.2, 1],
+  );
+  assert.equal(g.p.rdWeeks, 4);
 });

@@ -1,3 +1,4 @@
+import type { Screening } from "./applicationRisk";
 import type { Person, Product } from "./model";
 import { limitOf } from "./coverage";
 
@@ -15,12 +16,14 @@ const referenceValues = [
 
 export const liabilityLine = 7;
 export type Contract = Product & {
+  screening?: Screening;
   insuredValue?: number;
   travelValues?: { tripsPerYear: number; trip: number; baggage: number };
 };
 
 export function issueContract(a: Person, terms: Product): Contract {
   const contract: Contract = { ...terms };
+  delete contract.screening;
   if (a.line === liabilityLine) return contract;
   const base = referenceValues[a.line][a.segment] * a.value;
   if (a.line !== 3) {

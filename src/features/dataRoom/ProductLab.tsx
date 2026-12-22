@@ -75,14 +75,36 @@ export function ProductLab({
   if (!hasFeature(g, "mart"))
     return (
       <>
-        <Box
-          title={tr(world.lines[line] + " · Claims by object type and peril")}
-        >
+        <Box title={tr(world.lines[line] + " · Claim frequency by peril")}>
+          <div className="chips">
+            {perils[line].map((p, k) => {
+              const v = period(months, (m) => vectors(m, line, "peril")[k]);
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  className="secondary small"
+                  aria-pressed={isPicked(at(-1, k))}
+                  onClick={() => pick(at(-1, k))}
+                >
+                  {tr(p)} ·{" "}
+                  {v[M.exposure]
+                    ? pct((100 * v[M.claims]) / v[M.exposure])
+                    : "—"}
+                </button>
+              );
+            })}
+          </div>
+          <p className="vizNote">
+            {tr("Select a peril to investigate it across this product.")}
+          </p>
           <div className="locked">
             <LockKeyhole size={18} />
             <p>
-              {tr("Unlock")} {tr(featureProject("mart").name)}{" "}
-              {tr("for object and peril analysis.")}
+              {tr(
+                "Unlock {0} to compare object types and discover targeted measures.",
+                tr(featureProject("mart").name),
+              )}
             </p>
             <button
               type="button"

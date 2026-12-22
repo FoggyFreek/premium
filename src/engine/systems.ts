@@ -1,5 +1,6 @@
 import config from "../config/systems.json";
 import { onboardingOutput } from "./hr";
+import { measures } from "./risk";
 import world from "../config/world.json";
 import { type Game, clamp, random, skill } from "./model";
 import { studyLength, type Dim, type Focus } from "./analytics";
@@ -23,6 +24,7 @@ export type Project = {
   name: string;
   info: string;
   requires: string[];
+  insights?: number;
   weeks: number;
   cost: number;
   difficulty: number;
@@ -115,14 +117,13 @@ export const featureProject = (f: Feature) => projects.find((x) => x.unlocks ===
 // Data room splits that need a project first; product and province are always there.
 export const dimFeature: Partial<Record<Dim, Feature>> = {
   object: "mart",
-  peril: "mart",
   channel: "segments",
   age: "segments",
   partner: "segments",
 };
 export const dimReady = (g: Game, d: Dim) => !dimFeature[d] || hasFeature(g, dimFeature[d]);
 export const focusReady = (g: Game, f: Focus) =>
-  ((f.segment < 0 && f.peril < 0) || hasFeature(g, "mart")) &&
+  (f.segment < 0 || hasFeature(g, "mart")) &&
   ((!f.multi?.channel && !f.multi?.age && !f.multi?.partner && f.channel < 0 && f.age < 0 && (f.partner ?? -1) < 0) || hasFeature(g, "segments"));
 export const studyDays = (g: Game) =>
   Math.ceil(studyLength(g.p, skill(g, 3)) * (1 - bonus(g, "study")) * (g.office === 3 ? 0.65 : 1));
@@ -131,6 +132,8 @@ export const studySlots = (g: Game) =>
   Math.max(0, g.teams[3].count * (1 + bonus(g, "slots")) - partnerWork(g));
 const points = (n: number) => Math.round(100 * n) + "%";
 const effectText: Record<string, (n: number, g: Game) => string> = {
+  admin: (n) => "−" + points(n) + " general overhead",
+  providers: () => "New service options for car, travel and home buildings insurance",
   outreach: (n) => "−" + points(n) + " campaign distribution costs",
   grant: (n) => "−" + points(n) + " cost per prevention grant",
   campaignSlot: (n) => "+" + n + " concurrent campaign slot",
@@ -157,7 +160,7 @@ const effectText: Record<string, (n: number, g: Game) => string> = {
   slots: (n) => "+" + n + " study at a time per analyst",
 };
 const featureText: Record<Feature, string> = {
-  mart: "Data room: splits by object type and peril, claims matrix",
+  mart: "Data room: cross-reference object type and peril in the claims matrix",
   segments: "Data room: splits by channel, age and source book, partner portfolios",
   archive: "Data room: periods beyond 12 months",
   radar: "Data room: trend radar",
@@ -235,7 +238,8 @@ export function efficiency(g: Game, team: number) {
   if (team === 1 && down(g, POLICY, "claims", "policy")) n *= 0.3;
   if (down(g, ARCHITECTURE, "workplace")) n *= team === 1 && networkDown(g) ? 0.5 : 0.55;
   if (down(g, ARCHITECTURE, "breach", "ransomware")) n *= 0.85;
-  return n * onboardingOutput(g, team);
+  const base = team === 1 || team === 3 || team === ictTeam ? 1 : 1.2;
+  return base * n * onboardingOutput(g, team);
 }
 // Fraud detection in scoring levels; an overloaded system skips part of its checks.
 export const fraudLevel = (g: Game) =>
@@ -298,8 +302,10 @@ export const weeksOf = (g: Game, x: Project) =>
   x.weeks * (1 - bonus(g, "effort"));
 export const missing = (g: Game, x: Project) =>
   x.requires.filter((id) => g.rd.done[id] === undefined);
+export const discoveriesNeeded = (g: Game, x: Project) =>
+  Math.max(0, (x.insights ?? 0) - g.insights);
 export const available = (g: Game, x: Project) =>
-  g.rd.done[x.id] === undefined && !missing(g, x).length;
+  g.rd.done[x.id] === undefined && !discoveriesNeeded(g, x) && !missing(g, x).length;
 export function successChance(g: Game, x: Project, booking: number) {
   const t = g.teams[ictTeam];
   if (!t.count) return 0;
@@ -325,7 +331,7 @@ export function validBacklog(g: Game, ids: string[]) {
   if (g.rd.active) ready.add(g.rd.active.id);
   for (const id of ids) {
     const x = catalogue.get(id);
-    if (!x || ready.has(id) || x.requires.some((key) => !ready.has(key)))
+    if (!x || discoveriesNeeded(g, x) || ready.has(id) || x.requires.some((key) => !ready.has(key)))
       return false;
     ready.add(id);
   }
@@ -471,6 +477,9 @@ function deliver(g: Game, x: Project) {
   s.quality = Math.min(100, s.quality + x.quality);
   s.debt = Math.max(0, s.debt - (x.debt ?? 10));
   if (!isSprint(x.id)) g.rd.done[x.id] = g.day;
+  if (x.effects.providers)
+    for (const m of measures)
+      if (m.project === x.id && !g.unlocked.includes(m.id)) g.unlocked.push(m.id);
   const effects = gains(
     g,
     x,

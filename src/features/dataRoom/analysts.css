@@ -17,6 +17,8 @@
   border-bottom: 1px solid #39465d;
 }
 .deskTabs button {
+  min-width: 0;
+  padding-inline: 3px;
   flex: 1;
   color: var(--muted);
   font-size: 12px;
@@ -25,6 +27,11 @@
   padding-block: 9px;
   margin-bottom: -1px;
   border-bottom: 2px solid transparent;
+}
+@container (width < 1250px) {
+  .deskTabs button svg {
+    display: none;
+  }
 }
 .deskTabs button:hover {
   color: var(--text);
@@ -62,6 +69,54 @@
 .studyFocus {
   display: grid;
   gap: 8px;
+}
+.priceLead,
+.adviceList li {
+  padding: 10px 12px;
+  background: #141c2c;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 13px;
+  text-align: left;
+}
+.priceLead {
+  width: 100%;
+  color: var(--gold);
+  border-left: 3px solid;
+}
+.priceLead svg {
+  flex: none;
+}
+.adviceList li {
+  display: grid;
+  gap: 6px;
+}
+.adviceList {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+.adviceList strong b {
+  color: var(--gold);
+  float: right;
+}
+.adviceList small {
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.adviceList .link {
+  justify-self: start;
+  text-align: left;
+}
+.adviceList li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 .focusLabel {
   display: flex;

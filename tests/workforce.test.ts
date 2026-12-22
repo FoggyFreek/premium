@@ -17,6 +17,9 @@ test("professional development explains training on hover or activation", async 
     ["recruitment and dismissal costs", /7 days.*30 days.*one-time.*payroll/],
     ["Base hiring skill", /Talent 4 across all teams/],
     ["Investment team", /After 30 days.*advice.*forecasts/],
+    ["Underwriting", /reducing claim frequency by 10%/],
+    ["Customer service", /40%.*before payroll/],
+    ["Compliance", /35%.*before payroll/],
   ] as const) {
     const button = ui.getByRole("button", { name: "About " + label });
     fireEvent.click(button);

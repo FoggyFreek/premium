@@ -1,3 +1,4 @@
+import {readyRequests} from "../engine/underwriting";
 import type { ComponentType } from "react";
 import {
   type LucideIcon,
@@ -49,7 +50,7 @@ export const panels: Record<ScreenId, ManagementPanel> = {
   [Screen.Underwriting]: {
     icon: SlidersHorizontal,
     component: Underwriting,
-    alerts: (g) => g.desk.pending.length,
+    alerts: (g) => readyRequests(g).length,
   },
   [Screen.Claims]: {
     icon: FileSearch,

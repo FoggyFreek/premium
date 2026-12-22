@@ -16,6 +16,7 @@ import { statement } from "../src/engine/statement";
 function company() {
   const g = create(70);
   act(g, { kind: "office", city: 1 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   return g;
 }
 function covered() {

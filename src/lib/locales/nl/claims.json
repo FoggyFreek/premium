@@ -1,4 +1,8 @@
 {
+  "Let Fraud investigate suspicious claims": "Laat Fraude verdachte claims onderzoeken",
+  "Hire a fraud investigator to start automatic checks.": "Neem een fraudeonderzoeker aan voor automatische controles.",
+  "Up to {0} checks per day at {1} each for scores of {2}+ and claims of {3} or more. Investigating honest customers hurts reputation.": "Maximaal {0} controles per dag van {1} per stuk bij scores vanaf {2} en claims vanaf {3}. Onderzoek naar eerlijke klanten schaadt je reputatie.",
+  "Investigated by Fraud": "Onderzocht door Fraude",
   "{0} eligible − {1} under policy terms = {2} owed": "{0} gedekt − {1} volgens de polisvoorwaarden = {2} verschuldigd",
   "Your decision · {0}": "Jouw beslissing · {0}",
   "Correct decision · {0}": "Juiste beslissing · {0}",

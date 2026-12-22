@@ -507,13 +507,14 @@ test("unsupported perils, delegation, retired products and closing days bypass i
 });
 
 test("editor products offer a fraud interview after a coverage review and replay both", () => {
-  const g = create(5);
+  const g = create(1);
   const logs: Playtest["logs"] = [];
   function play(action: Action) {
     logs.push({ day: g.day, kind: "decision", action });
     act(g, action);
   }
   play({ kind: "office", city: 1 });
+  play({ kind: "staff", team: 0, delta: 1 });
   for (let line = 0; line < 8; line++)
     play({ kind: "product", line, value: schedule(g.p, line) });
   while (g.day < 365 && !g.ending) tick(g);
@@ -529,13 +530,14 @@ test("editor products offer a fraud interview after a coverage review and replay
 
 test("actual filings replay questions, review date and result across saves", () => {
   // The first interview on this weather calendar is the clinic case.
-  const g = create(6),
+  const g = create(30),
     logs: Playtest["logs"] = [];
   function play(action: Action) {
     logs.push({ day: g.day, kind: "decision", action });
     act(g, action);
   }
   play({ kind: "office", city: 1 });
+  play({ kind: "staff", team: 0, delta: 1 });
   for (let line = 0; line < 8; line++)
     play({ kind: "product", line, value: standard(g.p, line) });
   while (!g.interviews!.length && g.day < 360 && !g.ending) tick(g);

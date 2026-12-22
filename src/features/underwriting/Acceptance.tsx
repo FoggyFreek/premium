@@ -1,3 +1,4 @@
+import { conditionFee, staffCheckFee } from "../../engine/applicationRisk";
 import { CarrierText } from "../../components/Carrier";
 import { ModuleTerms } from "../../components/ModuleTerms";
 import { useState } from "react";
@@ -5,7 +6,17 @@ import { Clock3, Inbox } from "lucide-react";
 import { Help } from "../../components/Help";
 import { world } from "../../engine/model";
 import { operationsPaused } from "../../engine/systems";
-import { filters, flags, reviewDays } from "../../engine/underwriting";
+import {
+  filters,
+  flags,
+  reviewDays,
+  readyRequests,
+  reviewStart,
+  manualThreshold,
+  weeklyChecks,
+  checksLeft,
+  type Request,
+} from "../../engine/underwriting";
 import { acceptanceHelp } from "./ruleHelp";
 import { useGame, dispatch } from "../../stores/game";
 import { city, money, pct, grouped } from "../../lib/format";
@@ -19,10 +30,16 @@ export function Acceptance() {
     r = g.rules;
   const [history, show] = useState(false);
   const [page, setPage] = useState(0);
-  const list = history ? d.recent : d.pending;
-  const help = acceptanceHelp(g.p);
-  const daysLeft = (day: number) => reviewDays - (g.day - day);
-  const urgent = d.pending.filter((q) => daysLeft(q.day) <= 2).length;
+  const ready = readyRequests(g);
+  const list = history ? d.recent : ready;
+  const waiting = d.pending.length - ready.length;
+  const batch = ready.filter((q) => q.reviewDay !== undefined);
+  const blocked = g.suspended > g.day || operationsPaused(g);
+  const acceptChecked = (id: number) =>
+    dispatch({ kind: "decide", id, accept: true, condition: true });
+  const help = acceptanceHelp();
+  const daysLeft = (q: Request) => reviewDays - (g.day - reviewStart(q));
+  const urgent = ready.filter((q) => daysLeft(q) <= 2).length;
   const start = 5 * Math.min(page, Math.max(0, Math.ceil(list.length / 5) - 1));
   const change = (key: string, value: number) =>
     dispatch({ kind: "rule", key, value });
@@ -33,14 +50,50 @@ export function Acceptance() {
           {tr("Acceptance rules")}
           <Help label={tr("acceptance rules")}>
             {tr(
-              "For future requests, Decline takes priority. Review holds new applications for your decision. They expire after",
-            )}{" "}
-            {reviewDays}{" "}
-            {tr(
-              "days. All other requests, including renewals, pass automatically.",
+              "Decline takes priority. Applications awaiting review expire after {0} days. Renewals skip manual review.",
+              reviewDays,
             )}
           </Help>
         </h3>
+        {!g.teams[0].count && (
+          <p className="amber">
+            {tr(
+              "Without an underwriter, flagged applications come to you weekly from {0} policies. Clean applications still pass automatically.",
+              grouped(manualThreshold),
+            )}
+          </p>
+        )}
+        {!!g.teams[0].count && (
+          <>
+            <label className="option">
+              <span>{tr("Apply matching conditions automatically")}</span>
+              <input
+                type="checkbox"
+                checked={!r.skipConditions}
+                onChange={(e) => change("skipConditions", +!e.target.checked)}
+              />
+            </label>
+            {!r.skipConditions && (
+              <p>
+                {tr(
+                  "{0} of {1} policy checks left this week. Overflow goes to your weekly queue.",
+                  checksLeft(g),
+                  weeklyChecks(g),
+                )}
+              </p>
+            )}
+          </>
+        )}
+        <p>
+          {tr(
+            "Conditions remove the extra risk from each flag. Pay {0} per policy manually or {1} with automatic checks, once at acceptance.",
+            money(conditionFee),
+            money(staffCheckFee),
+          )}{" "}
+          {tr(
+            "Automatic checks also reduce claim frequency by 10%. Underwriters verify existing conditions again at renewal.",
+          )}
+        </p>
         {filters.map(([key, title]) => (
           <div className="option uwRule" key={key}>
             <span>
@@ -82,8 +135,8 @@ export function Acceptance() {
               )}
             </Help>
           </h3>
-          <b className={urgent ? "bad" : d.pending.length ? "amber" : ""}>
-            {d.pending.length} {tr("pending")}
+          <b className={urgent ? "bad" : ready.length ? "amber" : ""}>
+            {ready.length} {tr("pending")}
           </b>
         </div>
         <div className="briefNumbers">
@@ -118,6 +171,32 @@ export function Acceptance() {
             </button>
           ))}
         </div>
+        {!history && waiting > 0 && (
+          <p>
+            {tr(
+              "{0} requests in the next batch, available in {1} days.",
+              waiting,
+              Math.min(
+                ...d.pending
+                  .filter((q) => reviewStart(q) > g.day)
+                  .map((q) => reviewStart(q) - g.day),
+              ),
+            )}
+          </p>
+        )}
+        {!history && batch.length > 1 && (
+          <button
+            className="secondary"
+            disabled={blocked}
+            onClick={() => batch.forEach((q) => acceptChecked(q.id))}
+          >
+            {tr(
+              "Accept weekly batch with conditions ({0} requests) · {1}",
+              batch.length,
+              money(batch.reduce((n, q) => n + q.count * conditionFee, 0)),
+            )}
+          </button>
+        )}
         {urgent > 0 && (
           <p className="uwUrgent">
             <Clock3 size={16} />
@@ -125,13 +204,15 @@ export function Acceptance() {
             {tr("within two days")}
           </p>
         )}
-        {!list.length && (
+        {!list.length && (history || !waiting) && (
           <p className="uwEmpty">
             <Inbox size={26} />
             {tr(
               history
                 ? "No decisions yet."
-                : "Queue empty. Set a rule to Review to inspect matching applications here.",
+                : !g.teams[0].count
+                  ? "Queue empty. New applications will appear here for approval."
+                  : "Queue empty. Set a rule to Review to inspect matching applications here.",
             )}
           </p>
         )}
@@ -150,7 +231,7 @@ export function Acceptance() {
           return (
             <article
               className={
-                !history && daysLeft(q.day) <= 2
+                !history && daysLeft(q) <= 2
                   ? "application expiring"
                   : "application"
               }
@@ -195,19 +276,31 @@ export function Acceptance() {
                   <b className={q.decision === "Accepted" ? "good" : "amber"}>
                     {tr(q.decision)}
                   </b>{" "}
-                  · {tr(q.reason)}
+                  · {tr(q.reason)} {q.condition && tr("· Conditions applied")}
                 </p>
               ) : (
                 <>
                   <p className="uwDeadline">
-                    {tr(signals.join(" · ") || "Standard")}
+                    {signals.map((s) => tr(s)).join(" · ") || tr("Standard")}
                     <b>
                       <Clock3 size={14} />
-                      {daysLeft(q.day)}{" "}
-                      {tr(daysLeft(q.day) === 1 ? "day" : "days")} {tr("left")}
+                      {daysLeft(q)} {tr(daysLeft(q) === 1 ? "day" : "days")}{" "}
+                      {tr("left")}
                     </b>
                   </p>
                   <div className="actions">
+                    {!!signals.length && (
+                      <button
+                        className="primary"
+                        disabled={blocked}
+                        onClick={() => acceptChecked(q.id)}
+                      >
+                        {tr(
+                          "Accept with conditions · {0}",
+                          money(conditionFee * q.count),
+                        )}
+                      </button>
+                    )}
                     {[true, false].map((accept) => (
                       <button
                         key={String(accept)}
@@ -216,7 +309,13 @@ export function Acceptance() {
                           (g.suspended > g.day ||
                             (!q.renewal && operationsPaused(g)))
                         }
-                        className={accept ? "primary" : "danger"}
+                        className={
+                          accept
+                            ? signals.length
+                              ? "secondary"
+                              : "primary"
+                            : "danger"
+                        }
                         onClick={() =>
                           dispatch({ kind: "decide", id: q.id, accept })
                         }

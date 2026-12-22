@@ -436,3 +436,174 @@ Use `create(seed, { ...defaults, cash: 3 * defaults.cash })`, open office 0 on d
 | 24 | €181,575 | €178,751 | €132,524 | €130,463 | 20,868 |
 
 Purchase prices stayed at €131,789 and €139,740 respectively. The first anniversary added one percentage point to distribution on seed 23 and left it unchanged on seed 24.
+
+## 0.47.0 · Staffing and partner negotiations
+
+Underwriting, fraud, customer service, compliance, HR and investment consultants handle 20% more work per employee. Claims and analyst capacity stay unchanged. A skill-three ICT employee at full pace now delivers four developer-weeks per quarter instead of five.
+
+Without an underwriter, new applications that pass decline rules wait for manual approval. Hiring affects future applications. Renewals and partners with delegated acceptance keep their existing rules.
+
+Above 50 reputation, each 4.5 points now adds one point of negotiating tolerance, previously five, rounded to the nearest whole point. This applies to initial and renewal counteroffers. On seed 23 with office 0, set reputation before the first tick and ask LexAid for an 18% purchase discount on day 1. At 50 and 70 both versions refused. At 90 the response changed from refused to accepted.
+
+Run `npm run sim -- --seed 42 --runs 10 --years 5 --strategy balanced --out reports/staff-047` on each version, using `reports/staff-046` for the baseline. Both batches used the same ten seeds.
+
+| Version | Year-five statements | Median year-five combined ratio | Profitable in year five |
+| --- | ---: | ---: | ---: |
+| 0.46.0 | 8/10 | 101.45% | 4/10 |
+| 0.47.0 | 9/10 | 102.84% | 4/10 |
+
+The median includes only companies with year-five results. The profitability test counts early failures. Both batches missed the 92–98% combined ratio and 70% profitability targets.
+
+## 0.48.0 · Data room discovery
+
+Studies cost €5,000 instead of €8,000 and take nine rather than twelve base days at skill three. A study with at least one new measure grants one base reputation point, up from 0.5. Proof of purchase reduces frequency by 8%, frame registration by 25%, approved locks reduce theft frequency by 45% and backpacker screening reduces medical frequency by 40%. Base premiums and claim severity are unchanged.
+
+Peril studies open before the claims data mart. The mart unlocks object targeting and devices. A regional concentration no longer ends an investigation when the same object and peril account for at least 30% of the excess and test significant in both halves of at least four closed months. A provincial study can suggest a separate product-wide investigation. Forecasts and observed comparisons use reported losses, while the simulation results below use incurred claims.
+
+Run `node --import tsx scripts/founderDiscovery.ts` with `NO_MEASURES` unset. Use the same script on both versions. All runs start The Founder in ranked mode, seed 36489, and complete 1,825 days. No research skips Data room studies only. All three use the balanced bot’s pricing, staffing and ICT rules. Active discovery also tries a six-month e-bike theft loss-ratio study every 90 days from day 365 until the lock unlocks, then immediately applies available frame registration and lock requirements. Normal study capacity and technology requirements apply.
+
+| Version | Strategy | Studies | Study fees | Five-year loss ratio | Five-year COR | Year-five COR | Five-year underwriting result |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.47.0 | No research | 0 | €0 | 80.45% | 108.73% | 102.86% | −€1,967,276 |
+| 0.47.0 | Balanced | 33 | €264,000 | 79.06% | 107.30% | 100.54% | −€1,669,347 |
+| 0.47.0 | Active discovery | 34 | €272,000 | 72.72% | 101.36% | 92.46% | −€310,344 |
+| 0.48.0 | No research | 0 | €0 | 80.45% | 108.73% | 102.86% | −€1,967,276 |
+| 0.48.0 | Balanced | 41 | €205,000 | 75.56% | 103.65% | 98.07% | −€835,943 |
+| 0.48.0 | Active discovery | 42 | €210,000 | 73.70% | 102.02% | 93.32% | −€461,179 |
+
+Both research strategies unlocked ten measures from six discoveries in 0.48.0. Active discovery adopted the lock on day 979, compared with day 1414 for balanced. Bike claims were €639,841 versus €1,068,268 for balanced and €1,578,205 without research. Across versions, active discovery saved €67,848 in bike claims but other claims rose by €295,211. The overall active underwriting result fell by €150,835. Changing decisions also changes the policies written and subsequent claims. This comparison covers one ranked world.
+
+## 0.49.0 · Product risk measures and analyst advice
+
+Added 18 measures discoverable through studies and three optional services from the Provider network. Each line gains ways to reduce claim frequency and claim size for specific perils. The changes leave base rates, underlying severity, challenge rules and the balanced bot unchanged. See [Following analyst advice](PLAYING.md#following-analyst-advice) for price thresholds and ICT gates.
+
+| Product | New measures and effects on the covered peril |
+| --- | --- |
+| Car | Brake checks reduce collision frequency 17% and size 6%. Contracted garages cut size 23%. |
+| Motorbike / moped | Protective gear reduces accident size 26%. Secure parking reduces vandalism frequency 30% and size 10%. |
+| Bike / e-bike | Annual service reduces accident frequency 20% and size 15%. Supervised parking reduces vandalism frequency 32% and size 8%. |
+| Travel | Assistance cuts medical size 15%. Backpacker safety rules reduce medical frequency 30%. Documentation reduces cancellation frequency 20%. Baggage limits cut baggage size 25%. Network care cuts medical size 20%. |
+| Caravan / camper | Towing checks cut collision frequency 24% and size 9%. Covered storage cuts storm size 28%. |
+| Home buildings | Roof checks reduce storm frequency 20% and size 18%. Electrical inspections cut fire frequency 22%. Drying crews cut water damage size 26%. |
+| Home contents | Hose replacement reduces water damage frequency 25% and size 15%. Fire-resistant storage cuts fire size 27%. |
+| Liability | Repair first cuts property damage size 27%. Pet training cuts pet damage frequency 28% and size 8% for pet owners. Visitor safety checks reduce injury frequency 22%. |
+
+### Balanced five-year reference
+
+Run `npm run sim -- --seed 42 --runs 10 --years 5 --strategy balanced --out reports/staff-discovery049` with `NO_MEASURES` unset. Use the same command with output suffix `048` for the preceding version. The harness spaces seeds from 42. Nine runs per row have a fifth-year statement, including partial years. The profit denominator is all ten starts. Completion means reaching day 1,825.
+
+| Version and policy | Median year-five COR | Profitable in year five | Completed five years |
+| --- | ---: | ---: | ---: |
+| 0.48.0 balanced | 100.70% | 4/10 | 8/10 |
+| 0.49.0 balanced | 99.77% | 5/10 | 7/10 |
+| 0.49.0 balanced with regional advice | 100.64% | 4/10 | 7/10 |
+| 0.49.0 balanced with full advice | 90.22% | 5/10 | 7/10 |
+
+The standard reference still misses the 92–98% median and 70% profitable targets. Seed 4055616946 went bankrupt on day 1,467, adding a partial fifth year with a 965.30% COR. The advice variants are separate trials. Run `node --import tsx scripts/founderDiscovery.ts --advice --reference reports/staff-discovery049/balanced.json` to reuse the ten seeds. Regional advice applies all flagged provincial targets every 90 days. Full advice also attempts the highest-ranked available peril lead with no matching study in 180 days, prioritises affordable specialist recommendations between development batches and adopts delivered services. No specialist project finished in these five-year advice trials. The lower median with full advice coincided with unchanged profitability and survival counts versus 0.49.0 balanced.
+
+### Ranked five-year comparison
+
+Run `node --import tsx scripts/founderDiscovery.ts` and repeat with `--advice` for the two optional strategies. Same Founder seed 36489, 1,825 days and three reference policies as 0.48.0 above. The loss ratio and underwriting result use incurred claims.
+
+| Strategy | Studies | Discoveries | Measures unlocked | Five-year loss ratio | Five-year COR | Year-five COR | Five-year underwriting |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| No research | 0 | 0 | 0 | 80.45% | 108.73% | 102.86% | −€1,967,276 |
+| Balanced | 43 | 4 | 10 | 75.68% | 103.83% | 102.23% | −€876,471 |
+| Active discovery | 40 | 6 | 12 | 75.30% | 103.59% | 97.66% | −€819,374 |
+| Regional advice | 43 | 7 | 13 | 73.79% | 102.90% | 96.69% | −€626,173 |
+| Full advice | 42 | 9 | 17 | 70.36% | 99.96% | 90.61% | +€8,558 |
+
+Ranked balanced worsened by 0.18 points cumulatively and 4.16 points in year five versus 0.48.0. Under full advice, earned premium fell by about €1.39m versus 0.49.0 balanced, incurred claims fell by €2.20m and expenses fell by €83k. The change in sales and claims mix matters. One seed cannot isolate the effect of any single measure.
+
+## 0.50.0 · Staffing, underwriting and partner oversight
+
+Reproduce the balanced five-year reference with `node --import tsx scripts/sim.ts --seed 42 --runs 10 --years 5 --strategy balanced --out reports/balanced050`. The table shows cumulative steps in test order. The median uses all available year-five observations, including partial years. The profitable column counts positive year-five profit out of all ten starts. Finishers reached day 1,825. Ranked columns are five-year profit in millions of euros on Founder seed 36489 with separate managed strategies.
+
+| Step | Change | Median Y5 COR | Y5 observations | Profitable | Finished | Weekly | Blind | Staffed | Ignore |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 00 | 0.49.0 | 99.77% | 9 | 5 | 7 | 13.85 | 13.85 | 10.45 | 4.01 |
+| 01 | Support recovery and capacity | 94.75% | 8 | 5 | 7 | 11.68 | 11.68 | 9.34 | 3.31 |
+| 02 | Flag risks and manual conditions | 115.51% | 7 | 1 | 2 | 11.29 | 10.22 | 6.38 | 3.05 |
+| 03 | Weekly flagged queue from 5,000 policies | 119.88% | 7 | 1 | 2 | 11.58 | 10.59 | 6.36 | 7.66 |
+| 04 | Underwriters apply matching conditions | 97.65% | 8 | 4 | 6 | 11.58 | 10.59 | 8.15 | 7.66 |
+| 05 | Empty service desk loses renewals | 102.84% | 8 | 3 | 6 | 11.20 | 9.31 | 8.15 | 8.25 |
+| 06 | Automatic fraud investigations | 100.66% | 10 | 5 | 7 | 11.20 | 9.31 | 11.19 | 8.25 |
+| 07 | Compliance oversight, up to 15% commission savings | 100.66% | 10 | 5 | 7 | 11.20 | 9.31 | 10.98 | 8.25 |
+| 08 | €20,000 signed-book reviews | 100.66% | 10 | 5 | 7 | 11.39 | 9.50 | 11.17 | 8.22 |
+| 09 | €4 staff checks and corrected Data room risk estimates | 97.85% | 9 | 5 | 7 | 11.39 | 9.50 | 11.31 | 8.22 |
+| 10 | Maximum commission savings raised to 20% | 97.85% | 9 | 5 | 7 | 11.39 | 9.50 | 11.38 | 8.22 |
+
+The final median meets the 92–98% goal. The 70% profitable goal remains open. Seeds 2415085411, 387276959 and 4055616946 failed on days 1,237, 1,541 and 1,659. Changes in book size affect subsequent filings, research, staffing and investment returns. Step differences measure the entire strategy. Steps 02 and 03 exposed the bot to flag costs before automatic checks were available.
+
+Underwriting and Customer service have a nominal 22,000 policies per person. Support teams use healthy capacity to determine recovery, with sick leave capped at 20%. Repeat claims raise frequency by 20% and high values increase damage by 15% before limits and excess. Their combined expected gross exposure rises 38%. Two missed payments cost 25% of earned premium plus the existing €25 collection fee. Matching conditions neutralise flag effects for €12 manually or €4 automatically per new policy. The team checks 120 policies per unit of effective weekly capacity, replacing broad risk selection when enabled. The direct renewal penalty reaches nine points at 22,000 policies with no Customer service. Fraud acts on visible risk scores of at least 70 and claims of €1,000 or more. Compliance also halves delegated conduct complaints at full strength. Existing regulatory rules still apply. The ranked target, base premiums, base severity, Investment and HR rules are unchanged.
+
+### Managed staffing comparison
+
+Run `node --import tsx scripts/staffingReference.ts` for the four ranked columns. Add `--wide` for individual role removals and eight additional seeds starting at 42 with unsigned stride 0x9e3779b1. Weekly hires three Claims, one analyst and one Product & ICT employee. It handles applications with conditions weekly and investigates qualifying claims manually. Blind takes the same requests without conditions. Ignore leaves the desk unattended. Staffed adds one each in Underwriting, Fraud, Customer service and Compliance, handles the weekly overflow and lets Fraud investigate. All use the same two products, analyst reviews and quarterly portfolio allocation.
+
+| Strategy | Ranked profit | Mean profit on eight other worlds |
+| --- | ---: | ---: |
+| Weekly | €11.39M | €5.33M |
+| Blind | €9.50M | €2.22M |
+| Ignore | €8.22M | €3.29M |
+| Staffed | €11.38M | €5.05M |
+| Staffed, ignore overflow | €12.18M | €4.64M |
+| Staffed without Underwriting | €10.84M | €5.93M |
+| Staffed without Fraud | €9.85M | €4.57M |
+| Staffed without Customer service | €10.56M | €5.53M |
+| Staffed without Compliance | €11.31M | €5.48M |
+
+Staffed needed 49 ranked application decisions versus 1,183 for Weekly. Weekly also investigated 353 claims by hand. Fraud was the only one of the four additional roles with positive mean profit contribution in the eight other worlds. Underwriting, Customer service and Compliance each helped on ranked but their return depends on the world. The sample does not establish an optimal team.
+
+### Ranked discovery
+
+Run `node --import tsx scripts/founderDiscovery.ts` and repeat with `--advice`. All five runs finished on day 1,825. Incurred losses include reserve movements. These strategies use the standard balanced bot, separate from the managed partner comparison.
+
+| Strategy | Studies | Five-year loss ratio | Five-year COR | Year-five COR | Five-year underwriting |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| No research | 0 | 76.25% | 104.22% | 99.48% | −€931,310 |
+| Balanced | 38 | 71.27% | 100.17% | 89.08% | −€37,142 |
+| Active discovery | 37 | 68.71% | 97.90% | 86.20% | +€459,028 |
+| Regional advice | 46 | 68.40% | 99.29% | 91.27% | +€141,041 |
+| Full advice | 47 | 68.40% | 99.51% | 92.24% | +€97,101 |
+
+## 0.51.0 · Underwriter verification, broker administration and partner oversight
+
+Automatic checks lower claim frequency by 10% on flagged policies with verified precautions. A manually imposed condition still removes its corresponding penalty. At renewal, active automatic underwriting verifies existing conditions for the next term. Delegated binding stays with the partner. Customer service now reduces broker commission by up to 40% for taking over administration. Compliance reduces partner commission by up to 35%, previously 20%. Net fees accrue daily according to staff skill, illness and workload. The two reductions apply to different expenses. Base premiums, claim severity and the reference strategies are unchanged.
+
+Run `node --import tsx scripts/sim.ts --seed 42 --runs 10 --years 5 --strategy balanced --out reports/balanced051`. Each row includes the previous changes. The final row tests a rejected alternative. The median includes available partial fifth years. Profitability counts all starts, with early failures counted against the target. Staffed profit is the five-year total on the separate managed Founder strategy.
+
+| Trial | Median Y5 COR | Profitable Y5 | Finished | Ranked staffed profit |
+| --- | ---: | ---: | ---: | ---: |
+| 0.50.0 baseline | 97.85% | 5/10 | 7/10 | €11.38M |
+| Underwriter verification at 10% | 97.32% | 7/10 | 9/10 | €12.14M |
+| Customer service handles broker administration | 96.99% | 7/10 | 9/10 | €12.23M |
+| Compliance maximum savings at 30% | 96.99% | 7/10 | 9/10 | €12.36M |
+| **Compliance maximum savings at 35% · retained** | **96.99%** | **7/10** | **9/10** | **€12.43M** |
+| Alternative verification at 8% · rejected | 90.30% | 6/10 | 8/10 | — |
+
+The final reference matches the retained trial byte for byte. The standard bot buys no partner books, so the two Compliance trials left its results unchanged. The smaller verification effect changed the mix of subsequent filings and renewals. It missed both the 70% profitable target and the 92–98% median COR range.
+
+### Additional balanced worlds
+
+Repeat the command with `--seed 851 --runs 20` and `--seed 2501 --runs 40` using separate output directories. Both versions ran the same seeds. All 70 worlds were distinct. The final cap also reproduced the 20-world results from the 30% Compliance trial.
+
+| Set | Profitable before → after | Finished before → after | Median Y5 COR before → after |
+| --- | ---: | ---: | ---: |
+| 20 additional worlds | 12 → 13 | 17 → 20 | 98.15% → 91.42% |
+| 40 additional worlds | 30 → 34 | 34 → 35 | 93.69% → 90.72% |
+| All 70 including the reference | 47 → 54 | 58 → 64 | 95.79% → 91.64% |
+
+The wider set suggests slightly more generous margins than the target. Results vary with the worlds used. One reference company failed on day 1,534 and two more finished with losses in year five.
+
+### Role comparisons
+
+Run `node --import tsx scripts/staffingReference.ts --wide` with the same managed strategy as 0.50.0. Subtract each single-role removal from the staffed result on the same seed. The staffed team earned €12.43M on ranked and €6.36M on average across the other eight worlds. These are net five-year differences after wages and changes to downstream decisions.
+
+| Role | Ranked benefit | Average benefit on other eight | Positive on other eight |
+| --- | ---: | ---: | ---: |
+| Underwriting | +€1,298k | +€111k | 4/8 |
+| Customer service | +€223k | +€325k | 5/8 |
+| Compliance | +€364k | +€38k | 4/8 |
+
+At the 30% cap, Compliance averaged −€4k in the same comparison. The retained cap makes it a marginal choice overall, with more value on books that use partners heavily. A positive sample mean does not guarantee that any of these hires pays for itself in every world.

@@ -13,6 +13,7 @@ import {
 function start() {
   const g = create(1);
   act(g, { kind: "office", city: 1 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   act(g, { kind: "product", line: 0, value: standard(g.p, 0) });
   return g;
 }

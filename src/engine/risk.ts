@@ -14,6 +14,8 @@ export type Measure = {
   sev: number;
   demand: number;
   cost: number;
+  // Services negotiated by a delivered ICT project, never a study reward.
+  project?: string;
   exclude?: boolean;
   // Product switches the engine applies directly: proof, wait or frame.
   flag?: "proof" | "wait" | "frame";

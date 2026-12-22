@@ -23,7 +23,7 @@ import {
 function company() {
   const g = create(42);
   act(g, { kind: "office", city: 0 });
-  g.teams[ictTeam].count = 4;
+  g.teams[ictTeam].count = 5;
   g.teams[ictTeam].skill = 3;
   act(g, { kind: "sprintCapacity", value: 100 });
   g.p.rdSuccess = 5;
@@ -77,7 +77,7 @@ test("dependency chains can be reordered before payment, never ahead of prerequi
   queue(g, "rules");
   assert.deepEqual(g.rd.backlog, ["tickets", "databank"]);
   queue(g, "databank");
-  g.teams[ictTeam].count = 8;
+  g.teams[ictTeam].count = 10;
   assert.equal(developmentSchedule(g)[0].days, 14);
   work(g, 14);
   assert.equal(g.rd.done.rules, 15);
@@ -125,7 +125,7 @@ test("cash, missing staff and cyber outages hold work without losing progress or
   g.teams[ictTeam].count = 0;
   work(g);
   assert.equal(g.rd.active, null);
-  g.teams[ictTeam].count = 4;
+  g.teams[ictTeam].count = 5;
   work(g);
   const active = structuredClone(g.rd.active);
   disrupt(g, ARCHITECTURE, "ransomware");
@@ -179,7 +179,7 @@ test("sprint capacity scales active work and workload for new and experienced de
   for (const onboarding of [0, 1]) {
     const run = (value: number) => {
       const g = company();
-      g.teams[ictTeam].onboarding = Array(4).fill(onboarding);
+      g.teams[ictTeam].onboarding = Array(5).fill(onboarding);
       queue(g, "rules");
       tick(g);
       const before = g.rd.active!.work;
@@ -217,7 +217,7 @@ test("the first developer hires start at Safe unless the player already set a pa
 test("the safe marker moves with recovery without changing the slider", () => {
   const g = company();
   const t = g.teams[ictTeam];
-  t.onboarding = Array(4).fill(1);
+  t.onboarding = Array(t.count).fill(1);
   queue(g, "tickets");
   assert.equal(safeSprintCapacity(g), 75);
   assert.ok(sprintWorkload(g) > 1);
@@ -267,15 +267,15 @@ test("manual sprint pace trades delivery speed for exposure to overload", () => 
     for (let i = 0; i < days; i++) tick(g);
     return g;
   }
-  const results = [undefined, 100, 150].map((value) => run(42, 1, 180, value));
+  const results = [undefined, 100, 150].map((value) => run(42, 1, 240, value));
   assert.equal(results[0].rd.sprintCapacity, 75);
   assert.deepEqual(
     results.map((g) => g.rd.done.tickets),
-    [161, 145, 90],
+    [202, 198, 116],
   );
   assert.deepEqual(
     results.map((g) => Math.round(g.teams[ictTeam].sick * 100)),
-    [0, 38, 38],
+    [0, 56, 56],
   );
   assert.equal(run(40, 2, 60, 75).resignations.length, 0);
   const overtime = run(40, 2, 60, 150);

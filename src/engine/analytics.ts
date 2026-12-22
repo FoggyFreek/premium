@@ -1,3 +1,5 @@
+import { claimValueFactor } from "./applicationRisk";
+import { partnerCostFactor } from "./hr";
 import type { Contract } from "./insuredValue";
 import { moduleSnapshot } from "./moduleBook";
 import {expectedLoss} from "./coverage";
@@ -7,7 +9,6 @@ import {
   marketFrequency,
   type Game,
   type Person,
-  type Product,
   type Params,
 } from "./model";
 import world from "../config/world.json";
@@ -22,6 +23,7 @@ import {
   lineMeasures,
   covers,
   perilProfile,
+  type Measure,
 } from "./risk";
 
 // Monthly data cube for the data room.
@@ -122,13 +124,14 @@ export const partnerPolicies = (g: Game, i: number) =>
 
 // Pricing basis: expected claims and cost per policy-year for each peril, before
 // emerging trends, catastrophe events, fraud rings and claim reviews.
-export function expectation(p: Params, a: Person, x: Product, national = 1) {
+export function expectation(p: Params, a: Person, x: Contract, national = 1) {
   const base =
       baseFrequency(p, a, x) * national * (x.wait ? (365 - p.waiting) / 365 : 1),
     risk = perilProfile(x, a.line, a.segment);
   const fraud = Math.min(
     1,
     p.fraud *
+      (x.screening?.fraud && !x.screening.condition ? 2 : 1) *
       (x.proof ? p.proofFraud : 1) *
       (x.frame && a.line === 2 ? p.frameFraud : 1),
   );
@@ -136,7 +139,7 @@ export function expectation(p: Params, a: Person, x: Product, national = 1) {
     cost: number[] = [];
   risk.weights.forEach((w, k) => {
     const rate = base * w * a.local.history[k],
-      mean = p["sev" + a.line] * risk.sev[k] * a.local.severity[k] * x.cover * a.value,
+      mean = claimValueFactor(x.screening) * p["sev" + a.line] * risk.sev[k] * a.local.severity[k] * x.cover * a.value,
       inflated = mean * p.severityFraud;
     claims.push(
       rate *
@@ -291,7 +294,8 @@ export function accrue(g: Game) {
       row[M.expCost] += cost;
     }
   }
-  g.partnerFees.forEach((fee, i) => {
+  g.partnerFees.forEach((gross, i) => {
+    const fee = gross * partnerCostFactor(g);
     g.month.f[i] += fee / 365;
     // Keep unrounded agreement-year flows across calendar and month ends.
     const o = g.offers[i];
@@ -857,6 +861,7 @@ function causeMeasures(line: number, segment: number, peril: number, metric: Stu
   const fits = (f: number, s: number) =>
     metric === "frequency" ? f < 1 : metric === "severity" ? s < 1 : f < 1 || s < 1;
   return lineMeasures(line).filter((m) => {
+    if (m.project) return false;
     if (m.exclude) return segment >= 0 && metric !== "severity" && covers(m, line, segment);
     // Line-wide terms (proof of purchase, waiting period) answer a broad excess only.
     if (!m.peril) return segment < 0 && peril < 0 && fits(m.freq, m.sev);
@@ -941,7 +946,7 @@ function diagnoseSelection(months: Month[], s: Study, head: Test, segmentsReady:
   };
 }
 
-export function diagnose(g: Game, s: Study, segmentsReady = false): Finding {
+export function diagnose(g: Game, s: Study, segmentsReady: boolean, martReady: boolean): Finding {
   const months = timeline(g).filter((m) => m.m >= s.from && m.m <= s.to);
   const F = s.focus,
     metric = s.metric,
@@ -956,7 +961,7 @@ export function diagnose(g: Game, s: Study, segmentsReady = false): Finding {
         "With the full data in, " + word + " for " + focusLabel(F) +
         " is within normal variation of the pricing basis. Nothing structural to fix.",
     };
-  if (jointFocus(F) || (demographic(F) >= 0 && months.every(m => m.groups !== undefined)))
+  if (jointFocus(F) || ((F.line < 0 || F.area < 0) && demographic(F) >= 0 && months.every(m => m.groups !== undefined)))
     return diagnoseSelection(months, s, head, segmentsReady);
   const vec = (f: Focus) => period(months, (m) => focusVec(m, f));
   const share = (parts: Vec[]) => {
@@ -997,6 +1002,15 @@ export function diagnose(g: Game, s: Study, segmentsReady = false): Finding {
     driver = grid[lead.top];
   const driverTest = test(driver.v, metric);
   const name = segments[line][driver.sg] + " " + perils[line][driver.k].toLowerCase();
+  if (F.area >= 0 && months.every(m => m.groups !== undefined)) {
+    // The cube has no province × peril intersection. Point back to a
+    // separately supported product-wide lead, never attribute it to the area.
+    const peril = { ...blank(line), peril: driver.k };
+    if (persistentDriver() && test(vec(peril), metric)?.significant)
+      return deeper(line, peril, "peril", lead.share,
+        "The same product also shows a persistent excess across the country.");
+    return diagnoseSelection(months, s, head, segmentsReady);
+  }
   // A partner's book that runs hot while your own book does not points at the partner:
   // its selection or claims handling, which no policy term on your product fixes.
   if ((F.partner ?? -1) > 0) {
@@ -1037,13 +1051,23 @@ export function diagnose(g: Game, s: Study, segmentsReady = false): Finding {
           regionalCause(g, F.area, line),
       };
   }
-  // A storm or theft wave shows as excess far above a province's share of the book.
+  // A single storm can dominate a province. Only follow the underlying risk
+  // when the same object/peril is significant in both halves of the study.
+  // Re-running the same short study cannot manufacture independent evidence.
+  function persistentDriver() {
+    const closed = months.filter(m => !m.live);
+    if (closed.length < 4 || lead.share < 0.3 || !driverTest?.significant) return false;
+    const middle = Math.floor(closed.length / 2);
+    const focus = { ...blank(line), segment: driver.sg, peril: driver.k };
+    return [closed.slice(0, middle), closed.slice(middle)].every(part =>
+      test(period(part, m => focusVec(m, focus)), metric)?.significant);
+  }
   if (cell < 0) {
     const areas = range(4).map((a) => vec({ ...blank(line), area: a })),
       where = share(areas),
       exposure = areas.reduce((n, v) => n + v[M.exposure], 0),
       weight = exposure ? areas[where.top][M.exposure] / exposure : 1;
-    if (where.share >= 0.6 && where.share >= 1.8 * weight)
+    if (where.share >= 0.6 && where.share >= 1.8 * weight && !persistentDriver())
       return {
         kind: "event",
         ratio: head.ratio,
@@ -1055,7 +1079,15 @@ export function diagnose(g: Game, s: Study, segmentsReady = false): Finding {
       };
   }
   const cause = (segment: number, peril: number, label: string): Finding => {
-    const list = causeMeasures(line, segment, peril, metric).map((m) => m.id);
+    const available = causeMeasures(line, segment, peril, metric);
+    const list = available
+      .filter(m => martReady || (!m.segments.length && m.kind !== "Device"))
+      .map((m) => m.id);
+    if (available.length && !list.length)
+      return {
+        kind: "deeper", ratio: head.ratio, measures: [],
+        text: "Repeat this study after unlocking the claims data mart to investigate targeted measures.",
+      };
     return {
       kind: "cause",
       ratio: head.ratio,
@@ -1067,6 +1099,16 @@ export function diagnose(g: Game, s: Study, segmentsReady = false): Finding {
           : "No policy measure targets this; adjust the price instead."),
     };
   };
+  // Before the data mart, follow perils without revealing individual object types.
+  if (!martReady && cell < 0) {
+    if (F.peril >= 0) return cause(-1, F.peril, perils[line][F.peril].toLowerCase() + " across all object types");
+    const parts = range(PERILS).map(peril => vec({ ...blank(line), peril }));
+    const top = share(parts);
+    if (top.share >= 0.3 && test(parts[top.top], metric)?.significant)
+      return deeper(line, { ...blank(line), peril: top.top }, "peril", top.share,
+        perils[line][top.top] + " accounts for " + pctText(top.share) + " of the excess " + word + ".");
+    return cause(-1, -1, focusLabel(F) + " as a whole (no single object type or peril)");
+  }
   if (!driverTest?.significant || lead.share < 0.3) {
     // Broad excess with no single hotspot: line-wide terms such as proof of purchase.
     return cause(F.segment, F.peril, focusLabel(F) + " as a whole (no single object type or peril)");
@@ -1147,16 +1189,34 @@ export function radar(g: Game, all = timeline(g)) {
   return out.sort((a, b) => b.z - a.z).slice(0, 6);
 }
 
-// Expected annual effect of a measure, using the last twelve months of this line.
-export function impact(all: Month[], m: { line: number; segments: string[]; peril: string; freq: number; sev: number; cost: number; exclude?: boolean }) {
-  const months = all.slice(-12),
+// Standalone projection on the reported losses before adoption. Keep the
+// adoption month out of both windows: its terms can change mid-month.
+export function impact(all: Month[], m: Measure, since?: number, params?: Params) {
+  const closed = all.filter(month => !month.live),
+    start = since === undefined ? Infinity : monthOf(since),
+    months = closed.filter(month => month.m < start).slice(-12),
     scale = months.length ? 12 / months.length : 0,
     line = m.line;
+  const before = period(months, month => lineTotal(month, line));
+  const earned = before[M.earned], losses = before[M.claimed];
+  const expenses = months.reduce((n, month) => n + costs(month, line), 0);
+  const later = months.length ? closed.filter(month => month.m > start).slice(-months.length) : [];
+  const observed = (window: Month[]) => {
+    const v = period(window, month => lineTotal(month, line));
+    return v[M.earned] > 0 ? 100 * v[M.claimed] / v[M.earned] : null;
+  };
   let saved = 0,
     cost = 0,
     premium = 0,
     policies = 0;
   const last = months.at(-1);
+  const waiting = m.flag === "wait" && before[M.exposure] > 0
+    ? Math.min(1, before[M.added] * (params?.waiting ?? 14) / (365 * before[M.exposure]))
+    : 0;
+  const reduction = m.flag === "wait" ? waiting
+    : m.flag === "proof" ? 1 - (params?.proofFactor ?? m.freq)
+    : m.flag === "frame" ? 1 - (params?.frameFactor ?? m.freq)
+    : 1 - m.freq * m.sev;
   segments[line].forEach((_, s) => {
     if (m.segments.length && !m.segments.includes(segments[line][s])) return;
     policies += last?.l[line]?.[M.active][11 + s] ?? 0;
@@ -1165,9 +1225,11 @@ export function impact(all: Month[], m: { line: number; segments: string[]; peri
       cost += m.cost * exposure;
       if (m.exclude) premium += month.l[line]?.[M.earned][11 + s] ?? 0;
       perils[line].forEach((name, p) => {
-        if (!m.exclude && m.peril && name !== m.peril) return;
+        if (!m.exclude && !m.flag && m.peril && name !== m.peril) return;
         const v = month.k[line]?.[1][s * PERILS + p] ?? 0;
-        saved += m.exclude ? v : v * (1 - m.freq * m.sev);
+        // Frame and proof affect all claims. Their additional fraud deterrence
+        // is not a reduction in the severity of every reported claim.
+        saved += m.exclude ? v : v * reduction;
       });
     }
   });
@@ -1177,5 +1239,13 @@ export function impact(all: Month[], m: { line: number; segments: string[]; peri
     premium: premium * scale,
     policies,
     net: (saved - cost - premium) * scale,
+    combined: earned > 0 ? 100 * (losses + expenses) / earned : null,
+    projected: earned > premium ? 100 * (losses - saved + expenses + cost) / (earned - premium) : null,
+    months: months.length,
+    comparison: later.length && months.length ? {
+      months: later.length,
+      before: observed(months.slice(-later.length)),
+      after: observed(later),
+    } : null,
   };
 }

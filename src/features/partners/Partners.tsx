@@ -1,3 +1,4 @@
+import { partnerCostFactor } from "../../engine/hr";
 import {
   carrierMottos,
   CarrierText,
@@ -296,7 +297,9 @@ export function Partners() {
               <p className="decisionPreview">
                 {tr("Analyst estimate ·")} {pct(o.estimate * 100)}{" "}
                 {tr("loss ratio ·")}{" "}
-                {money(o.premium * (1 - o.estimate - rate))}{" "}
+                {money(
+                  o.premium * (1 - o.estimate - rate * partnerCostFactor(g)),
+                )}{" "}
                 {tr(
                   "annual margin after commission, before purchase and other costs. Claims can vary sharply each year.",
                 )}
@@ -412,7 +415,12 @@ export function Partners() {
               <strong>{partnerRate(rate)}</strong>
               <span>
                 ≈ {money(preview.commission)}
-                {tr("/year on opening premium")}
+                {tr("/year on opening premium")}{" "}
+                {partnerCostFactor(g) < 1 &&
+                  tr(
+                    "after a {0} Compliance discount",
+                    partnerRate(1 - partnerCostFactor(g)),
+                  )}
               </span>
             </div>
             {open && (

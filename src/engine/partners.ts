@@ -1,3 +1,4 @@
+import { partnerCostFactor, partnerOversight } from "./hr";
 // Partner portfolios. Each offer is a real book of households on one product line.
 // Signing buys the book: its policies join the company register with the partner's
 // terms, and claims, renewals, fraud and analytics run through the normal engine.
@@ -462,12 +463,19 @@ function place(
   terms: Product,
   count: number,
   renewal: boolean,
+  condition = false,
 ) {
   const info = world.partners[terms.partner!];
-  if (!terms.bind)
-    return underwrite(g, a, request(g, a, terms, count, renewal, ""), renewal);
+  if (!terms.bind) {
+    const q = request(g, a, terms, count, renewal, "");
+    if (condition) q.condition = true;
+    return underwrite(g, a, q, renewal);
+  }
   if (flags(a).some(Boolean) && random(g) < info.accept.strict) return false;
-  if (info.accept.conduct && random(g) < info.accept.conduct * count) {
+  if (
+    info.accept.conduct &&
+    random(g) < info.accept.conduct * count * (1 - 0.5 * partnerOversight(g))
+  ) {
     complain(g);
     news(g, info.name + " · Complaint about a policy it sold for you");
   }
@@ -610,6 +618,7 @@ export function partnerTurn(g: Game, a: Person): boolean {
     }
     return true;
   }
+  const condition = g.contracts[a.id]?.screening?.condition;
   adjustBook(g, a, -1);
   if (excluded(o.deal, a.line, a.segment)) {
     recordReview(g, a.line, a.count, "excluded");
@@ -634,7 +643,7 @@ export function partnerTurn(g: Game, a: Person): boolean {
     ) + renewal;
   const trust = (g.rep - 50) / 400 + renewal;
   const issued =
-    roll < chance && place(g, a, agreementTerms(g, i), count, true);
+    roll < chance && place(g, a, agreementTerms(g, i), count, true, condition);
   recordReview(
     g,
     a.line,
@@ -728,7 +737,7 @@ export function partnerBook(g: Game, i: number) {
     premium += a.count * a.premium;
     commission += a.count * a.premium * (x.commission ?? 0);
   }
-  return { policies, premium, commission };
+  return { policies, premium, commission: commission * partnerCostFactor(g) };
 }
 
 // Results of a partner's book for a report year (1-based), or the open year.

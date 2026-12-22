@@ -1,5 +1,7 @@
 import { useId, useState } from "react";
 import { AnalystReports } from "./AnalystReports";
+import { Advice } from "./Advice";
+import { regionalAdvice } from "../../engine/analystAdvice";
 import { CarrierText } from "../../components/Carrier";
 import {
   Files,
@@ -13,7 +15,7 @@ import { initiative } from "../../engine/initiatives";
 import { suggest } from "../../engine/recommendations";
 import { openPrevention, dispatch, go } from "../../stores/game";
 import { introLine } from "../../engine/growth";
-import { money, pct, date, decimal } from "../../lib/format";
+import { money, pct, date, decimal, city } from "../../lib/format";
 import { world, type Game } from "../../engine/model";
 import {
   M,
@@ -40,7 +42,7 @@ import { translator } from "../../lib/i18n";
 
 const tr = translator("dataRoom");
 
-type DeskProps = {
+export type DeskProps = {
   g: Game;
   months: Month[];
   focus: Focus | null;
@@ -48,7 +50,7 @@ type DeskProps = {
   open: (f: Focus, dim: Dim | undefined, metric: StudyMetric) => void;
 };
 
-const tabs = ["Research", "Reports"] as const;
+const tabs = ["Research", "Reports", "Advice"] as const;
 type DeskTab = (typeof tabs)[number];
 
 export function Analysts(props: DeskProps) {
@@ -56,6 +58,7 @@ export function Analysts(props: DeskProps) {
   const id = useId();
   const [active, setActive] = useState<DeskTab>("Research");
   const running = runningStudies(g);
+  const regions = regionalAdvice(g);
   const slots = studySlots(g);
   const completed = g.studies.length - running.length;
   const help = tr(
@@ -87,13 +90,18 @@ export function Analysts(props: DeskProps) {
               switch (event.key) {
                 case "ArrowLeft":
                 case "ArrowRight":
-                  next = active === "Reports" ? "Research" : "Reports";
+                  next =
+                    tabs[
+                      (tabs.indexOf(active) +
+                        (event.key === "ArrowRight" ? 1 : tabs.length - 1)) %
+                        tabs.length
+                    ];
                   break;
                 case "Home":
                   next = "Research";
                   break;
                 case "End":
-                  next = "Reports";
+                  next = "Advice";
                   break;
                 default:
                   return;
@@ -106,7 +114,12 @@ export function Analysts(props: DeskProps) {
             }}
           >
             {tabs.map((tab) => {
-              const Icon = tab === "Research" ? FlaskConical : Files;
+              const Icon =
+                tab === "Research"
+                  ? FlaskConical
+                  : tab === "Advice"
+                    ? Crosshair
+                    : Files;
               return (
                 <button
                   key={tab}
@@ -120,6 +133,9 @@ export function Analysts(props: DeskProps) {
                 >
                   <Icon size={15} />
                   {tr(tab)}{" "}
+                  {tab === "Advice" && regions.length > 0 && (
+                    <span className="reportCount">{regions.length}</span>
+                  )}
                   {tab === "Reports" && completed > 0 && (
                     <span className="reportCount">{completed}</span>
                   )}
@@ -141,7 +157,33 @@ export function Analysts(props: DeskProps) {
         >
           {active === tab &&
             (tab === "Research" ? (
-              <Research {...props} running={running} slots={slots} />
+              <>
+                {!!regions.length && (
+                  <button
+                    className="priceLead"
+                    type="button"
+                    onClick={() => setActive("Advice")}
+                  >
+                    <TriangleAlert size={15} />
+                    {tr(
+                      "Check {0} pricing in {1} · {2} loss ratio",
+                      tr(world.lines[regions[0].line]),
+                      city(regions[0].area),
+                      pct(100 * regions[0].ratio),
+                    )}
+                  </button>
+                )}
+                <Research {...props} running={running} slots={slots} />
+              </>
+            ) : tab === "Advice" ? (
+              <Advice
+                {...props}
+                regions={regions}
+                open={(f, d, m) => {
+                  open(f, d, m);
+                  setActive("Research");
+                }}
+              />
             ) : (
               <AnalystReports
                 g={g}

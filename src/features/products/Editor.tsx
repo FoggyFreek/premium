@@ -1,5 +1,5 @@
 import { RivalRates } from "./RivalRates";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Area,
   AreaChart,
@@ -40,7 +40,14 @@ import { operatingBudget } from "../../engine/review";
 import { catalogueSize, costPressure, specialist } from "../../engine/growth";
 import { opportunity } from "../../engine/underwriting";
 import { lineMeasures, lossShares, perilShares } from "../../engine/risk";
-import { useGame, dispatch, go, reviewClaims } from "../../stores/game";
+import {
+  useGame,
+  dispatch,
+  go,
+  reviewClaims,
+  productFocus,
+} from "../../stores/game";
+import { regionalAdvice } from "../../engine/analystAdvice";
 import { money, pct, rounded, grouped, decimal } from "../../lib/format";
 import {
   type Product,
@@ -197,8 +204,21 @@ export function Editor({ line }: { line: number }) {
     base: clamp(Math.round(baseline.base), min, max),
   }));
   const [note, notify] = useState("");
+  const review = useRef<HTMLDivElement>(null);
+  const lead =
+    productFocus.line === line && productFocus.area !== undefined
+      ? regionalAdvice(g).find(
+          (a) => a.line === line && a.area === productFocus.area,
+        )
+      : undefined;
+  useEffect(() => {
+    review.current?.scrollIntoView?.({ block: "center" });
+  }, [productFocus]);
   const items = catalogue[line];
+  // A regional adjustment alone must preserve older schedules and exact base prices.
+  const termsEdited = useRef(false);
   const update = (patch: Partial<Product>) => {
+    if (!("regions" in patch)) termsEdited.current = true;
     set({ ...x, ...patch, modules: patch.modules ?? x.modules });
     notify("");
   };
@@ -238,6 +258,7 @@ export function Editor({ line }: { line: number }) {
     available = measures.filter(
       (m) => g.unlocked.includes(m.id) || x.measures?.includes(m.id),
     );
+  const undiscovered = measures.filter((m) => !available.includes(m));
   const severity = g.p["sev" + line],
     low = protection(g.p, x.cover, x.excess, severity) < 0.15;
   const pressure = costPressure(g, line);
@@ -276,7 +297,16 @@ export function Editor({ line }: { line: number }) {
   }
   function save() {
     if (!ok) return;
-    dispatch({ kind: "product", line, value: x });
+    const regionalOnly =
+      product &&
+      productFocus.line === line &&
+      productFocus.area !== undefined &&
+      !termsEdited.current;
+    dispatch({
+      kind: "product",
+      line,
+      value: regionalOnly ? { ...product, regions: x.regions } : x,
+    });
     notify(product ? "Changes saved" : "Product launched");
   }
   return (
@@ -748,6 +778,40 @@ export function Editor({ line }: { line: number }) {
               {tr("of")}{" "}
               {tr(forecast.active ? "your book" : "the reachable market")}
             </p>
+            {lead && (
+              <div ref={review} className="decisionPreview">
+                <b>
+                  {tr(
+                    "{0} · Reported loss ratio {1}",
+                    world.cities[lead.area].name,
+                    pct(100 * lead.ratio),
+                  )}
+                </b>
+                <p>
+                  {tr(
+                    "Check the demand curve before saving. Existing customers keep their price until renewal.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="secondary small"
+                  disabled={regionFactor(x, lead.area) === lead.target}
+                  onClick={() =>
+                    update({
+                      regions: world.cities.map((_, j) =>
+                        j === lead.area ? lead.target : regionFactor(x, j),
+                      ),
+                    })
+                  }
+                >
+                  {tr(
+                    "Preview +{0}% in {1}",
+                    Math.round((lead.target - 1) * 100),
+                    world.cities[lead.area].name,
+                  )}
+                </button>
+              </div>
+            )}
             {world.cities.map((c, i) => (
               <div className="localPrice" key={i}>
                 <Slider
@@ -808,12 +872,17 @@ export function Editor({ line }: { line: number }) {
                 }
               />
             ))}
-            {available.length < measures.length && (
+            {undiscovered.some((m) => !m.project) && (
               <p>
-                {measures.length - available.length}{" "}
+                {undiscovered.filter((m) => !m.project).length}{" "}
                 {tr(
                   "undiscovered · Study claims in the Data room to unlock measures.",
                 )}
+              </p>
+            )}
+            {undiscovered.some((m) => m.project) && (
+              <p>
+                {tr("The provider network unlocks one more service option.")}
               </p>
             )}
           </section>

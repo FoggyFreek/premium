@@ -1,3 +1,8 @@
+import {
+  investigationCapacity,
+  investigationScore,
+  investigationMinimum,
+} from "../../engine/claims";
 import { CarrierText } from "../../components/Carrier";
 import { useState } from "react";
 import { InterviewDesk } from "./Interview";
@@ -97,6 +102,27 @@ export function Claims() {
           </button>
         </Box>
         <Box title={tr("Review policy")}>
+          <label className="option">
+            <span>{tr("Let Fraud investigate suspicious claims")}</span>
+            <input
+              type="checkbox"
+              checked={!g.rules.skipInvestigations}
+              onChange={(e) => rule("skipInvestigations", +!e.target.checked)}
+            />
+          </label>
+          {!g.rules.skipInvestigations && (
+            <p>
+              {!g.teams[2].count
+                ? tr("Hire a fraud investigator to start automatic checks.")
+                : tr(
+                    "Up to {0} checks per day at {1} each for scores of {2}+ and claims of {3} or more. Investigating honest customers hurts reputation.",
+                    investigationCapacity(g),
+                    money(g.p.audit),
+                    investigationScore,
+                    money(investigationMinimum),
+                  )}
+            </p>
+          )}
           <Slider
             title={tr("Strictness")}
             info={tr(
@@ -264,7 +290,12 @@ export function Claims() {
                         {tr("Open file")}
                       </button>
                     ) : (
-                      tr(q.fraud || "Honest")
+                      <>
+                        {tr(q.fraud || "Honest")}
+                        {q.investigated && (
+                          <small> · {tr("Investigated by Fraud")}</small>
+                        )}
+                      </>
                     )
                   ) : view === "partners" ? (
                     tr("Partner settles {0}", date((q.due ?? g.day) - 1))

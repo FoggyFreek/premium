@@ -1,5 +1,5 @@
 {
-  "version": "0.46.0",
+  "version": "0.51.0",
   "rankedEquityWeight": 0.39,
   "values": {
     "campaignCost": { "start": 1, "min": 0.5, "max": 2, "comment": "Prevention campaign costs", "experimental": true },
@@ -651,21 +651,21 @@
       "experimental": true
     },
     "studyDays": {
-      "start": 12,
+      "start": 9,
       "min": 4,
       "max": 30,
       "comment": "Analyst workdays per data-room study at skill three",
       "experimental": true
     },
     "studyFee": {
-      "start": 8000,
+      "start": 5000,
       "min": 0,
       "max": 30000,
       "comment": "External data cost per data-room study",
       "experimental": true
     },
     "insight": {
-      "start": 0.5,
+      "start": 1,
       "min": 0,
       "max": 3,
       "comment": "Reputation for finding a root cause",
@@ -896,7 +896,7 @@
       "experimental": true
     },
     "rdWeeks": {
-      "start": 5,
+      "start": 4,
       "min": 3,
       "max": 10,
       "comment": "Developer-weeks per quarter for one ICT employee at skill three",
@@ -1351,7 +1351,7 @@
       "experimental": true
     },
     "proofFactor": {
-      "start": 0.95,
+      "start": 0.92,
       "min": 0.7,
       "max": 1,
       "comment": "Claim frequency with proof of purchase",
@@ -1365,7 +1365,7 @@
       "experimental": true
     },
     "frameFactor": {
-      "start": 0.8,
+      "start": 0.75,
       "min": 0.4,
       "max": 1,
       "comment": "Theft frequency with registered frames",

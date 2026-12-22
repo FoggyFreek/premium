@@ -16,8 +16,9 @@ test("claim decisions and later findings resume their own clock speed only on cl
   let now = 0;
   t.mock.method(performance, "now", () => now);
   const store = await import("../src/stores/game");
-  store.restart(5);
+  store.restart(1);
   store.dispatch({ kind: "office", city: 1 });
+  store.dispatch({ kind: "staff", team: 0, delta: 1 });
   const g = store.game;
   for (let line = 0; line < 8; line++)
     store.dispatch({ kind: "product", line, value: schedule(g.p, line) });
@@ -37,7 +38,7 @@ test("claim decisions and later findings resume their own clock speed only on cl
     return file;
   }
 
-  const coverage = arrive(35, 4);
+  const coverage = arrive(11, 4);
   assert.ok(coverage.assessment);
   const id = coverage.claim.id;
   store.closeInterviewFile();
@@ -54,14 +55,14 @@ test("claim decisions and later findings resume their own clock speed only on cl
   assert.equal(store.speed, 4);
   now += 411;
   advance();
-  assert.equal(g.day, 36);
+  assert.equal(g.day, 12);
 
   assert.equal(arrive(coverage.reviewDay, 2), coverage);
   assert.ok(coverage.result);
   store.closeInterviewFile();
   assert.equal(store.speed, 2);
 
-  const fraud = arrive(233, 4);
+  const fraud = arrive(205, 4);
   assert.equal(fraud.assessment, undefined);
   store.dispatch({ kind: "decideClaim", id: fraud.claim.id, verdict: "grant" });
   assert.ok(fraud.result);

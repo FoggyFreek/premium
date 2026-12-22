@@ -56,6 +56,7 @@ test("temporary consultants cost money and lose their tenure on dismissal", () =
 
 test("insurance volume cannot reroll the market", () => {
   const g = company(), control = company();
+  act(g, { kind: "staff", team: 0, delta: 1 });
   act(g, {kind:"product", line:0, value: standard(g.p,0)});
   for (let d=0; d<365; d++) {
     tick(g);

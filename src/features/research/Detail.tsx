@@ -7,6 +7,7 @@ import { developmentPreview } from "../../engine/review";
 import {
   chain,
   developmentSchedule,
+  discoveriesNeeded,
   gains,
   isSprint,
   projects,
@@ -97,6 +98,7 @@ export function ProjectCard({
   const next = [...rd.backlog, id];
   const canAdd = validBacklog(g, next);
   const locked = !done && !active && index < 0 && !canAdd;
+  const researchLocked = discoveriesNeeded(g, x) > 0;
   const missing = x.requires.filter(
     (key) =>
       rd.done[key] === undefined &&
@@ -150,7 +152,9 @@ export function ProjectCard({
       ? "In development"
       : index >= 0
         ? tr("Queued · #{0}", index + 1)
-        : tr("Needs {0}", missing.length);
+        : researchLocked
+          ? tr("Discoveries {0}/{1}", g.insights, x.insights!)
+          : tr("Needs {0}", missing.length);
   const add = () => {
     show();
     update(next);
@@ -248,6 +252,15 @@ export function ProjectCard({
           >
             <h3>{tr(x.name)}</h3>
             <Benefits g={g} x={x} />
+            {researchLocked && (
+              <p className="amber">
+                {tr(
+                  "Complete studies that unlock new measures in the Data room. You have made {0} of {1} discoveries.",
+                  g.insights,
+                  x.insights!,
+                )}
+              </p>
+            )}
             {missing.length > 0 && (
               <p className="amber">
                 {tr("Queue first ·")}{" "}
@@ -299,7 +312,9 @@ function Detail({
   const { rd } = g;
   const { id } = x;
   const active = rd.active?.id === id;
-  const unlocks = projects.filter((p) => p.requires.includes(id));
+  const unlocks = projects.filter(
+    (p) => p.requires.includes(id) && !discoveriesNeeded(g, p),
+  );
   const impact = developmentPreview(g, [id]);
   const next = rd.backlog[0] ?? (canAdd ? id : undefined);
   const margin = next ? developmentPreview(g, [next]).margin : 0;

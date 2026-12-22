@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { create, market, standard, world, type Game } from "../src/engine/model";
+import {
+  create,
+  market,
+  standard,
+  world,
+  type Game,
+} from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
 import { opportunity, screen, batchSize } from "../src/engine/underwriting";
@@ -48,8 +54,24 @@ test("market size uses ownership, quotes use accessible samples, previews leave 
   assert.equal(live.active, g.lines[0].active);
   assert.ok(Math.abs(live.shares.reduce((s, n) => s + n, 0) - 1) < 1e-8);
 });
+test("small books start with automatic acceptance and explicit review still takes priority", () => {
+  const g = start();
+  advance(g, 2);
+  assert.ok(g.policies > 0 && g.policies < 5000);
+  assert.equal(g.desk.pending.length, 0);
+  g.rules.reviewAll = 1;
+  advance(g, 2);
+  const first = g.desk.pending[0];
+  assert.ok(first);
+  act(g, { kind: "staff", team: 0, delta: 1 });
+  g.rules.reviewAll = 0;
+  advance(g, 2);
+  assert.ok(g.desk.pending.includes(first));
+});
+
 test("manual review creates no exposure before approval, locks terms and rejects duplicate decisions", () => {
   const g = start();
+  act(g, { kind: "staff", team: 0, delta: 1 });
   g.rules.reviewAll = 1;
   advance(g, 5);
   assert.equal(g.policies, 0);
@@ -216,6 +238,7 @@ test("customer selection weights losses and premiums, with no estimate for a clo
 
 test("strong loyalty and sales incentives cannot retain a book priced 50% above market", () => {
   const g = start();
+  act(g, { kind: "staff", team: 0, delta: 1 });
   g.p.reprice = 99999;
   g.cash = 30e6;
   advance(g, 365);

@@ -10,7 +10,7 @@ import {
 } from "./republic";
 import { M, period, vectors } from "./analytics";
 import { perils } from "./risk";
-import { dataDown, dimReady } from "./systems";
+import { dataDown } from "./systems";
 
 // This projection is also the entire statistical input to the pricing trial.
 // Never pass a Republic, Game, future dates or individual customers to a strategy.
@@ -35,7 +35,7 @@ export function productResearch(g: Game) {
     const national = families.map((f) => rates(f, -1));
     function experience(dim: "peril" | "province" | "product", index: number) {
       const v = period(
-        dim === "peril" && !dimReady(g, "peril") ? [] : months,
+        months,
         (m) => vectors(m, line, dim)[index],
       );
       const claims = v[M.claims],
@@ -68,7 +68,7 @@ export function productResearch(g: Game) {
     };
   });
   return {
-    detail: dimReady(g, "peril") && !dataDown(g),
+    detail: !dataDown(g),
     through: yearLabel(cutoff - 1),
     months: months.length,
     analyst,

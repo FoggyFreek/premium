@@ -1,0 +1,256 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { act, adjustBook, underwrite } from "../src/engine/actions";
+import {
+  baseFrequency,
+  create,
+  standard,
+  type Game,
+  type Claim,
+} from "../src/engine/model";
+import {
+  claimValueFactor,
+  fraudMultiplier,
+} from "../src/engine/applicationRisk";
+import { brokerCostFactor } from "../src/engine/hr";
+import { tick } from "../src/engine/tick";
+import {
+  buyer,
+  opportunity,
+  competition,
+  expire,
+  readyRequests,
+  weeklyChecks,
+  type Request,
+} from "../src/engine/underwriting";
+import { changeReserve } from "../src/engine/performance";
+import { processClaimQueue } from "../src/engine/claims";
+import { serializeGame, deserializeGame } from "../src/stores/save";
+
+function book() {
+  const g = create(537);
+  act(g, { kind: "office", city: 0 });
+  g.day = 1;
+  g.p.turnover = 0;
+  return g;
+}
+function request(g: Game, id = 0): Request {
+  const a = g.agents[id];
+  Object.assign(a, { verified: true, prior: 2, missed: 2, value: 1.25 });
+  const terms = standard(g.p, a.line);
+  act(g, { kind: "product", line: a.line, value: terms });
+  return {
+    id: ++g.desk.serial,
+    agent: id,
+    count: 7,
+    day: g.day,
+    premium: 400,
+    terms,
+    claims: 2,
+    verified: true,
+    reason: "",
+    renewal: false,
+    decision: "Pending",
+  };
+}
+test("a weekly batch gives seven full days after release and ignores early and late clicks", () => {
+  const g = book();
+  g.policies = 5000;
+  const q = request(g),
+    r = request(g, 1);
+  for (const x of [q, r])
+    assert.equal(underwrite(g, g.agents[x.agent], x, false), false);
+  const approve = {
+    kind: "decide",
+    id: q.id,
+    accept: true,
+    condition: true,
+  } as const;
+  act(g, approve);
+  assert.equal(readyRequests(g).length, 0);
+  assert.equal(g.book.length, 0);
+  g.day = 7;
+  assert.deepEqual(readyRequests(g), [q, r]);
+  g.day = 13;
+  expire(g);
+  act(g, approve);
+  act(g, approve);
+  assert.equal(g.y.items.checks, 84);
+  assert.equal(g.y.items.arrears, undefined);
+  assert.ok(g.contracts[0].screening?.condition);
+  assert.equal(
+    baseFrequency(g.p, g.agents[0], g.contracts[0]),
+    baseFrequency(g.p, g.agents[0], q.terms),
+  );
+  g.day = 14;
+  expire(g);
+  act(g, { ...approve, id: r.id });
+  assert.equal(g.desk.expired, 7);
+  assert.equal(g.book.length, 1);
+});
+test("unconditional flags affect their own risks and unpaid premiums leave with the book", () => {
+  const g = book(),
+    q = request(g),
+    a = g.agents[0];
+  assert.ok(underwrite(g, a, q, false));
+  const x = g.contracts[0];
+  assert.ok(
+    Math.abs(baseFrequency(g.p, a, x) / baseFrequency(g.p, a, q.terms) - 1.2) <
+      1e-10,
+  );
+  assert.equal(claimValueFactor(x.screening), 1.15);
+  assert.equal(fraudMultiplier(a, x.screening), 2);
+  assert.equal(g.feeSplit.unpaid, 700);
+  assert.equal(g.y.items.arrears, 175);
+  tick(g);
+  assert.ok((g.y.items.unpaid ?? 0) >= 700 / 365);
+  adjustBook(g, a, -1);
+  assert.ok((g.feeSplit.unpaid ?? 0) < 700);
+});
+test("automatic checks cap weekly volume, preserve rules, and survive saving", () => {
+  const g = book();
+  act(g, { kind: "staff", team: 0, delta: 1 });
+  const q = request(g),
+    a = g.agents[0];
+  q.count = weeklyChecks(g);
+  assert.ok(underwrite(g, a, q, false));
+  const x = g.contracts[0];
+  assert.equal(g.y.items.checks, 4 * q.count);
+  assert.equal(claimValueFactor(x.screening), 1);
+  assert.equal(fraudMultiplier(a, x.screening), 1);
+  assert.equal(baseFrequency(g.p, a, x), 0.9 * baseFrequency(g.p, a, q.terms));
+  assert.equal(g.feeSplit.unpaid, undefined);
+  const r = request(g, 1);
+  assert.equal(underwrite(g, g.agents[1], r, false), false);
+  assert.equal(r.reviewDay, 7);
+  const restored = deserializeGame(serializeGame(g));
+  assert.deepEqual(restored.desk.checks, g.desk.checks);
+  assert.deepEqual(restored.contracts[0].screening, x.screening);
+  g.day = 8;
+  const next = request(g, 2);
+  g.rules.repeated = 2;
+  assert.equal(underwrite(g, g.agents[2], next, false), false);
+  assert.equal(next.decision, "Declined");
+  g.rules.repeated = 0;
+  assert.ok(underwrite(g, g.agents[3], request(g, 3), false));
+});
+test("empty service reduces direct renewal chances by nine points at scale", () => {
+  const g = book(),
+    a = g.agents[0],
+    x = request(g).terms;
+  a.owner = 0;
+  g.policies = 22000;
+  const market = competition(g, a.line);
+  const chance = () => buyer(g, a, x, market).probability(x.base * 0.8);
+  const empty = chance();
+  g.teams[4].count = 1;
+  assert.ok(Math.abs(chance() - empty - 0.09) < 1e-9);
+});
+test("healthy support capacity lets a sick team recover without extra hiring", () => {
+  const g = book();
+  act(g, { kind: "staff", team: 4, delta: 1 });
+  const t = g.teams[4];
+  t.skill = 3;
+  t.onboarding = [0];
+  t.sick = 0.2;
+  t.over = 90;
+  g.policies = 20000;
+  g.day = 6;
+  g.p.load = 1;
+  tick(g);
+  assert.ok(t.load > 1);
+  assert.equal(t.over, 0);
+  assert.ok(t.sick < 0.2);
+});
+test("Fraud screens on visible score and amount, including honest files, and releases reserves once", () => {
+  const g = book(),
+    a = g.agents[0];
+  act(g, { kind: "staff", team: 2, delta: 1 });
+  const queue = (id: number, score: number, amount: number, fraud: string) => {
+    const q: Claim = {
+      id,
+      score,
+      amount,
+      fraud,
+      line: a.line,
+      agent: a.id,
+      day: g.day,
+      area: a.area,
+      status: "",
+      shop: 0,
+    };
+    g.queue.push(q);
+    changeReserve(g, a, amount);
+    return q;
+  };
+  const low = queue(1, 69, 2500, "fraud"),
+    small = queue(2, 89, 999, "fraud"),
+    honest = queue(3, 70, 1000, "");
+  g.rules.skipInvestigations = 1;
+  processClaimQueue(g);
+  assert.equal(g.queue.length, 3);
+  g.rules.skipInvestigations = 0;
+  processClaimQueue(g);
+  processClaimQueue(g);
+  assert.deepEqual(g.queue, [low, small]);
+  assert.ok(honest.investigated);
+  assert.equal(honest.paid, 1000);
+  assert.equal(g.y.reserveChange, 3499);
+  assert.equal(g.y.items.investigations, g.p.audit);
+});
+
+test("underwriters verify existing conditions at renewal and never reprice the risk midterm", () => {
+  const g = book(),
+    a = g.agents[0],
+    q = request(g);
+  act(g, { kind: "staff", team: 0, delta: 1 });
+  assert.ok(underwrite(g, a, q, false));
+  const ordinary = baseFrequency(g.p, a, q.terms);
+  act(g, { kind: "staff", team: 0, delta: -1 });
+  assert.equal(baseFrequency(g.p, a, g.contracts[0]), ordinary * 0.9);
+  for (const staffed of [false, true]) {
+    if (staffed) act(g, { kind: "staff", team: 0, delta: 1 });
+    const prior = g.contracts[0].screening!;
+    adjustBook(g, a, -1);
+    const renewal = {
+      ...request(g),
+      renewal: true,
+      condition: prior.condition,
+    };
+    assert.ok(underwrite(g, a, renewal, true));
+    assert.equal(
+      baseFrequency(g.p, a, g.contracts[0]),
+      ordinary * (staffed ? 0.9 : 1),
+    );
+    assert.equal(g.contracts[0].screening?.condition, true);
+    assert.equal(g.y.items.checks, 4 * q.count);
+  }
+});
+test("Customer service reduces broker administration in both forecasts and the daily ledger", () => {
+  const g = book(),
+    q = request(g),
+    a = g.agents[0];
+  a.channel = 1;
+  const before = opportunity(g, a.line, q.terms);
+  act(g, { kind: "staff", team: 4, delta: 1 });
+  const t = g.teams[4];
+  Object.assign(t, { skill: 3, sick: 0, load: 0 });
+  assert.equal(brokerCostFactor(g), 0.6);
+  const after = opportunity(g, a.line, q.terms);
+  assert.ok(after.expectedDirectCosts < before.expectedDirectCosts);
+  assert.equal(after.expectedPremium, before.expectedPremium);
+  t.load = 2;
+  assert.equal(brokerCostFactor(g), 0.8);
+  t.load = 0;
+  assert.ok(underwrite(g, a, q, false));
+  tick(g);
+  const { devices, partners, unpaid = 0 } = g.feeSplit;
+  const gross = g.fees - devices - partners - unpaid;
+  assert.ok(gross > 0);
+  assert.ok(Math.abs(g.y.items.brokers - (gross * 0.6) / 365) < 1e-8);
+  assert.ok(Math.abs(g.y.items.unpaid - unpaid / 365) < 1e-8);
+  assert.ok(
+    Math.abs(g.y.costs - Object.values(g.y.items).reduce((a, b) => a + b, 0)) <
+      1e-6,
+  );
+});

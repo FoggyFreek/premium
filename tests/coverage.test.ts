@@ -77,6 +77,7 @@ test("module margin trends compare equal periods including the live month", () =
 function start() {
   const g = create(537);
   act(g, { kind: "office", city: 0 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   return g;
 }
 function advance(g: Game, n: number) {
@@ -303,7 +304,7 @@ test("published evidence gates and deterministic replay of object pricing", () =
     x = schedule(g.p, 3);
   const opening = productResearch(g);
   assert.equal(opening.months, 0);
-  assert.equal(opening.detail, false);
+  assert.equal(opening.detail, true);
   assert.equal(opening.lines[3].national[0].change, null);
   x.modules[2].mode = "optional";
   x.modules[2].byObject = [1, 2, 3, 4];
@@ -323,12 +324,14 @@ test("published evidence gates and deterministic replay of object pricing", () =
   const data = productResearch(g);
   assert.equal(data.through, opening.through);
   assert.ok(data.months > 0);
-  assert.equal(data.lines[3].perils[0].claims, 0);
+  assert.ok(data.lines[3].book.claims > 0);
+  assert.equal(data.lines[3].perils.reduce((n, p) => n + p.claims, 0), data.lines[3].book.claims);
   const copy = replay({
     seed: g.seed,
     day: g.day,
     logs: [
       { day: 0, kind: "decision", action: { kind: "office", city: 0 } },
+      { day: 0, kind: "decision", action: { kind: "staff", team: 0, delta: 1 } },
       { day: 0, kind: "decision", action: edit },
       { day: 90, kind: "decision", action: revised },
     ],
@@ -345,6 +348,7 @@ test("the archive preserves issued modules, historical claims and premium alloca
     "terms",
   );
   act(g, { kind: "office", city: 0 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   for (const line of [2, 3, 5]) {
     const x = schedule(g.p, line);
     x.modules.push(moduleOf(catalogue[line][3], "optional"));

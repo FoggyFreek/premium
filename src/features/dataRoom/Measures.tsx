@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronRight, LockKeyhole } from "lucide-react";
 import { preventionReview } from "../../engine/review";
-import { dispatch } from "../../stores/game";
+import { dispatch, reviewProject } from "../../stores/game";
 import { money, pct, date } from "../../lib/format";
 import { world, type Game } from "../../engine/model";
 import { impact, type Month } from "../../engine/analytics";
@@ -36,7 +36,8 @@ export function Measures({
     list = catalogue.filter(
       (m) => g.unlocked.includes(m.id) || chosen.includes(m.id),
     ),
-    hidden = catalogue.length - list.length;
+    hidden = catalogue.length - list.length,
+    service = catalogue.find((m) => m.project && !list.includes(m))?.project;
   for (const id of g.book) {
     const a = g.agents[id];
     if (a.line !== line) continue;
@@ -72,15 +73,16 @@ export function Measures({
       <div className="measureGrid">
         {list.map((m) => {
           const on = chosen.includes(m.id),
-            est = impact(all, m),
             since = [...g.measureLog]
               .reverse()
-              .find((e) => e.id === m.id && e.on);
+              .find((e) => e.id === m.id && e.on),
+            est = impact(all, m, on ? since?.day : undefined, g.p),
+            comparison = est.comparison;
           const base = eligible.get(m.id) ?? 0,
             share = base ? (100 * (adopted.get(m.id) ?? 0)) / base : 0;
 
           const open = expanded === m.id;
-          const data = est.policies || est.saved || est.premium;
+          const data = est.combined !== null;
           const effects: [string, string][] = [];
           if (m.effects) {
             for (const effect of m.effects) {
@@ -157,6 +159,22 @@ export function Measures({
                 {tr(on ? "Remove" : "Add to terms")}
               </button>
               <div className="chips measureEffects">
+                {data && (
+                  <span>
+                    <em>{tr("Est. net / yr")}</em>{" "}
+                    <b className={est.net < 0 ? "bad" : "good"}>
+                      {money(est.net)}
+                    </b>
+                  </span>
+                )}
+                {est.combined !== null && est.projected !== null && (
+                  <span>
+                    <em>{tr("Projected product COR")}</em>{" "}
+                    <b>
+                      {pct(est.combined)} → {pct(est.projected)}
+                    </b>
+                  </span>
+                )}
                 {effects.map(([label, value]) => (
                   <span key={label}>
                     <em>{label}</em> <b>{value}</b>
@@ -171,14 +189,48 @@ export function Measures({
                     )}
                     {tr(m.info)}
                   </p>
-                  {!data && <p>{tr("No data for this product yet")}</p>}
+                  {data ? (
+                    <p>
+                      {tr(
+                        "Estimate based on {0} complete months before the change. It assumes full adoption and unchanged demand. Net savings deduct device costs and any premium lost to excluded groups. Estimates overlap.",
+                        est.months,
+                      )}
+                    </p>
+                  ) : (
+                    <p>
+                      {tr(
+                        "A projection needs earned premium in a complete month before adoption.",
+                      )}
+                    </p>
+                  )}
                   {on && since && (
                     <dl>
                       <div>
                         <dt>{tr("Since")}</dt>
                         <dd>{date(since.day)}</dd>
                       </div>
+                      {comparison?.before != null &&
+                        comparison.after != null && (
+                          <div>
+                            <dt>{tr("Observed product loss ratio")}</dt>
+                            <dd>
+                              {pct(comparison.before)} → {pct(comparison.after)}
+                            </dd>
+                          </div>
+                        )}
                     </dl>
+                  )}
+                  {on && since && (
+                    <p>
+                      {comparison?.before != null && comparison.after != null
+                        ? tr(
+                            "Comparing {0} full months before adoption with the latest {0} full months after it. Prices, other measures and events also affect the result.",
+                            comparison.months,
+                          )
+                        : tr(
+                            "The comparison needs complete months with earned premium before and after adoption.",
+                          )}
+                    </p>
                   )}
                 </div>
               )}
@@ -197,11 +249,22 @@ export function Measures({
               hidden,
             )}
           </summary>
-          <p>
-            {tr(
-              "Use analyst reviews and root-cause studies to discover measures.",
-            )}
-          </p>
+          {hidden > (service ? 1 : 0) && (
+            <p>
+              {tr(
+                "Use analyst reviews and root-cause studies to discover measures.",
+              )}
+            </p>
+          )}{" "}
+          {service && (
+            <button
+              type="button"
+              className="link"
+              onClick={() => reviewProject(service)}
+            >
+              {tr("Develop the provider network to unlock a service option.")}
+            </button>
+          )}
         </details>
       )}
       {review.groups.size > 0 && (

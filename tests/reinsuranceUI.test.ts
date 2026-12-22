@@ -25,6 +25,7 @@ test("renewal screen schedules, clears, rolls forward and copies annual selectio
   const { game } = await import("../src/stores/game");
   Object.assign(game, create(70));
   act(game, { kind: "office", city: 1 });
+  act(game, { kind: "staff", team: 0, delta: 1 });
   act(game, { kind: "product", line: 0, value: standard(game.p, 0) });
   const ui = render(createElement(Reinsurance));
   assert.ok(

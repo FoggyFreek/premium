@@ -54,6 +54,8 @@ export const costGroups: { label: string; items: [string, string][] }[] = [
       ["investigations", "Claim investigations"],
       ["followUp", "Overdue claim follow-up"],
       ["arrears", "Arrears collection"],
+      ["unpaid", "Unpaid premiums"],
+      ["checks", "Application checks"],
     ],
   },
   {

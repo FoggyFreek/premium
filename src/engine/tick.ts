@@ -2,6 +2,12 @@ import { advancePrevention, closePrevention } from "./prevention";
 import { claimsWork } from "./stp";
 import {
   hrSupport,
+  partnerCostFactor,
+  brokerCostFactor,
+  brokerFees,
+  supportTeam,
+  supportCapacity,
+  supportSickLimit,
   hrTeam,
   nextSkill,
   onboardingDays,
@@ -163,6 +169,7 @@ function renew(g: Game, a: Person) {
     a.owner = competitor;
     return;
   }
+  const condition = ours && g.contracts[a.id]?.screening?.condition;
   const { adjust, probability, terms, review } = buyer(g, a, x, market);
   const chance = probability(x.base) * (!ours && networkDown(g) ? 0.5 : 1);
   if (ours) adjustBook(g, a, -1);
@@ -182,6 +189,7 @@ function renew(g: Game, a: Person) {
       verified: a.verified || a.caught > 0,
       reason: "",
       renewal: ours,
+      ...(condition && { condition }),
       decision: "Pending",
     };
     if (g.rules.mislead) g.audit.evidence.misleading += q.count;
@@ -217,20 +225,23 @@ export function resignationReason(overload: number, morale: number, hrSkill: num
 }
 
 function workforce(g: Game) {
+  // Match the commission booked before today’s training and resignations.
+  const partnerFactor = partnerCostFactor(g);
+  const brokerFactor = brokerCostFactor(g);
   const { p } = g,
     support = hrSupport(g),
     progress = 1 / onboardingDays(support),
     study = partnerWork(g);
   // Policies a partner binds, and claims it settles, are not your teams' work.
   const volume = g.policies / p.claimCapacity,
+    // These two teams already receive the 20% productivity bonus.
+    perPolicy = 1.2 / supportCapacity,
     work = [
-      Math.max(0, g.policies - g.delegated[0]) / p.claimCapacity,
+      Math.max(0, g.policies - g.delegated[0]) * perPolicy,
       claimsWork(g).load,
       volume * 0.55,
-      volume * 0.45 +
-        study +
-        0.5 * g.studies.filter((s) => !s.done).length,
-      volume * 1.3,
+      volume * 0.45 + study + 0.5 * g.studies.filter((s) => !s.done).length,
+      g.policies * perPolicy,
       volume * 0.5,
       g.teams.reduce((s, t) => s + t.count, 0) / staffPerHR,
       g.stocks.length / p.adviceCapacity,
@@ -249,12 +260,14 @@ function workforce(g: Game) {
       t.onboarding[j] = Math.max(0, t.onboarding[j] - progress);
     const capacity = employeeCapacity(g, i);
     t.load = work[i] / (t.count * capacity);
-    t.over = t.load > p.load ? t.over + 1 : 0;
+    const healthyLoad = supportTeam(i) ? t.load * (1 - t.sick) : t.load;
+    t.over = healthyLoad > p.load ? t.over + 1 : 0;
     if (g.day % 7 === 0)
       t.sick = clamp(
-        t.sick + p.sick * (t.over > p.weeks * 7 ? 1 - support / 2 : -1 - support / 2),
+        t.sick +
+          p.sick * (t.over > p.weeks * 7 ? 1 - support / 2 : -1 - support / 2),
         0,
-        0.65,
+        supportTeam(i) ? supportSickLimit : 0.65,
       );
     const training = trainingRate(g, i);
     const payroll = t.count * (salary(p, i) + training);
@@ -264,15 +277,11 @@ function workforce(g: Game) {
     const hrSkill = 5 * support;
     const overload = t.over ? p.overload : 1;
     // Adding HR must not reroll departures in investment and ICT.
-    const roll = i === hrTeam
-      ? random({ rng: streamSeed(g, 13, i) })
-      : random(g);
+    const roll =
+      i === hrTeam ? random({ rng: streamSeed(g, 13, i) }) : random(g);
     if (
       roll <
-      ((t.count * p.turnover) / 365) *
-        leaving *
-        overload *
-        (1 - 0.1 * hrSkill)
+      ((t.count * p.turnover) / 365) * leaving * overload * (1 - 0.1 * hrSkill)
     ) {
       // Keep employee selection and reasons independent of other teams' rolls.
       const draw = { rng: streamSeed(g, 12, i) };
@@ -281,7 +290,12 @@ function workforce(g: Game) {
       t.onboarding.splice(employee, 1);
       if (i === consultantTeam) g.consultantDays.splice(employee, 1);
       t.count--;
-      const reason = resignationReason(overload, leaving, hrSkill, random(draw));
+      const reason = resignationReason(
+        overload,
+        leaving,
+        hrSkill,
+        random(draw),
+      );
       g.resignations.push({
         team: i,
         day: g.day,
@@ -300,16 +314,20 @@ function workforce(g: Game) {
   const rent = p["office" + g.office] * p.rent;
   const maintenance = upkeep(g);
   const running = general + rent + wages + maintenance;
-  const { devices, partners } = g.feeSplit;
+  const { devices, partners, unpaid = 0 } = g.feeSplit;
+  const brokers = brokerFees(g) * brokerFactor;
   g.impact.current.devices += devices / 365;
-  cost(g, (running + g.fees) / 365, {
+  const dailyCost =
+    (running + devices + unpaid + partners * partnerFactor + brokers) / 365;
+  cost(g, dailyCost, {
     ...items,
     overhead: general / 365,
     rent: rent / 365,
     upkeep: maintenance / 365,
     devices: devices / 365,
-    partners: partners / 365,
-    brokers: (g.fees - devices - partners) / 365,
+    partners: (partners * partnerFactor) / 365,
+    unpaid: unpaid / 365,
+    brokers: brokers / 365,
   });
 
   g.consultantDays.length = g.teams[consultantTeam].count;
@@ -516,7 +534,7 @@ function studies(g: Game) {
           measures: ["proof-" + s.focus.line],
           text: "The desk reviewed your application process. Require proof of purchase on new and renewed policies to deter inflated claims. Future studies use your claims history to identify specific risks.",
         }
-      : diagnose(g, s, hasFeature(g, "segments"));
+      : diagnose(g, s, hasFeature(g, "segments"), hasFeature(g, "mart"));
     // Only a new discovery counts as insight; repeat findings unlock nothing.
     const found = s.result.measures.filter((id) => !g.unlocked.includes(id));
     if (found.length) {
@@ -866,7 +884,9 @@ function accruePremiums(g: Game) {
     l.policyDays += l.active;
   }
   g.partnerFees.forEach(
-    (fee, i) => (g.lines[world.partners[i].line].commission += fee / 365),
+    (fee, i) =>
+      (g.lines[world.partners[i].line].commission +=
+        (fee * partnerCostFactor(g)) / 365),
   );
   accrue(g);
   studies(g);

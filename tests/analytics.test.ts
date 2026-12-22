@@ -40,6 +40,7 @@ const close = (a: number, b: number, eps = 1e-3) =>
 function start(seed = 211, params = defaults) {
   const g = create(seed, params);
   act(g, { kind: "office", city: 0 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   world.lines.forEach((_, line) =>
     act(g, { kind: "product", line, value: standard(g.p, line) }),
   );
@@ -160,6 +161,7 @@ test("analysts trace an e-bike theft wave to its root cause, which unlocks the l
   steady(77);
   const g = create(77, p);
   act(g, { kind: "office", city: 0 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   act(g, { kind: "product", line: 2, value: standard(g.p, 2) });
   act(g, { kind: "staff", team: 1, delta: 2 });
   act(g, { kind: "staff", team: 3, delta: 1 });

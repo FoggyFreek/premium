@@ -61,3 +61,29 @@ export function onboardingOutput(g: Game, team: number) {
   const remaining = t.onboarding.reduce((sum, n) => sum + n, 0);
   return 1 - (0.25 * remaining) / t.count;
 }
+
+// These teams can recover when their healthy staff could handle the book.
+export const supportTeam = (i: number) => i === 0 || (i >= 2 && i <= 5);
+export const supportSickLimit = 0.2;
+export const supportCapacity = 22000;
+
+function supportCoverage(g: Game, team: number) {
+  const t = g.teams[team];
+  return t.count
+    ? Math.min(1, (t.skill * (1 - t.sick)) / (3 * Math.max(1, t.load)))
+    : 0;
+}
+
+// The policy register holds gross fees. Apply staff savings only when accruing
+// each day so a staffing change cannot rewrite a closed period.
+export function brokerFees(g: Game) {
+  const { devices, partners, unpaid = 0 } = g.feeSplit;
+  return g.fees - devices - partners - unpaid;
+}
+
+// Customer service handles routine broker administration in-house.
+export const brokerCostFactor = (g: Game) => 1 - 0.4 * supportCoverage(g, 4);
+
+/** Compliance verifies partner invoices and checks delegated sales. */
+export const partnerOversight = (g: Game) => supportCoverage(g, 5);
+export const partnerCostFactor = (g: Game) => 1 - 0.35 * partnerOversight(g);

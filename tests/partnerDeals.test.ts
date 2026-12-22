@@ -38,6 +38,17 @@ const buy = (g: Game) => act(g, { kind: "accept", id: 0 });
 const renew = (g: Game, measures?: string[]) =>
   act(g, { kind: "renewPartner", id: 0, measures });
 
+test("strong reputation earns a larger price cut at the first negotiation", () => {
+  for (const rep of [50, 70, 90]) {
+    const g = company(rep);
+    bid(g, 18);
+    assert.equal(
+      g.offers[0].deal.response,
+      rep === 90 ? "accepted" : "refused",
+    );
+  }
+});
+
 test("unsupported bids, adverse evidence and reputation change the same negotiation", () => {
   const g = company(),
     o = g.offers[0];

@@ -480,7 +480,7 @@ export function Room() {
               pick={(f) => setFocus(focus && sameFocus(f, focus) ? null : f)}
             />
           )}
-          {lineScope && dimReady(g, "peril") && (
+          {lineScope && hasFeature(g, "mart") && (
             <ModuleResults g={g} line={scope} from={from} label={tr(ranges.find((r) => r.n === range)!.label)} />
           )}
         </section>

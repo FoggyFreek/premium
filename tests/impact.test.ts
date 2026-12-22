@@ -10,6 +10,7 @@ import { perilProfile, perils } from "../src/engine/risk";
 function company() {
   const g = create(736259);
   act(g, { kind: "office", city: 0 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   return g;
 }
 function claim(g: Game) {

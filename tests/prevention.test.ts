@@ -112,6 +112,7 @@ function company(direct = true) {
     rdIncident: 0,
   });
   act(g, { kind: "office", city: 0 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   if (direct)
     world.lines.forEach((_, line) =>
       act(g, { kind: "product", line, value: standard(g.p, line) }),

@@ -7,7 +7,8 @@ import { createChartWindow } from "./chartWindow";
 import { create, standard } from "../src/engine/model";
 
 import { act } from "../src/engine/actions";
-import { blank } from "../src/engine/analytics";
+import { groupKey, packGroups } from "../src/engine/cohorts";
+import { blank, newMonth, cellsOf } from "../src/engine/analytics";
 import { tick } from "../src/engine/tick";
 
 const window = createChartWindow();
@@ -22,6 +23,7 @@ test("Data Room multi-select, split, analyst focus and clear stay in sync", () =
   game.p.rdIncident = -1;
   game.p.turnover = 0;
   act(game, { kind: "office", city: 0 });
+  act(game, { kind: "staff", team: 0, delta: 1 });
   act(game, { kind: "staff", team: 3, delta: 1 });
   act(game, { kind: "product", line: 0, value: standard(game.p, 0) });
   for (let i = 0; i < 60; i++) tick(game);
@@ -130,6 +132,7 @@ test("the first analyst review leads to usable terms without a statistical alert
   game.p.rdIncident = -1;
   game.p.turnover = 0;
   act(game, { kind: "office", city: 1 });
+  act(game, { kind: "staff", team: 0, delta: 1 });
   act(game, { kind: "staff", team: 3, delta: 1 });
   act(game, { kind: "product", line: 0, value: standard(game.p, 0) });
   for (let i = 0; i < 42; i++) tick(game);
@@ -162,9 +165,23 @@ test("the first analyst review leads to usable terms without a statistical alert
   fireEvent.click(reports);
   assert.ok(ui.getByText("First review complete"));
   fireEvent.click(ui.getByRole("button", { name: /Review measures/ }));
+  assert.ok(ui.getByText("Projected product COR"));
+  assert.ok(ui.getByText("Est. net / yr"));
+  fireEvent.click(research);
+  const theft = ui.getByRole("button", { name: /^Theft ·/ });
+  fireEvent.click(theft);
+  assert.equal(theft.getAttribute("aria-pressed"), "true");
+  assert.match(
+    ui.container.querySelector(".focusLabel b")!.textContent!,
+    /Car › Theft/,
+  );
   fireEvent.click(ui.getByRole("button", { name: "Add to terms" }));
   assert.equal(game.products[0]?.proof, true);
   assert.equal(ui.queryByRole("button", { name: /Start review/ }), null);
+  for (let i = 0; i < 95; i++) tick(game);
+  ui.rerender(createElement(DataRoom));
+  fireEvent.click(ui.getByRole("button", { name: /Proof of purchase/ }));
+  assert.ok(ui.getByText("Observed product loss ratio"));
 });
 
 test("reports show the retained history by completion date and a lead opens Research", () => {
@@ -235,4 +252,35 @@ test("Risk measures separate values and expand without changing terms", async ()
   fireEvent.click(toggle);
   assert.ok(ui.getByText("Fraud share"));
   assert.equal(toggle.getAttribute("aria-expanded"), "false");
+});
+
+test("regional advice opens the right pricing draft without repricing a policy", async () => {
+  const store = await import("../src/stores/game");
+  const { Products } = await import("../src/features/products/Products");
+  Object.assign(game, create(211));
+  act(game, { kind: "office", city: 0 });
+  act(game, { kind: "staff", team: 3, delta: 1 });
+  act(game, { kind: "product", line: 2, value: standard(game.p, 2) });
+  const cells = cellsOf({ line: 2, age: 30, area: 0, channel: 0, segment: 1 });
+  game.months = Array.from({ length: 12 }, (_, i) => {
+    const m = newMonth(i);
+    m.groups = packGroups({
+      [groupKey(2, cells)]: [10000, 100, 100, 0, 0, 20, 12750, 8, 5000, 0, 0],
+    });
+    return m;
+  });
+  game.month = newMonth(12);
+  game.day = 365;
+  const ui = render(createElement(DataRoom));
+  fireEvent.click(ui.getByRole("tab", { name: /Advice/ }));
+  fireEvent.click(ui.getByRole("button", { name: "Review +15%" }));
+  assert.deepEqual(store.productFocus, { line: 2, area: 0 });
+  ui.rerender(createElement(Products));
+  const preview = ui.getByRole("button", { name: "Preview +15% in Aurel" });
+  fireEvent.click(preview);
+  assert.ok(preview.hasAttribute("disabled"));
+  assert.equal(game.products[2]?.regions, undefined);
+  const before = structuredClone(game.products[2]);
+  fireEvent.click(ui.getByRole("button", { name: "Save pricing" }));
+  assert.deepEqual(game.products[2], { ...before, regions: [1.15, 1, 1, 1] });
 });

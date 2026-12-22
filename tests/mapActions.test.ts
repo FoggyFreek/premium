@@ -78,6 +78,7 @@ test("analysts compare eligible provincial plans without changing the book and p
     rdIncident: 0,
   });
   act(g, { kind: "office", city: 0 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   act(g, { kind: "product", line: 0, value: standard(g.p, 0) });
   act(g, { kind: "staff", team: 1, delta: 8 });
   for (let i = 0; i < 180; i++) tick(g);

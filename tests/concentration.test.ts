@@ -16,6 +16,7 @@ test("one-off incidents strike existing policies once and group claims under the
     epidemicChance: 0,
   });
   act(g, { kind: "office", city: 1 });
+  act(g, { kind: "staff", team: 0, delta: 1 });
   world.lines.forEach((_, line) => {
     const value = standard(g.p, line);
     value.base *= 1.13;

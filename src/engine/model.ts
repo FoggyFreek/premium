@@ -1,3 +1,4 @@
+import { claimFrequencyFactor } from "./applicationRisk";
 import type { Contract } from "./insuredValue";
 import {extraPrice, type Module} from "./coverage";
 import { underwritingRatio, lineLedger, type LineYear } from "./performance";
@@ -220,9 +221,10 @@ export function hazard(
 export function frequency(p: Params, a: Person, x: Product) {
   return baseFrequency(p, a, x) * a.ratings[a.line];
 }
-export function baseFrequency(p: Params, a: Person, x: Product) {
+export function baseFrequency(p: Params, a: Person, x: Contract) {
   const l = a.line;
   return (
+    claimFrequencyFactor(x.screening) *
     ((p["freq" + l] * Math.max(0, hazard(p, x.cover, x.excess, p["sev" + l]))) /
       a.care) *
     (l === 3 ? 0.6 + a.travel : 1) *
@@ -345,6 +347,7 @@ export type Active = {
 };
 export type Claim = {
   instant?: boolean;
+  investigated?: boolean;
   filed?: number;
   valuation?: {eligible:number; share:number; limit:number; excess:number; due:number};
   roof?: {limit:number;cover:number;excess:number;proof:boolean};
@@ -417,7 +420,7 @@ export type Action =
   | { kind: "respond"; id: number; choice: number; remember?: boolean }
   | { kind: "forgetResponse"; type: number }
   | { kind: "reinforce"; id: number }
-  | { kind: "decide"; id: number; accept: boolean }
+  | { kind: "decide"; id: number; accept: boolean; condition?: boolean }
   | { kind: "claim"; id: number; choice: string }
   | { kind: "assess"; id:number; ruling:import("./assessment").Ruling }
   | { kind: "askClaim"; id: number; question: string }
@@ -520,7 +523,11 @@ export function create(seed: number, params = defaults) {
     annual: 0,
     fees: 0,
     // Parts of fees that are not broker commission.
-    feeSplit: { devices: 0, partners: 0 },
+    feeSplit: { devices: 0, partners: 0 } as {
+      devices: number;
+      partners: number;
+      unpaid?: number;
+    },
     exposure: 0,
     teams: world.teams.map(() => ({
       count: 0,

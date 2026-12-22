@@ -58,11 +58,20 @@ By default, 20,000 sampled households represent groups in a population of 4.2 mi
 
 ### Decide which applications to accept
 
-In **Underwriting**, set rules to accept, review or decline applications. A decline takes precedence over a review. Review applies to new applications only. Requests expire after seven days and a manual approval starts cover the next day. Partners with delegated acceptance use their own rules. Blanket age or province bans can generate complaints and audit evidence.
+In **Underwriting**, Decline takes priority. Explicit Review rules send new requests straight to your desk. Otherwise, clean requests pass automatically. Without an underwriter, flagged requests also pass automatically until you have 5,000 policies. After that they arrive together every seven days. The batch expires seven days after release. Approve one request or the whole batch. Cover starts the day after manual approval. Renewals skip the queue. Partners with delegated acceptance use their own rules. Blanket age or province bans can generate complaints and audit evidence.
+
+**Accept with conditions** applies all relevant checks for a one-time €12 per policy. Underwriters can apply them automatically for €4 per policy within their weekly capacity. Overflow goes to your next weekly batch. An automatic check also verifies precautions, cutting claim frequency on that flagged policy by 10% for the term. A manual check removes the flag penalties. At renewal, existing conditions continue and an underwriter with automatic checks enabled verifies them again, even if you originally applied them manually. Open each rule’s help to see what the check prevents.
+
+- Identity verification prevents the doubled fraud risk for confirmed offenders.
+- Direct debit prevents a 25% premium shortfall and a €25 collection fee per new policy after two missed payments.
+- A prevention check avoids a 20% increase in claim frequency for repeat claimants.
+- An appraisal avoids a 15% increase in damage amounts for items worth over 120% of typical value.
+
+One fully trained employee at standard productivity in Underwriting or Customer service covers about 22,000 policies. Customer service can take over routine administration and cut broker fees by up to 40%. Leaving Customer service empty reduces the chance of a direct renewal by up to nine percentage points at that size. Support teams can recover from sick leave as soon as healthy staffing would cover the workload.
 
 ### Manage the claims queue
 
-In **Claims & fraud**, let handlers process the queue or choose **Pay** or **Investigate** on a claim. Stricter screening catches more fraud and flags more honest customers. A fraud-system outage interrupts automatic checks. A partner with claims authority settles on its own schedule.
+In **Claims & fraud**, let handlers process the queue or choose **Pay** or **Investigate** on a claim. Stricter screening catches more fraud and flags more honest customers. A fraud-system outage interrupts automatic checks. A partner with claims authority settles on its own schedule. Fraud investigators can automatically investigate queued claims scoring at least 70 and worth at least €1,000. Each check costs the same as a manual investigation. Investigating honest customers hurts reputation. Turn this off in **Review policy**.
 
 To unlock **Instant settlement (STP)** in R&D, complete both paths in either order.
 
@@ -147,14 +156,41 @@ Check **Mute** on a message to silence future messages of that type across compa
 ## Data room
 
 1. Select **Car**, then **Split by → Province** to compare where losses arise. Selecting several provinces includes any of them, but each policy must still match the product filter. **Clear filters** restores the whole portfolio.
-2. Start with product or province and up to twelve months. Research **Customer and channel view** for channel, age and source book, **Claims data mart** for object types and perils, **Historical archive** for longer periods and **Early-warning models** for the trend radar.
+2. Start with product or province and up to twelve months. Research **Customer and channel view** for channel, age and source book, **Claims data mart** for object types and the claims matrix, **Historical archive** for longer periods and **Early-warning models** for the trend radar.
 3. Compare monthly totals and rolling three-month ratios. The Data room uses reported claim dates and amounts. The [financial statement](#financial-statements) uses incurred losses. The two can differ when a claim settles for less than its estimate.
-4. Select a bar, line or matrix cell to focus the **Analyst desk**. A study costs time and fees. Analysts compare frequency, average claim size or loss ratio with the pricing basis. They may identify a concentration, suggest a deeper study or attribute a spike to a regional event or normal variation.
-5. For object or peril analysis, select one product and clear the other filters. A root cause can unlock a lock, tracker, exclusion, proof of purchase or waiting period. Apply the measure to the product. Gold markers show when terms changed.
+4. Select a bar, line or matrix cell to focus the **Analyst desk**. A study costs €5,000 and takes nine days at skill three before modifiers. Analysts compare frequency, average claim size or loss ratio with the pricing basis. A study that unlocks new measures earns up to one reputation point. Repeating the same finding gives no extra reward.
+5. Select one product and clear the other filters. You can investigate a peril immediately. The **Claims data mart** adds the object-by-peril matrix and access to targeted measures and devices. For a regional spike, study at least four complete months. If the same object and peril stand out in both halves, analysts can trace a persistent problem.
+6. Open **Risk measures** to compare annual net savings and projected product COR at full adoption. These estimates use reported losses for up to 12 complete months and assume unchanged demand. Device costs and premiums lost to excluded groups count against savings. Overlapping measures cannot be added together. Add a measure to the product to apply it to new sales and renewals. Gold markers show when terms changed.
+7. Expand an active measure to compare the product’s observed loss ratio before and after the change. The comparison skips the month you changed terms and uses equal numbers of complete months. Prices, events and the mix of customers can also change the ratio. The quarterly estimate of avoided losses groups measures used together.
 
 At standard settings the engine schedules three to five emerging trends, including an early e-bike theft wave. Compare experience with the seasonal baseline before acting on a short spike.
 
+### Following analyst advice
+
+Hire an analyst and open **Analyst desk → Advice**. The first price warning also appears on the Research tab. The desk checks your own policies over the last six to twelve complete months, excluding partner portfolios. A product in a province needs at least 20 claims, a reported loss ratio of 95% or more and at least four claims and an 85% loss ratio in each half. The largest amounts above the 85% threshold appear first.
+
+| Reported loss ratio | Suggested provincial price relative to the product base |
+| --- | ---: |
+| 95% to below 105% | +5% |
+| 105% to below 120% | +10% |
+| 120% to below 140% | +15% |
+| 140% or higher | +20% |
+
+**Inspect province** opens the chart. The chart can include partners until **Customer and channel view** lets the desk select your own book. **Review** opens the product. Preview the recommended rate, check demand and choose **Save pricing** to apply it to new sales and renewals. A +15% target takes a province priced at +10% up by five points. The suggestion clears once the price reaches the target.
+
+**Perils worth investigating** shows significant claim signals across provinces in the selected period where a study could lead to new terms. A lead opens the evidence. You choose whether to fund the study. A discovery counts once per study that finds at least one new measure. The desk also suggests ICT projects for expenses, claim processing, fraud and analysis. You can inspect each project's prerequisites before committing developers.
+
+| Discoveries | Specialist project | Prerequisites | Benefit after delivery |
+| ---: | --- | --- | --- |
+| 2 | Batch policy processing | Policy automation and Claims data mart | General overhead falls by 20%. |
+| 4 | Duplicate invoice checks | Fraud databank and Claims data mart | Adds 18 percentage points of fraud deterrence and 10 points of false flag reduction. |
+| 6 | Provider network | Claims data mart and Customer and channel view | Unlocks three optional services in Risk measures. |
+
+Each project still requires funding and development. Choose the individual service on each product. Contracted garages cut collision claim size by 23%, the international medical network cuts travel medical bills by 20% and emergency drying crews cut water damage to buildings by 26%.
+
 ## Partners and reviews
+
+Compliance checks partner invoices and delegated sales. At full effectiveness, net partner commission costs fall by 35% and the chance of a complaint about a delegated sale is halved. The negotiated rate stays the same. Fewer complaints reduce regulatory exposure. In **Workforce**, open the help for Customer service or Compliance to see annual savings at the current volume, before payroll. Skill, workload and sick leave affect both savings rates.
 
 You can earn premiums without launching a direct product. **Partners & offers** includes LexAid (liability), StudyGo (student travel), Coast Guild (Saltmere homes), Veritas (Brennick cars), Harbour Mutual (contents) and Velora (e-bikes).
 
@@ -169,7 +205,7 @@ Every 365 days from signing, continuing partners give you **30 days** to renew. 
 At renewal you can require measures you’ve unlocked for that product line. Review the partner’s own new measure and check the effects on claims, demand and costs. Changes apply to new sales and renewing policies. If you miss the deadline, happiness drops to zero and the partner takes its business elsewhere as policies expire. See the [deal design and mockups](PARTNER_DEALS.md).
 
 - Distributors can keep selling. A run-off book needs your own product at renewal or the customers leave. Ending an agreement lets policies leave at renewal. Declined and expired offers can return with new households.
-- After 90 days on a continuing agreement, choose **Review performance**. Reviews cost €30,000 and take 50% more analyst time than diligence before rounding. Both reserve Data room study capacity and pause during a warehouse outage.
+- After 90 days on a continuing agreement, choose **Review performance**. Reviews cost €20,000 at the default settings and take 50% more analyst time than diligence before rounding. Both reserve Data room study capacity and pause during a warehouse outage.
 - The grade compares reported claims and allocated expenses with earned premiums over up to twelve months, including the current partial month. A is below 80%, B is 80% to under 95%, C is 95% through 100% and D is above 100%.
 
 Choose one replacement plan within 180 days of a completed review. Another review becomes available after that window. Changes apply to new sales and renewals. Tariffs follow broad inflation from year six.

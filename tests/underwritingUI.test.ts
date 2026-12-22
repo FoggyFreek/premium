@@ -48,8 +48,8 @@ test("underwriting updates rule choices, violations and quote urgency", async (t
   assert.doesNotMatch(ui.getByText("Acceptance rules").closest("section")!.textContent!, /€25|2× fraud risk/);
   for (const [name, detail] of [
     ["About acceptance rules", /Decline.*priority.*7 days/],
-    ["About Repeat claims", /4%/],
-    ["About High object value", /larger payouts/],
+    ["About Repeat claims", /20% increase/],
+    ["About High object value", /15% increase/],
     ["About Regulator audits", /evidence/],
     ["About Discriminatory exclusions", /one violation/],
     ["About Customer treatment", /1 ethics point/],
@@ -64,8 +64,8 @@ test("underwriting updates rule choices, violations and quote urgency", async (t
     ["About Under-reserving", /72%/],
     ["About Insider trading", /tomorrow.*17%.*1%.*30%.*30 days/],
     ["About False fraud allegations", /8%/],
-    ["About Missed payments", /€25 in collection costs/],
-    ["About Confirmed fraud", /doubles the risk of a fraudulent claim/],
+    ["About Missed payments", /25% premium shortfall.*€25/],
+    ["About Confirmed fraud", /Identity verification.*doubled fraud risk/],
   ] as const) {
     const help = ui.getByRole("button", { name });
     fireEvent.click(help);

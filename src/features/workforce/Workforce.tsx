@@ -1,6 +1,9 @@
 import { Bell, BellOff, CircleAlert, Plus, Minus } from "lucide-react";
 import {
   annualSkillLoss,
+  brokerFees,
+  brokerCostFactor,
+  partnerCostFactor,
   hrSupport,
   maintenanceSetting,
   trainingStep,
@@ -118,18 +121,32 @@ export function Workforce() {
                 <Help label={department(i)}>
                   {tr(
                     [
-                      "Risk selection",
+                      "Underwriters verify precautions on flagged policies, reducing claim frequency by 10%. Overflow goes to your weekly queue.",
                       "Settlement speed",
-                      "Fraud detection",
+                      "Detects fraud and can investigate high-risk claims automatically.",
                       "Case hints, offers and maps",
-                      "Customer approval",
-                      "Regulator risk",
+                      "Customer service handles broker administration, cutting broker fees by up to 40%. An empty team loses up to 9 percentage points on direct renewals.",
+                      "Reduces regulatory risk, partner commissions by up to 35% and complaints about delegated sales by up to half.",
                       "Each HR employee supports 20 staff. Skill and sick leave affect recruitment, retention, development and onboarding.",
                       "After {0} days on staff, each investment team member starts giving advice and helps make market forecasts more accurate.",
                       "Adjust sprint capacity in R&D to change development speed and workload. Click Safe there to give the team time to recover.",
                     ][i],
                     consultantTrainingDays,
                   )}
+                  {(i === 4 || i === 5) &&
+                    " " +
+                      tr(
+                        "At current staffing and volume, you save {0} a year before payroll.",
+                        money(
+                          Math.max(
+                            0,
+                            i === 4
+                              ? brokerFees(g) * (1 - brokerCostFactor(g))
+                              : g.feeSplit.partners *
+                                  (1 - partnerCostFactor(g)),
+                          ),
+                        ),
+                      )}
                 </Help>
               </td>
               <td>

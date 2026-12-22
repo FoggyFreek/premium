@@ -261,7 +261,7 @@ test("STP limits and decisions replay through delivery, plain and compressed sav
       act(g, action);
     }
     decide({ kind: "office", city: 0 });
-    decide({ kind: "staff", team: ictTeam, delta: 4 });
+    decide({ kind: "staff", team: ictTeam, delta: 5 });
     decide({ kind: "sprintCapacity", value: 100 });
     decide({ kind: "staff", team: 0, delta: 2 });
     decide({ kind: "product", line: travel, value: standard(g.p, travel) });

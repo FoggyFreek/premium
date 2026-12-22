@@ -38,6 +38,7 @@ test("plain and compressed saves resume the same company across year-end", () =>
     started: 0,
   };
   act(game, { kind: "office", city: 1 });
+  act(game, { kind: "staff", team: 0, delta: 1 });
   act(game, { kind: "product", line: 0, value: standard(game.p, 0) });
   for (let i = 0; i < 360; i++) tick(game);
   assert.ok(game.policies > 0);

@@ -1,4 +1,6 @@
-import {expectedLoss} from "./coverage";
+import type { Contract } from "./insuredValue";
+import { claimValueFactor } from "./applicationRisk";
+import { expectedLoss } from "./coverage";
 import { costPressure } from "./growth";
 import {
   baseFrequency,
@@ -6,7 +8,6 @@ import {
   inHouseReserve,
   type Game,
   type Person,
-  type Product,
 } from "./model";
 import { activeMeasures, perilProfile } from "./risk";
 import type { salesOutlook } from "./underwriting";
@@ -32,7 +33,8 @@ function period(quarter: number, opening: number, since: number) {
     reported: 0,
     gross: 0,
     prevented: 0,
-    campaignSaved: 0, campaignSpend: 0,
+    campaignSaved: 0,
+    campaignSpend: 0,
     byMeasure: {} as Record<string, number>,
     hazards: {} as Record<number, ReturnType<typeof hazardImpact>>,
     extra: 0,
@@ -89,7 +91,7 @@ export function closeImpact(g: Game, next: number, sales: Review["sales"]) {
 export function preventionEstimate(
   g: Game,
   a: Person,
-  x: Product,
+  x: Contract,
   risk: ReturnType<typeof perilProfile>,
   exposure: number,
   fraud: number,
@@ -126,11 +128,17 @@ export function preventionEstimate(
     (x.proof ? p.proofFraud : 1) *
     (x.frame && l === 2 ? p.frameFraud : 1);
   for (let k = 0; k < local.length; k++) {
-    const mean = p["sev" + l] * (1 + costPressure(g, l) / 100) * a.local.severity[k] * x.cover * a.value * (damage[k] ?? 1);
+    const mean =
+      claimValueFactor(x.screening) *
+      p["sev" + l] *
+      (1 + costPressure(g, l) / 100) *
+      a.local.severity[k] *
+      x.cover *
+      a.value *
+      (damage[k] ?? 1);
     const loss = (severity: number, share: number) =>
-      (1 - share) * expectedLoss(x,l,k,mean * severity,p.sigma) +
-      share *
-        expectedLoss(x,l,k,mean * severity * p.severityFraud,p.sigma);
+      (1 - share) * expectedLoss(x, l, k, mean * severity, p.sigma) +
+      share * expectedLoss(x, l, k, mean * severity * p.severityFraud, p.sigma);
     const saved =
       exposure *
       (base *

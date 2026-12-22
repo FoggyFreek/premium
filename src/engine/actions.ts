@@ -1,3 +1,10 @@
+import {
+  applicationRisk,
+  conditionFee,
+  staffCheckFee,
+  unpaidRate,
+  type Screening,
+} from "./applicationRisk";
 import { issueContract } from "./insuredValue";
 import { counterPartner, renewPartner } from "./partnerDeals";
 import {moduleBook,modulePayment} from "./moduleBook";
@@ -36,7 +43,17 @@ import {
 } from "./model";
 import { changeReserve, policyYear } from "./performance";
 import { elect, settleRecovery } from "./reinsurance";
-import { expire, record, screen, type Request } from "./underwriting";
+import {
+  expire,
+  record,
+  screen,
+  checksLeft,
+  autoConditions,
+  reviewBatch,
+  reviewStart,
+  manualThreshold,
+  type Request,
+} from "./underwriting";
 import {
   sign,
   decline,
@@ -123,9 +140,12 @@ export function adjustBook(
   sign: number,
   through = g.day - 1,
   terms?: Product,
+  screening?: Screening,
 ) {
-  if (sign > 0)
+  if (sign > 0) {
     g.contracts[a.id] = issueContract(a, terms ?? g.products[a.line]!);
+    if (screening) g.contracts[a.id].screening = screening;
+  }
   const held = g.contracts[a.id],
     devices = deviceCost(held, a.line, a.segment);
   if (sign < 0) {
@@ -135,9 +155,11 @@ export function adjustBook(
     delete g.contracts[a.id];
   }
   const n = sign * a.count;
-  if(held?.modules)moduleBook(g,a,held,n);
+  if (held?.modules) moduleBook(g, a, held, n);
   trackBook(g, a, n, held);
-  g.fees += n * devices;
+  const unpaid = n * a.premium * unpaidRate(held.screening);
+  if (unpaid) g.feeSplit.unpaid = (g.feeSplit.unpaid ?? 0) + unpaid;
+  g.fees += n * devices + unpaid;
   g.feeSplit.devices += n * devices;
   // Partner policies pay the agreement's commission; delegated work leaves your teams.
   if (held?.partner !== undefined) {
@@ -162,11 +184,23 @@ export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
   if (!renewal && operationsPaused(g)) return false;
   const result = screen(a, g.rules, renewal);
   q.reason = result.reason;
-  if (result.mode === 0) {
+  if (!renewal && result.mode === 0 && applicationRisk(a, false)) {
+    const week = reviewBatch(g.day);
+    if (autoConditions(g)) {
+      if (q.count <= checksLeft(g)) {
+        q.condition = true;
+        q.automated = true;
+        if (g.desk.checks?.week !== week) g.desk.checks = { week, used: 0 };
+        g.desk.checks.used += q.count;
+      } else q.reviewDay = week;
+    } else if (!g.teams[0].count && g.policies >= manualThreshold)
+      q.reviewDay = week;
+  }
+  if (result.mode === 0 && q.reviewDay === undefined) {
     issue(g, q, g.day);
     return true;
   }
-  if (result.mode === 1) g.desk.pending.push(q);
+  if (result.mode !== 2) g.desk.pending.push(q);
   else {
     record(g, q, "Declined");
     if (result.bias) {
@@ -182,6 +216,14 @@ export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
 // Partner transfers and partner-bound policies skip the acceptance desk log.
 export function issue(g: Game, q: Request, start: number, log = true) {
   const a = g.agents[q.agent];
+  // Delegated binding and acquired portfolios keep the partner’s own screening.
+  const screening = log
+    ? applicationRisk(
+        a,
+        !!q.condition,
+        q.renewal ? autoConditions(g) : q.automated,
+      )
+    : undefined;
   const review = g.impact.history[0];
   if (
     review &&
@@ -193,7 +235,9 @@ export function issue(g: Game, q: Request, start: number, log = true) {
     a.slot = g.book.length;
     g.book.push(a.id);
     a.joined = start;
-    const fee = collectionFee(a, q.count);
+    if (screening?.condition)
+      cost(g, (q.automated ? staffCheckFee : conditionFee) * q.count, "checks");
+    const fee = screening?.condition ? 0 : collectionFee(a, q.count);
     if (fee) cost(g, fee, "arrears");
   } else g.lines[a.line].renewals += a.count;
   a.renewed = start;
@@ -201,7 +245,7 @@ export function issue(g: Game, q: Request, start: number, log = true) {
   a.years++;
   a.count = q.count;
   a.premium = q.premium;
-  adjustBook(g, a, 1, g.day - 1, q.terms);
+  adjustBook(g, a, 1, g.day - 1, q.terms, screening);
   if (!q.renewal) trackNew(g, a);
   if (log) record(g, q, "Accepted");
 }
@@ -868,6 +912,7 @@ function decideRequest(g: Game, a: ActionOf<"decide">) {
   const index = g.desk.pending.findIndex((q) => q.id === a.id);
   if (index < 0) return;
   const q = g.desk.pending[index];
+  if (g.day < reviewStart(q)) return;
   if (a.accept && !q.renewal && operationsPaused(g)) return;
   if (
     a.accept &&
@@ -876,8 +921,11 @@ function decideRequest(g: Game, a: ActionOf<"decide">) {
   )
     return;
   g.desk.pending.splice(index, 1);
-  if (a.accept) issue(g, q, g.day + 1);
-  else record(g, q, "Declined");
+  if (a.accept) {
+    if (a.condition && applicationRisk(g.agents[q.agent], true))
+      q.condition = true;
+    issue(g, q, g.day + 1);
+  } else record(g, q, "Declined");
 }
 
 export function partnerAnalysisDays(g: Game, id: number) {
@@ -885,6 +933,11 @@ export function partnerAnalysisDays(g: Game, id: number) {
   return Math.ceil((g.p.analysisDays * effort) / Math.max(1, skill(g, 3)));
 }
 
+export function partnerAnalysisFee(g: Game, id: number) {
+  return g.offers[id]?.state === "signed"
+    ? Math.round((g.p.analysisFee * 2) / 3)
+    : g.p.analysisFee;
+}
 export function partnerAnalysisBlock(g: Game, id: number) {
   const o = g.offers[id];
   if (!o || o.arrives > g.day || (o.state !== "pending" && !active(g, id)))
@@ -899,7 +952,7 @@ export function partnerAnalysisBlock(g: Game, id: number) {
     runningStudies(g).length >= studySlots(g)
   )
     return "All analysts busy";
-  if (g.cash < g.p.analysisFee) return "Insufficient cash";
+  if (g.cash < partnerAnalysisFee(g, id)) return "Insufficient cash";
   return "";
 }
 
@@ -1019,7 +1072,7 @@ export function act(g: Game, a: Action) {
     case "reviewPartner": {
       const o = g.offers[a.id];
       if (o?.state !== "signed" || partnerAnalysisBlock(g, a.id)) return;
-      cost(g, g.p.analysisFee, "analysis");
+      cost(g, partnerAnalysisFee(g, a.id), "analysis");
       o.analysis = partnerAnalysisDays(g, a.id);
       return;
     }

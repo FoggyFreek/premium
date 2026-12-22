@@ -1,4 +1,9 @@
 {
+  "The provider network unlocks one more service option.": "Het netwerk van dienstverleners speelt nog een serviceoptie vrij.",
+  "{0} · Reported loss ratio {1}": "{0} · Schaderatio op basis van gemelde schade {1}",
+  "Check the demand curve before saving. Existing customers keep their price until renewal.": "Controleer de vraagcurve voordat je opslaat. Bestaande klanten houden hun tarief tot de verlenging.",
+  "Preview +{0}% in {1}": "Bekijk het effect van +{0}% in {1}",
+  "Reported losses are unavailable while the Data room is offline.": "Gemelde schades zijn niet beschikbaar zolang de dataroom offline is.",
   "National market": "Landelijke markt",
   "Market share": "Marktaandeel",
   "{0} active · {1} insurable": "{0} actief · {1} verzekerbaar",

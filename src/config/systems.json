@@ -278,7 +278,7 @@
       "id": "mart",
       "system": 3,
       "name": "Claims data mart",
-      "info": "Claims are stored by object type and peril, so analysts can look below product level.",
+      "info": "Combine object types with perils to investigate specific risks and unlock targeted measures and devices.",
       "col": 0,
       "row": 0,
       "requires": [],
@@ -502,6 +502,67 @@
       "difficulty": 0.05,
       "quality": 5,
       "effects": { "flags": 0.1 }
+    },
+    {
+      "id": "batch",
+      "system": 0,
+      "col": 2,
+      "row": 0,
+      "insights": 2,
+      "requires": [
+        "stp",
+        "mart"
+      ],
+      "weeks": 10,
+      "cost": 64000,
+      "difficulty": 0.08,
+      "quality": 6,
+      "effects": {
+        "admin": 0.2
+      },
+      "name": "Batch policy processing",
+      "info": "Group routine policy changes and renewals to cut general overhead by 20%."
+    },
+    {
+      "id": "duplicate",
+      "system": 1,
+      "col": 3,
+      "row": 2,
+      "insights": 4,
+      "requires": [
+        "databank",
+        "mart"
+      ],
+      "weeks": 12,
+      "cost": 85000,
+      "difficulty": 0.08,
+      "quality": 6,
+      "effects": {
+        "deter": 0.18,
+        "flags": 0.1
+      },
+      "name": "Duplicate invoice checks",
+      "info": "Match invoices across claims to deter repeat fraud and reduce false alerts."
+    },
+    {
+      "id": "providers",
+      "system": 3,
+      "col": 3,
+      "row": 2,
+      "insights": 6,
+      "requires": [
+        "mart",
+        "segments"
+      ],
+      "weeks": 14,
+      "cost": 95000,
+      "difficulty": 0.08,
+      "quality": 6,
+      "effects": {
+        "providers": 1
+      },
+      "name": "Provider network",
+      "info": "Unlock contracted garages, international medical care and emergency drying crews. Add each service to the relevant product terms."
     }
   ],
   "refactor": {

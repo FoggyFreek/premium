@@ -85,6 +85,7 @@ test("the live loop applies local costs to amounts, and local demand to new sale
     // Keep the original schedule fixed across balance changes.
     g.p.cards = 2;
     act(g, { kind: "office", city: 0 });
+    act(g, { kind: "staff", team: 0, delta: 1 });
     // Keep service delays from changing reputation during the demand comparison.
     act(g, { kind: "staff", team: 1, delta: 3 });
     // A positive deductible can suppress a small claim and change later RNG draws.

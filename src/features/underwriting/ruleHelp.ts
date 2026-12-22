@@ -5,12 +5,16 @@ import type { Params } from "../../engine/model";
 const percent = (rate: number) => grouped(Number((rate * 100).toFixed(2))) + "%";
 const days = (n: number) => n + (n === 1 ? " day" : " days");
 
-export function acceptanceHelp(p: Params) {
+export function acceptanceHelp() {
   return {
-    fraudRecord: "Fraud confirmed by you or a previous insurer doubles the risk of a fraudulent claim.",
-    arrears: "After two or more missed premiums, you pay €25 in collection costs per new policy. Renewals have no fee.",
-    repeated: `Two or more claims across insurers. Each of the first three claims with you adds ${percent(p.historyRate)} to the base premium.`,
-    valuable: "The insured item is worth over 120% of the usual value. You charge a higher premium but may face larger payouts.",
+    fraudRecord:
+      "Identity verification prevents the doubled fraud risk from confirmed fraud.",
+    arrears:
+      "After two missed payments, direct debit prevents a 25% premium shortfall and a €25 collection fee per new policy.",
+    repeated:
+      "After two claims, a prevention check avoids a 20% increase in claim frequency.",
+    valuable:
+      "Above 120% of typical value, an appraisal avoids a 15% increase in damage amounts.",
   };
 }
 
