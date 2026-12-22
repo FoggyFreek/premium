@@ -25,6 +25,7 @@ Don't run `npm run format`, which rewrites all of `src`, `scripts` and `tests`. 
 - **Code:** focused tests for the system you touched (see the system map below), then `npm test` and `npm run build` both pass.
 - **UI:** check the change in a real desktop browser against `npm run dev`, in Dutch and English. Desktop first; mobile only when it is in scope.
 - **PixiJS map:** check zoom drift at `/tests/map-performance.html` in a foreground Vite tab.
+- **Atlas artwork and labels:** compare the vector and WebP layers at 1×, 2×, 4× and 6× in [the reference page](tests/atlas-reference.html) on Vite (add `?lang=en` for English). In Country, check that closing the guide fills the available width and enlarged text stays legible.
 - **Docs only:** check links and any commands you changed.
 - Report anything you couldn't verify.
 
@@ -43,6 +44,7 @@ Inside `src/`, a file may import from its own layer or any layer to its left. Fe
 - **New player action:** extend `Action` in `engine/model.ts`, validate and apply it in `act` (`engine/actions.ts`) and describe it in `engine/journal.ts`. Components read `useGame()` and call `dispatch` in `stores/game.ts`, which logs, acts, notifies and autosaves.
 - **Store tests:** set up jsdom before importing `stores/game.ts`. Importing it loads saves and starts the clock. Browser pauses and the unattended `tick` defaults are separate paths, so test each.
 - **New screen:** append a stable ID and label in `lib/screens.ts` (sessions and telemetry depend on them). Then update `app/panels.ts`, `app/Sidebar.tsx`, `features/learning/lessons.ts` and `tests/navigation.test.ts`. Load colocated CSS through `app/styles/index.css`, keeping its order.
+- **Map rendering:** when the fixed geography or artwork through the rivers changes, regenerate `src/features/map/terrain.webp` from the reference page's terrain export using the encoder settings in [its source](tests/atlas-reference.html). Check the displayed grain seed against `grainSeed` in `atlas.ts`. Roads, translated labels and paper grain are drawn at runtime. Run `atlas`, `labelLayout`, `mapSelection` and `demographics` tests.
 
 ## System map
 
@@ -94,8 +96,8 @@ Dutch is the browser default. Follow the [localization guide](src/lib/locales/RE
 
 Keep work local until asked to push or publish. **Publish** authorizes testing, committing, pushing and live verification. Every production push deploys publicly.
 
-1. Review `git status -sb`, diffs and outgoing commits. Confirm `origin` is `FoggyFreek/premium` and the production branch is `republic-map-and-seeded-history` (GitHub's default, `master`, is not production). Bring only the requested changes onto production and leave unrelated work alone.
+1. Review `git status -sb`, diffs and outgoing commits. Confirm `origin` is `FoggyFreek/premium` and the production branch is `master` (GitHub's default and the Cloudflare Pages production branch). Bring only the requested changes onto production and leave unrelated work alone.
 2. Run the definition of done and check the release version in `balance.json`. Fix failures, stage only intended files, review the staged diff and commit.
-3. Unless HEAD is already live, run `git push origin republic-map-and-seeded-history`. Cloudflare Pages builds and publishes `dist/` automatically.
+3. Unless HEAD is already live, run `git push origin master`. Cloudflare Pages builds and publishes `dist/` automatically.
 4. Poll `cf pages projects deployments list --project-name premium-inc` until the production deployment for `git rev-parse HEAD` succeeds. If it fails, inspect the logs and fix it.
 5. Open [PREMIUM](https://premium-inc.pages.dev/) and check that it renders and that the change works where practical. Report the URL, short SHA, result and any verification gaps.

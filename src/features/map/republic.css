@@ -221,6 +221,11 @@
   background: transparent;
   border: none;
 }
+/* Large city names can extend over nearby pins. Keep the letters readable
+   until a smaller settlement is hovered, focused or selected. */
+.mapMarkers .site.city {
+  z-index: 2;
+}
 .mapMarkers .site.city i {
   scale: 0.77;
 }
