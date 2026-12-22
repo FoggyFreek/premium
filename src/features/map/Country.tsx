@@ -1,6 +1,6 @@
 import { useMapSetting } from "./mapSettings";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Application } from "@pixi/react";
+import { Application, type ApplicationRef } from "@pixi/react";
 import {
   Layers,
   UsersRound,
@@ -23,6 +23,7 @@ import { published, yearLabel } from "../../engine/republic";
 import { currentRuns } from "../../engine/prevention";
 import { countryStatistics } from "../../engine/awareness";
 import { type Camera, Terrain } from "./Terrain";
+import { watchLabels } from "./labelLayout";
 import { atlasBounds } from "./atlas";
 import { type Extra, stats, type Look, extras, statLabel } from "./statistics";
 import { Reading } from "./Reading";
@@ -44,6 +45,7 @@ export function Country() {
   const g = useGame(),
     weather = useWeather(g),
     rep = useMemo(() => countryStatistics(g), [g, g.period, g.seed]),
+    pixi = useRef<ApplicationRef>(null),
     el = useRef<HTMLDivElement>(null),
     terrain = useRef<HTMLDivElement>(null);
   const view = useRef({ zoom: 1, pan: [0, 0], w: 1200, h: 800 }),
@@ -100,6 +102,15 @@ export function Country() {
     if (s > 0) camera.current.pending = { x, y, s, zoom: view.current.zoom };
   }
   useLayoutEffect(() => {
+    const state = camera.current;
+    const layout = watchLabels(state.markers!, rep.sites);
+    state.placeLabels = layout.place;
+    return () => {
+      layout.disconnect();
+      state.placeLabels = undefined;
+    };
+  }, [rep.sites]);
+  useLayoutEffect(() => {
     const r = terrain.current!.getBoundingClientRect();
     view.current.w = r.width;
     view.current.h = r.height;
@@ -109,6 +120,16 @@ export function Country() {
     // Panels overlay the terrain. Only resizing the terrain changes the camera.
     const box = terrain.current!;
     const obs = new ResizeObserver(() => {
+      // Pixi's resizeTo listens to window resize, but closing the guide can
+      // change just the workspace. Keep its backing canvas in sync as well.
+      const app = pixi.current?.getApplication();
+      const atlas = el.current!;
+      if (
+        app &&
+        (Math.abs(app.screen.width - atlas.clientWidth) >= 1 ||
+          Math.abs(app.screen.height - atlas.clientHeight) >= 1)
+      )
+        app.resize();
       const oldScale = frame().s;
       setSmall(box.clientWidth < 1000);
       const { width, height } = box.getBoundingClientRect();
@@ -359,6 +380,7 @@ export function Country() {
       <div className="terrain" ref={terrain}>
         {ready && (
           <Application
+            ref={pixi}
             resizeTo={el}
             resolution={Math.min(devicePixelRatio, 2)}
             autoDensity

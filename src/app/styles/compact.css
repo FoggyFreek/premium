@@ -38,7 +38,7 @@
     width: 24px;
   }
   .atlas .site.city span {
-    font-size: 11px;
+    font-size: calc(11 * var(--map-unit));
   }
   .zoom {
     bottom: 20%;

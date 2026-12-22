@@ -13,7 +13,7 @@
   z-index: 2;
 }
 .atlas:has(.mapActions) .compactLabels .site.city span {
-  font-size: 13px;
+  font-size: calc(13 * var(--map-unit));
   padding: 2px 6px;
 }
 .atlas:has(.mapActions)

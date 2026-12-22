@@ -1,3 +1,7 @@
+.atlas {
+  /* Match the original sizing at the default 14px root and respect text preferences. */
+  --map-unit: calc(1rem / 14);
+}
 .atlas,
 .terrain {
   position: absolute;
@@ -51,13 +55,17 @@
   font-family: "IM Fell English SC", serif;
   font-weight: 400;
   letter-spacing: 2.4px;
-  font-size: clamp(24px, 2.4vw, 40px);
+  font-size: clamp(
+    24 * var(--map-unit),
+    2.4vw + 2rem - 28px,
+    40 * var(--map-unit)
+  );
   margin: 2px auto;
   border-bottom: 1px solid #544733;
 }
 .cartouche small,
 .cartouche span {
-  font-size: 11px;
+  font-size: calc(11 * var(--map-unit));
   color: #54442f;
   letter-spacing: 2px;
 }
@@ -131,7 +139,7 @@
   border-radius: 50%;
 }
 .site.city span {
-  font: 500 17px "Space Grotesk";
+  font: 500 calc(17 * var(--map-unit)) "Space Grotesk";
   background: #172231;
   color: #fff4d8;
   letter-spacing: 0.3px;

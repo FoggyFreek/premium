@@ -135,7 +135,7 @@
   margin-left: 5px;
   border-radius: 3px;
   padding: 2px 4px;
-  font: 600 11px Inter, sans-serif;
+  font: 600 calc(11 * var(--map-unit)) Inter, sans-serif;
   letter-spacing: normal;
   text-shadow: none;
   vertical-align: middle;
@@ -163,7 +163,7 @@
   border: 1px solid #fff5d8;
 }
 .mapMarkers:not(.detailed) .city:has(.policyBar) span {
-  font-size: 13px;
+  font-size: calc(13 * var(--map-unit));
   padding: 3px 6px;
 }
 .mapMarkers.crowded:not(.detailed) .city:has(.policyBar) span {
@@ -187,7 +187,10 @@
 .mapMarkers.crowded:has(.policyBar) .site.village:not(:hover, .chosen, :focus-visible) span {
   display: none;
 }
-.mapMarkers .site.village:is(:hover, .chosen, :focus-visible) {
+.mapMarkers .site:not(:hover, .chosen, :focus-visible) span[data-crowded] {
+  visibility: hidden;
+}
+.mapMarkers .site:is(.town, .village):is(:hover, .chosen, :focus-visible) {
   z-index: 3;
 }
 .mapMarkers .site,
@@ -222,7 +225,7 @@
   scale: 0.77;
 }
 .mapMarkers .site:is(.town, .village) span {
-  font: 600 11px Inter, sans-serif;
+  font: 600 calc(11 * var(--map-unit)) Inter, sans-serif;
   background: #f8edcfee;
   border-radius: 3px;
   padding: 1px 3px;

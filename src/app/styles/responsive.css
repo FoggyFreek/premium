@@ -6,7 +6,7 @@
     padding: 17px 11px 8px;
   }
   .site.city span {
-    font-size: 15px;
+    font-size: calc(15 * var(--map-unit));
     padding: 4px 12px;
   }
   .prompt {
@@ -67,14 +67,14 @@
     font-size: 12px;
   }
   .cartouche strong {
-    font-size: 23px;
+    font-size: calc(23 * var(--map-unit));
   }
   .cartouche {
     padding: 7px;
   }
   .cartouche span,
   .cartouche small {
-    font-size: 9px;
+    font-size: calc(9 * var(--map-unit));
   }
 }
 @media (max-width: 960px) {
@@ -120,7 +120,7 @@
     display: none;
   }
   .site.city span {
-    font-size: 13px;
+    font-size: calc(13 * var(--map-unit));
     padding: 3px 9px;
   }
 }
@@ -151,11 +151,11 @@
     top: 16px;
   }
   .cartouche strong {
-    font-size: 18px;
+    font-size: calc(18 * var(--map-unit));
   }
   .cartouche span,
   .cartouche small {
-    font-size: 8px;
+    font-size: calc(8 * var(--map-unit));
   }
   .layers {
     top: 12px;
@@ -197,7 +197,7 @@
     min-width: 55px;
   }
   .site.city span {
-    font-size: 12px;
+    font-size: calc(12 * var(--map-unit));
   }
   .page {
     padding: 16px;

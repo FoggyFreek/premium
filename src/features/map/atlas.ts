@@ -11,14 +11,16 @@ import {
 import { type Republic, foreign } from "../../engine/republic";
 import { random } from "../../engine/model";
 
-import { translator } from "../../lib/i18n";
+import { getLanguage, translator, type Language } from "../../lib/i18n";
 const tr = translator("map");
 
 export const fills = ["#dba898", "#debb79", "#a9b88e", "#96b2bd"];
 // Extra sea east of Valdoria lets players pull Brennick clear of the details panel.
 export const atlasBounds = { x: -200, y: -150, width: 1700, height: 1100 };
-const seed = { rng: 934 };
-const rnd = () => random(seed);
+
+const scale = 2;
+const ink = "#39362a",
+  paper = "#f2e7ca";
 function shape(points: Point[], close = true) {
   const p = new Path2D();
   points.forEach(([x, y]) => p.lineTo(x, y));
@@ -29,19 +31,11 @@ function path(...keys: string[]) {
   return shape(ring(...keys), false);
 }
 export const provinces = provinceRings.map((r) => shape(r));
-export function printAtlas(rep: Republic) {
-  seed.rng = 934;
-  const { x: left, y: top, width, height } = atlasBounds;
-  const sheet = document.createElement("canvas"),
-    scale = 2;
-  sheet.width = width * scale;
-  sheet.height = height * scale;
-  const c = sheet.getContext("2d")!;
-  c.scale(scale, scale);
-  c.translate(-left, -top);
-  const ink = "#39362a",
-    water = "#a9c1be",
-    paper = "#f2e7ca";
+
+const mainland = path("land", "north", "east", "south");
+mainland.closePath();
+
+function brushes(c: CanvasRenderingContext2D) {
   function stroke(p: Path2D, color: string, w = 1, dash: number[] = []) {
     c.strokeStyle = color;
     c.lineWidth = w;
@@ -58,34 +52,18 @@ export function printAtlas(rep: Republic) {
     c.fillStyle = color;
     c.fill(p);
   }
-  function oval(x: number, y: number, r: number, color: string, h = r) {
-    const p = new Path2D();
-    p.ellipse(x, y, r, h, 0, 0, Math.PI * 2);
-    fill(p, color);
-  }
-  function label(
-    txt: string,
-    x: number,
-    y: number,
-    size: number,
-    color = ink,
-    spacing = 0,
-    font = '"IM Fell English SC"',
-    halo = 0,
-  ) {
-    c.font = size + "px " + font;
-    c.textAlign = "center";
-    c.letterSpacing = spacing + "px";
-    c.lineJoin = "round";
-    if (halo) {
-      c.lineWidth = halo;
-      c.strokeStyle = "#f7edce90";
-      c.strokeText(txt, x, y);
-    }
-    c.fillStyle = color;
-    c.fillText(txt, x, y);
-    c.letterSpacing = "0px";
-  }
+
+  return { stroke, line, fill };
+}
+
+// The fixed artwork ends at the rivers. Keep the vector source for regenerating
+// terrain.webp and for visits where the background download hasn't finished.
+function drawTerrain(c: CanvasRenderingContext2D) {
+  const { x: left, y: top, width, height } = atlasBounds;
+  const { stroke, line, fill } = brushes(c);
+  const water = "#a9c1be";
+  const seed = { rng: 934 };
+  const rnd = () => random(seed);
   c.fillStyle = water;
   c.fillRect(left, top, width, height);
   for (let i = left - height; i < left + width; i += 5)
@@ -109,10 +87,6 @@ export function printAtlas(rep: Republic) {
       0.6,
     );
   }
-  const coastline = path("west", "north", "east", "south");
-  coastline.closePath();
-  const mainland = path("land", "north", "east", "south");
-  mainland.closePath();
   for (const p of [mainland, ...islands.map((i) => shape(i))]) {
     c.lineJoin = "round";
     for (let i = 6; i > 0; i--) {
@@ -302,6 +276,112 @@ export function printAtlas(rep: Republic) {
     stroke(p, "#a7c7c9", w * 0.45);
   }
   for (const r of rivers) river(r.d, r.width);
+
+  c.restore();
+  return seed.rng;
+}
+
+// The original paper grain followed the last terrain draw, independently of
+// the game seed. Keep the xorshift state local for the 7.48 million pixels.
+export const grainSeed = 1694257993;
+export function addGrain(data: Uint8ClampedArray, x: number) {
+  for (let i = 0; i < data.length; i += 4) {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    const n = (x >>> 0) * (28 / 4294967296) - 14;
+    data[i] += n;
+    data[i + 1] += n;
+    data[i + 2] += n;
+  }
+}
+
+let terrain: HTMLImageElement | undefined;
+export async function preloadTerrain() {
+  const image = new Image();
+  image.src = new URL("./terrain.webp", import.meta.url).href;
+  try {
+    await image.decode();
+    if (
+      image.naturalWidth === atlasBounds.width * scale &&
+      image.naturalHeight === atlasBounds.height * scale
+    ) {
+      terrain = image;
+      return true;
+    }
+  } catch {
+    // The vector source can also handle offline play and unsupported codecs.
+  }
+  return false;
+}
+
+function createSheet() {
+  const { x: left, y: top, width, height } = atlasBounds;
+  const sheet = document.createElement("canvas");
+  sheet.width = width * scale;
+  sheet.height = height * scale;
+  const c = sheet.getContext("2d")!;
+  c.scale(scale, scale);
+  c.translate(-left, -top);
+
+  return c;
+}
+
+export function terrainSource() {
+  const c = createSheet();
+  const rng = drawTerrain(c);
+  return { sheet: c.canvas, rng };
+}
+
+let last:
+  { seed: number; language: Language; sheet: HTMLCanvasElement } | undefined;
+export function printAtlas(rep: Republic) {
+  const language = getLanguage();
+  if (last?.seed === rep.seed && last.language === language) return last.sheet;
+  const sheet = renderAtlas(rep, terrain);
+  last = { seed: rep.seed, language, sheet };
+  return sheet;
+}
+
+export function renderAtlas(rep: Republic, base?: HTMLImageElement) {
+  const c = createSheet();
+  const sheet = c.canvas;
+  const { stroke, line, fill } = brushes(c);
+  if (base) {
+    const { x, y, width, height } = atlasBounds;
+    c.drawImage(base, x, y, width, height);
+  } else drawTerrain(c);
+  c.lineJoin = "round";
+  c.save();
+  c.clip(mainland);
+  function oval(x: number, y: number, r: number, color: string, h = r) {
+    const p = new Path2D();
+    p.ellipse(x, y, r, h, 0, 0, Math.PI * 2);
+    fill(p, color);
+  }
+  function label(
+    txt: string,
+    x: number,
+    y: number,
+    size: number,
+    color = ink,
+    spacing = 0,
+    font = '"IM Fell English SC"',
+    halo = 0,
+  ) {
+    c.font = size + "px " + font;
+    c.textAlign = "center";
+    c.letterSpacing = spacing + "px";
+    c.lineJoin = "round";
+    if (halo) {
+      c.lineWidth = halo;
+      c.strokeStyle = "#f7edce90";
+      c.strokeText(txt, x, y);
+    }
+    c.fillStyle = color;
+    c.fillText(txt, x, y);
+    c.letterSpacing = "0px";
+  }
   // Roads from the republic's network: trunk roads between towns, lanes to villages.
   for (const road of rep.roads) {
     const p = shape(road.path, false);
@@ -399,14 +479,9 @@ export function printAtlas(rep: Republic) {
   label(tr("E"), 63, 5, 15);
   label("W", -63, 5, 15);
   c.restore();
-  // Stipple and variation in the paper stock.
+
   const pixels = c.getImageData(0, 0, sheet.width, sheet.height);
-  for (let j = 0; j < pixels.data.length; j += 4) {
-    const n = (rnd() - 0.5) * 28;
-    pixels.data[j] += n;
-    pixels.data[j + 1] += n;
-    pixels.data[j + 2] += n;
-  }
+  addGrain(pixels.data, grainSeed);
   c.putImageData(pixels, 0, 0);
   return sheet;
 }

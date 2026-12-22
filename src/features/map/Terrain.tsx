@@ -104,6 +104,7 @@ function inkCity(i: number) {
 export type Camera = {
   pending: { x: number; y: number; s: number; zoom: number } | null;
   markers: HTMLDivElement | null;
+  placeLabels?: (scale: number) => void;
 };
 export function Terrain({
   rep,
@@ -122,8 +123,9 @@ export function Terrain({
     time = useRef(0);
   const icons = useMemo(() => [0, 1, 2, 3].map((i) => inkCity(i)), []);
   const language = getLanguage();
+  // Each mount owns its Pixi texture. Only the printed canvas survives navigation.
   const atlas = useMemo(
-    () => Texture.from(printAtlas(republic(rep.seed))),
+    () => Texture.from(printAtlas(republic(rep.seed)), true),
     [rep.seed, language],
   );
   const source =
@@ -161,6 +163,7 @@ export function Terrain({
       if (s !== scale.current || !drawn.current) {
         map.scale.set(s);
         markers.style.setProperty("--s", String(s));
+        camera.current.placeLabels?.(s);
         scale.current = s;
         settleAt.current = performance.now() + 100;
       }

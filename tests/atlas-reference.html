@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Valdoria atlas comparison</title>
+<style>
+  body {
+    margin: 0;
+    background: #e6dfce;
+    font: 16px system-ui;
+  }
+  nav {
+    padding: 14px;
+    text-align: center;
+  }
+  a {
+    color: #234340;
+    margin: 0 12px;
+  }
+  canvas {
+    display: block;
+    margin: auto;
+    max-width: 100%;
+  }
+</style>
+<nav>
+  <a download="atlas-comparison.png">Save comparison</a>
+  <a download="terrain.png">Save terrain source</a>
+  <output>Preparing atlas…</output>
+</nav>
+<canvas width="1650" height="2420"></canvas>
+<script type="module">
+  // Open on Vite. To refresh terrain.webp, encode the terrain source using
+  // cwebp -near_lossless 60 -m 5 terrain.png -o src/features/map/terrain.webp
+  import "@fontsource/im-fell-english-sc/latin-400.css";
+  import { republic } from "/src/engine/republic.ts";
+  import { setLanguage } from "/src/lib/i18n.ts";
+  import {
+    atlasBounds,
+    preloadTerrain,
+    printAtlas,
+    renderAtlas,
+    terrainSource,
+  } from "/src/features/map/atlas.ts";
+
+  const language =
+    new URLSearchParams(location.search).get("lang") === "en" ? "en" : "nl";
+  setLanguage(language);
+  const output = document.querySelector("output");
+  const [loaded] = await Promise.all([
+    preloadTerrain(),
+    document.fonts.load('24px "IM Fell English SC"'),
+  ]);
+  if (!loaded)
+    throw Error((output.textContent = "Could not decode terrain.webp"));
+  const rep = republic(173);
+  const original = renderAtlas(rep);
+  const current = printAtlas(rep);
+  const page = document.querySelector("canvas");
+  const c = page.getContext("2d");
+  c.fillStyle = "#f8f3e7";
+  c.fillRect(0, 0, page.width, page.height);
+  c.fillStyle = "#25413d";
+  c.font = "bold 20px system-ui";
+  c.fillText("PREMIUM    /    VALDORIA", 36, 42);
+  c.textAlign = "right";
+  c.fillText("SEED 173    ·    " + language.toUpperCase(), 1614, 42);
+  c.textAlign = "left";
+  c.font = "36px Georgia";
+  c.fillText("Original terrain", 36, 100);
+  c.fillText("WebP terrain · near-lossless 60", 837, 100);
+  const views = [
+    [1, 600, 400, "National atlas"],
+    [2, 480, 220, "Highfold and the northern range"],
+    [4, 340, 267, "Woodlands and roads"],
+    [6, 625, 523, "Aurel district lettering"],
+  ];
+  views.forEach(([zoom, x, y, title], i) => {
+    const top = 149 + i * 571;
+    c.font = "bold 19px system-ui";
+    c.fillText(zoom + "×    " + title, 36, top);
+    [original, current].forEach((image, j) => {
+      const w = 1200 / zoom,
+        h = 800 / zoom,
+        scale = image.width / atlasBounds.width;
+      c.drawImage(
+        image,
+        (x - w / 2 - atlasBounds.x) * scale,
+        (y - h / 2 - atlasBounds.y) * scale,
+        w * scale,
+        h * scale,
+        36 + 801 * j,
+        top + 14,
+        777,
+        518,
+      );
+    });
+  });
+  const links = document.querySelectorAll("a");
+  page.toBlob((blob) => (links[0].href = URL.createObjectURL(blob)));
+  const { sheet, rng } = terrainSource();
+  sheet.toBlob((blob) => (links[1].href = URL.createObjectURL(blob)));
+  output.textContent = "Grain seed " + rng;
+</script>

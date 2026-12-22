@@ -12,7 +12,7 @@
   --red: #e5684f;
   --side: clamp(212px, 17vw, 255px);
   font:
-    14px Inter,
+    87.5% Inter,
     sans-serif;
   color: var(--text);
   background: var(--bg);
