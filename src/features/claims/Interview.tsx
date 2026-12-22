@@ -19,6 +19,9 @@ import {
   caseJudgement,
   caseRates,
   caseModifier,
+  caseStreak,
+  decisiveCheck,
+  streakBonus,
   type CaseEffect,
   type Judgement,
 } from "../../engine/interviewImpact";
@@ -28,8 +31,10 @@ import {
   availableQuestions,
   boardFine,
   evidenceLabel,
-  questionLimit,
   refusalReasons,
+  turnLimit,
+  turnsLeft,
+  unlocked,
   type Interview,
   type Question,
 } from "../../engine/interviews";
@@ -43,6 +48,8 @@ import {
   useGame,
 } from "../../stores/game";
 import { translator } from "../../lib/i18n";
+import { ExtraTurn } from "./ExtraTurn";
+import { StreakNote } from "./StreakNote";
 
 const tr = translator("claims");
 
@@ -154,7 +161,10 @@ export function InterviewNotice() {
 
 function CaseStakes({ line, proof }: { line: number; proof: boolean }) {
   const g = useGame();
-  const { verified, refused, overturned, detection, scrutiny } = caseRates;
+  const bonus = streakBonus(g);
+  const { refused, overturned, detection, scrutiny } = caseRates;
+  const verified = caseRates.verified + bonus;
+  const points = (rate: number) => Math.round(rate * 100);
   const renewals = renewalPreview(g, line, [0, verified, refused, overturned]);
   const detect = claimDetection(g, line);
   const repeat = caseModifier(g, "scrutiny") > 0;
@@ -187,7 +197,10 @@ function CaseStakes({ line, proof }: { line: number; proof: boolean }) {
       <p>
         {tr("Verify the incident against an independent record")}
         {tr(proof && " and collect proof of value")}{" "}
-        {tr("before paying a genuine claim (+2 percentage points)")}{" "}
+        {tr(
+          "before paying a genuine claim (+{0} percentage points)",
+          points(verified),
+        )}{" "}
         {renewals && change(renewals[0], renewals[1])}
       </p>
       <p>
@@ -210,9 +223,10 @@ function CaseStakes({ line, proof }: { line: number; proof: boolean }) {
       </p>
       <p>
         {tr(
-          "Refuse fraud and cite the record you checked (+6 percentage points)",
+          "Refuse fraud and cite the record you checked (+{0} percentage points)",
+          points(detection + bonus),
         )}{" "}
-        {change(detect, claimDetection(g, line, detection))}
+        {change(detect, claimDetection(g, line, detection + bonus))}
       </p>
       <p>
         {tr("Pay a fraudulent claim (−6 percentage points)")}{" "}
@@ -271,8 +285,11 @@ function Finding({
   const { checked } = judgement;
   const decisive =
     checked ??
+    (c.bluff && c.questions.find((x) => x.id === decisiveCheck(c))) ??
     c.questions.find((x) => x.after && c.asked.includes(x.after)) ??
     c.questions.find((x) => x.after)!;
+  const lie = c.questions.find((x) => x.id === c.bluff);
+  const open = unlocked(c, decisive);
   const first = c.questions.find((x) => x.id === decisive.after)!;
   const proof = c.questions.find((x) => x.id === "proof")!;
   return (
@@ -306,7 +323,16 @@ function Finding({
           <b>{tr("Missing from your file")}</b> · {tr(proof.answer)}
         </p>
       )}
-      {c.conclusion && !checked && !c.asked.includes(decisive.after!) && (
+      {lie && (
+        <p className="caseLie">
+          <b>{tr("The customer lied")}</b> · “{tr(lie.answer)}”{" "}
+          {tr(
+            c.asked.includes(lie.id) &&
+              "Their manner changed when they said this.",
+          )}
+        </p>
+      )}
+      {c.conclusion && !lie && !checked && !open && (
         <p>
           <b>{tr(first.source)}</b> · <Answer item={first} />
         </p>
@@ -327,7 +353,7 @@ function Finding({
           )}
         </p>
       )}
-      {!checked && c.asked.includes(decisive.after!) && (
+      {!checked && open && (
         <p>
           {tr(
             first.attachment
@@ -337,7 +363,7 @@ function Finding({
           )}
         </p>
       )}
-      {!checked && !c.asked.includes(decisive.after!) && (
+      {!checked && !open && (
         <p>
           {tr(
             first.attachment
@@ -433,7 +459,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
   const active = !c.refusal && !c.result && !g.ending;
   const judgement = caseJudgement(c);
   const options = refusalReasons(c);
-  const remaining = questionLimit - c.asked.length;
+  const remaining = turnsLeft(c);
   useEffect(() => {
     if (active || interviewFocus === id)
       ref.current?.scrollIntoView?.({ block: "start" });
@@ -473,6 +499,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
             {active && c.conclusion && (
               <CaseStakes line={q.line} proof={x.proof} />
             )}
+            {active && <StreakNote streak={caseStreak(g, c)} />}
           </div>
         </div>
         <div className="caseDialogue">
@@ -492,6 +519,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
                   <p>
                     <strong>{tr(item.source)}</strong> · <Answer item={item} />
                   </p>
+                  {item.tone && <p className="caseTone">{tr(item.tone)}</p>}
                 </div>
               );
             })}
@@ -509,7 +537,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
                     {tr(
                       c.questions.some(recordStart)
                         ? "Checking each record costs one turn. You can reopen Evidence and Cover for free."
-                        : "Ask a question, then check the answer against a record. Each step costs one turn. You can browse Evidence and Cover for free.",
+                        : "Customers can lie, records can’t. Each step costs one turn. Small talk shows how this customer normally answers and opens both records after your next question. A change in manner may be a lie or just nerves.",
                     )}
                     {tr(
                       x.proof &&
@@ -644,8 +672,9 @@ function InterviewFile({ file: c }: { file: Interview }) {
             ) : (
               <>
                 <b aria-live="polite">
-                  {remaining} {tr("of")} {questionLimit} {tr("left")}
+                  {remaining} {tr("of")} {turnLimit(c)} {tr("left")}
                 </b>
+                <ExtraTurn file={c} />
                 <button className="danger" onClick={() => choose("reject")}>
                   {tr("Reject")}
                 </button>
@@ -710,6 +739,7 @@ export function InterviewDesk() {
       <div className="casePicker">
         <FolderOpen size={18} />
         <b>{tr("Interview files")}</b>
+        <StreakNote streak={caseStreak(g)} />
         <select
           aria-label={tr("Interview files")}
           value={files[0].claim.id}

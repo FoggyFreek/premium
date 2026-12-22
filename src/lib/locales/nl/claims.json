@@ -284,5 +284,19 @@
   "Cyber incident · In-house payments resume {0}. Partners continue settling their own claims.": "Cyberincident · Eigen betalingen worden op {0} hervat. Partners blijven hun eigen claims afhandelen.",
   "Automatic checks add {0} points to fraud detection.": "Automatische controles verhogen de fraudedetectie met {0} punten.",
   "After {0} days each open claim costs {1}/day. After {2} days it also costs reputation daily.": "Na {0} dagen kost elke openstaande claim {1} per dag. Na {2} dagen verlies je ook dagelijks reputatiepunten.",
-  "Partner settles {0}": "Partner handelt af op {0}"
+  "Partner settles {0}": "Partner handelt af op {0}",
+  "Buy an extra turn · {0}": "Koop een extra beurt · {0}",
+  "Mark all": "Alles markeren",
+  "Itemised bill": "Gespecificeerde factuur",
+  "Job": "Opdracht",
+  "Streak of {0} well investigated · next bonus +{1} points": "Reeks van {0} goed onderzocht · volgende bonus +{1} punten",
+  "You decided without “{1}”.": "Je besliste zonder ‘{1}’.",
+  "Read the bill first. Sums and job numbers cost nothing to check. Spend your turns where the money is.": "Lees eerst de factuur. Bedragen en opdrachtnummers controleren kost niets. Gebruik je beurten waar het om het meeste geld gaat.",
+  "Choose whether to pay, decline or refer for fraud. For a payout, mark up each line of the bill under V1.": "Kies of je uitkeert, afwijst of fraude meldt. Beoordeel bij een uitkering elke factuurregel volgens V1.",
+  "Choose whether to pay, decline or refer for fraud. For a payout, apply S4 to each roof.": "Kies of je uitkeert, afwijst of fraude meldt. Pas bij een uitkering S4 toe op elk dak.",
+  "before paying a genuine claim (+{0} percentage points)": "voordat je een terechte claim uitbetaalt (+{0} procentpunt)",
+  "Refuse fraud and cite the record you checked (+{0} percentage points)": "Wijs fraude af en verwijs naar de gecontroleerde bron (+{0} procentpunt)",
+  "The customer lied": "De klant loog",
+  "Their manner changed when they said this.": "De klant reageerde bij dit antwoord anders dan daarvoor.",
+  "Customers can lie, records can’t. Each step costs one turn. Small talk shows how this customer normally answers and opens both records after your next question. A change in manner may be a lie or just nerves.": "Klanten kunnen liegen, documenten niet. Elke stap kost één beurt. Een praatje laat zien hoe deze klant normaal antwoordt en opent na je volgende vraag beide documenten. Verandert de klant van houding, dan kan dat een leugen zijn of gewoon zenuwen."
 }

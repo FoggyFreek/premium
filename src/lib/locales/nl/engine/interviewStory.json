@@ -7,5 +7,11 @@
   "detail": "detail",
   "context": "context",
   "timeline": "tijdlijn",
-  "Try “{0}” and compare the reply with the independent record.": "Probeer de vraag ‘{0}’ en vergelijk het antwoord met de onafhankelijke bron."
+  "Try “{0}” and compare the reply with the independent record.": "Probeer de vraag ‘{0}’ en vergelijk het antwoord met de onafhankelijke bron.",
+  "Answers straight away.": "Antwoordt meteen.",
+  "Talks freely, without checking any notes.": "Praat vrijuit, zonder iets op te zoeken.",
+  "Answers before you finish the question.": "Antwoordt al voordat je bent uitgesproken.",
+  "Thinks for a while before answering.": "Denkt een tijdje na voor het antwoord.",
+  "Asks you to repeat the question first.": "Vraagt je eerst de vraag te herhalen.",
+  "Chooses every word with care.": "Kiest elk woord zorgvuldig."
 }

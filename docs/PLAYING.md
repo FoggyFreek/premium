@@ -94,13 +94,17 @@ Each in-house claim still open after seven days costs €2 per day. After 30 day
 
 ### Resolve a coverage dispute
 
-A flagged invoice opens a settlement sheet. Check the incident and the valuation, then cite the records supporting your findings. The handler’s proposal is provisional. Choose the supported amount for each item. Decline an excluded loss separately from reporting intentional deception. A storm survey can cover several addresses. Each property retains its own limit and excess.
+A flagged invoice opens a settlement sheet with the itemised bill. Read it before you spend a turn. A sum that doesn’t match its quantity and price, or a job billed twice under the same number, can be corrected for free. The same item under two job numbers is two genuine jobs. A surveyor finds older damage and upgrades. One visit covers items #1 and #2, another covers the rest. The billing office explains why the last item was needed. With the incident report that makes four checks, so skip the least valuable one or buy a turn. For each line, pay as billed, correct the sum, pay like for like or strike it. The records you collected are attached for you.
+
+You have three turns and can buy one more for 5% of the claim, between €250 and €2,500. The handler’s proposal is provisional. Insured items and baggage still use a shorter sheet where you cite each record. Decline an excluded loss separately from reporting intentional deception. A storm survey reports what it found on each roof. Pay for a local repair only if the frame is sound and matching tiles are available. A survey can cover several addresses. Each property retains its own limit and excess.
 
 Signing pays the undisputed amount. Independent review after 14–21 days corrects any shortfall. A successful Board appeal adds half the shortfall as a fine. A well-supported public payment can earn six reputation points and improve renewals for one year. An overturned public refusal costs ten points and a false public accusation costs twelve, subject to the reputation floor. Bonuses taper above 50. Only avoided overpayments count as savings. Check the quarterly review for a link to the signed file.
 
 ### Interview a claimant
 
 In new games, a large claim can pause time for an interview. These cases are at least 183 days apart across the company. Choose **Open country view**, then click the claim pin above the customer’s town. Closing the window keeps your answers and leaves time paused until you decide. Read the issued cover, the customer’s account and the file note. You have three turns. Ask about the incident and follow up with an independent check. Compare the records carefully. A payment may have been reversed, or the two clocks may be set differently. Save a turn for proof of value if the policy requires it. A valuation can replace a missing receipt.
+
+Customers can lie. Records can’t. Many fraudsters give one false answer, and the record beside it will seem to confirm it. Small talk shows how the customer normally answers. A liar’s manner changes on the false answer, from relaxed to guarded or the other way round. Honest customers sometimes get flustered too, so check before you accuse anyone. After small talk, your next question opens both records: one shows what was damaged, the other what belongs to this customer. You can buy one extra turn per file for 5% of the claim, between €250 and €2,500.
 
 The **Claim form** gives the customer’s account in their own words. Read the file note below it for context. Each question adds one item to **Evidence**, with the newest first. Compare the customer’s replies with independent records and proof of value. Select an illustration to inspect it. Reviewing evidence uses no turns. Use the record’s labels for exact times, amounts and identifiers. A receipt proves the value of the loss. You still need to connect the incident to this particular customer.
 
@@ -116,6 +120,8 @@ In the separate fraud interview, **Grant** pays the claim immediately. **Reject*
 | Refuse a genuine claim | −4 to renewals, or −8 if the Board overturns it |
 
 When the file closes, **Decision review** tells you whether you were right and why. A grant gets its verdict immediately. A refusal gets one after review, even if nobody appeals. **Well investigated** means you earned the bonus. **Lucky guess** means you were right without independently checking the incident. **Missing proof** and **Evidence not cited** show which step you missed after checking a record. Reopen **Interview files** to review past decisions.
+
+Well-investigated files in a row build a streak across interviews and coverage reviews. Each one adds a percentage point to the next earned bonus, up to three. Any weaker file ends the streak.
 
 Two wrongful refusals across the company within 730 days raise monthly audit risk by 10 percentage points for a year. Further refusals can extend that period. An audit still needs evidence to find misconduct.
 

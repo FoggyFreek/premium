@@ -445,6 +445,7 @@
   padding-left: 12px;
   border-left: 2px solid #53718b;
 }
+.caseFinding mark,
 .caseReply mark {
   display: inline-block;
   border-radius: 3px;
@@ -798,5 +799,105 @@
   }
   .assessment :is(td, th) {
     padding-left: 6px;
+  }
+}
+
+.caseTone {
+  color: #e9c98a;
+  font-style: italic;
+}
+.recordSheet .caseTone {
+  color: #6b4b12;
+}
+.caseStreak {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--gold);
+}
+.casePicker .caseStreak {
+  margin: 0;
+}
+.extraTurn {
+  gap: 6px;
+}
+.sheetReport,
+.billFindings li {
+  white-space: pre-line;
+}
+.billFindings {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.billSheet .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.billSheet ol {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  background: #f6f1e5;
+  color: #263344;
+  border-radius: 6px;
+  border-top: 4px solid #e9dfc9;
+}
+.billSheet li {
+  padding: 9px 12px;
+  border-bottom: 1px solid #d3cbb8;
+}
+.billSheet li[data-marked] {
+  background: #fbe9e1;
+}
+.billSheet li[data-missed] {
+  box-shadow: inset 4px 0 #b3402b;
+}
+.billRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+}
+.billRow small {
+  display: block;
+  color: #51616a;
+}
+.billAmount {
+  text-align: right;
+  white-space: nowrap;
+}
+.billAmount del {
+  margin-right: 7px;
+  color: #a8331f;
+}
+.billMarks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.billMarks button {
+  padding: 4px 8px;
+  border: 1px solid #a9a18d;
+  border-radius: 5px;
+  background: transparent;
+  color: #39465a;
+  font-size: 12px;
+}
+.billMarks button[aria-pressed="true"] {
+  background: #2f4257;
+  border-color: #2f4257;
+  color: #fff;
+}
+.billMarks button[data-answer] {
+  outline: 2px solid #2c7a66;
+}
+@media (max-width: 560px) {
+  .billRow {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }

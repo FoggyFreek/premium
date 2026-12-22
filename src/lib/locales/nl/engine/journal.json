@@ -72,5 +72,6 @@
   "min": "minimumleeftijd",
   "max": "maximumleeftijd",
   "{0} · +1 staff": "{0} · +1 medewerker",
-  "{0} · -1 staff": "{0} · -1 medewerker"
+  "{0} · -1 staff": "{0} · -1 medewerker",
+  "Extra turn": "Extra beurt"
 }

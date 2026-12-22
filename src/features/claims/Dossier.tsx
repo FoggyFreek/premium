@@ -38,7 +38,7 @@ const tr = translator("claims");
 // Saved assessments include the original quote in euros. Keep it intact
 // in the simulation and format it here, including multi-roof surveys.
 export function assessmentReport(text: string) {
-  if (getLanguage() === "en") return text;
+  if (getLanguage() === "en") return text.replace(/ (?=#\d+ · )/g, "\n");
   return text
     .split(/ (?=#\d+ · )/)
     .map((part) => {
@@ -49,7 +49,7 @@ export function assessmentReport(text: string) {
       const roof = formatted.match(/^(#\d+ · )(.*)$/);
       return roof ? roof[1] + tr(roof[2]) : tr(formatted);
     })
-    .join(" ");
+    .join("\n");
 }
 
 const symbols = {
@@ -153,13 +153,14 @@ function Exhibit({ item, file: c }: { item: Question; file: Interview }) {
       <section className="recordSheet">
         <div className="documentHeading">{tr(item.source)}</div>
         <b>{tr(item.prompt)}</b>
-        <p>
+        <p className={c.assessment?.sheet && "sheetReport"}>
           {c.assessment
             ? assessmentReport(item.answer)
             : item.source === "Customer"
               ? "“" + tr(item.answer) + "”"
               : tr(item.answer)}
         </p>
+        {item.tone && <p className="caseTone">{tr(item.tone)}</p>}
       </section>
     );
   if (doc.kind === "receipt" || doc.kind === "valuation") {

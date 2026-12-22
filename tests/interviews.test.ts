@@ -9,8 +9,13 @@ import {
   startInterview,
 } from "../src/engine/interviews";
 import { incidents, paperwork } from "../src/config/interviewScenes";
-import { caseJudgement, caseModifier } from "../src/engine/interviewImpact";
-import { makeStory, selectCase } from "../src/engine/interviewStory";
+import {
+  caseJudgement,
+  caseModifier,
+  caseStreak,
+  decisiveCheck,
+} from "../src/engine/interviewImpact";
+import { makeStory, selectCase, tones } from "../src/engine/interviewStory";
 import { bear, casebook } from "../src/config/casebook";
 import { perils } from "../src/engine/risk";
 import { buyer, competition } from "../src/engine/underwriting";
@@ -61,12 +66,24 @@ function reportLoss(
   fileLoss(g, a, peril, severity, 1, fraud);
 }
 
-function openCase(seed = 42, fraud = false) {
-  const s = setup(seed);
-  for (let n = 0; n < 100 && !s.g.interviews?.length; n++) reportLoss(s, fraud);
-  assert.equal(s.g.interviews?.length, 1);
-  return s;
+// Fraudsters in these fixtures tell the truth unless a bluff is requested.
+function openCase(seed = 42, fraud = false, bluff?: "timeline" | "witness") {
+  for (let serial = 0; serial < 400; serial++) {
+    const s = setup(seed);
+    s.g.serial = serial;
+    reportLoss(s, fraud);
+    const c = s.g.interviews?.[0];
+    if (
+      c &&
+      c.bluff === bluff &&
+      c.questions.some((q) => q.id === "timeline" && q.tone)
+    )
+      return s;
+  }
+  throw Error("No matching interview");
 }
+const isGuarded = (tone?: string) =>
+  (tones.guarded as readonly string[]).includes(tone!);
 
 test("the new cases support both verdicts through either evidence route", () => {
   const expected = [
@@ -118,13 +135,16 @@ test("the new cases support both verdicts through either evidence route", () => 
         const c = g.interviews![0],
           id = c.claim.id;
         assert.equal(c.illustration, story.illustration);
-        for (const question of [route, route + "Check", "proof"])
+        const check = c.bluff ? decisiveCheck(c) : route + "Check";
+        for (const question of c.bluff
+          ? ["detail", route, check]
+          : [route, check, "proof"])
           act(g, { kind: "askClaim", id, question });
         act(g, {
           kind: "decideClaim",
           id,
           verdict: fraud ? "reject" : "grant",
-          citation: route + "Check",
+          citation: check,
         });
         if (fraud) {
           g.day = c.reviewDay;
@@ -143,9 +163,11 @@ test("the new cases support both verdicts through either evidence route", () => 
     );
     for (const q of honest.questions) {
       const other = fake.questions.find((x) => x.id === q.id)!;
-      if (q.id === "timeline" || q.id === "witnessCheck")
-        assert.notEqual(q.answer, other.answer);
-      else assert.deepEqual(q, other);
+      const changed =
+        q.id === "witnessCheck" ||
+        (q.id === "timeline" && fake.bluff !== "timeline") ||
+        (q.id === "witness" && fake.bluff === "witness");
+      assert.equal(q.answer !== other.answer, changed, q.id);
     }
   }
 });
@@ -321,11 +343,12 @@ test("all 24 perils offer different stories without giving away the finding at i
       assert.equal(c.lead, f.lead);
       assert.ok(!JSON.stringify(c.questions).includes("{mine}"));
       for (const id of ["timeline", "witness"]) {
+        // One reply and both records always separate the two findings.
         const path = (file: typeof c) =>
           file.questions
-            .filter((q) => q.id === id || q.after === id)
+            .filter((q) => q.id === id || q.after)
             .map((q) => q.answer);
-        assert.equal(path(c).length, 2);
+        assert.equal(path(c).length, 3);
         assert.notDeepEqual(path(c), path(f));
       }
       titles.add(c.title);
@@ -744,7 +767,11 @@ test("dossier records match revealed identifiers for both findings on every trai
             assert.ok(
               register?.kind === "register" && identity?.kind === "identity",
             );
-            assert.ok(get("timeline").answer.includes(identity.value));
+            assert.equal(
+              get("timeline").answer.includes(identity.value),
+              file.bluff !== "timeline",
+              file.title,
+            );
             assert.ok(get("witnessCheck").answer.includes(identity.value));
             assert.ok(register.entries.length);
             assert.doesNotMatch(
@@ -755,7 +782,10 @@ test("dossier records match revealed identifiers for both findings on every trai
               for (const value of q.references ?? []) {
                 assert.ok(q.answer.includes(value));
                 assert.notEqual(value, file.serviceCard);
-                if (q.id === "timelineCheck" || q.id === "witness")
+                if (
+                  q.id === "timelineCheck" ||
+                  (q.id === "witness" && file.bluff !== "witness")
+                )
                   assert.ok(
                     register.entries.some(
                       ([ref, description]) =>
@@ -831,8 +861,14 @@ test("both theft routes connect the insured bike to the disputed time or photo",
         const answer = (id: string) =>
           file.questions.find((q) => q.id === id)!.answer;
         for (const [identity, record] of [
-          ["timeline", "timelineCheck"],
-          ["witnessCheck", "witness"],
+          [
+            file.bluff === "timeline" ? "witnessCheck" : "timeline",
+            "timelineCheck",
+          ],
+          [
+            "witnessCheck",
+            file.bluff === "witness" ? "timelineCheck" : "witness",
+          ],
         ]) {
           if (line === 1) {
             assert.match(file.statement, /see it .* at noon/);
@@ -897,4 +933,139 @@ test("a correct guess or a missing required valuation earns no lasting bonus", (
     assert.equal(c.result!.effect!.renewal, 0);
     assert.equal(c.result!.effect!.detection, 0);
   }
+});
+
+test("a lie survives one matching record and falls to the record that checks it", () => {
+  for (const bluff of ["timeline", "witness"] as const) {
+    const misleading = bluff + "Check";
+    const decisive = bluff === "timeline" ? "witnessCheck" : "timelineCheck";
+    for (const [asked, citation, grade] of [
+      [[bluff, misleading], misleading, "guess"],
+      [["detail", bluff, decisive], decisive, "supported"],
+      [
+        ["detail", bluff, "timelineCheck", "witnessCheck"],
+        misleading,
+        "supported",
+      ],
+    ] as const) {
+      const { g } = openCase(41, true, bluff),
+        c = g.interviews![0],
+        id = c.claim.id;
+      assert.equal(decisiveCheck(c), decisive);
+      if (asked.length > 3) act(g, { kind: "extendClaim", id });
+      for (const question of asked) act(g, { kind: "askClaim", id, question });
+      assert.deepEqual(c.asked, asked);
+      const reply = c.questions.find((q) => q.id === bluff)!;
+      const matching = c.questions.find((q) => q.id === misleading)!;
+      // The lie names the damaged item in the record beside it.
+      assert.ok(reply.references!.some((r) => matching.answer.includes(r)));
+      act(g, {
+        kind: "decideClaim",
+        id,
+        verdict: "reject",
+        citation,
+      });
+      g.day = c.reviewDay;
+      resolveReview(g);
+      assert.equal(caseJudgement(c)!.grade, grade);
+    }
+  }
+});
+
+test("the second record opens after small talk and one question", () => {
+  const { g } = openCase(41, false),
+    c = g.interviews![0],
+    id = c.claim.id;
+  const ask = (question: string) => act(g, { kind: "askClaim", id, question });
+  ask("timeline");
+  ask("witnessCheck");
+  assert.deepEqual(c.asked, ["timeline"]);
+  ask("detail");
+  ask("witnessCheck");
+  assert.deepEqual(c.asked, ["timeline", "detail", "witnessCheck"]);
+});
+
+test("liars always change their manner and truthful customers only sometimes do", () => {
+  const claim = openCase(41).g.interviews![0].claim;
+  const seen = new Set<string>();
+  let truthful = 0,
+    flustered = 0;
+  for (let n = 0; n < 400; n++)
+    for (const fraud of ["", "Staged claim"]) {
+      const pick = (key: number) => {
+        const x = Math.sin(n * 91.7 + key * 47.3) * 43758.5453;
+        return x - Math.floor(x);
+      };
+      const file = makeStory([], { ...claim, line: 0, fraud }, pick, true);
+      const tone = (id: string) =>
+        isGuarded(file.questions.find((q) => q.id === id)?.tone);
+      const talk = tone("detail");
+      if (!file.questions.find((q) => q.id === "timeline")!.tone) {
+        assert.equal(file.bluff, undefined);
+        continue;
+      }
+      const changed = ["timeline", "witness"].filter((id) => tone(id) !== talk);
+      if (file.bluff) assert.deepEqual(changed, [file.bluff]);
+      else {
+        assert.ok(changed.length < 2);
+        truthful++;
+        flustered += changed.length;
+      }
+      if (!fraud) assert.equal(file.bluff, undefined);
+      seen.add([talk, file.bluff ?? !!fraud].join());
+      // Skilled investigators point to an answer that can be trusted.
+      const lie = file.questions.find((q) => q.id === file.bluff);
+      if (lie) assert.ok(!file.lead.includes(lie.prompt));
+    }
+  assert.equal(seen.size, 8);
+  assert.ok(flustered / truthful > 0.15 && flustered / truthful < 0.35);
+});
+
+test("an extra turn costs money once and allows a complete file", () => {
+  const { g } = openCase(41, false),
+    c = g.interviews![0],
+    id = c.claim.id;
+  const ask = (question: string) => act(g, { kind: "askClaim", id, question });
+  for (const question of ["detail", "timeline", "timelineCheck", "proof"])
+    ask(question);
+  assert.equal(c.asked.length, 3);
+  const { cash, rng } = g;
+  for (let i = 0; i < 2; i++) act(g, { kind: "extendClaim", id });
+  const fee = g.y.items!.investigations;
+  assert.equal(fee, Math.max(250, Math.round(c.claim.amount / 1000) * 50));
+  assert.equal(g.cash, cash - fee);
+  assert.equal(g.rng, rng);
+  ask("proof");
+  ask("witnessCheck");
+  assert.equal(c.asked.length, 4);
+  const copy = deserializeGame(serializeGame(g));
+  assert.equal(copy.interviews![0].extra, 1);
+  act(g, { kind: "decideClaim", id, verdict: "grant" });
+  assert.equal(caseJudgement(c)!.grade, "supported");
+  act(g, { kind: "extendClaim", id });
+  assert.equal(g.y.items!.investigations, fee);
+});
+
+test("a streak raises earned bonuses to a cap and one poor file ends it", () => {
+  const { g } = openCase(41, false);
+  const template = structuredClone(g.interviews![0]);
+  g.interviews = [];
+  const close = (questions: string[]) => {
+    const c = structuredClone(template);
+    c.claim.id = g.interviews!.length + 9000;
+    c.claim.day = g.day;
+    g.interviews!.unshift(c);
+    for (const question of questions)
+      act(g, { kind: "askClaim", id: c.claim.id, question });
+    act(g, { kind: "decideClaim", id: c.claim.id, verdict: "grant" });
+    g.day += 183;
+    return c.result!.effect!.renewal;
+  };
+  const full = ["proof", "timeline", "timelineCheck"];
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9);
+  for (const bonus of [0.02, 0.03, 0.04, 0.05, 0.05]) near(close(full), bonus);
+  assert.equal(caseStreak(g), 5);
+  assert.equal(close([]), 0);
+  assert.equal(caseStreak(g), 0);
+  near(close(full), 0.02);
 });

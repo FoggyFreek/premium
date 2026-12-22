@@ -8,12 +8,12 @@ import {
 import { issueContract } from "./insuredValue";
 import { counterPartner, renewPartner } from "./partnerDeals";
 import {moduleBook,modulePayment} from "./moduleBook";
-import {defaultRuling,evaluate,validRuling,portion,solution,type Ruling} from "./assessment";
+import {attachRecords,defaultRuling,evaluate,validRuling,portion,solution,type Ruling} from "./assessment";
 import {validSchedule} from "./coverage";
 import { schedule, stop, customerEffect } from "./prevention";
 import { lastDay } from "./journal";
-import { caseEffect } from "./interviewImpact";
-import { availableQuestions, boardFine, refusalReasons, type Interview } from "./interviews";
+import { caseEffect, streakBonus } from "./interviewImpact";
+import { availableQuestions, boardFine, canExtend, extraTurnFee, refusalReasons, type Interview } from "./interviews";
 import { salary, consultantTeam } from "./markets";
 import { hireSkill, introLine } from "./growth";
 import {
@@ -420,8 +420,9 @@ function closeInterview(g: Game, c: Interview) {
 
 // Coverage reviews pay the undisputed portion immediately. Keep the
 // unspent reserve on the frozen file until the independent review.
-function signAssessment(g: Game, c: Interview, r: Ruling) {
-  if (!validRuling(c, r)) return;
+function signAssessment(g: Game, c: Interview, draft: Ruling) {
+  if (!validRuling(c, draft)) return;
+  const r = attachRecords(c, draft);
   const d = c.assessment!,
     q = c.claim;
   Object.assign(d, evaluate(c, r), { signed: structuredClone(r) });
@@ -489,6 +490,7 @@ function reviewAssessment(g: Game, c: Interview) {
   const penalty = short > 0 || (r.reason === "fraud" && !q.fraud);
   const fine = c.appeal ? Math.round(short / 2) : 0;
   const supported = d.grade === "supported";
+  const bonus = supported ? streakBonus(g, c) : 0;
   if (d.linked && short) d.grade = "wrong";
   if (due) a.history++;
   if (q.fraud) a.frauds++;
@@ -527,7 +529,7 @@ function reviewAssessment(g: Game, c: Interview) {
     q.status = "Unsupported decision";
   } else if (q.fraud) {
     rep = d.public ? 4 : 1;
-    detection = 0.06;
+    detection = 0.06 + bonus;
     a.caught++;
     q.status = "Fraud caught";
   } else if (!due) {
@@ -535,7 +537,7 @@ function reviewAssessment(g: Game, c: Interview) {
     q.status = "No payment due";
   } else {
     rep = d.public ? 6 : 1;
-    renewal = 0.02;
+    renewal = 0.02 + bonus;
     q.status = "Verified payment";
     a.service = g.p.serviceFast;
   }
@@ -591,13 +593,17 @@ export function resolveReview(g: Game) {
 
 function interviewAction(
   g: Game,
-  a: Extract<Action, { kind: "askClaim" | "decideClaim" | "assess" }>,
+  a: Extract<Action, { kind: "askClaim" | "extendClaim" | "decideClaim" | "assess" }>,
 ) {
   const c = openInterview(g);
   if (!c || c.claim.id !== a.id || c.refusal || operationsPaused(g)) return;
   if (a.kind === "askClaim") {
     if (availableQuestions(c).some((q) => q.id === a.question))
       c.asked.push(a.question);
+  } else if (a.kind === "extendClaim") {
+    if (!canExtend(c)) return;
+    cost(g, extraTurnFee(c), "investigations");
+    c.extra = (c.extra ?? 0) + 1;
   } else if (c.assessment) {
     if (a.kind === "assess") signAssessment(g, c, a.ruling);
     else if (a.verdict === "grant")
@@ -1054,6 +1060,7 @@ export function act(g: Game, a: Action) {
       return decideRequest(g, a);
     case "assess":
     case "askClaim":
+    case "extendClaim":
     case "decideClaim":
       return interviewAction(g, a);
     case "claim": {

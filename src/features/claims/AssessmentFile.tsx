@@ -8,9 +8,14 @@ import {
 } from "../../engine/assessment";
 import {
   availableQuestions,
-  questionLimit,
+  turnLimit,
+  turnsLeft,
   type Interview,
 } from "../../engine/interviews";
+import { caseStreak } from "../../engine/interviewImpact";
+import { BillSheet } from "./BillSheet";
+import { ExtraTurn } from "./ExtraTurn";
+import { StreakNote } from "./StreakNote";
 import { interviewDue, world } from "../../engine/model";
 import { ModuleTerms } from "../../components/ModuleTerms";
 import { dispatch, useGame } from "../../stores/game";
@@ -68,9 +73,17 @@ function EvidenceReview({ file }: { file: Interview }) {
         const { line } = issue;
         const label =
           line === undefined ? "Incident finding" : d.lines[line].name;
+        const row =
+          line !== undefined && d.sheet === "bill"
+            ? "#" + (line + 1) + " · "
+            : "";
         return (
           <li key={i}>
-            <b>{tr(label)}</b> ·{" "}
+            <b>
+              {row}
+              {tr(label)}
+            </b>{" "}
+            ·{" "}
             {issue.kind === "finding"
               ? tr(
                   "You chose “{0}”. The evidence supports “{1}”.",
@@ -84,10 +97,12 @@ function EvidenceReview({ file }: { file: Interview }) {
                   ),
                 )
               : tr(
-                  issue.required === "form" ||
-                    file.asked.includes(issue.required)
-                    ? "You cited “{0}” instead of “{1}”."
-                    : "You cited “{0}”. You needed “{1}” but did not collect it.",
+                  d.sheet
+                    ? "You decided without “{1}”."
+                    : issue.required === "form" ||
+                        file.asked.includes(issue.required)
+                      ? "You cited “{0}” instead of “{1}”."
+                      : "You cited “{0}”. You needed “{1}” but did not collect it.",
                   source(issue.cited),
                   source(issue.required),
                 )}
@@ -109,7 +124,7 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
   const transcript = c.asked.map((id) =>
     c.questions.find((item) => item.id === id)!,
   );
-  const remaining = questionLimit - transcript.length;
+  const remaining = turnsLeft(c);
   const r = d.signed ?? draft;
   const active = !d.signed && interviewDue(g),
     result = c.result;
@@ -150,7 +165,7 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
       filed: line.filed,
       eligible: paying ? option.value : 0,
       finding: option.label,
-      source: evidence(finding.source),
+      source: d.sheet ? undefined : evidence(finding.source),
     };
   });
   const accepted = items.reduce((sum, item) => sum + item.eligible, 0);
@@ -206,16 +221,30 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
             <EvidenceReview file={c} />
             <p>
               {tr(d.cause)}{" "}
-              {assessmentReport(
-                c.questions.find((v) => v.id === "value")?.answer ?? "",
-              )}
+              {d.sheet !== "bill" &&
+                assessmentReport(
+                  c.questions.find((v) => v.id === "value")?.answer ?? "",
+                )}
             </p>
 
+            {d.sheet === "bill" && d.reason === "pay" && (
+              <ul className="billFindings">
+                {["value", "rest", "billing"].flatMap((id) =>
+                  c.questions
+                    .find((v) => v.id === id)!
+                    .answer.split(/ (?=#\d+ · )/)
+                    .map((text) => (
+                      <li key={text}>{assessmentReport(text)}</li>
+                    )),
+                )}
+              </ul>
+            )}
             {d.reason === "pay" && (
               <p>
                 {d.lines
                   .map(
-                    (line) =>
+                    (line, i) =>
+                      (d.sheet === "bill" ? "#" + (i + 1) + " " : "") +
                       tr(line.name) +
                       " " +
                       money(line.options[line.answer].value),
@@ -338,6 +367,7 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
               <Figure label={tr("Proof of value")} value={tr("Required")} />
             )}
           </dl>
+          {active && <StreakNote streak={caseStreak(g, c)} />}
         </section>
         <section className="caseDialogue">
           {active && (
@@ -348,7 +378,9 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
                 <>
                   <p>
                     {tr(
-                      "Verify the incident and the claimed amount. Each check uses one turn and adds a record to Evidence.",
+                      d.sheet === "bill"
+                        ? "Read the bill first. Sums and job numbers cost nothing to check. Spend your turns where the money is."
+                        : "Verify the incident and the claimed amount. Each check uses one turn and adds a record to Evidence.",
                     )}
                   </p>
                   {c.terms.proof && !c.asked.includes("proof") && (
@@ -392,7 +424,11 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
           {active && (
             <p>
               {tr(
-                "Choose whether to pay, decline or refer for fraud. Cite the incident report. For a payout, select each item’s value and evidence before signing.",
+                d.sheet === "bill"
+                  ? "Choose whether to pay, decline or refer for fraud. For a payout, mark up each line of the bill under V1."
+                  : d.sheet === "roofs"
+                    ? "Choose whether to pay, decline or refer for fraud. For a payout, apply S4 to each roof."
+                    : "Choose whether to pay, decline or refer for fraud. Cite the incident report. For a payout, select each item’s value and evidence before signing.",
               )}
               {c.questions.some((item) => item.source === "Asset register") && (
                 <>
@@ -406,7 +442,7 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
           )}
           <div className="finding findingHead">
             <small>{tr("Incident finding")}</small>
-            <small>{tr("Evidence")}</small>
+            {!d.sheet && <small>{tr("Evidence")}</small>}
           </div>
           <div className="finding">
             <select
@@ -423,49 +459,63 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
                 </option>
               ))}
             </select>
-            {cite(r.source, "Incident", (source) => set({ ...r, source }))}
+            {!d.sheet &&
+              cite(r.source, "Incident", (source) => set({ ...r, source }))}
           </div>
-          {d.lines.map((line, i) => {
-            const f = r.lines[i];
-            const change = (patch: Partial<typeof f>) =>
-              set({
-                ...r,
-                lines: r.lines.map((v, j) =>
-                  i === j ? { ...v, ...patch } : v,
-                ),
-              });
-            return (
-              <div key={line.name}>
-                <div className="assessmentItem">
-                  <b>{tr(line.name)}</b>
-                  <span>
-                    {tr("Filed")} {money(line.filed)}
-                  </span>
-                </div>
-                {paying && (
-                  <div className="finding">
-                    <select
-                      aria-label={tr("{0} finding", tr(line.name))}
-                      disabled={!active}
-                      value={f.option}
-                      onChange={(e) => change({ option: +e.target.value })}
-                    >
-                      {line.options.map((o, j) => (
-                        <option key={j} value={j}>
-                          {tr(o.label)} · {money(o.value)}
-                        </option>
-                      ))}
-                    </select>
-                    {cite(f.source, line.name, (source) => change({ source }))}
+          {d.sheet && paying && (
+            <BillSheet
+              assessment={d}
+              ruling={r}
+              active={active}
+              review={!!result && d.reason === "pay"}
+              change={(lines) => set({ ...r, lines })}
+            />
+          )}
+          {!d.sheet &&
+            d.lines.map((line, i) => {
+              const f = r.lines[i];
+              const change = (patch: Partial<typeof f>) =>
+                set({
+                  ...r,
+                  lines: r.lines.map((v, j) =>
+                    i === j ? { ...v, ...patch } : v,
+                  ),
+                });
+              return (
+                <div key={line.name}>
+                  <div className="assessmentItem">
+                    <b>{tr(line.name)}</b>
+                    <span>
+                      {tr("Filed")} {money(line.filed)}
+                    </span>
                   </div>
-                )}
-              </div>
-            );
-          })}
+                  {paying && (
+                    <div className="finding">
+                      <select
+                        aria-label={tr("{0} finding", tr(line.name))}
+                        disabled={!active}
+                        value={f.option}
+                        onChange={(e) => change({ option: +e.target.value })}
+                      >
+                        {line.options.map((o, j) => (
+                          <option key={j} value={j}>
+                            {tr(o.label)} · {money(o.value)}
+                          </option>
+                        ))}
+                      </select>
+                      {cite(f.source, line.name, (source) =>
+                        change({ source }),
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           <div className="caseOutcome">
             <b>{tr("Customer explanation")}</b>
             <p>
-              {tr(labels[r.reason])} · {tr(evidence(r.source))}
+              {tr(labels[r.reason])}
+              {!d.sheet && <> · {tr(evidence(r.source))}</>}
             </p>
             <table aria-label={tr("Claim breakdown")}>
               <thead>
@@ -476,13 +526,14 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
-                  <tr key={item.name}>
+                {items.map((item, i) => (
+                  <tr key={i}>
                     <th scope="row">
                       {tr(item.name)}
                       {paying && (
                         <span>
-                          {tr(item.finding)} · {tr(item.source)}
+                          {tr(item.finding)}
+                          {item.source && <> · {tr(item.source)}</>}
                         </span>
                       )}
                     </th>
@@ -576,8 +627,9 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
         <div className="caseDecision">
           <div className="actions">
             <b aria-live="polite">
-              {tr("{0} of {1} turns left", remaining, questionLimit)}
+              {tr("{0} of {1} turns left", remaining, turnLimit(c))}
             </b>
+            <ExtraTurn file={c} />
             <button
               className="primary"
               onClick={() => dispatch({ kind: "assess", id: q.id, ruling: r })}

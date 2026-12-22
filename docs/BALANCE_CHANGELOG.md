@@ -712,3 +712,39 @@ The criminal bot lost its licence in all ten worlds from seed 42 under both vers
 In the 115 worlds of the largest set that reached year five under both versions, COR changed by +2.6 points on average (standard error 2.8) and profit by +€0.10M (0.05). That shows no clear shift in COR. The median remains slightly below the goal.
 
 The managed ranked Founder run (`scripts/staffingReference.ts`) still earns €10.15M staffed. Ranked targets and rules are unchanged.
+
+## 0.54.0 · Lying claimants, itemised bills and investigation streaks
+
+Fraudulent losses are twice as likely to be chosen for an interview. The odds for honest losses are unchanged. In 70% of fraud interviews with two spoken key answers, the customer lies in one of them. The record beside that answer agrees with the lie and the other record exposes it. A liar always departs from the manner shown in small talk. A truthful customer does so in 25% of files. An extra turn costs 5% of the claim, from €250 to €2,500, once per file. Consecutive well-investigated files add one percentage point each to the next renewal or detection bonus, up to three.
+
+Coverage reviews now itemise the bill for 22 of the 24 perils. Baggage and storm roofs keep their own puzzles, and roof surveys report facts without naming the remedy.
+
+### Ways of playing
+
+Run `node --import tsx scripts/claimPuzzles.ts --seed 1 --runs 24`. It replays 183 interviews from unattended companies over up to eight years. Of these, 44.8% were fraud. Before the merge with 0.53.0 the share rose from 23.7% to 40.9% on the same seeds.
+
+| Style | Right decision | Well investigated |
+| --- | ---: | ---: |
+| Always pay | 55.2% | 0.0% |
+| Follow one route | 86.9% | 86.9% |
+| Read the customer, then choose the record | 98.9% | 98.9% |
+| Buy a turn and check both records | 100.0% | 100.0% |
+
+An earlier version opened both records after any single question. Before the merge, that solved 178 of 186 files within the three free turns without reading the customer, so the second record now needs small talk first.
+
+The 58 payable bills in this set were overbilled by 21.0% of their total value.
+
+### Reference runs
+
+`scripts/sim.ts --years 5 --strategy balanced`. The bot does not play the claim files, so this only measures the knock-on effect of the new selection and unattended decisions.
+
+| Seeds from | Runs | Version | Median Y5 COR (goal 92–98%) | Profitable Y5 (goal 70%) |
+| --- | ---: | --- | ---: | ---: |
+| 42 | 24 | 0.53.0 | 91.96% | 83.3% |
+| 42 | 24 | 0.54.0 | 93.95% | 79.2% |
+| 90210 | 24 | 0.53.0 | 87.90% | 79.2% |
+| 90210 | 24 | 0.54.0 | 88.66% | 70.8% |
+| 7001 | 120 | 0.53.0 | 90.78% | 78.3% |
+| 7001 | 120 | 0.54.0 | 91.28% | 79.2% |
+
+The two small sets lost three profitable worlds between them and the large set gained one. Ranked targets and rules are unchanged.

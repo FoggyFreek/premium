@@ -156,6 +156,8 @@ function describe(a: Action, g?: Game): string {
       const prompt = file?.questions.find((q) => q.id === a.question)?.prompt;
       return "Claim #" + a.id + " · " + (prompt ?? words(a.question));
     }
+    case "extendClaim":
+      return "Claim #" + a.id + " · Extra turn";
     case "decideClaim":
       return (
         "Claim #" +

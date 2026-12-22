@@ -70,6 +70,23 @@ const extras = [
   ],
 ];
 
+// Small talk sets the customer's normal manner. Someone who is lying
+// departs from it, whether they were relaxed or guarded to begin with.
+// Truthful customers get flustered now and then, so a change is a reason
+// to check the answer and never proof.
+export const tones = {
+  open: [
+    "Answers straight away.",
+    "Talks freely, without checking any notes.",
+    "Answers before you finish the question.",
+  ],
+  guarded: [
+    "Thinks for a while before answering.",
+    "Asks you to repeat the question first.",
+    "Chooses every word with care.",
+  ],
+} as const;
+
 function clock(minutes: number) {
   return (
     String(Math.floor(minutes / 60)).padStart(2, "0") +
@@ -168,11 +185,11 @@ export function makeStory(
     earlier: clock(middle - 15 - Math.floor(pick(27) * 35)),
     offset: ahead ? "an hour ahead of" : "an hour behind",
   };
-  const render = (s: string) =>
-    s.replace(/\{(\w+)\}/g, (_, key: string) => values[key]);
+  const render = (s: string, facts = values) =>
+    s.replace(/\{(\w+)\}/g, (_, key: string) => facts[key]);
   // Only emphasize identifiers already spoken or printed in this answer.
-  const references = (s: string) =>
-    Array.from(s.matchAll(/\{(\w+)\}/g), (m) => values[m[1]]);
+  const references = (s: string, facts = values) =>
+    Array.from(s.matchAll(/\{(\w+)\}/g), (m) => facts[m[1]]);
   const hit = t.timing ? 0 : Number(pick(20) < 0.5);
   values.hit = render(t.marks[hit]);
   values.safe = render(t.marks[1 - hit]);
@@ -184,6 +201,34 @@ export function makeStory(
   values.second = render(t.marks[1 - swap]);
   values.mine = render(labels[hit ^ swap ^ Number(!!q.fraud)]);
   values.camera = clock(14 * 60 + 20 + hit * 10);
+  // Most fraudsters cover the weak point in one of their two key answers.
+  // Records never lie. Clock puzzles can only hide the customer's own time.
+  const spoken = t.link.length > 3 && t.trace.length > 3;
+  const safeRoute = t.timing || pick(32) >= 0.5 ? "witness" : "timeline";
+  const bluff =
+    q.fraud && spoken && pick(36) < 0.7
+      ? safeRoute === "witness"
+        ? ("timeline" as const)
+        : ("witness" as const)
+      : undefined;
+  const alibi: Record<string, string> = {
+    ...values,
+    mine: render(labels[hit ^ swap]),
+    hit: values.safe,
+    safe: values.hit,
+    camera: clock(14 * 60 + 20 + (1 - hit) * 10),
+  };
+  const guarded = pick(37) < 0.45;
+  const flustered =
+    spoken && !bluff && pick(42) < 0.25
+      ? pick(43) < 0.5
+        ? "timeline"
+        : "witness"
+      : undefined;
+  const tone = (key: number, lying = false) => {
+    const pool = tones[guarded !== lying ? "guarded" : "open"];
+    return pool[Math.floor(pick(key) * pool.length)];
+  };
   const doc = documents[Math.floor(pick(4) * documents.length)];
   const questions: Question[] = [
     {
@@ -193,11 +238,23 @@ export function makeStory(
       answer: doc[3],
       attachment: { kind: doc[4] },
     },
-    { id: "detail", prompt: detail, source: "Customer", answer: reply },
+    {
+      id: "detail",
+      prompt: detail,
+      source: "Customer",
+      answer: reply,
+      tone: tone(38),
+    },
   ];
   if (pick(30) < 0.6) {
     const [prompt, answer] = extras[Math.floor(pick(31) * extras.length)];
-    questions.push({ id: "context", prompt, source: "Customer", answer });
+    questions.push({
+      id: "context",
+      prompt,
+      source: "Customer",
+      answer,
+      tone: tone(39),
+    });
   }
   const record = (evidence: Evidence): Omit<Question, "id"> => {
     const [prompt, source, answer] = evidence.slice(-3);
@@ -219,24 +276,32 @@ export function makeStory(
             },
     };
   };
-  for (const [id, question, check] of [
-    ["timeline", t.link, t.trace],
-    ["witness", t.trace, t.link],
+  for (const [id, question, check, other, key] of [
+    ["timeline", t.link, t.trace, "witness", 40],
+    ["witness", t.trace, t.link, "timeline", 41],
   ] as const) {
+    const facts = bluff === id ? alibi : values;
     questions.push(
       question.length === 3
         ? { id, ...record(question) }
         : {
             id,
             prompt: render(question[0]),
-            answer: render(question[1]),
-            references: references(question[1]),
+            answer: render(question[1], facts),
+            references: references(question[1], facts),
             source: "Customer",
+            tone: tone(key, id === (bluff ?? flustered)),
           },
-      { id: id + "Check", ...record(check), after: id },
+      {
+        id: id + "Check",
+        ...record(check),
+        after: id,
+        ...(spoken && { also: other }),
+      },
     );
   }
-  const route = pick(32) < 0.5 ? t.link : t.trace;
+  // A trained investigator recommends the answer that can be trusted.
+  const route = safeRoute === "timeline" ? t.link : t.trace;
   return {
     title,
     illustration: feature?.illustration,
@@ -255,6 +320,7 @@ export function makeStory(
           route[0] +
           "” and compare the reply with the independent record.",
     trail,
+    bluff,
     conclusion: render(t.conclusion[Number(!!q.fraud)]),
   };
 }

@@ -1,5 +1,5 @@
 {
-  "version": "0.53.0",
+  "version": "0.54.0",
   "rankedEquityWeight": 0.39,
   "values": {
     "campaignCost": { "start": 1, "min": 0.5, "max": 2, "comment": "Prevention campaign costs" },

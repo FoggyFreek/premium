@@ -7,7 +7,9 @@ export const caseRates = {
   overturned: -0.08,
   detection: 0.06,
   scrutiny: 0.1,
+  streak: 0.01,
 } as const;
+export const longestStreak = 3;
 
 export type CaseEffect = {
   renewal: number;
@@ -21,12 +23,35 @@ export type Judgement = {
   checked?: Question;
 };
 
+// The record that contradicts a false answer.
+export const decisiveCheck = (c: Interview) =>
+  c.bluff === "timeline" ? "witnessCheck" : "timelineCheck";
+
+// Consecutive well investigated files before this one.
+export function caseStreak(g: Game, current?: Interview) {
+  let n = 0;
+  for (const c of g.interviews ?? []) {
+    if (c === current || !c.result) continue;
+    if (caseJudgement(c)?.grade !== "supported") break;
+    n++;
+  }
+  return n;
+}
+// Every file in an unbroken run adds a point to the next earned bonus.
+export const streakBonus = (g: Game, current?: Interview) =>
+  caseRates.streak * Math.min(longestStreak, caseStreak(g, current));
+
 // Grade the frozen file, independent of today's policy and whether the
 // customer appealed. Nothing about the finding is public during review.
 export function caseJudgement(c: Interview): Judgement | undefined {
   if (!c.result) return;
-  if (c.assessment?.grade)return {grade:c.assessment.grade};
-  const checked = c.questions.find((q) => q.after && c.asked.includes(q.id));
+  if (c.assessment?.grade) return { grade: c.assessment.grade };
+  const seen = c.questions.filter((q) => q.after && c.asked.includes(q.id));
+  // One record beside a false answer proves nothing. The record that breaks
+  // the lie does, and it makes the other one worth citing too.
+  const proof = c.bluff && decisiveCheck(c);
+  const checks = !proof || seen.some((q) => q.id === proof) ? seen : [];
+  const checked = checks.find((q) => q.id === c.refusal?.citation) ?? checks[0];
   if (!!c.refusal !== !!c.claim.fraud) return { grade: "wrong", checked };
   if (!checked) return { grade: "guess" };
   if (c.refusal && c.refusal.citation !== checked.id)
@@ -41,12 +66,15 @@ export function caseJudgement(c: Interview): Judgement | undefined {
 export function caseEffect(g: Game, c: Interview, fine: number): CaseEffect {
   const supported = caseJudgement(c)?.grade === "supported";
   const wrong = !!c.refusal && !c.claim.fraud;
+  const bonus = supported ? streakBonus(g, c) : 0;
   const repeated =
     wrong &&
     !!g.interviews?.some(
       (other) =>
         other.result?.effect &&
-        (other.assessment ? other.assessment.penalty : other.refusal && !other.claim.fraud) &&
+        (other.assessment
+          ? other.assessment.penalty
+          : other.refusal && !other.claim.fraud) &&
         g.day - other.result.day < 730,
     );
   return {
@@ -56,14 +84,14 @@ export function caseEffect(g: Game, c: Interview, fine: number): CaseEffect {
         ? caseRates.overturned
         : caseRates.refused
       : !c.claim.fraud && supported
-        ? caseRates.verified
+        ? caseRates.verified + bonus
         : 0,
     detection: !c.claim.fraud
       ? 0
       : !c.refusal
         ? -caseRates.detection
         : supported
-          ? caseRates.detection
+          ? caseRates.detection + bonus
           : 0,
     scrutiny: repeated,
   };

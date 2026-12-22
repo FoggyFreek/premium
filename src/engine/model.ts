@@ -432,6 +432,7 @@ export type Action =
   | { kind: "claim"; id: number; choice: string }
   | { kind: "assess"; id:number; ruling:import("./assessment").Ruling }
   | { kind: "askClaim"; id: number; question: string }
+  | { kind: "extendClaim"; id: number }
   | { kind: "decideClaim"; id: number; verdict: "grant" | "reject"; citation?: string }
   | { kind: "analyse" | "decline" | "terminate"; id: number }
   | { kind: "reviewPartner"; id: number }

@@ -9,6 +9,7 @@ import {
 import { catalogue, limitOf, settleLoss, itemName } from "./coverage";
 import { perils, activeMeasures } from "./risk";
 import { republic } from "./republic";
+import { invoice } from "./invoice";
 
 // Keyed by event and applicant, never advances a simulation stream.
 export function sample(g: Game, agent: number, k: number, salt: number) {
@@ -29,15 +30,21 @@ export type Ruling = {
   reason: "pay" | "exclude" | "fraud";
   source: string;
 };
-type Entry = {
+export type Entry = {
   name: string;
   filed: number;
+  // Printed on itemised bills.
+  quantity?: number;
+  unit?: number;
+  job?: number;
   options: { label: string; value: number }[];
   answer: number;
   proof: string;
 };
 export type Assessment = {
   linked?: Claim[];
+  // Numbered rows. Collecting a record counts as citing it.
+  sheet?: "bill" | "roofs";
   public: boolean;
   prior: number;
   lines: Entry[];
@@ -107,6 +114,21 @@ export function validRuling(c: Interview, r: Ruling) {
     )
   );
 }
+// On a numbered sheet the player judges the rows and the file attaches the
+// records. A missing record still shows up as a gap in the evidence.
+export function attachRecords(c: Interview, r: Ruling): Ruling {
+  const d = c.assessment!;
+  if (!d.sheet) return r;
+  const held = (id: string) => (c.asked.includes(id) ? id : "form");
+  return {
+    ...r,
+    source: held("check"),
+    lines: r.lines.map(({ option }, i) => ({
+      option,
+      source: held(d.lines[i].proof),
+    })),
+  };
+}
 type EvidenceIssue =
   | { kind: "proof" }
   | { kind: "citation"; line?: number; cited: string; required: string }
@@ -129,7 +151,10 @@ export function evidenceIssues(
       issues.push({ kind: "finding", line });
     if (
       finding.source !== expected.source &&
-      !(expected.source === "form" && finding.source === "proof")
+      !(
+        expected.source === "form" &&
+        (finding.source === "proof" || c.assessment!.sheet)
+      )
     )
       issues.push({
         kind: "citation",
@@ -189,6 +214,14 @@ export function canAssess(
     sample(g, agent, k, 6) < modularInterview.chance
   );
 }
+// The surveyor reports what they saw. Applying S4 is up to the player.
+export const roofReport = {
+  repair: "The frame is sound. Matching tiles are in stock.",
+  frame: "The frame is cracked. Matching tiles are in stock.",
+  tiles: "The frame is sound. These tiles are no longer made.",
+};
+const roofFacts = (replace: boolean, pick: number) =>
+  replace ? roofReport[pick < 0.5 ? "frame" : "tiles"] : roofReport.repair;
 const euro = (n: number) => "€" + Math.round(n).toLocaleString("en-IE");
 export function assessment(g: Game, q: Claim, detail: Detail): Interview {
   const { agent, line: l } = q,
@@ -213,10 +246,23 @@ export function assessment(g: Game, q: Claim, detail: Detail): Interview {
   const owned = roll(4) < 0.5;
   const repair = roll(5) < 0.5;
   const reduced = Math.round(gross * (roof ? 11 / 29 : 0.6));
+  const bill = item || !limit ? undefined : invoice(l, k, gross, roll);
   let issue = peril + " · disputed invoice",
     clause =
       "V1 · Pay the documented cost of restoring the loss. Prior damage and upgrades are excluded.";
-  if (baggage) {
+  if (bill) {
+    clause =
+      "V1 · Pay what it takes to restore the loss. Older damage, double billing and services chosen for convenience are excluded. Pay an upgrade at the price of the original.";
+    lines.push(...bill.lines);
+    add("value", "Send a surveyor to items #1 and #2", "Survey", bill.survey);
+    add("rest", "Send a surveyor to the items from #3", "Survey", bill.rest);
+    add(
+      "billing",
+      "Ask why the last item was needed",
+      "Billing office",
+      bill.billing,
+    );
+  } else if (baggage) {
     issue = "The blue camera bag";
     const phone = Math.round((gross * 13) / 22),
       clothes = Math.round((gross * 3) / 22),
@@ -276,7 +322,7 @@ export function assessment(g: Game, q: Claim, detail: Detail): Interview {
     if (roof) {
       issue = "After the storm";
       clause =
-        "S4 · Pay for a local repair if it restores the original roof. Otherwise cover replacement.";
+        "S4 · Pay for a local repair if the frame is sound and matching tiles are available. Otherwise cover replacement.";
     }
     lines.push({
       name: category ?? peril,
@@ -307,16 +353,13 @@ export function assessment(g: Game, q: Claim, detail: Detail): Interview {
         ? "The inventory identifies " +
             category +
             ". The item value is correct."
-        : repair
-          ? (roof
-              ? "Matching tiles are available. The frame is sound. Local repairs restore the roof for "
-              : "The original invoice includes an upgrade. Verified loss is ") +
-            euro(reduced) +
-            "."
-          : (roof
-              ? "Structural damage requires replacement. "
-              : "All invoiced costs relate to this event. ") +
-            "The full valuation is supported.",
+        : roof
+          ? roofFacts(!repair, roll(12))
+          : repair
+            ? "The original invoice includes an upgrade. Verified loss is " +
+              euro(reduced) +
+              "."
+            : "All invoiced costs relate to this event. The full valuation is supported.",
     );
   }
   const reason = fraud
@@ -342,19 +385,23 @@ export function assessment(g: Game, q: Claim, detail: Detail): Interview {
     "Incident report",
     cause,
   );
-  add(
-    "proof",
-    "Obtain proof of value",
-    "Receipts",
-    "The receipts match the amounts filed. They establish purchase prices only.",
-  );
-  add(
-    "witness",
-    "Ask when the claim was reported",
-    "Call log",
-    "The customer reported the loss the following morning.",
-  );
+  // Numbered sheets only list checks that can change the outcome.
+  if ((!bill && !roof) || x.proof)
+    add(
+      "proof",
+      "Obtain proof of value",
+      "Receipts",
+      "The receipts match the amounts filed. They establish purchase prices only.",
+    );
+  if (!bill)
+    add(
+      "witness",
+      "Ask when the claim was reported",
+      "Call log",
+      "The customer reported the loss the following morning.",
+    );
   const d: Assessment = {
+    ...((bill || roof) && { sheet: roof ? "roofs" : "bill" }),
     public: false,
     prior: 0,
     lines,
@@ -387,7 +434,6 @@ export function assessment(g: Game, q: Claim, detail: Detail): Interview {
       g.queue = g.queue.filter((other) => !linked.includes(other));
       lines[0].name = "Roof #" + q.id;
       const survey = questions.find((v) => v.id === "value")!;
-      survey.answer = "#" + q.id + " · " + survey.answer;
       for (const other of linked) {
         const value = other.filed!,
           local = Math.round((value * 11) / 29);
@@ -406,11 +452,15 @@ export function assessment(g: Game, q: Claim, detail: Detail): Interview {
         survey.answer +=
           " #" +
           other.id +
-          (needsReplacement
-            ? " · Structural damage. Replace in full."
-            : " · Matching stock. Repair for " + euro(local) + ".");
+          " · " +
+          roofFacts(needsReplacement, sample(g, other.agent, k, other.id + 60));
       }
     }
+  }
+  if (roof && !item && !d.linked) lines[0].name = "Roof #" + q.id;
+  if (roof && !item) {
+    const survey = questions.find((v) => v.id === "value")!;
+    survey.answer = "#" + q.id + " · " + survey.answer;
   }
   const full = amountFor(x, d, defaultRuling({ ...d, prior: 1 }));
   d.prior = !roof && roll(7) < 0.25 ? 0 : full;

@@ -13,6 +13,10 @@ import { republic } from "./republic";
 export const questionLimit = 3;
 export const interviewSpacing = 183;
 export const modularInterview = { severity: 1.3, chance: 0.35 };
+// Suspicious losses reach the desk twice as often, so a fair share of the
+// interviews is worth doubting. Honest filings keep their original odds.
+export const suspicion = 2;
+export const extraTurns = 1;
 export const boardFine = (q: Claim) => Math.round(q.amount / 2);
 export type Attachment =
   | { kind: "register"; entries: RecordEntry[] }
@@ -24,6 +28,10 @@ export type Question = {
   source: string;
   answer: string;
   after?: string;
+  // This question opens the record too, once small talk has broken the ice.
+  also?: string;
+  // How the customer answered. Compare it with their small talk.
+  tone?: string;
   attachment?: Attachment;
   references?: string[];
 };
@@ -47,6 +55,10 @@ export type Interview = {
   discrepancy: string;
   questions: Question[];
   asked: string[];
+  // Turns bought for this file on top of the standard three.
+  extra?: number;
+  // The key answer a fraudster lied about. Hidden until the file closes.
+  bluff?: "timeline" | "witness";
   lead: string;
   screened: boolean;
   reviewDay: number;
@@ -76,6 +88,7 @@ function roll(seed: number, q: Claim, key: number) {
 
 export function startInterview(g: Game, q: Claim, loss: number) {
   const cases = g.interviews;
+  const odds = q.fraud ? suspicion : 1;
   if (
     !cases ||
     (cases.length &&
@@ -86,9 +99,9 @@ export function startInterview(g: Game, q: Claim, loss: number) {
     // Modular claims compete with coverage reviews on the same gross loss
     // basis, before deductibles and limits reduce the payable amount.
     (q.filed === undefined
-      ? q.amount < 3 * g.p["sev" + q.line] || roll(g.seed, q, 1) >= 0.2
+      ? q.amount < 3 * g.p["sev" + q.line] || roll(g.seed, q, 1) >= 0.2 * odds
       : loss < modularInterview.severity * g.p["sev" + q.line] ||
-        roll(g.seed, q, 1) >= modularInterview.chance)
+        roll(g.seed, q, 1) >= modularInterview.chance * odds)
   )
     return false;
   const a = g.agents[q.agent],
@@ -140,12 +153,29 @@ export function startInterview(g: Game, q: Claim, loss: number) {
   return true;
 }
 
+export const turnLimit = (c: Interview) => questionLimit + (c.extra ?? 0);
+export const turnsLeft = (c: Interview) => turnLimit(c) - c.asked.length;
+
+// Checking one answer against both records takes small talk first, so
+// certainty costs a fourth turn and reading the customer stays worthwhile.
+export const unlocked = (c: Interview, q: Question) =>
+  !q.after ||
+  c.asked.includes(q.after) ||
+  (!!q.also && c.asked.includes(q.also) && c.asked.includes("detail"));
+
 export function availableQuestions(c: Interview) {
-  if (c.refusal || c.result || c.asked.length >= questionLimit) return [];
-  return c.questions.filter(
-    (q) => !c.asked.includes(q.id) && (!q.after || c.asked.includes(q.after)),
-  );
+  if (c.refusal || c.result || turnsLeft(c) <= 0) return [];
+  return c.questions.filter((q) => !c.asked.includes(q.id) && unlocked(c, q));
 }
+
+// Another hour on the file costs 5% of the claim, within a fixed range.
+export const extraTurnFee = (c: Interview) =>
+  Math.min(2500, Math.max(250, Math.round(c.claim.amount / 1000) * 50));
+export const canExtend = (c: Interview) =>
+  !c.refusal &&
+  !c.result &&
+  (c.extra ?? 0) < extraTurns &&
+  c.questions.length > turnLimit(c);
 
 export function evidenceLabel(c: Interview, source: string) {
   return (
