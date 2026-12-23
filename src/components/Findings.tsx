@@ -1,3 +1,4 @@
+import { Metrics } from "./Metrics";
 import { evidenceLabels, type AuditReport } from "../engine/audit";
 import { money, date, grouped } from "../lib/format";
 import { translator } from "../lib/i18n";
@@ -12,11 +13,12 @@ export function Findings({ report }: { report: AuditReport }) {
         {date(report.from)} – {date(report.day)}
       </strong>
       {report.final && (
-        <p>
-          {tr("Final review ·")} {report.final.insiderDays}{" "}
-          {tr("insider access days across the campaign ·")}{" "}
-          {money(report.final.fine)} {tr("fine")}
-        </p>
+        <Metrics
+          items={[
+            [tr("Insider access days"), report.final.insiderDays],
+            [tr("Fine"), money(report.final.fine)],
+          ]}
+        />
       )}
       {report.outcome === "Clear" && <p>{tr("No new violations found.")}</p>}
       {keys.map(

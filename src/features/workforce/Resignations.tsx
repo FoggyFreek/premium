@@ -4,7 +4,7 @@ import { useMutedMessages } from "../../stores/messages";
 import { dispatch } from "../../stores/game";
 import { money, date, pct, decimal } from "../../lib/format";
 import { type Game, world } from "../../engine/model";
-import { salary } from "../../engine/markets";
+import { annualSalary } from "../../engine/markets";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("workforce");
@@ -57,7 +57,7 @@ export function Resignations({ g }: { g: Game }) {
               className="primary"
               onClick={() => dispatch({ kind: "staff", team, delta: 1 })}
             >
-              {tr("Hire replacement ·")} {money((salary(g.p, team) * 7) / 365)}
+              {tr("Hire replacement ·")} {money((annualSalary(g, team) * 7) / 365)}
             </button>
             <button
               aria-label={tr("Dismiss resignation for {0}", tr(name))}

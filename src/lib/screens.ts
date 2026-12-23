@@ -18,7 +18,7 @@ export type ScreenId = (typeof Screen)[keyof typeof Screen];
 export const screenNames: Record<ScreenId, string> = {
   [Screen.Country]: "Country",
   [Screen.Products]: "Products & pricing",
-  [Screen.Underwriting]: "Underwriting",
+  [Screen.Underwriting]: "Underwriting & compliance",
   [Screen.Claims]: "Claims & fraud",
   [Screen.Workforce]: "Workforce",
   [Screen.Investments]: "Investments",

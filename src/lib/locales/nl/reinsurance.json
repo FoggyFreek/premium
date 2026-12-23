@@ -1,4 +1,13 @@
 {
+  "Stop-loss": "Stop-loss",
+  "Above retention / event": "Boven eigen behoud / gebeurtenis",
+  "Above annual retention after XL": "Boven jaarlijks eigen behoud na XL",
+  "Limit / opening premium": "Limiet / startpremie",
+  "XL remaining": "XL resterend",
+  "Losses / stop-loss threshold": "Schade / stop-lossdrempel",
+  "Stop-loss remaining": "Stop-loss resterend",
+  "Locks in January for one year · No auto-renewal": "Vanaf januari één jaar vast · Geen automatische verlenging",
+  "Stop-loss discount": "Stop-losskorting",
   "reinsurance": "herverzekering",
   "Event excess of loss (XL)": "Excedent per gebeurtenis (Event XL)",
   "Annual stop-loss": "Jaarlijkse stop-loss",

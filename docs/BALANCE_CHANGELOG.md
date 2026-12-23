@@ -748,3 +748,341 @@ The 58 payable bills in this set were overbilled by 21.0% of their total value.
 | 7001 | 120 | 0.54.0 | 91.28% | 79.2% |
 
 The two small sets lost three profitable worlds between them and the large set gained one. Ranked targets and rules are unchanged.
+
+## 0.55.0 · Liability intake and jurists
+
+Liability starts at €65, with 32 policies per full specialist win. Retained underwriting and customer service work on this line costs half the usual workload. Each covered ordinary file uses a quarter of a claims handler's normal case capacity before legal assessment. Declined coverage and caught fraud skip referral. Interactive interviews and coverage rulings retain their separate adjudication flow. Delegated settlement stays with the partner.
+
+Jurists earn specialist pay. A fully productive skill-three jurist handles 220 units annually. External review costs €500 per unit. Property, pets and injury use 0.25, 0.5 and 1.5 units respectively. A demand of at least €10,000 uses four units instead. The model assumes 10% of referrals have no liability, 15% have half liability and the rest have full liability. Expertise reduces excess settlement on shared liability. Outside and partner assessments use skill three. These are game assumptions. Claim generation frequency, severity and ranked targets are unchanged.
+
+Run `node --import tsx scripts/legalTrials.ts` to reproduce the five-year comparison in `reports/legal055/results.csv`. Use `--resume` only for an interrupted run of the same version. The 12 seeds are unsigned 32-bit values of `17171 + Math.imul(i, 0x9e3779b1)` for i from 0 through 11. Each staffed Saltmere specialist uses one product, no investments, the same studies, campaigns and product reviews, and either direct distribution or managed LexAid. The first seed replays all six strategies. These additional seeds are ineligible for leaderboard submission. The comparison counts €1M only with five years completed, premiums every year, policies in force and positive underwriting profit.
+
+The control reran the staffed bot at 6d88e41 with the same seed override and no legal department. All 96 companies completed five years. Ratios pool incurred losses, costs and earned premium. Profit is the median across 12 companies per row.
+
+| Distribution | Legal handling | Profit | Profitable | €1M | Loss ratio | Expense ratio | Combined |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Direct | 0.54 control | −€1,929,276 | 0 | 0 | 34.72% | 104.97% | 139.69% |
+| Direct | Outsourced | €669,551 | 11 | 4 | 25.57% | 67.37% | 92.95% |
+| Direct | Hybrid | €687,893 | 11 | 4 | 25.53% | 67.37% | 92.90% |
+| Direct | In-house | €255,296 | 8 | 4 | 25.14% | 69.86% | 95.00% |
+| LexAid | 0.54 control | −€1,255,522 | 0 | 0 | 28.06% | 92.52% | 120.58% |
+| LexAid | Outsourced | €487,381 | 9 | 3 | 23.81% | 70.53% | 94.34% |
+| LexAid | Hybrid | €470,040 | 9 | 3 | 24.01% | 70.63% | 94.64% |
+| LexAid | In-house | €154,229 | 6 | 2 | 24.49% | 73.18% | 97.66% |
+
+Hybrid hires when forecast extra fees exceed a salary. In-house keeps at least one jurist and sizes for 80% utilization, adjusting for illness and work waiting to clear within a month. A forecast-only in-house sensitivity run left 1,250 direct and 3,343 LexAid legal files open across 12 seeds. Including backlog and sickness brought these down to 52 and 17. These runs compare the entire rebalance with the control. They do not isolate the effect of introducing jurists alone.
+
+## 0.56.0 · Routine maintenance stays on one system
+
+Idle developers used to pick the system with the highest debt again every day, so level systems took turns daily. Routine maintenance now stays on a system for 14 working days, or until its debt is gone, before choosing again. Starting a project or sprint ends it. The amount of debt cleared per developer-week, sprints and ranked targets are unchanged.
+
+Run `node --import tsx scripts/maintenanceTrial.ts` for four idle years on seeds 1–24 with office 0, an empty backlog and no turnover. Switches count changes of the system named on screen.
+
+| Developers | Rule | Average debt | Average highest debt | Switches / year |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | Daily | 22.36 | 22.47 | 358 |
+| 1 | 14 days | 22.36 | 22.88 | 26 |
+| 2 | Daily | 2.36 | 2.48 | 205 |
+| 2 | 14 days | 2.53 | 3.17 | 22 |
+| 3 | Daily | 0.92 | 1.03 | 46 |
+| 3 | 14 days | 0.93 | 1.22 | 4 |
+
+These companies sell no policies, so the trial does not measure disruptions or profit.
+
+## 0.57.0 · Regional offices and direct market access
+
+A new direct prospect reaches the insurer with probability 35% outside the HQ province, 55% with a sales office, 75% with a regional branch and 100% at home. The existing HQ preference still affects conversion. The simulator uses the existing acceptance draw and leaves partner acquisition and renewal group sizes alone. Construction is expensed immediately. The higher rent and reach both start on opening. Save format 14 retires older active saves and logs.
+
+### Matched headquarters trials
+
+The table shows total profit in € millions, including investments. A dagger (†) means the run lost money on underwriting and did not qualify, even if investments made total profit positive. Each cell represents one run on the official seed for that term. The same playbook can lead to different partner decisions and claim paths. These are comparisons of specific strategies, not estimates of optimal play.
+
+| Years | HQ | 0.56.0 | HQ only | One sales office | Rapid expansion |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 5 | Aurel | 5.73 | 3.93 | 4.20 | 1.74 † |
+| 5 | Brennick | 8.15 | 6.77 | 5.98 | 4.85 |
+| 5 | Highfold | 7.25 | 6.36 | 5.88 | 1.39 † |
+| 5 | Saltmere | 6.94 | 4.76 | 5.13 | 2.75 † |
+| 10 | Aurel | 9.13 | 6.14 | 5.63 | 6.23 |
+| 10 | Brennick | 8.75 | 6.17 | 4.57 † | -0.94 † |
+| 10 | Highfold | 2.91 † | 6.14 | 3.02 † | -0.02 † |
+| 10 | Saltmere | 3.85 † | -1.85 † | -0.52 † | 0.33 † |
+| 20 | Aurel | 38.56 | 6.97 † | 13.61 | 11.69 |
+| 20 | Brennick | 31.25 | 16.21 | 13.56 | Bankrupt |
+| 20 | Highfold | 41.40 | 10.35 | 30.01 | 3.09 † |
+| 20 | Saltmere | 15.95 | 2.26 † | 15.24 | Bankrupt |
+
+With HQ alone, Brennick led each term. In Founder, adding one sales office improved Aurel and Saltmere but reduced profits for Brennick and Highfold. In CEO, Aurel's fast rollout narrowly beat Brennick's HQ-only result. In Tycoon, one Aurel sales office raised Highfold from €10.35M to €30.01M. All four single-office Tycoon runs qualified. Rapid expansion qualified only three times in twelve attempts. Brennick and Saltmere went bankrupt on days 786 and 4,789 of Tycoon. The reduction in early direct sales makes the existing targets harder under this strategy. No CEO run reached €7M. The challenge seeds, scoring formula and targets are unchanged.
+
+### Reproduction
+
+Run `node --import tsx scripts/rankedLab.mjs offices` for the HQ-only and rapid strategies, then `node --import tsx scripts/rankedLab.mjs oneOffice` for a single sales office. For the pre-change baseline, run the same runner with `officeControl` against the 0.56.0 engine and configuration. The runner writes `reports/rank-<batch>.jsonl`.
+
+Use Founder 36489, CEO 91 and Tycoon 501. Start all eight lines at 105% price and 85% cover in Founder, 100% and 80% in CEO, 105% and 80% in Tycoon. Use partner screening, prevention, development and active claims responses, with quarterly bonds and sectors 234 for Founder and CEO or 346 for Tycoon. The single sales office starts on day zero in the largest other province. Rapid expansion builds all three sales offices in descending population order, then upgrades them in the same order. Attempts start on days 0, 180, 360, 540, 720 and 900 before trading, retrying every 90 days if cash falls short.
+
+## 0.58.0 · Offices that pay back, affordable jurists
+
+Across every headquarters, office plan and legal mode in 0.57.0, offices usually lost money over five years: rent and construction outran the added premium. Jurists cost more than the external fees they replaced.
+
+- Office investment is halved, so annual rent is halved too. Sales offices now cost €100,000, €75,000, €40,000 and €60,000 in province order, and the completed branches €300,000, €200,000, €100,000 and €150,000.
+- Access outside headquarters stays 35% without an office, and rises to 70% with a sales office and 90% with a regional branch (from 55% and 75%). Companies without offices play as before.
+- Jurists earn the regular salary of €55,000 instead of the specialist rate. The external fee stays €500 per unit.
+
+| Five years, 24 seeds, Brennick headquarters unless noted | Median profit | Mean change from HQ only | Seeds better |
+| --- | ---: | ---: | ---: |
+| HQ only | €3.27M | | |
+| Sales offices everywhere | €4.39M | +€0.91M | 79% |
+| Regional branches everywhere | €3.26M | +€0.32M | 67% |
+| Branches, in-house legal | €3.69M | +€0.22M | 67% |
+| Sales offices, no partners | −€0.32M | −€3.50M | 4% |
+| Highfold, regional branches | €2.04M | −€1.24M | 13% |
+| Liability only, hybrid legal | −€0.92M | −€3.90M | 4% |
+
+Reproduce with `node scripts/bench.mjs`. A sales office is the clear five-year gain. Upgrading to a branch gives part of it back within that term. A direct-only company and a liability-only company still lose money on underwriting in most worlds; neither was retuned.
+
+Over ten and twenty years on four seeds, with partner books, both sales offices (+€1.0M and +€4.1M mean) and branches (+€1.4M and +€1.1M) beat headquarters alone. These samples are small.
+
+For legal handling, a mixed company has too few liability cases to keep a jurist busy: Hybrid sends nearly everything out and In-house costs more. In a liability-only grid of every headquarters and office plan, Hybrid beat Outsourced in 95% of cases and In-house was about even. That grid ran on the official seed only.
+
+## 0.59.0 · Reinvesting insurance profits
+
+Each sales office or upgrade requires available cash and cumulative underwriting profit equal to its construction price. The calculation includes closed years, the open ledger and outstanding claims. Investment returns do not count. Booking construction once as an expense reduces both cash and the profit available for further orders. There is no minimum year. Staffing and payback remain player decisions.
+
+Regional branches now reach 100% of local prospects, up from 90%. Sales offices still reach 70% and remote provinces 35%. To make a direct business viable while it earns its first office, new direct sales start at 12 policies per winning sample instead of 7. The partner book setting falls from €650,000 to €400,000 and campaign reach rises from 1 to 1.25. Existing renewals retain their group sizes. The challenge goals and seeds are unchanged.
+
+### Five-year comparison
+
+Run `node scripts/bench.mjs --keep` with the [named strategies](../scripts/benchStrategies.mjs). Both runs used seed 36489 and 23 more at increments of 0x9e3779b1 modulo 2³². The first eight worlds also informed tuning. The 0.58.0 comparison used the same bots, the earlier three settings above, 90% branch reach and cash-only funding. The capacity review was added after the comparison run. Two full 0.59.0 runs produced identical results. These figures cover the combined changes and only the five-year term.
+
+Amounts are €M. Net and underwriting results are medians. Mean change and better outcomes compare net profit with the same strategy on the same seed in 0.58.0. Hits count completed runs with at least €1M net profit, premiums every year, active policies at finish and positive underwriting profit. All counts are out of 24. Only the official seed is eligible for ranking.
+
+| Strategy | Prior net | New net | New underwriting | Mean change | Better | Hits before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| HQ only | 3.27 | 3.87 | 3.26 | +0.57 | 15 | 19 → 20 |
+| Sales offices everywhere | 4.39 | 3.87 | 3.27 | −0.25 | 12 | 21 → 20 |
+| Regional branches everywhere | 3.26 | 4.05 | 3.25 | +0.17 | 13 | 21 → 20 |
+| Branches, in-house legal | 3.69 | 3.15 | 2.72 | −0.06 | 10 | 20 → 20 |
+| Sales offices, no partners | −0.32 | 1.43 | 0.73 | +1.95 | 23 | 2 → 13 |
+| Highfold, regional branches | 2.04 | 1.52 | 0.74 | −0.27 | 9 | 18 → 15 |
+| Liability only, hybrid legal | −0.92 | 0.08 | −0.53 | +1.02 | 24 | 0 → 4 |
+| Direct, fixed prices | −0.49 | 1.05 | 0.18 | +1.52 | 24 | 1 → 10 |
+| Direct, history and Data room | 0.06 | 2.54 | 1.53 | +2.08 | 24 | 2 → 19 |
+| Direct, targeted campaigns | 0.16 | 2.97 | 1.78 | +2.45 | 24 | 5 → 21 |
+| Sales offices, negotiate | 4.82 | 3.71 | 3.26 | −0.18 | 11 | 21 → 21 |
+| HQ, community reputation | 2.94 | 3.45 | 2.48 | +0.75 | 19 | 16 → 19 |
+| Expansion after capacity review | — | 4.10 | 3.05 | — | — | — → 20 |
+
+### When to expand
+
+The sales office strategy ordered all three offices on day zero in all 24 earlier worlds. The earliest order across all 312 new runs came on day 453. First order day below is the median among companies that built. Final policy counts include all 24 worlds per strategy.
+
+| Brennick HQ, partner books | Companies building | First order day | Median final policies | Mean profit change from HQ only | Seeds beating HQ only |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| HQ only | 0 | — | 22,205 | — | — |
+| Sales offices everywhere | 21 | 736 | 24,771 | +€0.09M | 13 |
+| Regional branches everywhere | 21 | 736 | 27,804 | −€0.09M | 10 |
+| Expansion after capacity review | 20 | 819 | 24,896 | +€0.05M | 8 |
+
+The quarterly review checks the capital buffer, handler workload and payback after allowing half a year to attract customers. It orders one project at a time and beat automatic branch upgrades in 14 worlds by €0.14M on average across all 24. On the official seed, full branches reached 31,442 policies and €5.62M net profit. HQ alone reached 22,383 and €6.24M. More volume can still cost money.
+
+### Other ways to win
+
+The three direct strategies share the same starting modules, office targets and lack of partners. Reviewing published history, reported losses and the editor's price estimates twice a year, with analyst studies, improved profit over fixed pricing in 21 worlds. Adding prevention aimed at the costliest reported perils improved it again in 23 worlds. On the official seed, research alone earned €2.18M net but lost €0.52M underwriting. Targeted prevention earned €3.22M net and €0.50M underwriting.
+
+Negotiating purchases and renewals beat accepting the original terms in 19 worlds, by €0.23M on average across all 24. Sponsorship, training and selective investigations raised median HQ reputation from 62 to 77 but cost €0.66M in mean profit. Liability alone remains difficult. See the [decision helpers](../scripts/benchDecisions.ts) for the actual thresholds.
+
+## 0.60.0 · Running a liability specialist
+
+A liability-only insurer now wins 67 policies per new direct group at the default settings, up from 55. The increase tapers with a second or third product and disappears at four. The [Legal advice desk](PLAYING.md#running-a-liability-specialist) costs €65,000 and eight developer-weeks after Ticket system. It raises jurist efficiency by 50%. Up to 55 spare legal units a year can add another 50% to new direct liability groups, taking a fully staffed specialist to 101. Claims and the queue take priority. Partner books and renewal group sizes stay unchanged.
+
+Keeping LexAid claims and staffing the desk creates room to negotiate. With earned premium, internal case experience, sufficient capacity and both the desk and a current jurist in place 90 days before the anniversary, the player can ask for up to 20% off distribution without losing partner happiness. This concession stops at half the original fee. The player still has to make the bid and sign. Ordinary negotiation applies to any extra demand.
+
+### Five-year comparison
+
+Run `node scripts/bench.mjs --keep --only liability` with the [named strategies](../scripts/benchStrategies.mjs). Both versions used the official seed 36489 and 23 more at increments of 0x9e3779b1 modulo 2³², with no parameter overrides. Early trials used the first few worlds. The 0.60.0 run covers 288 games. All 264 specialist runs finished with only liability policies and no other partner signings. Challenge goals and seeds are unchanged.
+
+The original hybrid control keeps its general IT plan and direct channel. The other specialists use published history, Data room results, targeted prevention and sales offices funded from profits. They start in Saltmere unless marked Highfold. They use Hybrid and retain claims unless specified. LexAid handles acceptance. The delegated variant also leaves claims to LexAid. The outsourced variant retains claims and pays outside jurists.
+
+In 0.59.0 the new specialist strategies used one developer for Ticket system, rules, the data mart, MFA and STP. In 0.60.0 the lean and outsourced variants keep that plan. The other new specialists start with two developers for Ticket system and Legal advice desk, then keep one for the remaining projects. Their jurist hiring allows for advice and the backlog at 85% target utilisation. The comparison measures these choices together with the change in reach. The last three variants were added after the earlier run.
+
+Net profit and underwriting profit are medians in €M. Mean change and better results compare net profit against the same strategy and world in 0.59.0. Hits require a completed term, premiums every year, a live book, positive underwriting profit and at least €1M net. Counts are out of 24. Only the official world is rankable.
+
+| Strategy | Prior net | New net | New underwriting | Mean change | Better | Hits before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| HQ only, all lines | 3.87 | 3.87 | 3.26 | 0.00 | 0 | 20 → 20 |
+| Liability only, hybrid legal | 0.08 | 0.48 | 0.04 | +0.65 | 24 | 4 → 9 |
+| Direct specialist | 0.30 | 2.46 | 1.74 | +2.11 | 24 | 5 → 21 |
+| LexAid outsourced | 0.01 | 0.56 | −0.11 | +0.64 | 24 | 2 → 6 |
+| LexAid delegated | 0.20 | 1.46 | 0.56 | +1.48 | 22 | 3 → 14 |
+| LexAid standard fees | −0.01 | 1.64 | 1.06 | +1.77 | 23 | 4 → 16 |
+| LexAid negotiated | 0.13 | 1.47 | 0.82 | +1.68 | 23 | 4 → 16 |
+| LexAid in-house | 0.17 | 1.57 | 0.99 | +1.62 | 23 | 2 → 14 |
+| LexAid lean | 0.13 | 0.80 | −0.04 | +0.62 | 24 | 4 → 7 |
+| LexAid and training | — | 2.33 | 1.41 | — | — | — → 20 |
+| Highfold standard fees | — | 2.20 | 1.86 | — | — | — → 21 |
+| Highfold negotiated | — | 2.29 | 1.94 | — | — | — → 21 |
+
+### When negotiation pays
+
+In Saltmere, the negotiated company with the desk beat the lean version in 22 worlds by €1.06M on average across all 24. Adding company-wide training lifted mean profit by another €0.30M. Against standard fees, negotiating improved net profit in 16 worlds in each city, with unchanged hit counts. In Highfold the mean gain was €21,990. In Saltmere the median paired gain was €11,462 but larger setbacks brought the mean down by €28,613. Staffing and the underlying claims experience matter more than a fee cut alone.
+
+On the official seed, Highfold finished the desk on day 112, negotiated three shared case discounts and ordered its first sales office on day 1,156. It earned €4.03M net and €0.64M underwriting, versus €3.88M and €0.51M at standard fees. The trained Saltmere company earned €2.92M and €0.10M. The direct specialist earned €3.35M and €0.44M. Both the direct specialist and negotiated Highfold company also cleared 14 of the final 16 worlds.
+
+## 0.61.0 · Lower LexAid distribution fees
+
+LexAid now asks for 8% of earned premium for distribution, down from 10%. The one-time purchase price stays at 12% of the original annual premium with default settings and 50 reputation. Acceptance still costs 3% and claims handling 5%. An insurer that delegates acceptance and uses outside jurists for claims pays 11% recurring commission, down from 13%, plus the same legal fees. Delegating both services costs 16% instead of 18%. The [shared case discount](PLAYING.md#running-a-liability-specialist) can still cover up to 20% of distribution at renewal, subject to a floor of half the starting fee, now 4%.
+
+### Five-year comparison
+
+Run `node scripts/bench.mjs --keep --only outsourced`. The two outsourced companies use the same Saltmere headquarters, lean IT plan, research, prevention and staffing. The original **LexAid outsourced** strategy negotiates. The new **LexAid outsourced standard fees** strategy accepts the quoted terms on purchases and renewals. Both keep claims and pay external jurists. The standard terms runs submitted zero counterbids.
+
+For each trial, set LexAid's `purchase` and `commission` in [world.json](../src/config/world.json), respectively. The original settings were 0.8 and 0.10. The lower price trial used 0.6 and 0.10. The fee trials used 0.8 and either 0.09 or 0.08. All rows use the same 24 five-year worlds, seed 36489 followed by 23 increments of 0x9e3779b1 modulo 2³². The original outsourced and HQ reruns matched the 0.60.0 results on all 48 comparisons.
+
+Net and underwriting profit are medians. Mean and median changes compare net profit with the original terms in each world before aggregating. Better counts worlds with higher net profit. Hits require at least €1M net, positive underwriting profit, premiums every year, a completed term and active policies. Counts are out of 24. Only the official seed is rankable.
+
+| Outsourced | Terms | Net | Underwriting | Mean change | Median change | Better | Hits | Official net |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Negotiates | Original | €560,157 | −€106,149 | — | — | — | 6 | €2,045,418 |
+| Negotiates | Lower price | €629,041 | −€92,089 | €39,520 | €31,263 | 16 | 7 | €2,093,643 |
+| Negotiates | 9% distribution | €602,095 | −€68,963 | €10,358 | €18,571 | 17 | 6 | €2,066,995 |
+| Negotiates | 8% distribution | €882,199 | €12,047 | €143,726 | €61,111 | 22 | 10 | €2,088,571 |
+| Standard terms | Original | €573,220 | −€138,409 | — | — | — | 8 | €2,027,793 |
+| Standard terms | Lower price | €611,189 | −€110,136 | €51,492 | €40,310 | 20 | 7 | €2,161,746 |
+| Standard terms | 9% distribution | €525,018 | −€82,413 | €15,073 | €20,695 | 17 | 7 | €2,049,874 |
+| Standard terms | 8% distribution | €684,644 | −€47,414 | €93,258 | €61,249 | 17 | 8 | €2,071,957 |
+
+At 8%, each €100,000 of earned LexAid premium saves €2,000 before negotiation and any compliance savings. That two-point reduction produced the highest median net and underwriting results for both outsourced strategies. With standard terms the median underwriting loss narrowed by €90,995 and the hit count held at eight. Negotiating plus the lower fee brought median underwriting just above zero and raised hits from six to ten. On the official seed both outsourced variants still lost money on underwriting, so neither qualified despite clearing €2M net.
+
+The lower fee also applies to companies that employ jurists. Run `node scripts/bench.mjs --keep --only "LexAid in-house"` to compare with the 0.60.0 in-house control. At 8% distribution its median net rose from €1,573,947 to €1,821,400, while median underwriting fell from €986,497 to €970,957. Net improved in 16 worlds, averaging €119,200 more across all 24. Hits rose from 14 to 16. The diversified HQ control cleared 20 worlds with either fee.
+
+## 0.62.0 · General inflation at renewal
+
+From year six, the rival pricing benchmark includes the same general cost index as claims and partner books. Rivals still review rates on their own schedule. The annual report and product editor show year-on-year inflation separately from the rise since launch. Temporary product shocks stay outside the general index. The player controls direct rates.
+
+Run `node scripts/bench.mjs --years 10 --keep --seeds 4` and `node scripts/bench.mjs --years 20 --keep --seeds 4` on both versions. Each term pairs the official seed (91 or 501) with the same three alternatives. The first table pools the four original strategies on each version, including failed businesses. Net profit, underwriting profit and policies are medians. Hits require the term's €7M or €14M target and all insurance qualifications.
+
+| Term | Version | Net | Underwriting | Final policies | Hits | Completed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 10 years | 0.61.0 | €6.82M | €6.20M | 19,694 | 7/16 | 15/16 |
+| 10 years | 0.62.0 | €9.29M | €7.90M | 23,997 | 12/16 | 15/16 |
+| 20 years | 0.61.0 | €3.00M | −€2.07M | 11,841 | 2/16 | 11/16 |
+| 20 years | 0.62.0 | €17.20M | €8.34M | 25,980 | 9/16 | 12/16 |
+
+Two additional 0.62.0 strategies isolate the player's decision. Each January after the opening bulletin, they apply the general index to the original direct base prices, rounded to whole euros within editor limits. Compare with HQ only and Expansion after capacity review under the same market conditions. The two research strategies already use market quotes.
+
+| Term | Direct prices | Median net | Median underwriting | Median final policies | Hits |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 10 years | Fixed | €13.17M | €11.80M | 24,830 | 7/8 |
+| 10 years | Indexed | €12.63M | €10.55M | 17,260 | 8/8 |
+| 20 years | Fixed | €24.60M | €14.26M | 32,499 | 6/8 |
+| 20 years | Indexed | €18.09M | €9.86M | 11,398 | 5/8 |
+
+Indexing improved net in four of eight ten-year pairs and zero of eight twenty-year pairs. The fixed-price companies carried considerably more policies. The liability specialist reached the ten-year target once and the twenty-year target zero times in four worlds. These small samples leave long-term specialist balance open. On the five-year official seed, `node scripts/bench.mjs --keep --seeds 1` reproduced all 24 previous results and monthly timelines exactly.
+
+## 0.63.0 · Seeded economic periods
+
+The launch year sets the index at 100. From year two, the seed, the last published provincial employment figures and public periods shape the inflation path. Each economic period lasts two to four years. A new January rate compounds on the existing price level and carries some of the previous rate forward. Salaries respond with a lag. General overhead, replacement costs, rival rates and partner tariffs share the price index. The economic period also affects new business, price sensitivity and expected sector returns. From year six, product shocks can follow events in the public history and rotate after two or three years.
+
+To reproduce the comparison, run the following on 0.62.0 and 0.63.0 with the default settings. Pair by term, strategy name and seed. The five-year check covers 24 strategies on the official seed only. Each longer term covers six strategies on the official seed and the same three alternatives. Medians include failed businesses. A hit requires the term’s existing insurance qualifications and profit target.
+
+```sh
+node scripts/bench.mjs --keep --seeds 1
+node scripts/bench.mjs --years 10 --keep --seeds 4
+node scripts/bench.mjs --years 20 --keep --seeds 4
+```
+
+| Years | Version | Median net | Median underwriting | Median final policies | Hits | Completed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 5 | 0.62.0 | €3.10M | €0.33M | 25,695 | 13/24 | 24/24 |
+| 5 | 0.63.0 | €3.27M | €0.45M | 30,897 | 16/24 | 24/24 |
+| 10 | 0.62.0 | €11.48M | €8.52M | 20,438 | 20/24 | 23/24 |
+| 10 | 0.63.0 | €13.62M | €11.25M | 21,475 | 20/24 | 24/24 |
+| 20 | 0.62.0 | €17.40M | €9.43M | 15,391 | 14/24 | 20/24 |
+| 20 | 0.63.0 | €16.29M | €7.69M | 18,705 | 13/24 | 21/24 |
+
+First-year monthly figures matched on every official-seed run. Net improved in 19 of 24 five-year pairs, 18 of 24 ten-year pairs and 13 of 24 twenty-year pairs. Mean changes were +€0.43M, +€1.43M and +€1.68M respectively. The twenty-year median fell despite the positive mean.
+
+In the twenty-year HQ and expansion comparisons, indexing beat fixed pricing on net in four of eight pairs, up from zero of eight in 0.62.0. Its median net still trailed (€12.33M versus €26.12M). Each world below uses the six strategies above. The small sample illustrates how the ranking changes with the world.
+
+| Twenty-year seed | Prices above launch | Highest net profit | Winning approach by net | Target hits |
+| ---: | ---: | ---: | --- | ---: |
+| 501 | 100% | €74.08M | Expansion, annual inflation | 6/6 |
+| 2654436262 | 64% | €33.76M | Expansion after capacity review | 4/6 |
+| 1013904727 | 71% | €29.01M | Expansion after capacity review | 1/6 |
+| 3668340488 | 86% | €26.17M | Direct, targeted campaigns | 2/6 |
+
+Liability with LexAid and training cleared one of four worlds in each long term. The biggest remaining differences are the ease of seed 501 compared with 1013904727 and the specialist’s reliance on a favourable book. All 20-year results use the same €14M target.
+
+## 0.64.0 · Central bank and investment sectors
+
+The bank opens at 2% in 2025. Each January thereafter it responds to the new inflation figure and last year's provincial unemployment. It moves in quarter points, by at most 1.25 points per year, within 0.5–6%. A higher rate reduces new business, increases price sensitivity and cools the following year's inflation. Short positions pay the current bank rate plus one percentage point annually, charged daily.
+
+Sector returns now combine the economic climate, public national eras and the bank's rate level and change. These shifts affect daily price drift and the likelihood of favourable news. Repricing takes place over the year. Random bond stories no longer announce policy decisions. Investment research keeps the public assumptions from the day of its 90-day report. Country history reconstructs the same relationships for 1995–2024 and appends completed game years.
+
+For the paired check, run the following at the default settings on both 0.63.0 and 0.64.0. Pair by term, strategy and seed. The five-year sample uses the official seed and 24 strategies. Each longer term uses six strategies on the official seed plus three alternatives. Medians include failures. Hits use the existing insurance qualifications and term targets.
+
+```sh
+node scripts/bench.mjs --years 5 --keep --seeds 1
+node scripts/bench.mjs --years 10 --keep --seeds 4
+node scripts/bench.mjs --years 20 --keep --seeds 4
+```
+
+| Years | Version | Median net | Median underwriting | Median investments | Median final policies | Hits | Completed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 | 0.63.0 | €3.27M | €0.45M | €2.95M | 30,897 | 16/24 | 24/24 |
+| 5 | 0.64.0 | €3.23M | €0.45M | €2.91M | 30,694 | 15/24 | 24/24 |
+| 10 | 0.63.0 | €13.62M | €11.25M | €2.08M | 21,475 | 20/24 | 24/24 |
+| 10 | 0.64.0 | €13.75M | €10.61M | €2.71M | 19,271 | 18/24 | 23/24 |
+| 20 | 0.63.0 | €16.29M | €7.69M | €9.41M | 18,705 | 13/24 | 21/24 |
+| 20 | 0.64.0 | €19.93M | €11.18M | €10.24M | 17,139 | 15/24 | 21/24 |
+
+First-year monthly figures matched on every official-seed run. Net improved in 9, 17 and 15 of 24 pairs respectively. Mean changes were −€0.01M, +€0.75M and −€0.62M. The biggest twenty-year decline was €22.62M for expansion with annual repricing on seed 501. Treat the improvement in median profit cautiously given the small number of distinct worlds and the decrease in ten-year completion.
+
+The four original comparison seeds produced the following paths over twenty years, counting the 19 decisions after launch. Price indices use 2025 = 100.
+
+| Seed | Rate range | Cuts | Holds | Raises | 2044 price index |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 456795764 | 2.00–5.25% | 6 | 4 | 9 | 201.0 |
+| 3534394450 | 1.25–4.25% | 9 | 2 | 8 | 169.5 |
+| 3692337518 | 0.75–5.00% | 8 | 2 | 9 | 177.5 |
+| 1817917921 | 0.50–4.50% | 7 | 5 | 7 | 162.8 |
+
+## 0.65.0 · Market awareness
+
+Uninsured households can now start shopping in response to public outreach. Discover the Value of Insurance also improves conversion. Your First Policy attracts more shoppers over a shorter period. Both leave office access unchanged and can benefit rivals.
+
+Run `node scripts/bench.mjs --keep --only "Direct, history"` to compare five years on the same 24 seeds. Both direct insurers use research pricing and aim for three sales offices. The outreach bot alternates national campaigns every 182 days when the estimate is below 8% of cash. Figures are medians except for target hits.
+
+| Strategy | Net | Underwriting | Policies | Hits |
+| --- | ---: | ---: | ---: | ---: |
+| Direct, history and Data room | €2.44M | €1.66M | 20,694 | 18/24 |
+| Same with market awareness | €2.73M | €1.93M | 22,764 | 19/24 |
+
+Outreach improved profit in 16 of 24 pairs. Mean paired gain was €65,982. The results include changes in later claims, staffing and expansion.
+
+## 0.66.0 · Reputation and switching
+
+Direct quotes and renewals now respond to reputation until the offered premium is 15% above or below the rival average, up from 10%. The effect still peaks at a 6% perceived price advantage at 100 reputation or a 6% penalty at zero. At a 12% gap, a reputation of 100 now improves the perceived offer by 1.2% of the market price. Partner contracts are unchanged.
+
+Run `node scripts/bench.mjs --keep --only "Direct, history"` on 0.65.0 and 0.66.0. Each row compares the same 24 five-year seeds. Net profit, underwriting profit and policy counts are medians. Mean net changes and wins compare each seed with its previous result.
+
+| Strategy | Net before → after | Underwriting before → after | Policies before → after | Hits before → after | Mean net change | Higher net |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| HQ only | €4.19M → €4.42M | €3.66M → €3.87M | 27,859 → 29,048 | 22 → 21 | +€184,252 | 16/24 |
+| Direct, history and Data room | €2.44M → €2.86M | €1.66M → €2.31M | 20,694 → 21,798 | 18 → 18 | +€177,966 | 15/24 |
+| Same with market awareness | €2.73M → €2.64M | €1.93M → €2.00M | 22,764 → 22,698 | 19 → 19 | +€67,793 | 12/24 |
+
+## 0.67.0 · Reputation among new shoppers
+
+Your First Policy gains a 2% acquisition boost and a 12-week half-life at standard settings. Campaign prices and Discover the Value of Insurance stay unchanged. Both campaigns now give the sponsor an advantage or disadvantage with uninsured shoppers who entered the market because of the campaign. The existing shopping draw distinguishes them. At reputation 50 nothing changes. The additional adjustment peaks at ±15 percentage points when the original application chance is 50% and reputation is 100 or zero. Geography and underwriting still apply.
+
+Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` with the 0.67.0 benchmark strategies on each engine version. Compare the four direct strategies in `reports/rank-bench.jsonl` by seed, including failures. Each uses the same research pricing and sales office targets. The bot starts national campaigns every 182 days from day 29 if affordable. Each single campaign keeps its original dates and skips the other. The 72 worlds include the original 24 and 48 additional seeds. Values are five-year means. Wins compare 0.67.0 profit with direct sales on the same seed.
+
+| Campaigns | Profit before | Profit after | Change | After vs direct | Wins | Target hits before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| None | €2,942,924 | €2,942,924 | €0 | — | — | 61 → 61 |
+| Discover only | €2,998,751 | €2,973,916 | −€24,835 | +€30,992 | 42/72 | 64 → 59 |
+| Your First Policy only | €2,864,681 | €2,942,863 | +€78,183 | −€61 | 40/72 | 59 → 60 |
+| Both alternating | €2,910,199 | €3,003,996 | +€93,797 | +€61,072 | 42/72 | 60 → 62 |
+
+With alternating campaigns the share of extra shoppers applying rose from 22.2% to 25.0% in the household sample. Mean spend was €250,552. The profit advantage over direct sales was −€5,728 on the original 24 seeds and +€94,472 on the additional 48. A few large changes matter. Removing the single largest improvement over the previous version reduces the mean improvement from €93,797 to €20,397. The results leave substantial uncertainty about the return in other worlds.

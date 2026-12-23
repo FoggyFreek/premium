@@ -33,12 +33,12 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   const { telemetry, reviewProduct, reviewClaims } = await import("../src/stores/game");
   const ui = render(createElement(App));
   const heading = () => ui.getByRole("heading", { level: 1 }).textContent;
-  assert.equal(heading(), "Prevention campaigns");
+  assert.equal(heading(), "Campaigns");
   const buttons = ui.getByRole("navigation").querySelectorAll("button");
   const labels = [
     "Country",
     "Products & pricing",
-    "Underwriting",
+    "Underwriting & compliance",
     "Claims & fraud",
     "Workforce",
     "Investments",
@@ -57,11 +57,21 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
     const button = buttons[order.indexOf(id)];
     fireEvent.click(button);
     assert.equal(button.getAttribute("aria-current"), "page");
-    assert.equal(heading(), id === 10 ? "Prevention campaigns" : labels[id]);
+    assert.equal(heading(), labels[id]);
     assert.equal(window.sessionStorage.getItem("premium:panel"), String(id));
     assert.equal(JSON.parse(telemetry()).screen, id);
+    if (id === 2) {
+      const tab = ui.getByRole("button", { name: "Underwriter" });
+      assert.equal(tab.getAttribute("aria-pressed"), "true");
+      fireEvent.click(ui.getByRole("button", { name: "Compliance" }));
+      assert.ok(ui.getByLabelText("Complaints by cause"));
+      assert.equal(JSON.parse(telemetry()).screen, id);
+    }
   }
 
+  fireEvent.click(buttons[order.indexOf(2)]);
+  assert.ok(ui.getByText("Acceptance rules"));
+  assert.equal(ui.queryByLabelText("Complaints by cause"), null);
   updateUI(() => reviewProduct(2));
   assert.equal(heading(), "Products & pricing");
   assert.equal(ui.container.querySelectorAll(".box.list button")[2].getAttribute("aria-pressed"), "true");

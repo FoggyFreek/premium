@@ -1,4 +1,5 @@
 import { claimFrequencyFactor } from "./applicationRisk";
+import type { Office } from "./offices";
 import type { Contract } from "./insuredValue";
 import {extraPrice, type Module} from "./coverage";
 import { underwritingRatio, lineLedger, type LineYear } from "./performance";
@@ -17,6 +18,7 @@ import { published, republic, siteOf, yearOf } from "./republic";
 import { createSystems, fraudDown, fraudLevel, operationsPaused } from "./systems";
 import { createMarketNews } from "./marketNews";
 import { marketLevel } from "./marketCycle";
+import { economicYear } from "./economy";
 import { createAudit } from "./audit";
 import { caseModifier } from "./interviewImpact";
 import { impactHistory } from "./impact";
@@ -113,13 +115,17 @@ export function marketBase(
   const risk = marketFrequency(seed, line, period);
   return (
     p["rate" + line] *
+    economicYear(seed, period).index *
     clamp(1 + 0.65 * (risk - 1), 0.88, 1.18) *
     marketLevel(p, seed, line, day)
   );
 }
 
 export function marketDemand(g: Game, a: Person) {
-  return republic(g.seed).economy[yearOf(g.day)][a.area].demand[a.line];
+  return (
+    republic(g.seed).economy[yearOf(g.day)][a.area].demand[a.line] *
+    economicYear(g.seed, g.period).demand
+  );
 }
 
 export function people(seed: number, p: Params) {
@@ -301,7 +307,7 @@ export function protection(
   return expectedPayout(severity * cover, excess, p.sigma) / severity;
 }
 // Price the same risk against the national rival average. The reputation
-// adjustment fades faster than the price gap, preserving monotonic demand.
+// adjustment tapers to zero at a 15% gap on either side of the market.
 export function comparePrice(
   p: Params,
   price: number,
@@ -309,8 +315,9 @@ export function comparePrice(
   rep: number,
 ) {
   const gap = price / market - 1;
-  const close = Math.max(0, 1 - Math.abs(gap) / 0.1);
-  // An edge of 0.1 or more would cancel price cuts inside the 10% window.
+  // Keep the maximum price edge smaller than the window so cutting the
+  // premium still helps even when it reduces the reputation advantage.
+  const close = Math.max(0, 1 - Math.abs(price - market) / (0.15 * market));
   const edge = (p.reputationEdge * (rep - 50)) / 50;
   const perceived = price - market * edge * close;
   const willing =
@@ -354,6 +361,12 @@ export type Active = {
   incident?: string;
 };
 export type Claim = {
+  legal?: {
+    units: number;
+    flag: boolean;
+    share: number;
+    route?: "Internal" | "External" | "Delegated";
+  };
   instant?: boolean;
   investigated?: boolean;
   filed?: number;
@@ -414,6 +427,7 @@ export type Action =
   | { kind: "stopPrevention"; id: number }
   | { kind: "reinsurance"; year: number; choice: Election }
   | { kind: "office"; city: number }
+  | { kind: "branch"; area: number; level: 1 | 2 }
   | { kind: "product"; line: number; value: Product | null }
   | { kind: "region"; line: number; area: number; value: number }
   | { kind: "rule"; key: string; value: number }
@@ -486,7 +500,7 @@ export function create(seed: number, params = defaults) {
     offers = createOffers(seed, p, agents);
   const news = [
     "Valdoria opens its insurance market to new carriers",
-    "Central bank holds rates steady",
+    "Central bank sets the opening rate at 2%",
     "Population census reaches 4.2 million",
   ];
   return {
@@ -504,6 +518,7 @@ export function create(seed: number, params = defaults) {
     rng: rng.rng,
     agents,
     office: -1,
+    offices: world.cities.map((): Office => ({ level: 0, opens: 0 })),
     day: 0,
     cash: p.cash,
     rep: p.reputation,
@@ -536,6 +551,15 @@ export function create(seed: number, params = defaults) {
       devices: number;
       partners: number;
       unpaid?: number;
+    },
+    // Liability policy counts delegated for binding and settlement, then legal work units.
+    legal: {
+      bound: 0,
+      delegated: 0,
+      credit: 0,
+      internal: 0,
+      external: 0,
+      partner: 0,
     },
     exposure: 0,
     teams: world.teams.map(() => ({
@@ -660,7 +684,6 @@ export const shortCap = 0.15,
   shortSectorCap = 0.1,
   shortWatch = 0.1;
 export const shortMargin = 0.6,
-  borrowRate = 0.03,
   shortStop = 0.25;
 export const newShortBook = () => ({ gross: 0, fees: 0, borrow: 0, calls: 0 });
 export const shortValue = (s: Game["stocks"][number]) =>

@@ -121,6 +121,46 @@
 .historyHead button:hover {
   background: #d7c6a9;
 }
+.archiveViews {
+  display: flex;
+  border: 1px solid var(--print);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.archiveViews button {
+  border-radius: 0;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 5px;
+  padding: 8px 10px;
+  outline-offset: -3px;
+}
+.archiveViews button[aria-pressed="true"] {
+  background: var(--print);
+  color: var(--paper);
+  outline-color: var(--paper);
+}
+@container (max-width: 915px) {
+  .historyHead {
+    flex-wrap: wrap;
+  }
+  .archiveControls {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .archiveControls select {
+    flex: auto;
+  }
+}
+@container (max-width: 550px) {
+  .archiveViews {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .archiveViews button {
+    flex: 1;
+  }
+}
 .historyBody {
   flex: 1;
   min-height: 0;
@@ -301,7 +341,8 @@
   height: clamp(70px, 11vh, 132px);
   gap: 1px;
   border-bottom: 1px solid var(--ink);
-  background: linear-gradient(to bottom, var(--hairline) 1px, transparent 1px) 0 0 / 100% 25%;
+  background: linear-gradient(to bottom, var(--hairline) 1px, transparent 1px) 0
+    0 / 100% 25%;
 }
 .historyPlot button {
   flex: 1;
@@ -572,13 +613,6 @@
     flex-wrap: wrap;
     padding: 10px;
     gap: 8px;
-  }
-  .archiveControls {
-    order: 1;
-    flex-basis: 100%;
-  }
-  .archiveControls select {
-    flex: auto;
   }
   .historyBody {
     display: flex;

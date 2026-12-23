@@ -14,11 +14,12 @@ import {
   protectionShare,
   selectTerms,
 } from "./coverage";
-import { customerEffect } from "./prevention";
+import { customerEffect, shoppingChance } from "./prevention";
 import { customerReason } from "./renewalReviews";
 import { caseModifier } from "./interviewImpact";
 import { awarenessForecast } from "./awareness";
 import { catalogueSize, costPressure, specialist } from "./growth";
+import { economicYear } from "./economy";
 import {
   type Game,
   type Person,
@@ -40,6 +41,7 @@ import {
   random,
 } from "./model";
 import { directReach } from "./partners";
+import { legalReach } from "./legal";
 import { deviceCost, excluded, perilProfile, demandFactor } from "./risk";
 import { employeeCapacity, bonus as research, fraudFactors } from "./systems";
 
@@ -75,17 +77,25 @@ export const batchSize = (p: Params) =>
     1,
     Math.min(Math.floor(p.population / p.samples), Math.round(p.reach)),
   );
-// Additional customers per winning sample at the default reach of seven.
+// Additional customers per winning sample, scaled from a reference reach of seven.
 // Niche channels can be concentrated more than mass-market distribution.
 // These are balance parameters in world.lines order, independent of price,
 // current losses and seed. Never exceed the population represented by a row.
-const focusedReach = [7, 42, 49, 42, 56, 11, 13, 12];
+const focusedReach = [7, 42, 49, 42, 56, 11, 13, 32];
 export function newBusinessSize(g: Game, line: number) {
-  const p = g.p, base = batchSize(p);
+  const p = g.p,
+    base = batchSize(p);
   const size = catalogueSize(g, line);
   const focus = size === 1 ? 1 : size === 2 ? 0.5 : size === 3 ? 0.2 : 0;
-  const extra = Math.round(base * focusedReach[line] / 7 * focus * (p.specialistReach ?? 0));
-  return Math.min(Math.max(1, Math.floor(p.population / p.samples)), base + extra);
+  const extra = Math.round(
+    ((base * focusedReach[line]) / 7) * focus * (p.specialistReach ?? 0),
+  );
+  const group = base + extra;
+  const advice = line === 7 ? Math.round(group * legalReach(g)) : 0;
+  return Math.min(
+    Math.max(1, Math.floor(p.population / p.samples)),
+    group + advice,
+  );
 }
 
 export const reviewDays = 7;
@@ -196,6 +206,7 @@ export function competition(g: Game, line: number) {
     competitor,
     rival,
     average: (v + h) / 2,
+    sensitivity: economicYear(g.seed, g.period).sensitivity,
     tolerance: 1 + g.p.switch * buying[line].switch,
   };
 }
@@ -260,7 +271,7 @@ export function buyer(
     if (!willing) return 0;
     const relative = Math.pow(
       perceived / market.average,
-      a.sensitivity * buying[l].elasticity,
+      a.sensitivity * buying[l].elasticity * market.sensitivity,
     );
     const base =
       baseDemand(p, relative, 1, value, propensity) + bonus;
@@ -289,6 +300,13 @@ export function buyer(
     g.contracts[a.id]?.partner ?? -1,
     ours ? "retention" : "acquisition",
   );
+  // Only extra shoppers respond to the sponsor's reputation. Previews weight
+  // them by their share of uninsured people seeking a quote. Live sales know
+  // which group the existing shopping draw selected.
+  const shopping = a.owner < 0 && rep !== 50 ? shoppingChance(g, a) : 0;
+  const campaignShare =
+    shopping > p.populationGrowth ? 1 - p.populationGrowth / shopping : 0;
+  const trust = 0.6 * clamp((rep - 50) / 50, -1, 1);
   return {
     adjust,
     terms: x,
@@ -319,8 +337,16 @@ export function buyer(
         },
       );
     },
-    probability: (price: number, change = 0) =>
-      Math.max(0, clamp(probability(price, change) * (1 + lift)) - serviceLoss),
+    probability(price: number, change = 0, campaignShopper?: boolean) {
+      const chance = Math.max(
+        0,
+        clamp(probability(price, change) * (1 + lift)) - serviceLoss,
+      );
+      if (!campaignShare || campaignShopper === false) return chance;
+      const share = campaignShopper ? 1 : campaignShare;
+      // Strongest on undecided buyers. Impossible offers stay impossible.
+      return chance + share * trust * chance * (1 - chance);
+    },
   };
 }
 
@@ -359,7 +385,7 @@ export function salesOutlook(g: Game) {
     for (let i = (d - 1) % 365; i < g.agents.length; i += 365) {
       const a = g.agents[i], l = a.line, x = g.products[l];
       if (!x || !a.owns[l] || screen(a, g.rules, a.owner === 0).mode === 2) continue;
-      const reach = (a.count || newBusinessSize(g, l)) * directReach(g, a) * (a.owner < 0 ? g.p.populationGrowth : 1);
+      const reach = (a.count || newBusinessSize(g, l)) * directReach(g, a) * shoppingChance(g, a);
       if (!reach) continue;
       const take = (product: Product, rep: number, service: number) =>
         reach * buyer(g, a, product, markets[l], rep, service).probability(x.base);
@@ -380,7 +406,7 @@ export function salesOutlook(g: Game) {
   }
   return forecast;
 }
-export function opportunity(g: Game, line: number, x: Product) {
+export function opportunity(g: Game, line: number, x: Product, newInArea?: number) {
   const ads = awarenessForecast(g, line);
   const p = g.p,
     regions = world.cities.map(() => 0),
@@ -407,12 +433,14 @@ export function opportunity(g: Game, line: number, x: Product) {
     active = 0,
     events = 0;
   for (const a of g.agents) {
+    if (newInArea !== undefined && (a.area !== newInArea || a.owner === 0))
+      continue;
     if (!a.owns[line]) continue;
     owners++;
     if (a.line !== line) continue;
     book[a.area] += a.count;
     active += a.count;
-    const count = a.count || newSize;
+    const count = (a.count || newSize) * directReach(g, a);
     regions[a.area] += count;
     eligible += count;
     if (
@@ -424,8 +452,7 @@ export function opportunity(g: Game, line: number, x: Product) {
     }
     // Only a fraction of uninsured households seek quotes. Assume manual
     // referrals are accepted and keep separately priced partner books out.
-    const reach =
-      count * directReach(g, a) * (a.owner < 0 ? p.populationGrowth : 1);
+    const reach = count * shoppingChance(g, a);
     if (!reach) continue;
     const { probability, adjust, terms } = buyer(g, a, x, market);
     audience.push({ reach, probability });
@@ -504,8 +531,8 @@ export function opportunity(g: Game, line: number, x: Product) {
   return {
     total: Math.round((owners * p.population) / g.agents.length),
     newSize,
-    reachable: eligible,
-    excluded: blocked,
+    reachable: Math.round(eligible),
+    excluded: Math.round(blocked),
     active,
     region: shares.indexOf(peak),
     share: peak / (active || eligible || 1),

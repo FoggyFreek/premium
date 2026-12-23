@@ -1,6 +1,7 @@
 import app from "./app.json";
 import audit from "./audit.json";
 import balance from "./balance.json";
+import benchmark from "./benchmark.json";
 import claims from "./claims.json";
 import common from "./common.json";
 import company from "./company.json";
@@ -62,6 +63,7 @@ export const nl = {
   app,
   audit,
   balance,
+  benchmark,
   claims,
   common,
   company,

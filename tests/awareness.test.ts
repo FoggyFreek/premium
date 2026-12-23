@@ -6,7 +6,7 @@ import { AwarenessReport } from "../src/features/map/AwarenessReport";
 import { act } from "../src/engine/actions";
 import { campaignCosts, timeline } from "../src/engine/analytics";
 import { awarenessReport, countryStatistics } from "../src/engine/awareness";
-import { initiatives } from "../src/engine/initiatives";
+import { initiatives, publicCampaign } from "../src/engine/initiatives";
 import { create, defaults, standard, type Game } from "../src/engine/model";
 import {
   defaultPlan,
@@ -52,7 +52,7 @@ test("only awareness can launch without a book, and all public ads have a real a
   const g = open();
   for (const x of initiatives) {
     const q = quotePlan(g, { ...defaultPlan(g, x.id), cap: 100000 });
-    if (x.type !== 0) {
+    if (!publicCampaign(x)) {
       assert.match(q.error, /No eligible policies/);
       continue;
     }

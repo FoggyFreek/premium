@@ -1,14 +1,23 @@
 import { useState } from "react";
 import { ChartColumn, ShieldCheck, Wallet, Landmark } from "lucide-react";
 import { ReportCover, CombinedRatio } from "./ReportCover";
+import { Inflation } from "../../components/Inflation";
+import { EconomicReview } from "./EconomicReview";
 import { world, type Game } from "../../engine/model";
+import { officePreview } from "../../engine/offices";
 import { report } from "../../engine/tick";
 import { money, pct, grouped } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("finance");
 
-export function AnnualReports({ game }: { game: Game }) {
+export function AnnualReports({
+  game,
+  reviewOffices,
+}: {
+  game: Game;
+  reviewOffices?: () => void;
+}) {
   const [selected, select] = useState<number>();
   const reports = game.ending ? game.reports : [...game.reports, report(game)];
   const last = reports.length - 1;
@@ -16,6 +25,11 @@ export function AnnualReports({ game }: { game: Game }) {
   const y = reports[index];
   if (!y) return <p>{tr("No annual reports available.")}</p>;
   const live = index === last && !game.ending;
+  const reviewing = !game.ending && (live || index === game.reports.length - 1);
+  const renewalPeriod = reviewing ? game.period : y.year - 1;
+  const canExpand =
+    reviewing &&
+    game.offices.some((_, area) => officePreview(game, area)?.canBuild);
   const partial = live || (y.ending && game.day % 365 !== 0);
   const prior = !partial && reports[index - 1];
   const change = prior ? y.profit - prior.profit : 0;
@@ -76,6 +90,21 @@ export function AnnualReports({ game }: { game: Game }) {
           <strong>{money(y.capital)}</strong>
         </div>
       </ReportCover>
+      <Inflation seed={game.seed} period={renewalPeriod} compact>
+        {renewalPeriod > 0 && (
+          <EconomicReview seed={game.seed} period={renewalPeriod} />
+        )}
+      </Inflation>
+      {canExpand && reviewOffices && (
+        <div className="annualExpansion">
+          <strong>
+            {tr("Your underwriting profit can fund an office expansion.")}
+          </strong>
+          <button className="secondary" onClick={reviewOffices}>
+            {tr("Compare locations")}
+          </button>
+        </div>
+      )}
       <div className="annualDetails">
         <div>
           <h3>

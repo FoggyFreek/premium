@@ -62,7 +62,7 @@ test("claim decisions and later findings resume their own clock speed only on cl
   store.closeInterviewFile();
   assert.equal(store.speed, 2);
 
-  const fraud = arrive(209, 4);
+  const fraud = arrive(207, 4);
   assert.equal(fraud.assessment, undefined);
   store.dispatch({ kind: "decideClaim", id: fraud.claim.id, verdict: "grant" });
   assert.ok(fraud.result);

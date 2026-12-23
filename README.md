@@ -111,6 +111,38 @@ npm run sim -- --seed 42 --years 1 --strategy balanced --out reports/smoke
 node --import tsx scripts/rankedStress.mjs 5 fixedbonds
 ```
 
+### Benchmark a ranked challenge
+
+```sh
+node scripts/bench.mjs
+node scripts/bench.mjs --years 10
+node scripts/bench.mjs --years 20
+```
+
+[Each benchmark](scripts/bench.mjs) runs its [strategies](scripts/benchStrategies.mjs) on the official seed and 23 more. Each term keeps its own reference and reports in `reports/`. Allow several minutes for a full run.
+
+| Challenge | Years | Strategies | Official seed | Target | Reference | Full timeline |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| The Founder (default) | 5 | 27 | 36489 | €1M | `bench-last.json` | `benchmark.html` |
+| The CEO | 10 | 4 | 91 | €7M | `bench10-last.json` | `benchmark10.html` |
+| The Tycoon | 20 | 4 | 501 | €14M | `bench20-last.json` | `benchmark20.html` |
+
+To refresh all five-year timelines on the official seed without changing the comparison reference, run `node scripts/bench.mjs --keep --seeds 1` and open `reports/benchmark.html`. The report works offline in English and Dutch. Each strategy pairs financial results with staffing. Hover over a month to compare it across charts, or select one strategy and expand its yearly figures and events.
+
+Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The five-year benchmark includes these four and 23 more comparisons. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
+
+The 10- and 20-year benchmarks also pair HQ and expansion with **annual inflation** variants. Each January these bots adjust opening direct prices by general inflation since launch. This keeps whole-euro rounding from accumulating. Compare them with their fixed-price counterparts to see the effect on sales volume and underwriting profit. Research-based strategies already use market quotes, and partner books have their own indexation.
+
+Open **Yearly figures and events** in a benchmark timeline to compare economic periods, annual inflation and price and wage indices alongside premiums and claims. Both indices start at 100. The seed fixes the economic path for every strategy on that world. Older timelines without economic data still show their original figures.
+
+Run `node scripts/bench.mjs --keep --only liability` to compare [liability specialists](docs/PLAYING.md#running-a-liability-specialist). These companies can stay direct or sign LexAid. The comparisons cover who handles claims, the Legal advice desk, negotiated fees, training and headquarters location. Use `--only outsourced` to compare paying LexAid's asking price with negotiating while using outside jurists.
+
+The table compares profit on matching seeds with the first strategy and your last run for that term. It also reports median underwriting profit, final policies, how many companies built offices and the median first order day among those that built. A hit requires reaching the [challenge target](src/config/challenges.ts) in net profit, completing the term, earning premiums every year, finishing with active policies and making a positive underwriting profit. Only the official world can submit a ranked score. See [the balance notebook](docs/BALANCE_CHANGELOG.md) for results and [strategy settings](AGENTS.md#configure-strategies) to add a comparison.
+
+`--seeds 8` gives a quicker, rougher answer, `--only branches` runs the baseline and matching strategies, `--set rate7=70` overrides a balance value, and `--keep` holds the reference while you try several changes.
+
+Each run writes `timeline.html`, `timeline10.html` or `timeline20.html` in `reports/`, showing money, combined ratio, milestones and workforce by month on the official seed. Runs without `--only` or `--set` also refresh the full timeline listed above. To draw other runs, add `--timeline` to a `scripts/rankedLab.mjs` batch and pass its `.jsonl` to the [timeline builder](scripts/timeline.ts), with `--top 5` or `--match text` to narrow it. The builder also accepts saved playtests. In your own bot, call [`tracer(g)`](scripts/timeline/trace.ts), then `trace.day()` after each tick.
+
 The generic simulator uses [bot strategies](scripts/strategy.ts) and [balance checks](scripts/sim.ts). `--years` caps the days simulated. The configured term still controls end-of-game rules. Each output directory receives strategy JSON, annual CSV, `checks.json` and `index.html`. Use a fresh `--out` path to retain prior results.
 
 <details>

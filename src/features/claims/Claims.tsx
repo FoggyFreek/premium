@@ -1,3 +1,5 @@
+import { Pagination } from "../../components/Pagination";
+import { Metrics } from "../../components/Metrics";
 import {
   investigationCapacity,
   investigationScore,
@@ -45,20 +47,29 @@ import { Table } from "../../components/Table";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("claims");
+const pageSize = 5;
 
 export function Claims() {
   const g = useGame(),
-    [view, set] = useState<"queue" | "partners" | "history" | "stp">("queue"),
+    [view, setView] = useState<"queue" | "partners" | "history" | "stp">(
+      "queue",
+    ),
     stp = stpReady(g),
     history = view === "history",
     items = history ? g.recent : view === "partners" ? g.partnerQueue : g.queue;
+  const [page, setPage] = useState(1);
+  const pages = Math.max(1, Math.ceil(items.length / pageSize));
+  if (page > pages) setPage(pages);
+  function switchView(next: typeof view) {
+    setView(next);
+    setPage(1);
+  }
   const rate = baseDetection(g);
   const paused = operationsPaused(g);
   const overdue = overdueClaims(g);
   const longWaits = overdueClaims(g, longWaitDays);
   return (
     <>
-      <InterviewDesk />
       <Summary
         items={{
           "Pending claims": g.queue.length + Number(!!openInterview(g)),
@@ -75,33 +86,56 @@ export function Claims() {
             g.easy >= g.p.easyMonths ? "Easy target" : "Standard",
         }}
       />
-      <div className="split">
+      <div className="split claimsControls">
         <Box title={tr("Fraud system")}>
-          <p className={fraudDown(g) ? "bad" : ""}>
-            {paused
-              ? tr(
-                  "Cyber incident · In-house payments resume {0}. Partners continue settling their own claims.",
-                  date(operationsResume(g) - 1),
-                )
-              : fraudDown(g)
+          {paused || fraudDown(g) ? (
+            <p className="bad">
+              {paused
                 ? tr(
-                    "The fraud system is down. Claims are paid without a check until it is back.",
+                    "Cyber incident · In-house payments resume {0}. Partners continue settling their own claims.",
+                    date(operationsResume(g) - 1),
                   )
                 : tr(
-                    "Automatic checks add {0} points to fraud detection.",
-                    Math.round(100 * g.p.system * fraudLevel(g)),
-                  ) +
-                  (performanceOf(g, FRAUD) < 1
-                    ? tr(
-                        " The system is overloaded and skips part of its checks.",
-                      )
-                    : "")}
-          </p>
+                    "The fraud system is down. Claims are paid without a check until it is back.",
+                  )}
+            </p>
+          ) : (
+            <>
+              <Metrics
+                items={[
+                  [
+                    tr("Detection bonus"),
+                    tr("+{0} pp", Math.round(100 * g.p.system * fraudLevel(g))),
+                  ],
+                  [
+                    tr("System performance"),
+                    pct(100 * performanceOf(g, FRAUD)),
+                    performanceOf(g, FRAUD),
+                  ],
+                ]}
+              />
+              {performanceOf(g, FRAUD) < 1 && (
+                <p className="amber">
+                  {tr("Overloaded · Some checks skipped")}
+                </p>
+              )}
+            </>
+          )}
           <button className="secondary" onClick={() => go(Screen.Research)}>
             {tr("Upgrade in R&D")} <ArrowUpRight size={14} />
           </button>
         </Box>
         <Box title={tr("Review policy")}>
+          {!g.rules.skipInvestigations && g.teams[2].count > 0 && (
+            <Metrics
+              items={[
+                [tr("Max checks / day"), investigationCapacity(g)],
+                [tr("Cost / check"), money(g.p.audit)],
+                [tr("Risk score"), investigationScore + "+"],
+                [tr("Minimum claim"), money(investigationMinimum)],
+              ]}
+            />
+          )}
           <label className="option">
             <span>{tr("Let Fraud investigate suspicious claims")}</span>
             <input
@@ -112,15 +146,9 @@ export function Claims() {
           </label>
           {!g.rules.skipInvestigations && (
             <p>
-              {!g.teams[2].count
-                ? tr("Hire a fraud investigator to start automatic checks.")
-                : tr(
-                    "Up to {0} checks per day at {1} each for scores of {2}+ and claims of {3} or more. Investigating honest customers hurts reputation.",
-                    investigationCapacity(g),
-                    money(g.p.audit),
-                    investigationScore,
-                    money(investigationMinimum),
-                  )}
+              {g.teams[2].count
+                ? tr("Investigating honest customers hurts reputation.")
+                : tr("Hire a fraud investigator to start automatic checks.")}
             </p>
           )}
           <Slider
@@ -134,6 +162,7 @@ export function Claims() {
             set={(n) => rule("strict", n)}
           />
         </Box>
+        <InterviewDesk />
       </div>
       <Box
         className="claimsDesk"
@@ -171,7 +200,7 @@ export function Claims() {
           >
             <button
               aria-pressed={view === "queue"}
-              onClick={() => set("queue")}
+              onClick={() => switchView("queue")}
             >
               {tr("Queue (")}
               {g.queue.length})
@@ -179,17 +208,23 @@ export function Claims() {
             {(g.partnerQueue.length > 0 || view === "partners") && (
               <button
                 aria-pressed={view === "partners"}
-                onClick={() => set("partners")}
+                onClick={() => switchView("partners")}
               >
                 {tr("Settled by partners (")}
                 {g.partnerQueue.length})
               </button>
             )}
-            <button aria-pressed={history} onClick={() => set("history")}>
+            <button
+              aria-pressed={history}
+              onClick={() => switchView("history")}
+            >
               {tr("Recent decisions")}
             </button>
             {stp && (
-              <button aria-pressed={view === "stp"} onClick={() => set("stp")}>
+              <button
+                aria-pressed={view === "stp"}
+                onClick={() => switchView("stp")}
+              >
                 {tr("STP limits")}
               </button>
             )}
@@ -199,17 +234,22 @@ export function Claims() {
             {tr(g.teams[1].count === 1 ? "handler" : "handlers")}{" "}
             {tr("· Manage")}
           </button>
+          {view !== "stp" && (
+            <Pagination page={page} pages={pages} setPage={setPage} />
+          )}
         </div>
         {stp && view === "stp" ? (
           <>
+            <Metrics
+              items={[
+                [tr("Risk score"), "< 50"],
+                [tr("Off"), money(0)],
+                [tr("Maximum limit"), money(stpCeiling(g))],
+              ]}
+            />
             <p>
               {tr(
-                "New in-house claims with a risk score below 50 settle immediately up to the product limit after cover and excess. Coverage reviews stay manual.",
-              )}{" "}
-              {tr(
-                "Set a limit from {0} (off) to {1}.",
-                money(0),
-                money(stpCeiling(g)),
+                "New in-house claims settle up to the limit after cover and excess. Coverage and liability reviews stay manual.",
               )}
             </p>
             {fraudDown(g) && (
@@ -246,7 +286,7 @@ export function Claims() {
               history ? "Finding" : "Action",
             ]}
           >
-            {items.slice(0, 100).map((q) => (
+            {items.slice((page - 1) * pageSize, page * pageSize).map((q) => (
               <tr key={q.id}>
                 <td>
                   #{q.id}
@@ -276,8 +316,11 @@ export function Claims() {
                 <td>{q.score}/100</td>
                 <td>
                   {tr(q.status)}
+                  {q.legal?.route && <p>{tr(q.legal.route)}</p>}
                   {q.instant && (
-                    <p className="good">{tr("Instant decision")}</p>
+                    <p className="good">
+                      {tr(q.legal ? "Automated intake" : "Instant decision")}
+                    </p>
                   )}
                 </td>
                 <td>
@@ -297,6 +340,13 @@ export function Claims() {
                         )}
                       </>
                     )
+                  ) : q.legal ? (
+                    <button
+                      className="secondary"
+                      onClick={() => go(Screen.Workforce)}
+                    >
+                      {tr("Manage jurists")}
+                    </button>
                   ) : view === "partners" ? (
                     tr("Partner settles {0}", date((q.due ?? g.day) - 1))
                   ) : (
@@ -310,7 +360,11 @@ export function Claims() {
                             dispatch({ kind: "claim", id: q.id, choice })
                           }
                         >
-                          {tr(choice)}
+                          {tr(
+                            q.line === 7 && choice === "Pay"
+                              ? "Approve intake"
+                              : choice,
+                          )}
                           {choice === "Investigate" && " " + money(g.p.audit)}
                         </button>
                       ))}
@@ -321,13 +375,7 @@ export function Claims() {
             ))}
           </Table>
         ) : (
-          <p>
-            {tr(
-              history
-                ? "No decisions yet."
-                : "Queue empty · Automatic review active.",
-            )}
-          </p>
+          <p>{tr(history ? "No decisions yet." : "Queue empty")}</p>
         )}
       </Box>
       {view === "stp" && <StpReview />}

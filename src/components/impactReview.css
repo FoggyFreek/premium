@@ -1,3 +1,185 @@
+/* The six illustrations share one sheet, two columns by three rows. */
+.eventArt {
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  position: relative;
+}
+.eventArt::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: url("./events.jpg") var(--scene) / 200% 300% no-repeat;
+}
+.eventArt[data-kind="storm"] {
+  --scene: left top;
+}
+.eventArt[data-kind="flood"] {
+  --scene: right top;
+}
+.eventArt[data-kind="theft"] {
+  --scene: left center;
+}
+.eventArt[data-kind="fire"] {
+  --scene: right center;
+}
+.eventArt[data-kind="pileup"] {
+  --scene: left bottom;
+}
+.eventArt[data-kind="epidemic"] {
+  --scene: right bottom;
+}
+.claimImpact {
+  display: grid;
+  grid-template-columns: clamp(510px, 51%, 625px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.claimImpact .decisionTrends {
+  margin: 0;
+  min-width: 0;
+  position: sticky;
+  top: 12px;
+}
+.claimImpact .decisionTrends :is(th, td) {
+  padding-inline: 6px;
+}
+.claimImpact .quarterBars span {
+  width: 9px;
+}
+.claimImpact > :only-child {
+  grid-column: 1 / -1;
+}
+@container (width < 740px) {
+  .claimImpact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .claimImpact .decisionTrends {
+    position: static;
+  }
+}
+.eventCollection {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 174px), 1fr));
+  gap: 14px;
+}
+.eventCard {
+  container-type: inline-size;
+  max-width: 246px;
+  --foil: #c49aff;
+  position: relative;
+  padding: 6px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(160deg, #212842 45%, #0c1424) padding-box,
+    linear-gradient(
+        130deg,
+        var(--foil),
+        #fff6cf 20%,
+        #5a5770 44%,
+        var(--foil) 72%,
+        #fff6cf
+      )
+      border-box;
+  box-shadow:
+    0 4px 10px #080c183d,
+    inset 0 0 0 2px #090f1c;
+  font-size: 13px;
+}
+.eventCard:has([data-kind="flood"]) {
+  --foil: #56e9d8;
+}
+.eventCard:has([data-kind="theft"]) {
+  --foil: #ffcd60;
+}
+.eventCard:has([data-kind="fire"]) {
+  --foil: #ff853d;
+}
+.eventCard:has([data-kind="pileup"]) {
+  --foil: #8abfff;
+}
+.eventCard:has([data-kind="epidemic"]) {
+  --foil: #ff99b0;
+}
+.eventCard:is(:hover, :focus-within) {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--foil) 32%, transparent);
+}
+.eventCover {
+  position: relative;
+  border-radius: 8px 8px 2px 2px;
+  overflow: hidden;
+  background: #29364d;
+  border-bottom: 2px solid var(--foil);
+}
+.eventCover:not(:has(.eventArt)) {
+  aspect-ratio: 3 / 2;
+}
+.eventCover strong {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 30px 9px 8px;
+  background: linear-gradient(transparent, #070a16ed 66%);
+  font:
+    bold clamp(15px, 9cqi, 18px)/1.05 Georgia,
+    serif;
+  color: white;
+  text-shadow: 0 1px 3px #000;
+  text-wrap: balance;
+}
+.eventHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 6px;
+  font-size: 12px;
+}
+.eventHeading b {
+  color: var(--foil);
+  letter-spacing: 0.6px;
+}
+.eventCard dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  background: #080f1caa;
+  border-radius: 3px 3px 8px 8px;
+  padding: 7px 0;
+  text-align: center;
+}
+.eventCard dl > div + div {
+  border-left: 1px solid var(--line);
+}
+.eventCard dt {
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(140deg, #fffacd, var(--foil) 65%);
+  color: #14182a;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  font-weight: 900;
+}
+.eventCard dd {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+.eventCard button.gameHelp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 11px;
+  cursor: help;
+  color: white;
+  background: transparent;
+}
+.eventCard .gameHelp svg {
+  background: #0a1023bb;
+  border-radius: 50%;
+}
 .impactHeadline {
   display: block;
   margin-top: 5px;
@@ -5,6 +187,7 @@
   font-size: 12px;
 }
 .impactReview {
+  container-type: inline-size;
   margin-top: var(--card-gap);
   font-variant-numeric: tabular-nums;
 }
@@ -38,11 +221,8 @@
   font-size: 19px;
   margin: 4px 0;
 }
-.stpReview {
-  container-type: inline-size;
-}
 @container (min-width: 430px) and (max-width: 850px) {
-  .stpReview .impactGrid {
+  .impactGrid:has(> :nth-child(4)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

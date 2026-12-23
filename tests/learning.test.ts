@@ -9,6 +9,14 @@ import { ictTeam } from "../src/engine/systems";
 import { indexedDB } from "fake-indexeddb";
 import { observe, emptyProgress } from "../src/lib/achievements";
 import { createChartWindow } from "./chartWindow";
+import { lessonFor } from "../src/features/learning/lessons";
+
+test("Country switches from choosing an HQ to regional expansion after opening", () => {
+  const g = create(52);
+  assert.equal(lessonFor(g, "office").title, "Find a home base");
+  act(g, { kind: "office", city: 0 });
+  assert.equal(lessonFor(g, "office").title, "Reach another province");
+});
 
 test("awards follow outcomes and ignore incomplete years and rejected actions", () => {
   const g = create(52);
@@ -112,6 +120,7 @@ test("first visits can be hidden or replayed and career awards survive a new com
     render,
     cleanup,
     fireEvent,
+    within,
     act: refresh,
   } = await import("@testing-library/react");
   t.after(cleanup);
@@ -120,6 +129,7 @@ test("first visits can be hidden or replayed and career awards survive a new com
   const { App } = await import("../src/app/App");
   store.restart(42);
   store.dispatch({ kind: "office", city: 0 });
+  store.game.unlocked.push("bike-lock");
   store.changeSpeed(0);
   store.go(1);
   let ui = render(createElement(App));
@@ -127,23 +137,55 @@ test("first visits can be hidden or replayed and career awards survive a new com
     fireEvent.click(ui.getByRole("button", { name }));
   const guide = () => ui.queryByRole("region", { name: "Kit’s guide" });
   assert.ok(guide());
+  assert.ok(guide()!.textContent!.includes("v" + store.game.balanceVersion));
   const editor = ui.container.querySelector(".sliderRow input");
   click("Hide guide");
   assert.equal(guide(), null);
   assert.equal(ui.container.querySelector(".sliderRow input"), editor);
   assert.equal(ui.container.querySelector(".kitWorkspace")?.children.length, 1);
   fireEvent.click(
-    ui.container.querySelector('nav [aria-label="Underwriting"]')!,
+    within(ui.getByRole("navigation")).getByRole("button", {
+      name: "Underwriting & compliance",
+    }),
   );
   assert.ok(guide());
   click("Products & pricing");
   assert.equal(guide(), null);
+  click("Campaigns");
+  await refresh(async () => {
+    fireEvent.click(
+      ui.getByRole("button", { name: /Discover the Value of Insurance/ }),
+    );
+  });
+  assert.ok(guide()?.textContent?.includes("Set your audience and budget."));
+  assert.equal(store.game.prevention.length, 0);
+  await refresh(async () => {
+    click("Cancel");
+  });
+  assert.ok(guide()?.textContent?.includes("Open Catalogue."));
+  click("Products & pricing");
+  fireEvent.click(ui.container.querySelectorAll(".box.list button")[2]);
+  fireEvent.click(ui.container.querySelector('[data-guide="measures"] input')!);
+  assert.ok(guide()?.textContent?.includes("Turn evidence into action"));
+  assert.equal(store.game.products[2], null);
+  click("Hide guide");
   click("Field guide");
+  assert.ok(ui.getByText("Balance version " + store.game.balanceVersion));
+  assert.ok(ui.getByText("Reach another province"));
+  assert.ok(ui.getByText("Reputation and new customers"));
   fireEvent.click(ui.getByLabelText("Show Kit on first visits"));
   click("Replay Products & pricing");
   assert.ok(guide());
   fireEvent.click(ui.container.querySelectorAll(".box.list button")[2]);
   assert.ok(ui.getByText("Set your terms").parentElement?.querySelector("p"));
+  click("Next step");
+  assert.ok(
+    guide()?.querySelector("style")?.textContent?.includes(".tariffSubmit"),
+  );
+  assert.equal(
+    ui.container.querySelector(".tariffSubmit"),
+    ui.getByRole("button", { name: "Launch product" }),
+  );
   click("Launch product");
   assert.ok(ui.getByText("Open for business"));
   click("Workforce");
@@ -160,6 +202,10 @@ test("first visits can be hidden or replayed and career awards survive a new com
   ui = render(createElement(App));
   assert.deepEqual(readCareer().earned.product, first.earned.product);
   assert.equal(guide(), null);
+  click("Compliance");
+  click("Show guide");
+  assert.ok(ui.getByText("Acceptance rules"));
+  click("Hide guide");
   click("Achievements");
   assert.ok(ui.getByRole("button", { name: /Open for business.*Earned/ }));
   click("Close");

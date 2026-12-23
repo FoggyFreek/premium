@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { createChartWindow } from "./chartWindow";
 
-test("professional development explains training on hover or activation", async (t) => {
+test("workforce explains department effects and professional development on hover or activation", async (t) => {
   const window = createChartWindow();
   t.after(() => window.close());
   const { render, cleanup, fireEvent } = await import("@testing-library/react");
@@ -16,16 +16,55 @@ test("professional development explains training on hover or activation", async 
   for (const [label, expected] of [
     ["recruitment and dismissal costs", /7 days.*30 days.*one-time.*payroll/],
     ["Base hiring skill", /Talent 4 across all teams/],
+    ["Legal handling", /External jurists take any overflow/],
     ["Investment team", /After 30 days.*advice.*forecasts/],
     ["Underwriting", /reducing claim frequency by 10%/],
-    ["Customer service", /40%.*before payroll/],
-    ["Compliance", /35%.*before payroll/],
+    [
+      "Customer service",
+      /complaints.*every month.*reputation.*broker fees.*renew/,
+    ],
+    ["Compliance", /partner commissions.*complaints.*regulatory action/],
   ] as const) {
     const button = ui.getByRole("button", { name: "About " + label });
     fireEvent.click(button);
     assert.match(ui.getByRole("tooltip").textContent!, expected);
     fireEvent.click(button);
   }
+  ui.getByRole("columnheader", { name: "Effects" });
+  const rows = ui.container.querySelectorAll(".departmentEffects");
+  assert.equal(rows.length, store.game.teams.length);
+  for (const row of rows) {
+    assert.ok(row.querySelector("button"));
+    for (const effect of row.querySelectorAll("button"))
+      assert.doesNotMatch(effect.getAttribute("aria-label")!, /[0-9%€]/);
+  }
+  assert.equal(rows[4].querySelectorAll(".bad").length, 4);
+  const complaints = ui.getByRole("button", { name: "About More complaints" });
+  fireEvent.pointerOver(complaints, { pointerType: "mouse" });
+  assert.equal(ui.getByRole("tooltip").textContent, "More complaints");
+  fireEvent.pointerOut(complaints, { pointerType: "mouse" });
+  fireEvent.click(ui.getByTitle("Hire for Customer service"));
+  assert.equal(rows[4].querySelectorAll(".good").length, 4);
+  for (const detail of [
+    "Reduces complaints",
+    "Encourages direct renewals",
+    "Reduces broker fees",
+    "Gains reputation",
+  ])
+    ui.getByRole("button", { name: "About " + detail });
+  fireEvent.click(ui.getByTitle("Dismiss an employee from Customer service"));
+  assert.equal(rows[4].querySelectorAll(".bad").length, 4);
+  fireEvent.click(ui.getByRole("button", { name: "In-house" }));
+  assert.equal(store.game.rules.legal, 2);
+  assert.match(ui.container.textContent!, /Hire a jurist or switch/);
+  fireEvent.click(ui.getByTitle("Hire for Jurists"));
+  assert.equal(store.game.teams[9].count, 1);
+  assert.equal(rows[9].querySelectorAll(".good").length, 2);
+  fireEvent.click(ui.getByRole("button", { name: "Outsourced" }));
+  assert.equal(rows[9].querySelectorAll(".good").length, 0);
+  assert.doesNotMatch(ui.container.textContent!, /Hire a jurist or switch/);
+  fireEvent.click(ui.getByRole("button", { name: "Hybrid" }));
+  assert.equal(store.game.rules.legal, 1);
   const label = "Alert on high sick leave (>10%)";
   const workloadLabel = "Alert on high workload for 2 consecutive weeks";
   const workload = ui.getByRole("button", { name: workloadLabel });

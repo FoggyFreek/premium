@@ -1,3 +1,4 @@
+import { CampaignEffects } from "../../components/CampaignEffects";
 import { useMapSetting } from "./mapSettings";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -433,14 +434,7 @@ function WeatherCampaign({
       {rapid && (
         <p>
           {tr("Estimated reduction at launch")} ·{" "}
-          {[
-            x.freq
-              ? tr("frequency {0}", pct(Math.min(40, x.freq * q.peak)))
-              : "",
-            x.sev ? tr("severity {0}", pct(Math.min(35, x.sev * q.peak))) : "",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+          <CampaignEffects x={x} strength={q.peak} />
         </p>
       )}
       {q.fatigue < 1 && (

@@ -1,4 +1,5 @@
 import { MarketDesk } from "./MarketDesk";
+import { OfficeNetwork } from "./OfficeNetwork";
 import { useGame } from "../../stores/game";
 import { money } from "../../lib/format";
 import { required, invested } from "../../engine/model";
@@ -16,6 +17,7 @@ export function Investments() {
         }}
       />
       <MarketDesk />
+      <OfficeNetwork g={g} />
     </>
   );
 }

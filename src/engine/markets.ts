@@ -1,11 +1,32 @@
-import { type Game, type Params, normal, world, required, buyLimit, lockedDays, allocationDays as reportDays, shortLimit, borrowRate, tradeFee } from "./model";
+import {
+  type Game,
+  type Params,
+  normal,
+  world,
+  required,
+  buyLimit,
+  lockedDays,
+  allocationDays as reportDays,
+  shortLimit,
+  tradeFee,
+} from "./model";
 import { ictTeam } from "./systems";
 import { impulseDecay, openingTrend } from "./marketNews";
+import { economicYear, shortBorrowRate } from "./economy";
 
 export const consultantTeam = 7;
 export const consultantTrainingDays = 30;
 export const salary = (p: Params, team: number) =>
-  p.salary * ([2, 3, 5, consultantTeam, ictTeam].includes(team) ? p.specialist : 1);
+  p.salary *
+  ([2, 3, 5, consultantTeam, ictTeam].includes(team) ? p.specialist : 1);
+
+export const annualSalary = (g: Game, team: number) =>
+  salary(g.p, team) * economicYear(g.seed, g.period).wages;
+
+// Hold the published economic climate constant over a forecast window,
+// including any January for which the new figures have yet to arrive.
+export const sectorReturn = (g: Game, i: number, period = g.period) =>
+  g.p["return" + i] + economicYear(g.seed, period).returns[i];
 
 export function movement(stock: Game["stocks"][number]) {
   const close = stock.history[0];
@@ -44,7 +65,7 @@ export function regularMove(g: Game, i: number, day: number) {
   const surprise = g.stocks[i].nextDraw ?? noise(g, i, day, 0x23a15);
   const z = factors(g, i, day) + Math.sqrt(residualVariance) * surprise;
   const drift =
-    g.p["return" + i] + openingTrend(g, i, day) + g.marketNews.impulse[i];
+    sectorReturn(g, i) + openingTrend(g, i, day) + g.marketNews.impulse[i];
   return drift / 365 + (g.p["vol" + i] * z) / Math.sqrt(365);
 }
 
@@ -52,10 +73,11 @@ function outlook(g: Game, i: number, start: number, quality: number) {
   let signal = 0;
   let baseline = 1;
   let impulse = g.marketNews.reportImpulse[i];
+  // Reports keep the information available on their publication date.
+  const base = sectorReturn(g, i, Math.min(g.period, Math.floor(start / 365)));
   for (let d = 1; d <= reportDays; d++) {
     signal += factors(g, i, start + d);
-    baseline *=
-      1 + (g.p["return" + i] + openingTrend(g, i, start + d) + impulse) / 365;
+    baseline *= 1 + (base + openingTrend(g, i, start + d) + impulse) / 365;
     impulse *= impulseDecay;
   }
   const error = g.p.forecastNoise / Math.sqrt(quality);
@@ -91,6 +113,7 @@ export function marketAdvice(g: Game) {
   const insider = !!g.rules.inside;
   const locked = lockedDays(g);
   const surplus = g.cash - required(g) * g.p.buffer;
+  const borrowRate = shortBorrowRate(g);
   const forecasts = g.stocks.map((stock, i) => {
     if (!insider && !quality) return null;
     const { estimate, uncertainty } = insider

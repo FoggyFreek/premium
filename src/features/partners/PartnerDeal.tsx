@@ -11,6 +11,8 @@ import {
   type BidField,
   bidPreview,
   dealReputation,
+  deskDiscount,
+  deskTerms,
   maxDiscount,
   renewalDays,
   renewalOptions,
@@ -54,6 +56,44 @@ function MeasureEffect({ measure: m }: { measure: Measure }) {
   );
 }
 
+function deskMessage(
+  { reason, credit }: ReturnType<typeof deskTerms>,
+  delegated: boolean,
+) {
+  switch (reason) {
+    case "tenure":
+      return tr(
+        "For the next renewal, have the desk and at least one current jurist in place 90 days before the anniversary.",
+      );
+    case "experience":
+      return tr(
+        "The discount needs earned premium on this agreement and at least one case handled by your jurists.",
+      );
+    case "capacity":
+      return tr(
+        "To claim the discount, use Hybrid or In-house and cover the current legal workload with your own jurists.",
+      );
+    case "limit":
+      return tr(
+        "The shared case discount has reached its limit. You can still negotiate on ordinary terms.",
+      );
+    case "ready":
+      return tr(
+        "Shared case files let you ask for a {0}% cut in distribution fees without costing partner happiness. Enter it under Distribution.",
+        credit,
+      );
+    case "unavailable":
+      return delegated
+        ? tr(
+            "Delegating claims to LexAid rules out the shared case discount at renewal.",
+          )
+        : tr(
+            "At renewal, ask for up to {0}% off distribution for shared case files. Keep claims, run the Legal advice desk and employ a jurist for at least 90 days before renewal. Handle cases internally and cover the current workload.",
+            deskDiscount,
+          );
+  }
+}
+
 export function PartnerDeal({
   id,
   services,
@@ -85,6 +125,7 @@ export function PartnerDeal({
   const proposed = commissionOf(info, services, preview);
   const savings = (total - proposed) * (renewal?.earned ?? o.premium);
   const gap = 100 * (o.estimate - reportedLoss(o));
+  const desk = deskTerms(g, id);
   return (
     <section className="box partnerDeal">
       <header>
@@ -175,6 +216,11 @@ export function PartnerDeal({
             }}
           />
         </>
+      )}
+      {o.line === 7 && canBid && (
+        <p className={desk.credit ? "good" : undefined}>
+          {deskMessage(desk, services.claims)}
+        </p>
       )}
       <div className="dealContext">
         <span>{tr("Reputation · {0}/100", dealReputation(o))}</span>

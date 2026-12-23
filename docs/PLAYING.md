@@ -8,11 +8,21 @@ The figures below use standard settings. In Sandbox, check **Game settings** for
 
 Kit introduces each management screen on your first visit. Choose a step to highlight its controls. Close the guide with **×** to give the game the full workspace. To stop automatic introductions, uncheck **Show Kit on first visits** in **Game settings** or **Field guide**. Open **Field guide** to replay any introduction, even with automatic tips off. On compact screens, look under **More**.
 
+The Field guide and Kit show your company’s balance version. Before you open your headquarters, you can preview the other management screens’ lessons. Once you open it, replay **Country** to compare locations for a regional office. Scroll down to **Reference notes** for details on reputation, campaigns, liability and expansion.
+
 Open **Achievements** to see your milestones and choose a badge to learn how it works. Hard lessons, including first-year bankruptcy, are tracked separately and never count toward the 24 milestones. Achievements, first visits and your guide preference carry over to new companies in this browser. Clearing site data removes them. They have no effect on ranked scores.
 
 ## Country and history
 
 Before opening an office, use **Country → History** to compare the four provinces. Records begin in 1995. At launch the last complete year is 2024. The same seed carries local conditions into play. News can announce an era at the start of a year, while the rates for that year arrive after it closes.
+
+Open **Economy** to see how inflation, prices, wages, demand for new policies and extra claims costs changed from 1995 onward. The coloured bands mark economic periods. Select a national era to compare its published years with up to three preceding years. Eras can overlap. Select a year on the chart to see which earlier reports influenced prices and which products faced extra claims costs. Switch back to **Records** to check local risks in the same year.
+
+Choose **Bank rate** to follow the central bank’s annual decisions. The rate starts at 2% in 2025. The bank raises or cuts it in quarter-point steps in response to inflation and last year’s provincial unemployment. Its inflation target is 2%. A high rate reduces demand for new policies, makes households more price-sensitive and cools inflation the following year. A low rate works in the other direction.
+
+Choose **Sector effect** and select an investment sector. The chart shows how much the economic climate, public eras and the bank decision added to or subtracted from its expected annual return, in percentage points. Actual trading also reflects daily market movements and news.
+
+The archive reconstructs 1995–2024 from the country's seed. Prices and wages use 2025 as the base year, with both indices at 100. At launch, annual inflation and extra claims costs start at zero. Each completed game year joins the chart.
 
 Select a province for its leading industries. On the map, compare a settlement with the national rate in **Year** view or with its own past in **Trend** view. Switch on flood plains or storm tracks to see whether proposed policies would concentrate your risk. Towns and villages have local records, but only the four gold capitals can host your headquarters.
 
@@ -31,7 +41,39 @@ One analyst unlocks fraud statistics, competitor share and comparisons of recent
 
 Try Sandbox seed **3698163126**. Inspect the cycling boom and theft figures, then compare provinces before offering bike cover. Once you have policies, choose **Inspect portfolio exposure** on a risk series. This shows today's policies even when viewing a past year. Follow **Claims** to the filtered Data room or a product name to its pricing. [Three contrasting seeds and the history study](research/ERAS.md) include opening-year spoilers.
 
+### Regional offices
+
+Select a city, town or province in **Country**, then expand **Actions → Regional office**. The first selection opens the panel with all sections closed. Once you expand a section, it stays open as you switch locations. The office is built in the provincial capital and serves the whole province. You can build in different provinces at the same time.
+
+First, earn enough **underwriting profit** to cover construction. Add up earned premiums across all years, including the current year, then subtract incurred claims (including outstanding reserves) and operating costs. Earlier losses count. Starting capital and investment returns cannot unlock an office. You also need enough cash to pay for it.
+
+Headquarters reaches 100% of local prospects. Elsewhere you start at 35%. A **sales office** opens after 60 days and raises access to 70%. Upgrading it to a **regional branch** takes another 120 days and raises access to 100%. These percentages affect new direct quotes. Prices, coverage and competition still determine sales. Renewals and partner distribution keep their reach. Only your original headquarters grants hiring and operating advantages.
+
+| Province | Sales office | Upgrade cost | Annual rent after upgrade |
+| --- | ---: | ---: | ---: |
+| Aurel | €100,000 | €200,000 | €45,000 |
+| Brennick | €75,000 | €125,000 | €30,000 |
+| Highfold | €40,000 | €60,000 | €15,000 |
+| Saltmere | €60,000 | €90,000 | €22,500 |
+
+With €120,000 of underwriting profit, ordering a €100,000 sales office in Aurel leaves €20,000 of profit. You need to earn another €40,000 before you can order a sales office in Saltmere. Check solvency before you commit. Annual rent is 15% of the completed office cost, charged daily. During an upgrade the sales office stays open at its current rent. Projects must open before your term ends. **Company timeline** records both construction and opening dates.
+
+Once you can afford a location, the latest **Annual report** offers **Compare locations**. You can always open **Investments → Office network** to see how much more profit you need, current access, rent and policies, plus this year's earned premium and reported losses across all channels. National access weights each province by population. Select a capital to return to the map.
+
+With products on sale, expand **Estimate return and workload**. Compare extra policies and claims workload with your current team. The payback estimate covers claims, direct costs and additional rent over a full quoting cycle. Allow for hiring costs and the time it takes to win customers. If the province already has a high loss ratio, check which products and perils are responsible in the **Data room** before expanding. Reprice, try a prevention campaign or keep serving the province from headquarters.
+
 ## Products and claims
+
+### Running a liability specialist
+
+You can stay entirely in liability. Start with a direct policy and evaluate LexAid separately. Highfold can deliver a small IT programme quickly. Saltmere saves on overhead. Check the published history of property damage and personal accidents, then revisit the price by province as reported claims accumulate. If injuries drive the losses, compare **Early Resolution Helpline** with **A Safer Home for Visitors** in Campaigns.
+
+1. **Compare the first offer.** In **Partners & offers → LexAid → Commission**, compare the claims fee with outside legal costs and your spare capacity. LexAid can bind policies while your team handles claims. Switch off partner claims handling if you want to negotiate a shared case discount later. Signing the agreement keeps your company liability-only.
+2. **Staff the work.** In **Workforce → Legal handling**, outside jurists charge €500 per unit. A €55,000 salary equals 110 outsourced units before training. A jurist at normal productivity can handle 220 units a year. Hybrid sends excess work out. In-house keeps it in the queue, where delays can damage reputation. Check the backlog as well as annual demand.
+3. **Build the Legal advice desk.** Queue **Ticket system**, then **Legal advice desk** under Policy administration. The desk costs €65,000 and eight developer-weeks. It raises jurist efficiency by 50%. With your own liability product and a staffed Hybrid or In-house team, up to 55 spare units a year go to advice. At full capacity each winning group brings about 50% more new direct policies. Existing renewals keep their size. Workload and the current gain appear in Workforce.
+4. **Negotiate each renewal.** Have the desk and at least one current jurist in place 90 days before the anniversary. Handle cases internally and keep up with the work. With earned premium on the agreement, LexAid may allow a cut of up to 20% in its distribution fee without reducing partner happiness. The offer shows the available reduction. A 20% cut turns a 9% fee into 7.2%. Set **Distribution**, send the counterbid, then sign. Ordinary negotiation rules apply to any extra demand. Issued policies keep their original terms.
+
+If LexAid's claims and fees leave too little margin, you can grow through direct sales alone. Watch the advice desk after opening an office. A surge of legal work can use up the time your jurists spend attracting new customers.
 
 ### Set terms and prices
 
@@ -45,7 +87,7 @@ The **Daily Paper** pauses play 30 days before a product’s first renewal month
 
 Open **Launch research** before setting a price. Compare each line’s most recent published year with its own three-year mean. An analyst unlocks the change against the preceding three years. Pick a line and a risk to compare provinces in the same units. The last twelve closed months of your own reports, earned premiums and loss ratios appear alongside those figures. The data mart adds peril costs, exposure in policy-years and average reported severity. A handful of claims can distort the averages.
 
-**Market cycle** at the top of the pricing screen shows where each product stands. Benchmark rates drift up to 20% either side of their usual level over four to eight years, on a different path in every world. A **hard** market leaves extra room for claims, a **soft** one squeezes margins. The phase compares a product’s rate and claims costs with an average product in the same year. Pick another product to see its three-year trend. With an analyst you also get a 12-month outlook. Skilled teams forecast more closely. Each January the news names the largest rise and fall.
+**Market cycle** in the **Demand curve** card shows the selected product’s market phase and change in benchmark rate over the past year. Open the info button for the current benchmark and pricing advice. Benchmark rates drift up to 20% either side of their usual level over four to eight years, on a different path in every world. A **hard** market leaves extra room for claims, a **soft** one squeezes margins. The phase compares a product’s rate and claims costs with an average product in the same year. Pick another product to see its three-year trend. With an analyst you also get a 12-month outlook. Skilled teams forecast more closely. Each January the news names the largest rise and fall.
 
 Rivals ignore low prices from a small company. Once you insure about 0.4% of the population on one product, they match your lower rates in full and the news reports a **price war**. Growing in several products delays that response.
 
@@ -54,15 +96,19 @@ Rivals ignore low prices from a small company. Once you insure about 0.4% of the
 A claim uses the customer’s purchased cover. Apply exclusions and item sublimits first, then the reimbursement percentage, the incident maximum and one excess. The limit resets for the next incident. A valid claim below the excess can pay zero. Pending applications keep their quoted premium and terms, even after you edit the product.
 
 - Set provincial prices from −30% to +50% in 5% steps in the editor or on the map. The local tariff table compares the location factor used for pricing with the last three years.
-- Direct customers compare your price with the average for Veritas and Harbour Mutual. Regional adjustments, individual surcharges and eligible discounts count. Reputation matters most near the market price and loses its influence at a 10% gap. At equal prices, a reputation of 100 is worth a 6% discount and 75 is worth 3%. Below 50 it counts against you by the same amounts. At 50% above market or more, direct applications and renewals stop.
-- Changes take effect on new contracts and at renewal. **Retiring a product immediately removes its direct policies** and closes pending direct applications. Partner policies keep their own terms.
-- From year six, review rising claims costs. Two lines at a time face extra pressure on top of general inflation. Market rates don’t follow those costs, so use risk measures, prevention and terms to protect your margin.
+- Direct customers compare your price with the average for Veritas and Harbour Mutual. Regional adjustments, individual surcharges and eligible discounts count. A good reputation helps you attract rivals’ customers and keep your own at renewal. A poor reputation makes both harder. The effect is strongest at the market price and fades to zero at 15% above or below it. At equal prices, a reputation of 100 is worth a 6% discount and 75 is worth 3%. Below 50 it counts against you by the same amounts. At 50% above market or more, direct applications and renewals stop.
+- Changes take effect on new contracts and at renewal. Select **Retire** at the top right of Pricing to review the reputation loss before confirming. **Retiring a product immediately removes its direct policies** and closes pending direct applications. Partner policies keep their own terms.
+- From the second year, open **Compare economic periods** in the annual report. The opening price index is 100. Each January’s inflation compounds on the previous year. Review replacement costs beside the estimated loss ratio in **Products & pricing** before adjusting your premium.
+- Each seed has periods of steady growth, strong demand, weak demand and supply shortages lasting two to four years. Last year’s provincial unemployment and published events such as a credit squeeze influence prices. Compare the report with **Country → History**. The report shows when the current period started. Its end remains uncertain.
+- Strong demand brings more applicants and makes price differences matter less. In weak demand, customers shop harder for discounts. A supply shortage can raise claims costs even while demand falls. Check the demand curve, renewals and reported losses before changing your terms. Rivals and partner tariffs follow general inflation alongside the product’s market cycle.
+- From year six, two products at a time face extra costs for two or three years. Public events can affect which products are hit. For new products, the editor shows those extra percentage points alongside the cumulative rise since launch. Revisit those premiums when the pressure lifts.
+- General overhead follows the price index. Wage increases lag behind it and affect hiring, dismissal and staffing costs. Recheck the cost of expansion against extra volume. In **Investments**, compare sector returns with the previous period. Supply shortages tend to favour fuel producers, while weak demand tends to favour bonds. Market news and volatility can outweigh those effects.
 
 By default, 20,000 sampled households represent groups in a population of 4.2 million. Each has one focal line and object type. Each household can represent several identical policies. Historical reports retain expired business.
 
 ### Decide which applications to accept
 
-In **Underwriting**, Decline takes priority. Explicit Review rules send new requests straight to your desk. Otherwise, clean requests pass automatically. Without an underwriter, flagged requests also pass automatically until you have 5,000 policies. After that they arrive together every seven days. The batch expires seven days after release. Approve one request or the whole batch. Cover starts the day after manual approval. Renewals skip the queue. Partners with delegated acceptance use their own rules. Blanket age or province bans can generate complaints and audit evidence.
+In **Underwriting & compliance → Underwriter**, Decline takes priority. Explicit Review rules send new requests straight to your desk. Otherwise, clean requests pass automatically. Without an underwriter, flagged requests also pass automatically until you have 5,000 policies. After that they arrive together every seven days. The batch expires seven days after release. Approve one request or the whole batch. Cover starts the day after manual approval. Renewals skip the queue. Partners with delegated acceptance use their own rules. Blanket age or province bans can generate complaints and audit evidence.
 
 **Accept with conditions** applies all relevant checks for a one-time €12 per policy. Underwriters can apply them automatically for €4 per policy within their weekly capacity. Overflow goes to your next weekly batch. An automatic check also verifies precautions, cutting claim frequency on that flagged policy by 10% for the term. A manual check removes the flag penalties. At renewal, existing conditions continue and an underwriter with automatic checks enabled verifies them again, even if you originally applied them manually. Open each rule’s help to see what the check prevents.
 
@@ -72,6 +118,8 @@ In **Underwriting**, Decline takes priority. Explicit Review rules send new requ
 - An appraisal avoids a 15% increase in damage amounts for items worth over 120% of typical value.
 
 One fully trained employee at standard productivity in Underwriting or Customer service covers about 22,000 policies. Customer service can take over routine administration and cut broker fees by up to 40%. Leaving Customer service empty reduces the chance of a direct renewal by up to nine percentage points at that size. Support teams can recover from sick leave as soon as healthy staffing would cover the workload.
+
+Customer service also builds reputation and prevents monthly complaints, even when claims are handled promptly. The Daily Paper warns you once after more than ten complaints caused by an unstaffed Customer service team. Choose **Review staffing** to open Workforce or **Review complaints** to open **Underwriting & compliance → Compliance**. Both keep time paused. Below the compliance totals, separate cards show complaints by cause since launch and the findings from each audit.
 
 ### Manage the claims queue
 
@@ -137,7 +185,7 @@ A catastrophe takes priority for the same peril. Temperatures in the main affect
 
 ## Running the company
 
-**Workforce** covers nine teams. Recruitment costs seven days of salary and severance costs thirty. New hires start at 75% output and ramp up over 15–60 days depending on HR support. Watch workload, sickness, training and satisfaction. HR improves hiring, development and retention. A resignation that empties a team pauses play.
+**Workforce** covers ten teams, including Jurists. Recruitment costs seven days of salary and severance costs thirty. New hires start at 75% output and ramp up over 15–60 days depending on HR support. Watch workload, sickness, training and satisfaction. HR improves hiring, development and retention. A resignation that empties a team pauses play.
 
 Staffed departments lose one skill point per year, spread evenly over 365 days. Skill stays between 1 and 5. Without HR coaching, €15,000 per employee per year offsets the loss and €30,000 gives a net gain of one point per year below the cap. HR coaching lowers the budget needed to maintain skill. Choose **Maintain skill** in Workforce to set the minimum training budget at current HR support. Check it again after staffing changes.
 
@@ -150,7 +198,7 @@ Teams starting the day at skill 5 skip paid training and its fee. Skill still de
 - **Sprint capacity** sets the pace for active projects and maintenance sprints from 10% to 150%. When you hire your first developers, the slider starts at **Safe** unless you already chose a pace. It stays where you set it across projects. Overtime speeds up development at the same payroll. Watch **Sprint load** for the projected workload. Above 90% at default settings, developers are more likely to resign and after two weeks sick leave can rise. Click **Safe** to set the slider once to the teal marker, which targets 85% workload. The marker moves as the team changes. Routine maintenance and fixed testing delays keep their normal timing.
 - Wages continue daily, with training charged only below skill 5. The next eligible item starts automatically on the next working day and locks when its fee is paid. With too little cash the team waits and handles routine maintenance. Move a cheaper project up to start it first. Losing all developers preserves progress.
 - A failed check adds one week of rework for projects of up to 10 developer-weeks, two for 11–24 and three for larger projects. The team finishes automatically with no second fee. **The Daily Paper** pauses on delivery and shows the effects, newly unlocked projects and what's next. Continue to resume at the previous speed.
-- Select **Maintenance sprint** in a system to spend five developer-weeks and €25,000 on up to 30 debt reduction and three quality points. Repeat after delivery. Sprints have no annual upkeep. While idle, the team reduces the highest debt first at no extra fee.
+- Select **Maintenance sprint** in a system to spend five developer-weeks and €25,000 on up to 30 debt reduction and three quality points. Repeat after delivery. Sprints have no annual upkeep. With no active project and an empty backlog, the team switches to routine maintenance at no extra fee. It picks the system with the highest debt and stays on it for 14 days, or until the debt is gone, before choosing again. Starting a project or sprint ends routine maintenance. In R&D, a **Maintenance** chip marks the system being worked on: the current choice for routine maintenance, or the target of a running maintenance sprint. Workforce shows **Maintenance** instead of a workload.
 - Growing policy and archive volumes can overload systems. Spare weeks, successful projects and refactoring reduce debt. Disruptions can block intake, slow claims, interrupt studies or expose customer data. Outside specialists halve remaining outage time.
 - **Network failure (3–10 days)** halves the chance of winning new direct customers and roughly halves claims handling capacity. Fraud checks weaken, analysts work every other day and development slows.
 - **Data breach (7–21 days)** stops direct sales and in-house claim payments for the first half of the outage. **Ransomware (14–35 days)** stops both until recovery. Either incident pauses automatic fraud checks, the Data Room and development throughout. Renewals and independent partner settlements continue.
@@ -200,11 +248,13 @@ Each project still requires funding and development. Choose the individual servi
 
 ## Partners and reviews
 
-Compliance checks partner invoices and delegated sales. At full effectiveness, net partner commission costs fall by 35% and the chance of a complaint about a delegated sale is halved. The negotiated rate stays the same. Fewer complaints reduce regulatory exposure. In **Workforce**, open the help for Customer service or Compliance to see annual savings at the current volume, before payroll. Skill, workload and sick leave affect both savings rates.
+Compliance checks partner invoices and delegated sales. At full effectiveness, net partner commission costs fall by 35% and the chance of a complaint about a delegated sale is halved. The negotiated rate stays the same. Fewer complaints reduce regulatory exposure. In **Workforce**, hover over or select an icon in **Effects** to see how each department helps or where support is missing. Skill, workload and sick leave affect both savings rates.
 
 You can earn premiums without launching a direct product. **Partners & offers** includes LexAid (liability), StudyGo (student travel), Coast Guild (Saltmere homes), Veritas (Brennick cars), Harbour Mutual (contents) and Velora (e-bikes).
 
-LexAid approaches you on day one. Your game seed determines which other partner approaches you between days 14 and 28. After that, expect one offer every 120 days at most under default settings. A partner can skip its turn while an agreement or its policies are still active.
+LexAid approaches you on day one. At 50 reputation and default settings you pay 12% of the book's original annual premium once when you sign. LexAid also charges 8% of earned premium for distribution. Delegating acceptance adds 3 percentage points and delegating claims adds 5. If you use outside jurists and let LexAid handle acceptance alone, your commission starts at 11% before negotiation.
+
+Your game seed determines which other partner approaches you between days 14 and 28. After that, expect one offer every 120 days at most under default settings. A partner can skip its turn while an agreement or its policies are still active.
 
 A stronger reputation when the offer arrives improves the tariff and lowers the opening price. At 100 reputation, the same book earns 20% more premium and costs half as much to buy as at 50. Acceptance and claims delegation reduce your workload and add commission.
 
@@ -218,7 +268,7 @@ At renewal you can require measures you’ve unlocked for that product line. Rev
 - After 90 days on a continuing agreement, choose **Review performance**. Reviews cost €20,000 at the default settings and take 50% more analyst time than diligence before rounding. Both reserve Data room study capacity and pause during a warehouse outage.
 - The grade compares reported claims and allocated expenses with earned premiums over up to twelve months, including the current partial month. A is below 80%, B is 80% to under 95%, C is 95% through 100% and D is above 100%.
 
-Choose one replacement plan within 180 days of a completed review. Another review becomes available after that window. Changes apply to new sales and renewals. Tariffs follow broad inflation from year six. New offers and running agreements also move with the product’s market cycle, so a book bought in a hard market can earn less when rates soften.
+Choose one replacement plan within 180 days of a completed review. Another review becomes available after that window. Changes apply to new sales and renewals. Tariffs follow general inflation from year two. New offers and running agreements also move with the product’s market cycle, so a book bought in a hard market can earn less when rates soften.
 
 | Plan | Indexed premium | Retention change | Sales reach |
 | --- | ---: | ---: | ---: |
@@ -239,6 +289,8 @@ See the [partner turnaround](research/PARTNER_MANAGEMENT.md) and the [ten-year C
 **Check capacity.** Start with two slots. Two analysts and 25,000 policies add a slot. Research can increase capacity and improve targeting, costs and persistence. The game rechecks the book and slots at launch, charges setup once, accrues communication costs daily and pays grants as redeemed. Cancellation stops new spending. Fading campaigns use no slots.
 
 **Choose the audience.** Private interventions build participation among existing policies. Protection ends when a customer leaves the target book. Overlapping measures reduce remaining frequency by up to 40% and severity by up to 35%. During severe events regular campaigns retain 35% of their usual strength. Their benefits halve at the displayed interval and expire below 1/128 of peak.
+
+**Market awareness** encourages uninsured households to compare offers. Both campaigns help you win applications. Discover the Value of Insurance gives a stronger sales boost for longer. Your First Policy draws more shoppers for a shorter time. People who start looking because of a campaign are especially sensitive to your reputation. Rivals can win them too, especially where you have limited office coverage or no product. The planner groups likely changes into broad ranges. Extra premium includes renewals and assumes applications go through. Claims and costs still come out of that income.
 
 **Public awareness** can run before a product launches. Provincial or national ads reach people across insurers, including uninsured households. Benefits follow them if they switch. The portfolio choice controls cost allocation and tracked savings. Advertising cost depends on the target population. Rivals can pass half the expected saving into normal rate quotes.
 
@@ -291,4 +343,6 @@ You can invest once you have an office. Each trade costs 0.4%. Purchases must le
 
 In Ranked, place orders on the same day and wait 90 days to trade again. The game trims excess positions every 90 days from the last order and at the finish. Sandbox allows trading on any day.
 
-Choose **Short** on an unowned equity sector to profit from a fall. **Cover** buys back a lot and **Exit** closes the position. Borrowing costs 3% a year and the regulator watches at 10% total short exposure. A 25% price rise from entry, a cash shortfall against required capital or the end of the term forces a buyback even during a trading lock.
+Open **Market Pulse → Sector outlook** to see each sector’s base return, economic drivers, news and expected annual return. Rate rises weigh on existing bonds, property and growth stocks, while higher yields improve bond income. A public era can favour an individual sector even during a wider downturn. For example, hard winters support energy suppliers. The current outlook updates when conditions change. A 90-day research report keeps the assumptions available on its issue date.
+
+Choose **Short** on an unowned equity sector to profit from a fall. **Cover** buys back a lot and **Exit** closes the position. Borrowing costs one percentage point above the bank rate, initially 3% a year. The daily charge follows the current rate even for existing positions. The regulator watches at 10% total short exposure. A 25% price rise from entry, a cash shortfall against required capital or the end of the term forces a buyback even during a trading lock.

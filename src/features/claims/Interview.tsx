@@ -1,4 +1,5 @@
 import { AssessmentFile } from "./AssessmentFile";
+import { Box } from "../../components/Box";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -735,11 +736,13 @@ export function InterviewDesk() {
       (c.result.effect.renewal || c.result.effect.detection),
   );
   return (
-    <div className="caseDesk">
+    <Box
+      className="caseDesk"
+      title={tr("Interview files")}
+      icon={<FolderOpen size={18} />}
+    >
+      <StreakNote streak={caseStreak(g)} />
       <div className="casePicker">
-        <FolderOpen size={18} />
-        <b>{tr("Interview files")}</b>
-        <StreakNote streak={caseStreak(g)} />
         <select
           aria-label={tr("Interview files")}
           value={files[0].claim.id}
@@ -780,6 +783,6 @@ export function InterviewDesk() {
           )}
         </div>
       )}
-    </div>
+    </Box>
   );
 }

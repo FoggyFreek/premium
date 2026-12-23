@@ -11,6 +11,7 @@ import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
 import { opportunity, screen, batchSize } from "../src/engine/underwriting";
 import { policyYear } from "../src/engine/performance";
+import { directReach } from "../src/engine/partners";
 
 function start() {
   const g = create(537);
@@ -37,7 +38,11 @@ test("market size uses ownership, quotes use accessible samples, previews leave 
   );
   assert.equal(
     m.reachable,
-    g.agents.filter((a) => a.owns[0] && a.line === 0).length * batchSize(g.p),
+    Math.round(
+      g.agents
+        .filter((a) => a.owns[0] && a.line === 0)
+        .reduce((n, a) => n + directReach(g, a) * batchSize(g.p), 0),
+    ),
   );
   assert.ok(
     m.lossRatio! > opportunity(g, 0, { ...x, base: x.base * 2 }).lossRatio!,

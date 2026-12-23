@@ -14,9 +14,9 @@ import {
   shortWatch,
   shortCap,
   shortSectorCap,
-  borrowRate,
   shortStop,
 } from "../../engine/model";
+import { shortBorrowRate } from "../../engine/economy";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("investments");
@@ -35,6 +35,7 @@ export function ShortTicket({
   submit: (amount: number) => void;
 }) {
   const [useMax, setMax] = useState(false);
+  const borrowRate = shortBorrowRate(g);
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     ref.current?.scrollIntoView?.({ block: "nearest" });
@@ -94,7 +95,7 @@ export function ShortTicket({
           </div>
           <p>
             {money(size * tradeFee)} {tr("opening fee ·")} {pct(tradeFee * 100)}{" "}
-            {tr("to close ·")} {pct(borrowRate * 100)}{" "}
+            {tr("to close ·")} {decimal(borrowRate * 100, 2)}%{" "}
             {tr("yearly borrowing, charged daily")}
           </p>
           <p>

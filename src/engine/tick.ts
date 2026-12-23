@@ -1,4 +1,8 @@
-import { advancePrevention, closePrevention } from "./prevention";
+import { advancePrevention, closePrevention, shoppingChance } from "./prevention";
+import { logOpening } from "./journal";
+import { marketAccess, totalRent } from "./offices";
+import { administration, legalLoad } from "./legal";
+import { juristTeam } from "./systems";
 import { claimsWork } from "./stp";
 import {
   hrSupport,
@@ -16,7 +20,8 @@ import {
 } from "./hr";
 import { closeAllocation, settleShorts } from "./allocation";
 import { countryStatistics, recordAwareness, rivalSavings } from "./awareness";
-import { overhead, costPressure } from "./growth";
+import { overhead } from "./growth";
+import { economicYear } from "./economy";
 import { marketMovers } from "./marketOutlook";
 import {
   buyer,
@@ -45,7 +50,7 @@ import {
 } from "./audit";
 import { rolloverLines } from "./performance";
 import { recordReview } from "./renewalReviews";
-import { consultantTeam, regularMove, reportDays, salary } from "./markets";
+import { consultantTeam, regularMove, reportDays, annualSalary } from "./markets";
 import { marketImpact, marketBulletin, impulseDecay, movePrice } from "./marketNews";
 import {
   type Game,
@@ -149,7 +154,10 @@ function renew(g: Game, a: Person) {
   const ours = a.owner === 0,
     via = g.contracts[a.id]?.partner ?? -1;
   const expiring = a.count;
-  if (a.owner < 0 && random(g) > p.populationGrowth) return;
+  // Reuse the shopping draw to distinguish people who would have shopped anyway.
+  const shoppingRoll = a.owner < 0 ? random(g) : 0;
+  if (a.owner < 0 && shoppingRoll > shoppingChance(g, a)) return;
+  const campaignShopper = shoppingRoll > p.populationGrowth;
   const market = competition(g, l);
   const { competitor, rival, tolerance } = market;
   if (a.owner > 0 && rival * tolerance < g.rivals[a.owner - 1][l])
@@ -177,7 +185,11 @@ function renew(g: Game, a: Person) {
   }
   const condition = ours && g.contracts[a.id]?.screening?.condition;
   const { adjust, probability, terms, review } = buyer(g, a, x, market);
-  const chance = probability(x.base) * (!ours && networkDown(g) ? 0.5 : 1);
+  // Thin new direct quotes using the same acceptance draw. Partners already
+  // had their turn and expiring customers always get their renewal quote.
+  const chance =
+    probability(x.base, 0, campaignShopper) *
+    (ours ? 1 : marketAccess(g, a.area) * (networkDown(g) ? 0.5 : 1));
   if (ours) adjustBook(g, a, -1);
   let issued = false;
   const roll = random(g);
@@ -241,17 +253,19 @@ function workforce(g: Game) {
   // Policies a partner binds, and claims it settles, are not your teams' work.
   const volume = g.policies / p.claimCapacity,
     // These two teams already receive the 20% productivity bonus.
+    admin = administration(g),
     perPolicy = 1.2 / supportCapacity,
     work = [
-      Math.max(0, g.policies - g.delegated[0]) * perPolicy,
+      admin.underwriting * perPolicy,
       claimsWork(g).load,
       volume * 0.55,
       volume * 0.45 + study + 0.5 * g.studies.filter((s) => !s.done).length,
-      g.policies * perPolicy,
+      admin.service * perPolicy,
       volume * 0.5,
       g.teams.reduce((s, t) => s + t.count, 0) / staffPerHR,
       g.stocks.length / p.adviceCapacity,
       ictWork(g),
+      legalLoad(g),
     ],
     leaving = attrition(g);
   let wages = 0;
@@ -276,7 +290,7 @@ function workforce(g: Game) {
         supportTeam(i) ? supportSickLimit : 0.65,
       );
     const training = trainingRate(g, i);
-    const payroll = t.count * (salary(p, i) + training);
+    const payroll = t.count * (annualSalary(g, i) + training);
     t.skill = nextSkill(g, t.skill, support, training);
     wages += payroll;
     items["salary" + i] = payroll / 365;
@@ -284,7 +298,9 @@ function workforce(g: Game) {
     const overload = t.over ? p.overload : 1;
     // Adding HR must not reroll departures in investment and ICT.
     const roll =
-      i === hrTeam ? random({ rng: streamSeed(g, 13, i) }) : random(g);
+      i === hrTeam || i === juristTeam
+        ? random({ rng: streamSeed(g, 13, i) })
+        : random(g);
     if (
       roll <
       ((t.count * p.turnover) / 365) * leaving * overload * (1 - 0.1 * hrSkill)
@@ -317,7 +333,7 @@ function workforce(g: Game) {
   processClaimQueue(g);
 
   const general = overhead(g);
-  const rent = p["office" + g.office] * p.rent;
+  const rent = totalRent(g);
   const maintenance = upkeep(g);
   const running = general + rent + wages + maintenance;
   const { devices, partners, unpaid = 0 } = g.feeSplit;
@@ -585,11 +601,17 @@ function monthly(g: Game) {
   g.desk.discrimination = false;
   g.ethics = clamp(g.ethics + 0.5 - bad - crimes * 2, 0, 100);
   if (g.policies) {
+    // Attribute only the excess over the same month's fully supported book
+    // to customer service. Keep the original complaint roll and total.
+    const roll = random(g);
+    const service = skill(g, 4);
+    const conduct = Math.floor(roll * (bad + crimes) * 2);
     const count = Math.floor(
-      random(g) * (bad + crimes + Math.max(0, 2 - skill(g, 4))) * 2,
+      roll * (bad + crimes + Math.max(0, 2 - service)) * 2,
     );
-    for (let i = 0; i < count; i++) complain(g);
-    reput(g, skill(g, 4) * 0.15 - bad * 0.25);
+    for (let i = 0; i < count; i++)
+      complain(g, i < conduct ? "conduct" : "service");
+    reput(g, service * 0.15 - bad * 0.25);
   }
   g.press = g.press * 0.9 + (bad + crimes) * 0.055;
   g.whistle = random(g) < crimes * 0.025 ? 1 : 0;
@@ -755,20 +777,35 @@ function beginDay(g: Game, dayOfYear: number) {
           " · Compare your prices",
       );
     }
-    if (g.period >= 5) {
-      const rates = world.lines.map((_, l) => costPressure(g, l));
-      const highest = Math.max(...rates);
-      const high = world.lines.filter((_, l) => rates[l] === highest);
+    if (g.period > 0) {
+      const { climate, inflation, pressure, bank } = economicYear(
+        g.seed,
+        g.period,
+      );
+      const decision =
+        bank.change > 0
+          ? "Central bank raises the policy rate to "
+          : bank.change < 0
+            ? "Central bank cuts the policy rate to "
+            : "Central bank holds the policy rate at ";
       news(
         g,
-        "Claims inflation vs launch · +" +
-          highest +
-          "% on " +
-          high.join(" and ") +
-          ", +" +
-          Math.min(...rates) +
-          "% elsewhere · Review pricing",
+        decision + bank.rate.toFixed(2) + "% · See Investments",
       );
+      news(
+        g,
+        "Economy · " + climate + " · Annual inflation " +
+          inflation.toFixed(2) + "% · Review pricing",
+      );
+      if (pressure.lines.length) {
+        const [a, b] = pressure.lines;
+        news(
+          g,
+          "Temporary claims costs · " + world.lines[a] + " and " +
+            world.lines[b] + " · +" + pressure.points +
+            " pp above general inflation since launch",
+        );
+      }
     }
     bind(g);
     if (g.reinsurance.years[g.period])
@@ -1034,4 +1071,13 @@ export function tick(g: Game) {
   if (!g.ending && ratio(g) < p.solvency) g.ending = "Bankrupt";
   if (dayOfYear === 364) endYear(g);
   else if (g.ending) g.reports.push(report(g));
+  // The clock now displays the next date. Access and rent change together.
+  if (!g.ending) {
+    g.offices.forEach((office, area) => {
+      if (office.opens !== g.day) return;
+      office.level = office.level === 0 ? 1 : 2;
+      office.opens = 0;
+      news(g, logOpening(g, area));
+    });
+  }
 }

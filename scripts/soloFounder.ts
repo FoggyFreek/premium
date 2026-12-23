@@ -59,6 +59,16 @@ import { initiatives } from "../src/engine/initiatives";
 
 import { active, canAdjust, resolve } from "../src/engine/partners";
 import { renewalOptions } from "../src/engine/partnerDeals";
+import {
+  administration,
+  legalDemand,
+  annualUnits,
+  legalFee,
+  legalModes,
+  type LegalMode,
+} from "../src/engine/legal";
+import { annualSalary } from "../src/engine/markets";
+import { juristTeam } from "../src/engine/systems";
 import { claimsWork } from "../src/engine/stp";
 import { supportCapacity } from "../src/engine/hr";
 
@@ -289,17 +299,37 @@ function serviceTeam(
   send: Send,
   staff: (team: number, count: number) => void,
 ) {
-  const short = g.rep < g.p.reputation || overdueClaims(g) > 0;
+  const overdue = g.queue.some((q) => !q.legal && g.day - q.day > g.p.late);
+  const short = g.rep < g.p.reputation || overdue;
+  const admin = administration(g);
+  if (g.rules.legal) {
+    const demand = legalDemand(g);
+    const team = g.teams[juristTeam];
+    const capacity =
+      annualUnits * Math.max(0.2, 1 + g.p.productivity * (team.skill - 3));
+    const waiting = g.queue.reduce((sum, q) => sum + (q.legal?.units ?? 0), 0);
+    // Size for actual availability and clear outstanding work within a month.
+    const needed =
+      g.rules.legal === 2
+        ? Math.max(
+            1,
+            Math.ceil(
+              (demand + (waiting * 365) / 30) /
+                (capacity * 0.8 * (1 - team.sick)),
+            ),
+          )
+        : Math.max(
+            0,
+            Math.ceil((demand - annualSalary(g, juristTeam) / legalFee) / capacity),
+          );
+    staff(juristTeam, g.day % 28 === 0 ? needed : Math.max(needed, team.count));
+  }
   const work = claimsWork(g);
   const handlers = Math.ceil(
     work.load / (Math.max(0.65, employeeCapacity(g, 1)) * (short ? 0.6 : 0.75)),
   );
   // Leave a margin for shocks. Reduce only at monthly reviews to avoid weekly turnover.
-  const headcount = Math.max(
-    1,
-    handlers,
-    overdueClaims(g) ? g.teams[1].count + 1 : 0,
-  );
+  const headcount = Math.max(1, handlers, overdue ? g.teams[1].count + 1 : 0);
   staff(
     1,
     g.day % 28 === 0 ? headcount : Math.max(headcount, g.teams[1].count),
@@ -308,15 +338,12 @@ function serviceTeam(
     4,
     Math.max(
       1,
-      Math.ceil(g.policies / (supportCapacity * (short ? 0.65 : 0.8))),
+      Math.ceil(admin.service / (supportCapacity * (short ? 0.65 : 0.8))),
     ),
   );
   staff(
     0,
-    Math.max(
-      1,
-      Math.ceil((g.policies - g.delegated[0]) / (supportCapacity * 0.85)),
-    ),
+    Math.max(1, Math.ceil(admin.underwriting / (supportCapacity * 0.85))),
   );
   staff(2, 1);
   staff(3, Math.max(1, Math.ceil((g.policies / g.p.claimCapacity) * 0.45)));
@@ -343,11 +370,17 @@ function serviceTeam(
     send({ kind: "backlog", projects: [next] });
 }
 export type Strategy = "solo" | "managed" | "direct";
-export function founder(line: number, strategy: Strategy = "solo") {
+export function founder(
+  line: number,
+  strategy: Strategy = "solo",
+  seed: number = rankedSeed(5),
+  legal: LegalMode = "Outsourced",
+  verify = true,
+) {
   const managed = strategy !== "solo";
   const g = startCompany(
     { mode: "ranked", years: 5, name: world.lines[line] },
-    rankedSeed(5),
+    seed,
     strategy + "-" + line,
   );
   const studies: Game["studies"] = [];
@@ -371,6 +404,8 @@ export function founder(line: number, strategy: Strategy = "solo") {
   let peak = 0,
     days = 0;
   send({ kind: "office", city: 3 });
+  if (legal !== "Outsourced")
+    send({ kind: "rule", key: "legal", value: legalModes.indexOf(legal) });
   let minRep = g.rep,
     below = 0,
     overdueDays = 0;
@@ -441,11 +476,21 @@ export function founder(line: number, strategy: Strategy = "solo") {
     day: g.day,
   };
   const final = result(g);
-  assert.deepEqual(result(replay(playtest)), final);
+  if (verify) assert.deepEqual(result(replay(playtest)), final);
   return {
     line,
     final,
     peak,
+    legal: g.legal,
+    pendingLegal: g.queue.filter((q) => q.legal).length,
+    annual: g.reports,
+    charges: [...g.lineHistory.map((y) => y.items), g.y.items].reduce<
+      Record<string, number>
+    >((acc, items) => {
+      for (const [k, v] of Object.entries(items ?? {}))
+        acc[k] = (acc[k] ?? 0) + v;
+      return acc;
+    }, {}),
     average: days / g.day,
     strategy,
     minRep,

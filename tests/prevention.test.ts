@@ -135,8 +135,8 @@ function launch(g: Game, key: string, extras: Partial<Plan> = {}) {
 const close = (a: number, b: number) =>
   assert.ok(Math.abs(a - b) < 0.00001, a + " ≠ " + b);
 
-test("70 initiatives cover every peril, including whole products and across products", () => {
-  assert.equal(initiatives.length, 70);
+test("72 initiatives cover every peril, including whole products and across products", () => {
+  assert.equal(initiatives.length, 72);
   assert.deepEqual(
     Object.values(initiative).filter((x) => !x.weather),
     initiatives,
@@ -247,7 +247,7 @@ test("repetition compounds at full price and recovery follows actual rest days",
   close(quotePlan(g, defaultPlan(g, "road")).fatigue, 1);
   const next = launch(g, "driver");
   advance(g, 56);
-  close(next.peak / next.responded, 0.25);
+  close(next.peak / next.responded, fresh.peak * 0.25);
   close(first.strength, first.peak * 0.5 ** (8 / first.half));
   close(
     quotePlan(g, defaultPlan(g, "driver")).fatigue,

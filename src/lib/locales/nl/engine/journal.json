@@ -1,4 +1,11 @@
 {
+  "Sales office opened in {0}": "Verkoopkantoor geopend in {0}",
+  "Regional branch opened in {0}": "Regiokantoor geopend in {0}",
+  "Started building a sales office in {0}": "Bouw van verkoopkantoor in {0} gestart",
+  "Started upgrading to a regional branch in {0}": "Uitbouw tot regiokantoor in {0} gestart",
+  "Legal handling · Outsourced": "Juridische behandeling · Uitbesteed",
+  "Legal handling · Hybrid": "Juridische behandeling · Hybride",
+  "Legal handling · In-house": "Juridische behandeling · In eigen beheer",
   "Accept with conditions · application #{0}": "Accepteren onder voorwaarden · aanvraag #{0}",
   "Schedule {0} · 3 days": "{0} inplannen · 3 dagen",
   "Prepare {0} · 3 days": "{0} voorbereiden · 3 dagen",

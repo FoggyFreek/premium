@@ -13,6 +13,7 @@ export const POLICY = 0,
   FRAUD = 1,
   ARCHITECTURE = 2,
   WAREHOUSE = 3;
+export const juristTeam = world.teams.indexOf("Jurists");
 export const ictTeam = world.teams.indexOf("Product & ICT");
 const QUARTER = 365 / 4,
   BASE_QUALITY = 20,
@@ -57,6 +58,11 @@ export type Outage = {
   start: number;
   end: number;
   helped: boolean;
+  impact?: {
+    customers: number;
+    cost: number;
+    reputation: number;
+  };
 };
 export function createSystems(seed: number) {
   // A separate random stream keeps markets, claims and customers unchanged by a roadmap.
@@ -84,6 +90,8 @@ export function createSystems(seed: number) {
     done: {} as Record<string, number>,
     disruptions: [] as { day: number; system: number; kind: Outage["kind"] }[],
     stpHistory: undefined as import("./stp").StpDay[] | undefined,
+    // The system on routine maintenance and the days worked on it.
+    maintenance: undefined as { system: number; days: number } | undefined,
   };
 }
 
@@ -133,18 +141,26 @@ export const studySlots = (g: Game) =>
 const points = (n: number) => Math.round(100 * n) + "%";
 const effectText: Record<string, (n: number, g: Game) => string> = {
   admin: (n) => "−" + points(n) + " general overhead",
-  providers: () => "New service options for car, travel and home buildings insurance",
+  providers: () =>
+    "New service options for car, travel and home buildings insurance",
   outreach: (n) => "−" + points(n) + " campaign distribution costs",
   grant: (n) => "−" + points(n) + " cost per prevention grant",
   campaignSlot: (n) => "+" + n + " concurrent campaign slot",
   targeting: (n) => "+" + points(n) + " reach for targeted campaigns",
-  forecast: (n) => "Campaign participation uncertainty falls to ±" + points((0.4 - n) / 2),
+  forecast: (n) =>
+    "Campaign participation uncertainty falls to ±" + points((0.4 - n) / 2),
   memory: (n) => "+" + points(n) + " campaign half-life",
-  predict: (n) => "Prevention recommendations up to " + n + " days before a trend starts",
+  predict: (n) =>
+    "Prevention recommendations up to " + n + " days before a trend starts",
   leads: (n) => "+" + points(n) + " chance to win or keep a customer",
+  legalAdvice: (n) =>
+    "Up to +" +
+    points(n) +
+    " new direct liability policies with spare jurist capacity",
   instant: (_, g) =>
     "Low-risk claims up to €" + g.p.instant + " paid the same day by default",
-  detect: (n, g) => "+" + (100 * n * g.p.system).toFixed(0) + " pts fraud detection",
+  detect: (n, g) =>
+    "+" + (100 * n * g.p.system).toFixed(0) + " pts fraud detection",
   flags: (n) => "−" + points(n) + " mistaken fraud flags",
   ring: (n) => "−" + points(n) + " extra fraud from organised rings",
   deter: (n) => "−" + points(n) + " fraud attempts",
@@ -238,7 +254,10 @@ export function efficiency(g: Game, team: number) {
   if (team === 1 && down(g, POLICY, "claims", "policy")) n *= 0.3;
   if (down(g, ARCHITECTURE, "workplace")) n *= team === 1 && networkDown(g) ? 0.5 : 0.55;
   if (down(g, ARCHITECTURE, "breach", "ransomware")) n *= 0.85;
-  const base = team === 1 || team === 3 || team === ictTeam ? 1 : 1.2;
+  const base =
+    team === 1 || team === 3 || team === ictTeam || team === juristTeam
+      ? 1
+      : 1.2;
   return base * n * onboardingOutput(g, team);
 }
 // Fraud detection in scoring levels; an overloaded system skips part of its checks.
@@ -440,6 +459,7 @@ function advanceBacklog(g: Game, work: number) {
     const [id, ...rest] = rd.backlog;
     const x = catalogue.get(id)!;
     rd.backlog = rest;
+    rd.maintenance = undefined;
     cost(g, x.cost, "projects");
     rd.active = {
       id,
@@ -508,14 +528,45 @@ export const ictWork = (g: Game) =>
 
 // ---- Daily turn ----------------------------------------------------------
 export const PAYDOWN = 3;
+// Routine maintenance stays on one system this long, unless its debt is gone sooner.
+export const MAINTENANCE_DAYS = 14;
+const highestDebt = (g: Game) =>
+  g.rd.systems.reduce(
+    (best, s, i, list) => (s.debt > list[best].debt ? i : best),
+    0,
+  );
 function maintain(g: Game, spare: number) {
   const rd = g.rd;
   while (spare > 0) {
-    const s = rd.systems.reduce((a, b) => (b.debt > a.debt ? b : a)),
-      cut = Math.min(s.debt, PAYDOWN * Math.min(1, spare));
-    s.debt -= cut;
+    const focus = (rd.maintenance ??= { system: highestDebt(g), days: 0 });
+    const s = rd.systems[focus.system];
+    s.debt -= Math.min(s.debt, PAYDOWN * Math.min(1, spare));
+    // Choose again once this system is clean, even halfway through a day.
+    if (!s.debt) rd.maintenance = undefined;
     spare--;
   }
+  if (rd.maintenance && ++rd.maintenance.days < MAINTENANCE_DAYS) return;
+  // Name the next system today so the screen already shows it.
+  rd.maintenance = { system: highestDebt(g), days: 0 };
+}
+
+// True while the team has no other work it can do.
+export function onMaintenance(g: Game) {
+  const { active, backlog } = g.rd;
+  if (active || !g.teams[ictTeam].count || cyberOutage(g)) return false;
+  return !backlog.length || !!developmentBlock(g);
+}
+// The one system being maintained, through a running sprint or routine work. -1 if there is none.
+export function maintainedSystem(g: Game) {
+  const { active, systems: list } = g.rd;
+  if (active)
+    return isSprint(active.id) && !developmentBlock(g)
+      ? catalogue.get(active.id)!.system
+      : -1;
+  if (!onMaintenance(g)) return -1;
+  const top = highestDebt(g);
+  // Below half a point every debt shows as zero.
+  return list[top].debt >= 0.5 ? (g.rd.maintenance?.system ?? top) : -1;
 }
 
 // Chance of a disruption in a full quarter at the current debt and load.
@@ -570,7 +621,8 @@ export function disrupt(g: Game, i: number, forced?: Outage["kind"]) {
   news(g, outageNews[kind] + (i === ARCHITECTURE && operationsPaused(g)
     ? " · Direct sales and in-house claim payments paused" : ""));
   if (kind === "workplace") reput(g, -1);
-  if (kind === "breach" || kind === "ransomware") breach(g, kind);
+  if (kind === "breach" || kind === "ransomware")
+    s.outage.impact = breach(g, kind);
 }
 // Stolen records cost money and trust at once; affected customers are less likely to renew.
 function breach(g: Game, kind: "breach" | "ransomware") {
@@ -584,11 +636,15 @@ function breach(g: Game, kind: "breach" | "ransomware") {
     a.service = Math.min(a.service, g.p.breachTrust);
     hit += a.count;
   }
-  cost(g, (kind === "ransomware" ? 75000 : 25000) + hit * g.p.breachCost, "breaches");
+  const expense = (kind === "ransomware" ? 75000 : 25000) + hit * g.p.breachCost;
+  cost(g, expense, "breaches");
+  // Include complaints and the reputation floor, but no other events later today.
+  const before = g.rep;
   reput(g, -3 - 20 * share);
-  for (let i = 0; i < Math.min(8, 2 + hit / 4000); i++) complain(g);
+  for (let i = 0; i < Math.min(8, 2 + hit / 4000); i++) complain(g, "cyber");
   news(g, "Regulator informed · " + hit.toLocaleString("en-GB") + " customers affected by " +
     (kind === "breach" ? "the data breach" : "ransomware"));
+  return { customers: hit, cost: expense, reputation: g.rep - before };
 }
 export const helpCost = (g: Game) => g.p.rdHelp;
 export function hotfix(g: Game, i: number) {

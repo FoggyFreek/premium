@@ -81,22 +81,20 @@ test("specialist boost previews the new catalogue and tapers across all lines", 
   }
 });
 
-test("costs rotate in two-year cycles after year five and preserve the random stream", () => {
+test("two products at a time face multi-year costs after year five without touching the random stream", () => {
   const g = opening(),
     rng = g.rng;
   const rates = (year: number) =>
     world.lines.map((_, line) => costPressure(g, line, year));
-  assert.ok(rates(4).every((n) => n === 0));
-  assert.equal(rates(5).filter((n) => n === 34).length, 2);
-  assert.deepEqual(
-    rates(5).map((n) => n + 4),
-    rates(6),
-  );
-  assert.notDeepEqual(
-    rates(6).map((n) => n + 4),
-    rates(7),
-  );
-  assert.equal(Math.max(...rates(19)), 100);
+  const high = (year: number) => {
+    const r = rates(year);
+    return r.flatMap((n, i) => n > Math.min(...r) ? [i] : []);
+  };
+  assert.deepEqual(high(4), []);
+  assert.equal(high(5).length, 2);
+  assert.deepEqual(high(5), high(6));
+  assert.ok(high(8).every(i => !high(5).includes(i)));
+  assert.equal(high(19).length, 2);
   assert.equal(g.rng, rng);
 });
 

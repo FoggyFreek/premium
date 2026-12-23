@@ -192,7 +192,7 @@ test("alert validation, public pricing, immediate effect, three-day cutoff and d
   const p = weatherPlan(g, w, 0),
     q = quotePlan(g, p);
   assert.equal(q.error, "");
-  assert.equal(q.peak, 1);
+  assert.equal(q.peak, g.p.campaignReach);
   assert.equal(q.policies, 0);
   assert.equal(q.setup, 350);
   assert.ok(Math.abs(q.total - 583.1) < 1e-7);
@@ -221,7 +221,7 @@ test("alert validation, public pricing, immediate effect, three-day cutoff and d
   const r = g.prevention[0];
   assert.equal(endDay(p), p.start + 2);
   assert.equal(forecastStrength(r, g.day, r.start - 1), 0);
-  assert.equal(forecastStrength(r, g.day, r.start), 1);
+  assert.equal(forecastStrength(r, g.day, r.start), q.peak);
   assert.equal(forecastStrength(r, g.day, r.end + 1), 0);
   const a = g.agents.find((a) => a.line === 5 && a.area === 0)!;
   advance(g, r.start);

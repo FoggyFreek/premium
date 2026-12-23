@@ -1,3 +1,4 @@
+import { Metrics } from "../../components/Metrics";
 import { partnerCostFactor } from "../../engine/hr";
 import {
   carrierMottos,
@@ -28,7 +29,7 @@ import {
   partnerFocus,
   selectPartner,
 } from "../../stores/game";
-import { city, money, date, pct, grouped } from "../../lib/format";
+import { city, money, date, pct, grouped, decimal } from "../../lib/format";
 import { type Game, world, baseDetection } from "../../engine/model";
 import { Box } from "../../components/Box";
 import { OfferTabs } from "./OfferTabs";
@@ -106,11 +107,13 @@ export function Partners() {
   if (!arrived.length)
     return (
       <Box title={tr("No offers yet")}>
-        <p>
-          {tr(
-            "Proposals arrive throughout the game. A stronger reputation earns better terms.",
-          )}
-        </p>
+        <Metrics
+          items={[
+            [tr("Reputation"), Math.round(g.rep) + " / 100", g.rep / 100],
+            [tr("Policies"), grouped(g.policies)],
+          ]}
+        />
+        <p>{tr("Higher reputation earns better terms.")}</p>
       </Box>
     );
   const id = arrived.some((x) => x.i === partnerFocus)
@@ -205,13 +208,15 @@ export function Partners() {
           <Box
             icon={<PartnerLogo name={info.name} size={52} />}
             title={info.name + " · " + tr(info.role)}
-            help={tr(info.pitch)}
+            help={
+              <>
+                {tr(info.pitch)}{" "}
+                {carrierMottos[info.name] && (
+                  <em>{tr(carrierMottos[info.name])}</em>
+                )}
+              </>
+            }
           >
-            {carrierMottos[info.name] && (
-              <p className="muted">
-                <em>{tr(carrierMottos[info.name])}</em>
-              </p>
-            )}
             {o.state === "signed" && !info.migration && (
               <p>
                 {!o.deal.renewal && (
@@ -252,10 +257,15 @@ export function Partners() {
                 "Purchase price": money(o.signed ? o.paid : o.price),
               }}
             />
+            <Metrics
+              items={[
+                [tr("Cover"), pct(100 * info.cover), info.cover],
+                [tr("Deductible"), money(info.excess)],
+                [tr("Tariff / market"), pct((100 * o.base) / market)],
+              ]}
+            />
             <p>
-              {tr(info.product)} · {pct(100 * info.cover)} {tr("cover ·")}{" "}
-              {money(info.excess)} {tr("deductible · tariff")}{" "}
-              {pct((100 * o.base) / market)} {tr("of the market price ·")}{" "}
+              {tr(info.product)} ·{" "}
               {info.area >= 0
                 ? tr("Customers in {0}", city(info.area))
                 : tr("Customers across Valdoria")}
@@ -274,8 +284,8 @@ export function Partners() {
                     )
                 : tr(
                     info.growth
-                      ? "Partner handles renewals and new sales. You carry the risk without needing your own product."
-                      : "Partner handles renewals. You carry the risk without needing your own product.",
+                      ? "Partner renews and sells · You carry the risk"
+                      : "Partner renews · You carry the risk",
                   )}
             </p>
             {open && (
@@ -294,16 +304,25 @@ export function Partners() {
               </p>
             )}
             {open && analysed && (
-              <p className="decisionPreview">
-                {tr("Analyst estimate ·")} {pct(o.estimate * 100)}{" "}
-                {tr("loss ratio ·")}{" "}
-                {money(
-                  o.premium * (1 - o.estimate - rate * partnerCostFactor(g)),
-                )}{" "}
-                {tr(
-                  "annual margin after commission, before purchase and other costs. Claims can vary sharply each year.",
-                )}
-              </p>
+              <div className="decisionPreview">
+                <Metrics
+                  items={[
+                    [tr("Est. loss ratio"), pct(o.estimate * 100)],
+                    [
+                      tr("Est. annual margin after commission"),
+                      money(
+                        o.premium *
+                          (1 - o.estimate - rate * partnerCostFactor(g)),
+                      ),
+                    ],
+                  ]}
+                />
+                <p>
+                  {tr(
+                    "Excludes purchase and other costs. Claims vary by year.",
+                  )}
+                </p>
+              </div>
             )}
           </Box>
           <OfferTabs
@@ -316,18 +335,13 @@ export function Partners() {
                       terms={info.commission ? "required" : "none"}
                       fee={o.deal.fees.distribution}
                       on={!!info.commission}
-                      effect={
+                      effect={tr(
                         info.growth
-                          ? tr(
-                              "Sells, renews and keeps the customer relationship. Expected retention {0}, growth about {1} of the book a year.",
-                              pct(100 * info.retention),
-                              pct(100 * info.growth),
-                            )
-                          : tr(
-                              "Sells, renews and keeps the customer relationship. Expected retention {0}.",
-                              pct(100 * info.retention),
-                            )
-                      }
+                          ? "Retention {0} · Est. growth {1} / year"
+                          : "Retention {0}",
+                        pct(100 * info.retention),
+                        pct(100 * info.growth),
+                      )}
                     />
                     <Service
                       name="Acceptance"
@@ -338,12 +352,12 @@ export function Partners() {
                       effect={
                         services.accept
                           ? tr(
-                              "{0} binds policies on its own rules. Your underwriters skip about {1} policies, and your filters do not apply.",
+                              "{0} applies its own rules to {1} policies.",
                               info.name,
                               grouped(o.policies),
                             )
                           : tr(
-                              "Your acceptance rules screen new partner business and renewals; referrals go to your desk.",
+                              "Your rules apply to sales and renewals. You review referrals.",
                             )
                       }
                       grade={grade?.accept}
@@ -354,18 +368,12 @@ export function Partners() {
                       fee={o.deal.fees.claims}
                       on={services.claims}
                       set={choosing ? set("claims") : undefined}
-                      effect={
+                      effect={tr(
                         services.claims
-                          ? tr(
-                              "{0} settles about {1} claims a year at its own speed and standards; you pay them.",
-                              info.name,
-                              grouped(Math.round(claimsPerYear)),
-                            )
-                          : tr(
-                              "Your claims handlers take about {0} extra claims a year.",
-                              grouped(Math.round(claimsPerYear)),
-                            )
-                      }
+                          ? "≈ {0} claims / year · Partner settles, you pay"
+                          : "≈ {0} extra claims / year for your team",
+                        grouped(Math.round(claimsPerYear)),
+                      )}
                       grade={grade?.claims}
                     />
                   </div>
@@ -381,28 +389,51 @@ export function Partners() {
                   {open && (
                     <section className="decisionPreview">
                       <strong>{tr("After purchase · estimate")}</strong>
-                      <p>
-                        {tr("Collection fees")} {money(preview.arrears)}{" "}
-                        {tr("· added capital requirement")}{" "}
-                        {money(preview.reserve)}.
-                      </p>
-                      <p>
-                        {tr(world.lines[o.line])} {tr("would represent")}{" "}
-                        {pct(100 * preview.concentration)}{" "}
-                        {tr("of annual premiums.")}
-                        {tr(
-                          services.claims
-                            ? " The partner handles claims."
-                            : " Allow for about " +
-                                Math.round(preview.claims) +
-                                " additional claims a month at base frequency.",
-                        )}
-                      </p>
-                      <small>
-                        {tr(
-                          "Uses the offered book before renewals, future claims and commission payments.",
-                        )}
-                      </small>
+                      {preview.legal && (
+                        <Metrics
+                          items={[
+                            [
+                              tr("Extra legal units / year"),
+                              decimal(preview.legal.units, 1),
+                            ],
+                            [
+                              tr("Spare units / year"),
+                              decimal(preview.legal.spare, 1),
+                            ],
+                            [
+                              tr("Outsourcing / year"),
+                              money(preview.legal.external),
+                            ],
+                            [
+                              tr("LexAid / year"),
+                              money(preview.legal.delegation),
+                            ],
+                          ]}
+                        />
+                      )}
+                      <Metrics
+                        items={[
+                          [tr("Collection fees"), money(preview.arrears)],
+                          [
+                            tr("Extra capital required"),
+                            money(preview.reserve),
+                          ],
+                          [
+                            tr(
+                              "{0} · share of premium",
+                              tr(world.lines[o.line]),
+                            ),
+                            pct(100 * preview.concentration),
+                            preview.concentration,
+                          ],
+                          [
+                            tr("Extra claims / month"),
+                            services.claims
+                              ? tr("Partner handles claims")
+                              : grouped(Math.round(preview.claims)),
+                          ],
+                        ]}
+                      />
                     </section>
                   )}
                 </>
@@ -520,26 +551,27 @@ function TrackRecords({ id }: { id: number }) {
       <h3>
         {tr("Reported history ·")} <CarrierText>{info.name}</CarrierText>
       </h3>
-      <p>
-        {info.years} {tr("years of history ·")} {pct(reportedLoss(o) * 100)}{" "}
-        {tr("reported loss ratio ·")}{" "}
-        {tr(
-          info.years < 5
-            ? "limited evidence, expect greater uncertainty."
-            : "a longer record reduces uncertainty.",
-        )}{" "}
-        {tr(
-          analysed
-            ? "Analyst forecast on your pricing basis: " +
-                pct(o.estimate * 100) +
-                " loss ratio."
-            : open && o.analysis
+      <Metrics
+        items={[
+          [tr("Years of history"), info.years],
+          [tr("Reported loss ratio"), pct(reportedLoss(o) * 100)],
+          analysed && [tr("Est. loss ratio"), pct(o.estimate * 100)],
+        ]}
+      />
+      {info.years < 5 && (
+        <p className="amber">{tr("Short history · Higher uncertainty")}</p>
+      )}
+      {open && !analysed && (
+        <p>
+          {tr(
+            o.analysis
               ? "Analysis pending · " + o.analysis + " workdays left."
-              : open && !g.teams[3].count
+              : !g.teams[3].count
                 ? "Hire an analyst for diligence."
                 : "",
-        )}
-      </p>
+          )}
+        </p>
+      )}
       <Table head={["Year", "Premium", "Claims", "Loss ratio"]}>
         {o.history.map((r) => (
           <tr key={r.year}>

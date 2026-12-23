@@ -1,5 +1,7 @@
 import world from "../config/world.json";
 import type { Game } from "./model";
+import { economicYear } from "./economy";
+import { cyberOutage } from "./systems";
 
 // Immediate moves in percentage points. The first pair is good news for
 // the featured sector, the second pair bad. Secondary moves can diverge.
@@ -16,15 +18,15 @@ type Story = [string, Partial<Record<Sector, number>>];
 const stories: Record<Sector, [Story, Story, Story, Story]> = {
   Bonds: [
     [
-      "Central bank cuts borrowing costs",
+      "Pension funds step up bond purchases",
       { Bonds: 1.2, "Real estate": 3, Tech: 1.6, Green: 1 },
     ],
     [
-      "Inflation cools as freight costs fall",
+      "Lower freight costs ease pressure on importers",
       { Bonds: 0.9, Energy: 1.4, Fossil: -1.6 },
     ],
     [
-      "Central bank raises rates",
+      "Weak bond auction rattles lenders",
       { Bonds: -1.2, "Real estate": -3.2, Green: -2, Tech: -1.5 },
     ],
     [
@@ -169,10 +171,17 @@ export function openingTrend(g: Game, i: number, day: number) {
     : 0;
 }
 
+export function cyberReport(g: Game) {
+  const outage = cyberOutage(g);
+  return outage?.start === g.day && outage.impact ? outage : null;
+}
+
 export function paperDue(g: Game) {
   return (
     g.marketNews.readDay !== g.day &&
-    (g.marketNews.headlines.some((item) => item.day === g.day && item.article) ||
+    (g.audit.complaintStats?.noticeDay === g.day ||
+      cyberReport(g) !== null ||
+      g.marketNews.headlines.some((item) => item.day === g.day && item.article) ||
       g.rd.history.some(item => item.day === g.day && !item.delay))
   );
 }
@@ -233,7 +242,10 @@ export function marketBulletin(g: Game) {
   if (!state.deck.length) state.deck = sectors.map((_, i) => i);
   const [i] = state.deck.splice(Math.floor(draw(state) * state.deck.length), 1);
   // A strong industry attracts more orders, but reversals remain possible.
-  const bias = openingTrend(g, i, g.day) + state.impulse[i];
+  const bias =
+    openingTrend(g, i, g.day) +
+    state.impulse[i] +
+    economicYear(g.seed, g.period).returns[i];
   const positive = draw(state) < 0.5 + 0.25 * Math.tanh(bias / g.p["vol" + i]);
   let pick = (positive ? 0 : 2) + Math.floor(draw(state) * 2);
   if (pick === state.previous[i]) pick ^= 1;

@@ -10,7 +10,7 @@ export function Summary({
   help?: Record<string, string>;
 }) {
   return (
-    <section className="summaries">
+    <section className="summaries statCards statTiles">
       {Object.entries(items).map(([label, value]) => (
         <div key={label}>
           <small>

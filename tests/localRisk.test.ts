@@ -82,8 +82,9 @@ test("the live loop applies local costs to amounts, and local demand to new sale
   function run(control: "normal" | "cost" | "demand") {
     const g = create(132963);
     // This seeded comparison shares RNG draws with the request schedule.
-    // Keep the original schedule fixed across balance changes.
+    // Keep the original schedule and policy group size across balance changes.
     g.p.cards = 2;
+    g.p.reach = 7;
     act(g, { kind: "office", city: 0 });
     act(g, { kind: "staff", team: 0, delta: 1 });
     // Keep service delays from changing reputation during the demand comparison.

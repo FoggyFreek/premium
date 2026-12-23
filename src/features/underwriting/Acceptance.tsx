@@ -1,3 +1,4 @@
+import { Metrics } from "../../components/Metrics";
 import { conditionFee, staffCheckFee } from "../../engine/applicationRisk";
 import { CarrierText } from "../../components/Carrier";
 import { ModuleTerms } from "../../components/ModuleTerms";
@@ -41,6 +42,7 @@ export function Acceptance() {
   const daysLeft = (q: Request) => reviewDays - (g.day - reviewStart(q));
   const urgent = ready.filter((q) => daysLeft(q) <= 2).length;
   const start = 5 * Math.min(page, Math.max(0, Math.ceil(list.length / 5) - 1));
+  const decided = d.accepted + d.declined + d.expired;
   const change = (key: string, value: number) =>
     dispatch({ kind: "rule", key, value });
   return (
@@ -52,7 +54,16 @@ export function Acceptance() {
             {tr(
               "Decline takes priority. Applications awaiting review expire after {0} days. Renewals skip manual review.",
               reviewDays,
-            )}
+            )}{" "}
+            {tr(
+              "Conditions remove the extra risk from each flag. Pay {0} per policy manually or {1} with automatic checks, once at acceptance.",
+              money(conditionFee),
+              money(staffCheckFee),
+            )}{" "}
+            {tr(
+              "Automatic checks also reduce claim frequency by 10%. Underwriters verify existing conditions again at renewal.",
+            )}{" "}
+            {tr("Overflow goes to your weekly queue.")}
           </Help>
         </h3>
         {!g.teams[0].count && (
@@ -64,36 +75,28 @@ export function Acceptance() {
           </p>
         )}
         {!!g.teams[0].count && (
-          <>
-            <label className="option">
-              <span>{tr("Apply matching conditions automatically")}</span>
-              <input
-                type="checkbox"
-                checked={!r.skipConditions}
-                onChange={(e) => change("skipConditions", +!e.target.checked)}
-              />
-            </label>
-            {!r.skipConditions && (
-              <p>
-                {tr(
-                  "{0} of {1} policy checks left this week. Overflow goes to your weekly queue.",
-                  checksLeft(g),
-                  weeklyChecks(g),
-                )}
-              </p>
-            )}
-          </>
+          <label className="option">
+            <span>{tr("Apply matching conditions automatically")}</span>
+            <input
+              type="checkbox"
+              checked={!r.skipConditions}
+              onChange={(e) => change("skipConditions", +!e.target.checked)}
+            />
+          </label>
         )}
-        <p>
-          {tr(
-            "Conditions remove the extra risk from each flag. Pay {0} per policy manually or {1} with automatic checks, once at acceptance.",
-            money(conditionFee),
-            money(staffCheckFee),
-          )}{" "}
-          {tr(
-            "Automatic checks also reduce claim frequency by 10%. Underwriters verify existing conditions again at renewal.",
-          )}
-        </p>
+        <Metrics
+          items={[
+            [tr("Manual / policy"), money(conditionFee)],
+            [tr("Automatic / policy"), money(staffCheckFee)],
+            [tr("Frequency with automatic checks"), "−10%"],
+            !!g.teams[0].count &&
+              !r.skipConditions && [
+                tr("Checks left this week"),
+                grouped(checksLeft(g)) + " / " + grouped(weeklyChecks(g)),
+                checksLeft(g) / weeklyChecks(g),
+              ],
+          ]}
+        />
         {filters.map(([key, title]) => (
           <div className="option uwRule" key={key}>
             <span>
@@ -139,20 +142,13 @@ export function Acceptance() {
             {ready.length} {tr("pending")}
           </b>
         </div>
-        <div className="briefNumbers">
-          <div>
-            {tr("Accepted")}
-            <strong className="good">{grouped(d.accepted)}</strong>
-          </div>
-          <div>
-            {tr("Declined")}
-            <strong>{grouped(d.declined)}</strong>
-          </div>
-          <div>
-            {tr("Expired")}
-            <strong>{grouped(d.expired)}</strong>
-          </div>
-        </div>
+        <Metrics
+          items={[
+            [tr("Accepted"), grouped(d.accepted), d.accepted / decided],
+            [tr("Declined"), grouped(d.declined), d.declined / decided],
+            [tr("Expired"), grouped(d.expired), d.expired / decided],
+          ]}
+        />
         <div
           className="viewSwitch"
           role="group"
@@ -211,8 +207,8 @@ export function Acceptance() {
               history
                 ? "No decisions yet."
                 : !g.teams[0].count
-                  ? "Queue empty. New applications will appear here for approval."
-                  : "Queue empty. Set a rule to Review to inspect matching applications here.",
+                  ? "Flagged applications appear here for approval."
+                  : "Set a rule to Review to inspect applications.",
             )}
           </p>
         )}

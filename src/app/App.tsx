@@ -164,7 +164,7 @@ export function App() {
             onClickCapture={(e) => {
               if (
                 e.target instanceof Element &&
-                e.target.closest(".measureToggles:not([open]) > summary")
+                e.target.closest('[data-guide="measures"] .ruleRow')
               )
                 guide.riskIntroduction();
             }}

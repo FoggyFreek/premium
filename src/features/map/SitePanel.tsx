@@ -1,3 +1,4 @@
+import { Metrics } from "../../components/Metrics";
 import { useState } from "react";
 import {
   MapPin,
@@ -13,7 +14,7 @@ import {
 import { RegionalPricing } from "./RegionalPricing";
 import { officeBenefits } from "../../engine/growth";
 import { dispatch } from "../../stores/game";
-import { money, rounded, decimal } from "../../lib/format";
+import { money, rounded, decimal, grouped } from "../../lib/format";
 import { world, type Game } from "../../engine/model";
 import {
   familyInfo,
@@ -219,15 +220,12 @@ export function SitePanel({
             {tr("Open office ·")} {money(g.p["office" + site.area])}
             <ArrowRight size={17} />
           </button>
-          <div>
-            <span>
-              {tr("Talent")} <strong>{info.talent} / 5</strong>
-            </span>
-            <span>
-              {tr("Annual rent")}{" "}
-              <strong>{money(g.p["office" + site.area] * g.p.rent)}</strong>
-            </span>
-          </div>
+          <Metrics
+            items={[
+              [tr("Talent"), grouped(info.talent) + " / 5", info.talent / 5],
+              [tr("Annual rent"), money(g.p["office" + site.area] * g.p.rent)],
+            ]}
+          />
         </section>
       )}
       <RegionalPricing g={g} rep={rep} ids={ids} area={site.area} pub={pub} />

@@ -563,6 +563,20 @@
       },
       "name": "Provider network",
       "info": "Unlock contracted garages, international medical care and emergency drying crews. Add each service to the relevant product terms."
+    },
+    {
+      "id": "legalDesk",
+      "system": 0,
+      "name": "Legal advice desk",
+      "info": "Jurists share case files and advise new liability customers between referrals. Keep claims in-house to negotiate a lower distribution fee with LexAid at renewal.",
+      "col": 1,
+      "row": 2,
+      "requires": ["tickets"],
+      "weeks": 8,
+      "cost": 65000,
+      "difficulty": 0.04,
+      "quality": 5,
+      "effects": { "team9": 0.5, "legalAdvice": 0.5 }
     }
   ],
   "refactor": {

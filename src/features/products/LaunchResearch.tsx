@@ -1,3 +1,4 @@
+import { Metrics } from "../../components/Metrics";
 import { useState } from "react";
 import { useGame, reviewClaims, go } from "../../stores/game";
 import { Screen } from "../../lib/screens";
@@ -8,6 +9,7 @@ import { schedule } from "../../engine/coverage";
 import { money, pct, decimal, grouped } from "../../lib/format";
 import { world } from "../../engine/model";
 import { ArrowUpRight } from "lucide-react";
+import { Help } from "../../components/Help";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("products");
@@ -42,9 +44,14 @@ export function LaunchResearch({
         </div>
         <p>
           {tr("Published through")} {r.through}{" "}
-          {tr(
-            "· Compare each risk with its own previous three years. Rates use different exposure units.",
-          )}{" "}
+          <Help label={tr("Launch research")}>
+            {tr(
+              "Compare each risk with its own previous three years. Rates use different exposure units.",
+            )}{" "}
+            {tr(
+              "A dash indicates missing exposure. Small samples can be misleading.",
+            )}
+          </Help>{" "}
           {tr(r.analyst ? "" : "Hire an analyst to compare periods.")}
         </p>
         <div className="researchScroll">
@@ -109,17 +116,7 @@ export function LaunchResearch({
             </tbody>
           </table>
         </div>
-        <p>
-          {r.months
-            ? tr(
-                "Portfolio figures use the last {0} closed months in the Data room across all books.",
-                r.months,
-              )
-            : tr("No closed months available in the Data room.")}{" "}
-          {tr(
-            "A dash indicates missing exposure. Small samples can be misleading.",
-          )}
-        </p>
+        <p>{tr("All books · {0} closed months", r.months)}</p>
       </section>
       <section className="box">
         <div className="tariffTitle">
@@ -140,15 +137,20 @@ export function LaunchResearch({
           {tr("Company running costs")} {money(budget.total, true)}
           {tr("/yr")}
         </p>
-        <p>
-          {grouped(Math.round(offer.expectedPolicies))}{" "}
-          {tr("projected policies ·")} {money(offer.expectedPremium, true)}{" "}
-          {tr("annual premium less")} {money(offer.expectedLoss, true)}{" "}
-          {tr("claims and")} {money(offer.expectedDirectCosts, true)}{" "}
-          {tr(
-            "commissions and devices. Compare all lines together against current payroll, rent, overhead and upkeep. New sales build gradually.",
-          )}
-        </p>
+        <Metrics
+          items={[
+            [
+              tr("Expected policies"),
+              grouped(Math.round(offer.expectedPolicies)),
+            ],
+            [tr("Annual premium"), money(offer.expectedPremium, true)],
+            [tr("Expected claims"), money(offer.expectedLoss, true)],
+            [
+              tr("Broker commissions and devices"),
+              money(offer.expectedDirectCosts, true),
+            ],
+          ]}
+        />
         <div className="actions">
           {focus.national.map((v, i) => (
             <button
@@ -210,20 +212,36 @@ export function LaunchResearch({
           </button>
         </div>
         {r.detail ? (
-          <div className="actions">
-            {focus.perils.map((p) => (
-              <div key={p.name}>
-                <b>{tr(p.name)}</b>
-                <p>
-                  {p.claims} {tr("reports ·")} {decimal(p.exposure, 1)}{" "}
-                  {tr("policy-years ·")} {money(p.cost, true)} {tr("total ·")}{" "}
-                  {p.average === null ? "—" : money(p.average)} {tr("average")}
-                </p>
-              </div>
-            ))}
+          <div className="researchScroll">
+            <table>
+              <thead>
+                <tr>
+                  {["Peril", "Reports", "Policy-years", "Total", "Average"].map(
+                    (key) => (
+                      <th key={key}>{tr(key)}</th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {focus.perils.map((p) => (
+                  <tr key={p.name}>
+                    <th scope="row">{tr(p.name)}</th>
+                    <td>{grouped(p.claims)}</td>
+                    <td>{decimal(p.exposure, 1)}</td>
+                    <td>{money(p.cost, true)}</td>
+                    <td>{p.average === null ? "—" : money(p.average)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : (
-          <p>{tr("Reported losses are unavailable while the Data room is offline.")}</p>
+          <p>
+            {tr(
+              "Reported losses are unavailable while the Data room is offline.",
+            )}
+          </p>
         )}
       </section>
     </div>

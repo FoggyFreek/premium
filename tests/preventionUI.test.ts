@@ -6,6 +6,39 @@ import { JSDOM } from "jsdom";
 import { create, standard } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
+import { initiatives } from "../src/engine/initiatives";
+import { CampaignEffects } from "../src/components/CampaignEffects";
+import { renderToStaticMarkup } from "react-dom/server";
+
+test("campaign effects score each percentage separately after scaling", () => {
+  const x = {
+    ...initiatives[0],
+    freq: 20,
+    sev: 20.2,
+    interest: 40,
+    retention: 40.2,
+    acquisition: 2,
+    complaints: 50,
+    rep: 1,
+  };
+  const render = (strength: number) =>
+    JSDOM.fragment(
+      renderToStaticMarkup(createElement(CampaignEffects, { x, strength })),
+    );
+  const effects = render(0.5);
+  assert.doesNotMatch(effects.textContent!, /%/);
+  assert.match(effects.textContent!, /Reputation \+0\.5/);
+  assert.deepEqual(
+    Array.from(effects.querySelectorAll(".effectDots"), (dots) => {
+      assert.equal(dots.childElementCount, 3);
+      const count = dots.querySelectorAll(".filled").length;
+      assert.equal(dots.getAttribute("aria-label"), `${count} out of 3`);
+      return count;
+    }),
+    [1, 2, 2, 3, 1, 3],
+  );
+  assert.equal(render(0).querySelectorAll(".filled").length, 6);
+});
 
 test("campaign desk filters, previews, schedules, cancels and shows active and historical effects", async (t) => {
   const { window } = new JSDOM("<!doctype html><body></body>", {
@@ -32,6 +65,33 @@ test("campaign desk filters, previews, schedules, cancels and shows active and h
   const click = (name: string) =>
     fireEvent.click(ui.getByRole("button", { name }));
   assert.ok(ui.getByRole("button", { name: /Eyes on the Road/ }));
+  fireEvent.click(ui.getByRole("button", { name: /Discover the Value/ }));
+  assert.ok(ui.getByText("New shoppers across insurers"));
+  assert.ok(ui.getByText(/A good reputation helps you win new shoppers/));
+  fireEvent.change(ui.getByLabelText("Initiative"), {
+    target: { value: "firstCover" },
+  });
+  assert.match(
+    ui.container.querySelector(".pvImpact")!.textContent!,
+    /Acquisition/,
+  );
+  assert.ok(ui.getByText("Extra applications"));
+  assert.ok(ui.getByText("Extra renewals"));
+  assert.ok(ui.getByText("Cost per extra policy"));
+  assert.ok(ui.getByText("Potential extra premium"));
+  assert.equal(ui.queryByText("Net claims benefit"), null);
+  assert.match(
+    ui.container.querySelector(".pvImpact")!.textContent!,
+    /Reputation \+.*Shopper interest/,
+  );
+  fireEvent.change(ui.getByLabelText("Initiative"), {
+    target: { value: "here" },
+  });
+  assert.match(
+    ui.container.querySelector(".pvImpact")!.textContent!,
+    /Reputation \+.*Retention/,
+  );
+  assert.equal(ui.queryByText("New shoppers across insurers"), null);
   click("History");
   assert.ok(ui.getByText("No past campaigns"));
   click("New campaign");
@@ -69,7 +129,10 @@ test("campaign desk filters, previews, schedules, cancels and shows active and h
   click("Launch campaign");
   for (let d = 0; d < 25; d++) tick(game);
   ui.rerender(createElement(Prevention));
-  assert.ok(ui.getByText("Active"));
+  assert.equal(
+    ui.container.querySelector(".pvRun .pvTag")?.textContent,
+    "Active",
+  );
   assert.ok(game.prevention[1].grants <= 10);
   for (let d = 0; d < 40; d++) tick(game);
   ui.rerender(createElement(Prevention));
@@ -103,11 +166,13 @@ test("campaign desk filters, previews, schedules, cancels and shows active and h
     ui.rerender(createElement(Prevention));
     assert.deepEqual(
       ui.getAllByRole("heading").map((h) => h.textContent),
-      ["Plan a prevention campaign"],
+      game.impact.history.length
+        ? ["Campaign effectiveness", "Plan a prevention campaign"]
+        : ["Plan a prevention campaign"],
     );
     assert.ok(ui.getByText(new RegExp(event)));
     const cards = ui.container.querySelectorAll(".pvStarters strong");
-    assert.equal(cards.length, names.length + 3);
+    assert.equal(cards.length, names.length + 4);
     assert.ok(
       Array.from(cards).some((card) => card.textContent === "Eyes on the Road"),
     );

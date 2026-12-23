@@ -1,9 +1,7 @@
+import { Metrics, ShareBar } from "../../components/Metrics";
 import { Bell, BellOff, CircleAlert, Plus, Minus } from "lucide-react";
 import {
   annualSkillLoss,
-  brokerFees,
-  brokerCostFactor,
-  partnerCostFactor,
   hrSupport,
   maintenanceSetting,
   trainingStep,
@@ -11,27 +9,43 @@ import {
   trainingRate,
   yearlyDevelopment,
 } from "../../engine/hr";
+import {
+  adviceUnits,
+  adviceWork,
+  legalModes,
+  legalCapacity,
+  legalDemand,
+  legalFee,
+  legalReach,
+} from "../../engine/legal";
+import { juristTeam } from "../../engine/systems";
 import { Help } from "../../components/Help";
+import { DepartmentEffects } from "./DepartmentEffects";
 import { officeBenefits } from "../../engine/growth";
-import { efficiency, satisfaction } from "../../engine/systems";
+import {
+  efficiency,
+  ictTeam,
+  onMaintenance,
+  satisfaction,
+} from "../../engine/systems";
 import {
   consultantTeam,
   consultantTrainingDays,
-  salary,
+  annualSalary,
 } from "../../engine/markets";
 import {
   useGame,
   dispatch,
+  reviewProject,
   rule,
   sickLeaveAlerts,
   toggleSickLeaveAlerts,
   workloadAlerts,
   toggleWorkloadAlerts,
 } from "../../stores/game";
-import { money, pct, decimal } from "../../lib/format";
+import { money, pct, decimal, grouped } from "../../lib/format";
 import { world } from "../../engine/model";
 import { Summary } from "../../components/Summary";
-import { StpReview } from "../../components/StpReview";
 import { Box } from "../../components/Box";
 import { Table } from "../../components/Table";
 import { Slider } from "../../components/Slider";
@@ -57,7 +71,7 @@ export function Workforce() {
   const g = useGame(),
     support = hrSupport(g),
     t = g.teams;
-  const pay = (i: number) => salary(g.p, i);
+  const pay = (i: number) => annualSalary(g, i);
   const trainees = t.reduce(
     (sum, x, i) => sum + (trainingRate(g, i) ? x.count : 0),
     0,
@@ -65,6 +79,7 @@ export function Workforce() {
   const training = trainees * g.rules.training;
   const net = yearlyDevelopment(g, support) - annualSkillLoss;
   const maintain = maintenanceSetting(g);
+  const maintaining = onMaintenance(g);
   const department = (i: number) =>
     i === consultantTeam ? tr("Investment team") : tr(world.teams[i]);
   return (
@@ -76,15 +91,13 @@ export function Workforce() {
           "Annual payroll": money(
             t.reduce((s, x, i) => s + x.count * pay(i), training),
           ),
-          "Base hiring skill": world.cities[g.office].talent + " / 5",
+          "Base hiring skill": grouped(world.cities[g.office].talent) + " / 5",
           "Staff satisfaction": Math.round(satisfaction(g)) + " / 100",
         }}
       />
       <Box title={tr("Departments")}>
         <p>
-          {tr(
-            "Recruitment costs · 7 days’ pay · Dismissal costs · 30 days’ pay",
-          )}
+          {tr("Hire +7 days’ pay · Dismiss +30 days’ pay")}
           <Help label={tr("recruitment and dismissal costs")}>
             {tr(
               "Hiring (+) costs 7 days of the employee’s salary. Dismissal (−) costs 30 days. You pay this one-time fee immediately from cash, in addition to regular payroll.",
@@ -95,6 +108,7 @@ export function Workforce() {
           head={[
             "Department",
             "Staff",
+            "Effects",
             "Skill",
             "Workload",
             "Output",
@@ -125,28 +139,15 @@ export function Workforce() {
                       "Settlement speed",
                       "Detects fraud and can investigate high-risk claims automatically.",
                       "Case hints, offers and maps",
-                      "Customer service handles broker administration, cutting broker fees by up to 40%. An empty team loses up to 9 percentage points on direct renewals.",
-                      "Reduces regulatory risk, partner commissions by up to 35% and complaints about delegated sales by up to half.",
+                      "Without customer service, complaints can build up every month, even when claims are paid on time. Staff help prevent complaints, build reputation and lower broker fees. Direct customers are also more likely to renew. A busy or inexperienced team may still receive complaints.",
+                      "Compliance checks partner invoices and sales. It reduces partner commissions, complaints about delegated sales and the risk of regulatory action.",
                       "Each HR employee supports 20 staff. Skill and sick leave affect recruitment, retention, development and onboarding.",
                       "After {0} days on staff, each investment team member starts giving advice and helps make market forecasts more accurate.",
                       "Adjust sprint capacity in R&D to change development speed and workload. Click Safe there to give the team time to recover.",
+                      "Jurists assess liability after coverage checks. Skill improves capacity and settlement accuracy.",
                     ][i],
                     consultantTrainingDays,
                   )}
-                  {(i === 4 || i === 5) &&
-                    " " +
-                      tr(
-                        "At current staffing and volume, you save {0} a year before payroll.",
-                        money(
-                          Math.max(
-                            0,
-                            i === 4
-                              ? brokerFees(g) * (1 - brokerCostFactor(g))
-                              : g.feeSplit.partners *
-                                  (1 - partnerCostFactor(g)),
-                          ),
-                        ),
-                      )}
                 </Help>
               </td>
               <td>
@@ -172,17 +173,34 @@ export function Workforce() {
                 </div>
               </td>
               <td>
+                <DepartmentEffects game={g} team={i} />
+              </td>
+              <td>
                 {x.skill < 5 && x.skill >= 4.95
                   ? tr("4.9+")
                   : decimal(x.skill, 1)}{" "}
-                / 5
+                / 5{x.count > 0 && <ShareBar share={x.skill / 5} />}
               </td>
-              <td className={x.load > g.p.load ? "bad" : ""}>
+              <td
+                className={x.load > g.p.load ? "bad" : ""}
+                title={
+                  i === ictTeam && maintaining
+                    ? tr(
+                        "Routine maintenance on IT systems. It adds no overtime.",
+                      )
+                    : undefined
+                }
+              >
                 {tr(
                   !x.count
                     ? "Unstaffed"
-                    : pct(100 * x.load) +
+                    : i === ictTeam && maintaining
+                      ? "Maintenance"
+                      : pct(100 * x.load) +
                         (x.load > g.p.load ? tr(" High") : ""),
+                )}
+                {x.count > 0 && !(i === ictTeam && maintaining) && (
+                  <ShareBar share={x.load} />
                 )}
               </td>
               <td
@@ -201,7 +219,97 @@ export function Workforce() {
           ))}
         </Table>
       </Box>
-      <StpReview />
+      <Box
+        title={tr("Legal handling")}
+        help={
+          <>
+            <p>
+              {tr(
+                "Claims checks coverage before a jurist assesses liability. Partners handle delegated files. Larger and more complex cases take more work.",
+              )}
+            </p>
+            <p>
+              <strong>{tr("Outsourced")}</strong> ·{" "}
+              {tr(
+                "External jurists handle all referrals for a fee based on the work involved.",
+              )}
+            </p>
+            <p>
+              <strong>{tr("Hybrid")}</strong> ·{" "}
+              {tr(
+                "Your jurists handle referrals first. External jurists take any overflow.",
+              )}
+            </p>
+            <p>
+              <strong>{tr("In-house")}</strong> ·{" "}
+              {tr("Files wait for your jurists. Delays affect reputation.")}
+            </p>
+          </>
+        }
+      >
+        <div className="actions">
+          <div
+            className="viewSwitch"
+            data-guide="legal"
+            role="group"
+            aria-label={tr("Legal handling")}
+          >
+            {legalModes.map((mode, i) => (
+              <button
+                key={mode}
+                aria-pressed={(g.rules.legal ?? 0) === i}
+                onClick={() => rule("legal", i)}
+              >
+                {tr(mode)}
+              </button>
+            ))}
+          </div>
+        </div>
+        {g.rules.legal === 2 && !t[juristTeam].count && (
+          <p className="bad">
+            {tr("Hire a jurist or switch modes to prevent a backlog.")}
+          </p>
+        )}
+        <Summary
+          items={{
+            "Estimated demand / year": decimal(legalDemand(g), 1),
+            "Internal capacity / year": decimal(legalCapacity(g), 1),
+            "Waiting for legal review": g.queue.filter((q) => q.legal).length,
+            "External fees this year": money(g.y.items.legal ?? 0),
+          }}
+        />
+        <Metrics
+          items={[
+            [tr("External fee / unit"), money(legalFee)],
+            [tr("Est. outsourcing / year"), money(legalDemand(g) * legalFee)],
+            [tr("Jurist salary / year"), money(pay(juristTeam))],
+          ]}
+        />
+        {g.rd.done.legalDesk === undefined ? (
+          <div className="actions">
+            <button
+              className="secondary"
+              onClick={() => reviewProject("legalDesk")}
+            >
+              {tr("Explore the Legal advice desk")}
+            </button>
+          </div>
+        ) : (
+          <p>
+            <strong>{tr("Legal advice desk")}</strong>{" "}
+            {!g.rules.legal || !t[juristTeam].count || !g.products[7]
+              ? tr(
+                  "Sell liability directly and staff Hybrid or In-house handling to offer advice.",
+                )
+              : tr(
+                  "Advice uses {0} of {1} units a year and attracts {2} more new direct liability policies. Pending cases take priority.",
+                  decimal(adviceWork(g), 1),
+                  decimal(adviceUnits, 0),
+                  pct(legalReach(g) * 100),
+                )}
+          </p>
+        )}
+      </Box>
       <Box
         title={tr("Professional development")}
         helpIcon={CircleAlert}
@@ -246,16 +354,21 @@ export function Workforce() {
         >
           {tr("Maintain skill ·")} {money(maintain)} {tr("/ year")}
         </button>
-        <p>
-          {tr("HR support")} <strong>{pct(100 * support)}</strong>{" "}
-          {tr("· Net skill below 5")}{" "}
-          <strong>
-            {net > 0 ? "+" : ""}
-            {decimal(net, 2)} {tr("/ year")}
-          </strong>{" "}
-          {tr("· Training today")} <strong>{money(training / 365)}</strong>{" "}
-          {tr("for")} {trainees} {tr(trainees === 1 ? "employee" : "employees")}
-        </p>
+        <Metrics
+          items={[
+            [tr("HR support"), pct(100 * support), support],
+            [
+              tr("Net skill below 5"),
+              (net > 0 ? "+" : "") + decimal(net, 2) + " " + tr("/ year"),
+            ],
+            [tr("Training today"), money(training / 365)],
+            [tr("Trainees"), trainees],
+            [
+              tr("Onboarding"),
+              tr("{0} days", Math.ceil(onboardingDays(support))),
+            ],
+          ]}
+        />
       </Box>
     </>
   );

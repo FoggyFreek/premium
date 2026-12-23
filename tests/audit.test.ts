@@ -87,6 +87,8 @@ test("an audit catches wrongful refusals after a rule is disabled and never coun
   settle(g, { ...claim, fraud: "Staged" });
   assert.equal(g.audit.evidence.refused, 0);
   settle(g, claim);
+  assert.equal(g.audit.complaintStats?.counts.conduct, 1);
+  assert.equal(g.audit.complaintStats?.unstaffed, 0);
   g.rules.deny = 0;
   g.day = 31;
   assert.equal(inspectRecords(g), "Warning");

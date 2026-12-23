@@ -1,0 +1,62 @@
+.renewalInflation {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #182b36;
+  border-left: 3px solid var(--teal);
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.renewalInflation strong {
+  color: var(--teal);
+  margin-right: 12px;
+}
+.renewalInflation span {
+  white-space: nowrap;
+}
+.economyClimate {
+  margin: 3px 0;
+}
+.economicReview summary {
+  color: var(--teal);
+  cursor: pointer;
+  font-weight: 600;
+  padding-top: 6px;
+}
+.economicReview[open] > div {
+  margin-top: 6px;
+}
+.economicHistory {
+  max-height: 214px;
+  overflow: auto;
+  background: #101f2a;
+  border-radius: 5px;
+}
+.economicHistory table {
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.economicHistory th,
+.economicHistory td {
+  text-align: right;
+  padding: 5px 10px;
+}
+.economicHistory th {
+  position: sticky;
+  top: 0;
+  background: #243f4e;
+}
+.economicHistory :is(th, td):nth-child(-n+2) {
+  text-align: left;
+}
+.economicHistory tr:first-child td {
+  color: var(--teal);
+}
+.inflationBar {
+  display: inline-block;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: #63beb6;
+}

@@ -135,7 +135,7 @@ export function ReportCover({
           <strong className={result < 0 ? "bad" : ""}>{money(result)}</strong>
           {note}
         </div>
-        <div className="annualMetrics">{children}</div>
+        <div className="annualMetrics statRow">{children}</div>
       </div>
     </>
   );

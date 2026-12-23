@@ -32,6 +32,14 @@ function journal(g: Game) {
 export function recordDay(g: Game) {
   journal(g).days[g.day - 1] = sample(g);
 }
+export function logOpening(g: Game, area: number) {
+  const label =
+    (g.offices[area].level === 1
+      ? "Sales office opened in "
+      : "Regional branch opened in ") + world.cities[area].name;
+  journal(g).entries.push({ day: g.day, label });
+  return label;
+}
 
 const words = (s: string) =>
   s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ");
@@ -52,6 +60,13 @@ function describe(a: Action, g?: Game): string {
       );
     case "office":
       return "Headquarters · " + world.cities[a.city].name;
+    case "branch":
+      return (
+        (a.level === 1
+          ? "Started building a sales office in "
+          : "Started upgrading to a regional branch in ") +
+        world.cities[a.area].name
+      );
     case "product":
       return (
         world.lines[a.line] +
@@ -78,6 +93,12 @@ function describe(a: Action, g?: Game): string {
         " staff"
       );
     case "rule": {
+      if (a.key === "legal")
+        return [
+          "Legal handling · Outsourced",
+          "Legal handling · Hybrid",
+          "Legal handling · In-house",
+        ][a.value];
       const line = stpKeys.indexOf(a.key);
       if (line >= 0)
         return (
@@ -175,10 +196,16 @@ function describe(a: Action, g?: Game): string {
         a.cuts.distribution && "Distribution −" + a.cuts.distribution + "%",
         a.cuts.accept && "Acceptance −" + a.cuts.accept + "%",
         a.cuts.claims && "Claims handling −" + a.cuts.claims + "%",
-      ].filter(Boolean).join(" · ");
+      ]
+        .filter(Boolean)
+        .join(" · ");
     case "renewPartner":
       if (a.measures?.length)
-        return world.partners[a.id].name + " · Renew agreement · Required measures " + a.measures.length;
+        return (
+          world.partners[a.id].name +
+          " · Renew agreement · Required measures " +
+          a.measures.length
+        );
       return world.partners[a.id].name + " · Renew agreement";
     case "reviewPartner":
       return world.partners[a.id].name + " · Performance review";

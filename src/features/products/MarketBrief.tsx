@@ -1,5 +1,5 @@
 import { ArrowUpRight, MapPin } from "lucide-react";
-import { Screen } from "../../lib/screens";
+import { Screen, screenNames } from "../../lib/screens";
 import { world } from "../../engine/model";
 import { biased, type opportunity } from "../../engine/underwriting";
 import { useGame, go } from "../../stores/game";
@@ -39,10 +39,10 @@ export function MarketBrief({
           {tr(world.lines[line])} {tr("· Market potential")}
         </h3>
         <button className="secondary" onClick={() => go(Screen.Underwriting)}>
-          {tr("Underwriting")} <ArrowUpRight size={14} />
+          {tr(screenNames[Screen.Underwriting])} <ArrowUpRight size={14} />
         </button>
       </div>
-      <div className="briefNumbers">
+      <div className="statCards briefNumbers">
         <div>
           {tr("Insurable objects")}
           <strong>{grouped(m.total)}</strong>

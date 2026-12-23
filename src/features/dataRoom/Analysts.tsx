@@ -1,3 +1,4 @@
+import { Metrics } from "../../components/Metrics";
 import { useId, useState } from "react";
 import { AnalystReports } from "./AnalystReports";
 import { Advice } from "./Advice";
@@ -214,11 +215,7 @@ function Research({
     return (
       <div className="locked">
         <LockKeyhole size={18} />
-        <p>
-          {tr(
-            "Hire an actuarial / data analyst. Analysts compare claims with your pricing basis, study the areas you point out and find the risk measures that fix them.",
-          )}
-        </p>
+        <p>{tr("Hire an analyst to unlock studies and risk measures.")}</p>
         <button
           type="button"
           className="secondary small"
@@ -248,21 +245,19 @@ function Research({
 
   return (
     <>
-      {partnerWork(g) > 0 && (
-        <p className="muted">
-          {tr("Study slots reserved for partner analysis ·")} {partnerWork(g)}
-        </p>
-      )}
+      <Metrics
+        items={[
+          partnerWork(g) > 0 && [tr("Partner slots"), partnerWork(g)],
+          [tr("Study fee"), money(g.p.studyFee)],
+          [tr("Est. duration"), tr("{0} days", days)],
+        ]}
+      />
       {starter >= 0 && (
         <section className="decisionPreview">
           <strong>
             {tr("First review ·")} {tr(world.lines[starter])}
           </strong>
-          <p>
-            {tr(
-              "Review your largest active product and unlock proof of purchase. You can apply it in Risk measures when the report arrives.",
-            )}
-          </p>
+          <p>{tr("Unlock proof of purchase in Risk measures.")}</p>
           <button
             type="button"
             className="primary small"
@@ -387,9 +382,7 @@ function Research({
           </ul>
         )}
         <p className="vizNote">
-          {tr("Study · ~")}
-          {days} {tr("days ·")} {money(g.p.studyFee)}{" "}
-          {tr("· Requires results well above the pricing basis.")}
+          {tr("Studies require results well above the pricing basis.")}
         </p>
       </section>
 

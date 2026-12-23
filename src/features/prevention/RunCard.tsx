@@ -1,15 +1,17 @@
+import { CampaignEffects } from "../../components/CampaignEffects";
+import { Metrics } from "../../components/Metrics";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useGame, dispatch } from "../../stores/game";
 import { money, date, grouped, decimal } from "../../lib/format";
-import { initiative, budgets } from "../../engine/initiatives";
+import { initiative, budgets, publicCampaign } from "../../engine/initiatives";
 import {
   campaignDays,
   defaultPlan,
   type Plan,
   type Run,
 } from "../../engine/prevention";
-import { target, audience, reachPercent, effects } from "./labels";
+import { target, audience, reachPercent } from "./labels";
 import { Stat } from "./Stat";
 import { translator } from "../../lib/i18n";
 
@@ -65,7 +67,7 @@ export function RunCard({
       <p>
         {date(r.start - 1)}
         {r.launched || !r.stopped ? " – " + date(r.end - 1) : ""} ·{" "}
-        {x.type === 0 && r.policies !== undefined
+        {publicCampaign(x) && r.policies !== undefined
           ? tr(
               "{0} residents · {1} policies at launch",
               grouped(r.count),
@@ -91,41 +93,47 @@ export function RunCard({
       )}
       {(!r.finished || !!r.strength) && (
         <b className="pvImpact">
-          {r.launched
-            ? effects(x, r.strength, r.credit)
-            : tr("Expected peak · ") +
-              effects(x, r.peak, x.rep * r.peak * Math.min(1, r.count / 1000))}
+          {!r.launched && tr("Expected peak · ")}
+          <CampaignEffects
+            x={x}
+            strength={r.launched ? r.strength : r.peak}
+            reputation={
+              r.launched
+                ? r.credit
+                : x.rep * r.peak * Math.min(1, r.count / 1000)
+            }
+          />
         </b>
       )}
       {r.launched && (
         <>
+          <Metrics
+            items={[
+              [tr("Spent"), money(r.spent)],
+              (x.freq > 0 || x.sev > 0) && [tr("Est. savings"), money(r.saved)],
+              (x.freq > 0 || x.sev > 0) && [
+                tr("Est. net"),
+                <span className={r.saved >= r.spent ? "good" : "amber"}>
+                  {money(r.saved - r.spent)}
+                </span>,
+              ],
+              r.unit > 0 && [tr("Grants"), grouped(r.grants)],
+              r.unit > 0 && [tr("Unused"), money(r.cap - r.grants * r.unit)],
+            ]}
+          />
           <p>
-            {money(r.spent)} {tr("spent")}
-            {r.unit > 0 &&
-              " · " +
-                tr(
-                  r.grants === 1
-                    ? "{0} grant · {1} unused"
-                    : "{0} grants · {1} unused",
-                  grouped(r.grants),
-                  money(r.cap - r.grants * r.unit),
-                )}{" "}
-            ·{" "}
             {x.weather
               ? tr("No effect after the alert ends")
               : tr("{0} week half-life", decimal(r.half, 1))}
           </p>
           <details>
-            <summary>
-              {money(r.saved)} {tr("estimated savings ·")}{" "}
-              {money(r.saved - r.spent)} {tr("net")}
-            </summary>
+            <summary>{tr("Reported claims")}</summary>
             <p>
               {tr(
                 "Reported claims in the selected audience. Book size and events can change. Estimates use the same sampled risks with and without prevention.",
               )}
             </p>
-            <div className="pvStats">
+            <div className="statCards pvStats">
               {r.observed.map((v, i) => {
                 const span = [
                   Math.min(duration, r.start - 1),
@@ -184,25 +192,30 @@ export function RunCard({
             {tr("Cancel campaign")}
           </button>
         ))}
-      {r.finished && !g.ending && !x.weather && (
-        <button
-          className="secondary small"
-          onClick={() =>
-            edit({
-              ...defaultPlan(g, r.key),
-              line: r.line,
-              source: r.source,
-              segment: r.segment,
-              area: r.area,
-              budget: r.budget,
-              weeks: r.weeks,
-              cap: r.cap,
-            })
-          }
-        >
-          {tr("Plan follow-up")} <ArrowRight size={14} />
-        </button>
-      )}
+      {r.finished && !g.ending && !x.weather && <FollowUp r={r} edit={edit} />}
     </article>
+  );
+}
+
+export function FollowUp({ r, edit }: { r: Run; edit: (plan: Plan) => void }) {
+  const g = useGame();
+  return (
+    <button
+      className="secondary small"
+      onClick={() =>
+        edit({
+          ...defaultPlan(g, r.key),
+          line: r.line,
+          source: r.source,
+          segment: r.segment,
+          area: r.area,
+          budget: r.budget,
+          weeks: r.weeks,
+          cap: r.cap,
+        })
+      }
+    >
+      {tr("Plan follow-up")} <ArrowRight size={14} />
+    </button>
   );
 }

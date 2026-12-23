@@ -3,7 +3,7 @@ import {modulePayment,moduleReport} from "./moduleBook";
 import {assessment,canAssess,lossDetail,sample} from "./assessment";
 import {limitOf} from "./coverage";
 import {activeMeasures,perils} from "./risk";
-import { cost, news, reput, settle } from "./actions";
+import { cost, news, reput, settle, processLegal } from "./actions";
 import { trackClaim } from "./analytics";
 import { costPressure } from "./growth";
 import { preventionEstimate } from "./impact";
@@ -424,25 +424,32 @@ export function processClaimQueue(g: Game) {
   let checks = investigationCapacity(g);
   for (let i = 0; checks > 0 && i < g.queue.length; i++) {
     const q = g.queue[i];
-    if (q.score < investigationScore || q.amount < investigationMinimum)
+    if (
+      q.legal ||
+      q.score < investigationScore ||
+      q.amount < investigationMinimum
+    )
       continue;
     g.queue.splice(i--, 1);
     q.investigated = true;
     settle(g, q, "Investigate");
     checks--;
   }
-  const initial = g.queue.length;
-  while (
-    remaining-- > 0 &&
-    g.queue.length &&
-    g.day - g.queue[0].day >= (g.rules.delay ? p.delayDays : p.normalDays)
-  )
-    settle(g, g.queue.shift()!);
+  let handled = 0;
+  for (let i = 0; remaining > 0 && i < g.queue.length; i++) {
+    const q = g.queue[i];
+    if (g.day - q.day < (g.rules.delay ? p.delayDays : p.normalDays)) break;
+    if (q.legal) continue;
+    const effort = q.line === 7 ? 0.25 : 1;
+    if (remaining < effort) break;
+    remaining -= effort;
+    g.queue.splice(i--, 1);
+    settle(g, q);
+    handled += effort;
+  }
+  if (!operationsPaused(g)) processLegal(g);
   const impact = g.impact.current;
-  impact.extra += Math.max(
-    0,
-    initial - g.queue.length - Math.floor(capacity - relief),
-  );
+  impact.extra += Math.max(0, handled - Math.floor(capacity - relief));
   const followUp = overdueClaims(g) * p.lateCaseCost;
   if (followUp) cost(g, followUp, "followUp");
   impact.followUp += followUp;

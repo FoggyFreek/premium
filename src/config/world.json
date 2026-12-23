@@ -58,7 +58,8 @@
     "Compliance",
     "HR",
     "Investment consultants",
-    "Product & ICT"
+    "Product & ICT",
+    "Jurists"
   ],
   "frauds": [
     "Opportunist",
@@ -127,7 +128,7 @@
       "target": 0.4,
       "cover": 1,
       "excess": 100,
-      "commission": 0.1,
+      "commission": 0.08,
       "purchase": 0.8,
       "growth": 0.24,
       "retention": 0.9,

@@ -37,18 +37,4 @@ export const audience = (p: Plan) =>
   ]
     .filter(Boolean)
     .join(" · ");
-export function effects(x: Initiative, s = 1, rep = x.rep * s) {
-  const pct = (n: number) => grouped(Number(n.toFixed(1))) + "%";
-  return [
-    x.freq && tr("Frequency −{0}", pct(Math.min(40, x.freq * s))),
-    x.sev && tr("Average claim −{0}", pct(Math.min(35, x.sev * s))),
-    x.rep && grouped(Number(rep.toFixed(2))),
-    x.retention && tr("Retention +{0}", pct(x.retention * s)),
-    x.acquisition && tr("Acquisition +{0}", pct(x.acquisition * s)),
-    x.complaints && tr("Late service complaints −{0}", pct(x.complaints * s)),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
 export const tone = (net: number) => (net > 0 ? "good" : net < 0 ? "bad" : "");

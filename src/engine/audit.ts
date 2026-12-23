@@ -26,11 +26,39 @@ export type AuditReport = {
   final?: { insiderDays: number; fine: number };
   outcome: "Clear" | "Warning" | "Licence revoked";
 };
+export const complaintSources = {
+  service: "Customer service",
+  claims: "Claims handling",
+  cyber: "Cyber incidents",
+  partners: "Partner sales",
+  conduct: "Misconduct",
+} as const;
+export type ComplaintSource = keyof typeof complaintSources;
+type ComplaintStats = {
+  counts: Record<ComplaintSource, number>;
+  unstaffed: number;
+  noticeDay?: number;
+};
+
+export function recordComplaint(g: Game, source: ComplaintSource) {
+  g.complaints++;
+  const stats: ComplaintStats = (g.audit.complaintStats ??= {
+    counts: { service: 0, claims: 0, cyber: 0, partners: 0, conduct: 0 },
+    unstaffed: 0,
+  });
+  stats.counts[source]++;
+  if (source === "service" && !g.teams[4].count) {
+    stats.unstaffed++;
+    if (stats.unstaffed === 11) stats.noticeDay = g.day;
+  }
+}
+
 export function createAudit(seed: number) {
   return {
     rng: (seed ^ 0x4a73b912) >>> 0 || 1,
     from: 1,
     evidence: empty(),
+    complaintStats: undefined as ComplaintStats | undefined,
     reports: [] as AuditReport[],
     pending: false,
   };

@@ -298,3 +298,36 @@
 .profile .primary {
   width: 100%;
 }
+
+@media (min-width: 961px) {
+  .choosingHQ .terrain {
+    right: calc(var(--site-width) + 28px);
+  }
+  .choosingHQ .cartouche {
+    display: none;
+  }
+}
+.reachRoutes {
+  position: absolute;
+  width: calc(1200px * var(--s));
+  height: calc(800px * var(--s));
+  stroke: #172231;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 6 7;
+  filter: drop-shadow(0 0 2px #fff4d8);
+}
+.site.city .marketReach {
+  display: block;
+  font:
+    700 calc(13 * var(--map-unit)) Inter,
+    sans-serif;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.site.city:is(.chosen, :hover) .marketReach {
+  color: inherit;
+}
+.choosingHQ .mapMarkers .site.city.chosen i {
+  scale: 1;
+}

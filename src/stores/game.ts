@@ -29,7 +29,7 @@ import {
   upcomingRenewals,
   storyKind,
 } from "./messages";
-import { paperDue } from "../engine/marketNews";
+import { cyberReport, paperDue } from "../engine/marketNews";
 import { act } from "../engine/actions";
 import { tick, report } from "../engine/tick";
 
@@ -173,6 +173,17 @@ function save(flush = false) {
 export let preventionDraft: Plan | undefined;
 export let productFocus: { line: number; area?: number } = { line: 0 };
 export let projectFocus: string | undefined;
+export let officeFocus = -1;
+export let networkFocus = 0;
+export function reviewNetwork() {
+  changeSpeed(0);
+  networkFocus++;
+  go(Screen.Investments);
+}
+export function reviewOffice(area: number) {
+  officeFocus = area;
+  go(Screen.Country);
+}
 export let partnerFocus = -1;
 export function selectPartner(id: number) {
   partnerFocus = id;
@@ -221,7 +232,16 @@ export function openPrevention(plan: Plan) {
   preventionDraft = plan;
   go(Screen.Campaigns);
 }
+export let underwritingView: "Underwriter" | "Compliance" = "Underwriter";
+export function openUnderwriting(view: typeof underwritingView) {
+  underwritingView = view;
+  if (screen === Screen.Underwriting) update();
+  else go(Screen.Underwriting);
+}
 export function go(id: ScreenId) {
+  if (id !== Screen.Underwriting) underwritingView = "Underwriter";
+  if (id !== Screen.Investments) networkFocus = 0;
+  if (id !== Screen.Country) officeFocus = -1;
   if (id !== Screen.Country) interviewFocus = undefined;
   if (id !== Screen.Partners) partnerFocus = -1;
   if (id !== Screen.DataRoom) claimsFocus = undefined;
@@ -319,7 +339,13 @@ export function paperContent(g: Game) {
         !muted.has(kind) &&
         (kind === "market" || pending.has(eventTitle(item.title))),
     );
-  return { deliveries, stories };
+  const cyber = muted.has("cyber") ? null : cyberReport(g);
+  const service = g.audit.complaintStats;
+  const serviceComplaints =
+    service?.noticeDay === g.day && g.marketNews.readDay !== g.day
+      ? service.unstaffed
+      : 0;
+  return { deliveries, stories, cyber, serviceComplaints };
 }
 // A transient introduction only. The offer itself follows its usual lifecycle.
 export let opportunity = -1;
@@ -338,12 +364,23 @@ export function renewalReminders(g: Game) {
     ? []
     : upcomingRenewals(g);
 }
+export function missedPartnerRenewals(g: Game) {
+  const muted = g === game ? editionMutes : mutedMessages();
+  if (g.ending || g.marketNews.readDay === g.day || muted.has("offer"))
+    return [];
+  return g.offers.flatMap((offer, id) =>
+    offer.ended === g.day && offer.deal.response === "missed" ? [id] : [],
+  );
+}
 export function newsDue(g: Game) {
   if (!g.ending && emergencyCards(g).length) return true;
+  if (missedPartnerRenewals(g).length) return true;
   if (renewalReminders(g).length) return true;
   if (!paperDue(g)) return false;
-  const { deliveries, stories } = paperContent(g);
-  return deliveries.length > 0 || stories.length > 0;
+  const { deliveries, stories, cyber, serviceComplaints } = paperContent(g);
+  return (
+    !!cyber || !!serviceComplaints || deliveries.length > 0 || stories.length > 0
+  );
 }
 export function editionDue(g: Game) {
   return newsDue(g) || (g === game && opportunity >= 0);
@@ -376,7 +413,8 @@ export function dispatch(a: Action) {
     });
   }
   log("decision", { action: a });
-  logDecision(game, a);
+  // Construction is recorded by the engine only once the project is funded.
+  if (a.kind !== "branch") logDecision(game, a);
   const launchLine =
     a.kind === "product" && !game.products[a.line] ? a.line : undefined;
   const before = investmentValue(a);
@@ -482,6 +520,8 @@ function replace(next: Game) {
   editionMutes = mutedMessages();
   checkCareer(game, "load");
   opportunity = partnerFocus = -1;
+  officeFocus = -1;
+  networkFocus = 0;
   claimsFocus = undefined;
   interviewFocus = undefined;
   interviewPause = undefined;
@@ -490,6 +530,7 @@ function replace(next: Game) {
   preventionDraft = undefined;
   started = Date.now();
   screen = Screen.Country;
+  underwritingView = "Underwriter";
   sessionStorage.setItem("premium:panel", String(screen));
   speed = 0;
   reviewing = null;

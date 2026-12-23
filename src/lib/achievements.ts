@@ -8,7 +8,7 @@ export const achievements = {
     group: "Firsts",
     rule: "Open your first headquarters.",
     topic: "office",
-    hint: "Each capital gives your teams a different head start.",
+    hint: "You can reach every prospect in your home province. Check Office network in Investments before expanding.",
   },
   product: {
     name: "Open for business",
@@ -22,14 +22,14 @@ export const achievements = {
     group: "Firsts",
     rule: "Sign your first partnership.",
     topic: "partner",
-    hint: "Check who handles claims and whether the distributor can keep selling.",
+    hint: "Check who handles claims. For a continuing partnership, compare the annual result with the fees at renewal.",
   },
   campaign: {
     name: "Word gets around",
     group: "Firsts",
     rule: "Start your first prevention campaign.",
     topic: "campaign",
-    hint: "Compare the planned savings with claims as they come in.",
+    hint: "Check campaign History for spending and savings. For market awareness, watch applications and renewals too.",
   },
   review: {
     name: "Second look",
@@ -167,7 +167,7 @@ export const achievements = {
   teams: {
     name: "Full house",
     group: "Operations",
-    rule: "Have staff in all nine teams at the same time.",
+    rule: "Have staff in every department at the same time, including Jurists.",
     topic: "hire",
     hint: "Compare workloads before adding more people.",
   },

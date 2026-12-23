@@ -1,0 +1,22 @@
+.departmentEffects {
+  display: flex;
+  gap: 4px;
+}
+.departmentEffects .good {
+  color: #68dfaa;
+}
+.gameTip:has(.departmentEffectTip) {
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 7px 10px;
+}
+.departmentEffects button.gameHelp {
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+}
+.departmentEffects
+  button.gameHelp:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  outline: 1px solid currentColor;
+}

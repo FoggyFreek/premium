@@ -12,16 +12,11 @@
   margin: 0;
 }
 .briefNumbers {
-  padding: 14px 0;
   border-block: 1px solid var(--line);
   font-size: 12px;
   color: var(--muted);
 }
 .briefNumbers strong {
-  display: block;
-  font-size: var(--metric-size);
-  font-variant-numeric: tabular-nums;
-  margin-top: 4px;
   color: var(--text);
 }
 .briefNumbers .good {

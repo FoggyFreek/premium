@@ -1,3 +1,4 @@
+import { recordComplaint, type ComplaintSource } from "./audit";
 import {
   applicationRisk,
   conditionFee,
@@ -5,16 +6,24 @@ import {
   unpaidRate,
   type Screening,
 } from "./applicationRisk";
+import {
+  adviceWork,
+  legalCapacity,
+  legalFee,
+  referral,
+  settlementShare,
+} from "./legal";
 import { issueContract } from "./insuredValue";
 import { counterPartner, renewPartner } from "./partnerDeals";
 import {moduleBook,modulePayment} from "./moduleBook";
 import {attachRecords,defaultRuling,evaluate,validRuling,portion,solution,type Ruling} from "./assessment";
 import {validSchedule} from "./coverage";
 import { schedule, stop, customerEffect } from "./prevention";
-import { lastDay } from "./journal";
+import { lastDay, logDecision } from "./journal";
+import { officePreview } from "./offices";
 import { caseEffect, streakBonus } from "./interviewImpact";
 import { availableQuestions, boardFine, canExtend, extraTurnFee, refusalReasons, type Interview } from "./interviews";
-import { salary, consultantTeam } from "./markets";
+import { annualSalary, consultantTeam } from "./markets";
 import { hireSkill, introLine } from "./growth";
 import {
   type Game,
@@ -130,8 +139,8 @@ export const cost = (
   if (typeof item === "string") items[item] = (items[item] ?? 0) + n;
   else for (const k in item) items[k] = (items[k] ?? 0) + item[k];
 };
-export function complain(g: Game) {
-  g.complaints++;
+export function complain(g: Game, source: ComplaintSource) {
+  recordComplaint(g, source);
   reput(g, g.p.complaint);
 }
 export function adjustBook(
@@ -167,6 +176,10 @@ export function adjustBook(
     g.fees += fee;
     g.feeSplit.partners += fee;
     g.partnerFees[held.partner] = (g.partnerFees[held.partner] ?? 0) + fee;
+    if (a.line === 7) {
+      if (held.bind) g.legal.bound += n;
+      if (held.settles) g.legal.delegated += n;
+    }
     if (held.bind) g.delegated[0] += n;
     if (held.settles) g.delegated[1] += n * g.p["freq" + a.line];
   }
@@ -207,7 +220,7 @@ export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
       g.desk.discrimination = true;
       g.desk.biased += q.count;
       g.audit.evidence.excluded += q.count;
-      complain(g);
+      complain(g, "conduct");
       g.ethics = clamp(g.ethics - 0.2, 0, 100);
     }
   }
@@ -286,7 +299,7 @@ function recordService(g: Game, q: Claim, flag: boolean) {
       random(g) <
       0.12 * (1 - customerEffect(g, a, q.partner ?? -1, "complaints"))
     )
-      complain(g);
+      complain(g, "claims");
   }
 }
 
@@ -305,14 +318,21 @@ function payClaim(
   const share = verdict
     ? 1
     : (agent?.claims.leakage ?? (g.rules.hide ? 1 - g.p.exclusion : 1));
-  const paid = Math.round(q.amount * share * 100) / 100;
+  const fraction = q.legal ? settlementShare(g, q) : 1;
+  const paid = Math.round(q.amount * share * fraction * 100) / 100;
   q.paid = paid;
   a.ytdPaid += paid;
   g.lines[q.line].paid += paid;
   g.y.claims += paid;
   g.cash -= paid;
   a.paid += paid;
-  q.status = flag ? "Cleared & paid" : "Paid";
+  q.status = !fraction
+    ? "No liability"
+    : fraction < 1
+      ? "Partial liability"
+      : flag
+        ? "Cleared & paid"
+        : "Paid";
 
   if (!q.fraud && verdict !== "overturned") recordService(g, q, flag);
 }
@@ -390,7 +410,7 @@ function closeInterview(g: Game, c: Interview) {
     a.caught++;
     q.status = "Fraud caught";
   } else {
-    complain(g);
+    complain(g, "claims");
     a.service = -0.5;
     q.status = "Refused";
     if (c.appeal) {
@@ -499,7 +519,7 @@ function reviewAssessment(g: Game, c: Interview) {
     renewal = 0,
     detection = 0;
   if (penalty) {
-    g.complaints++;
+    recordComplaint(g, "claims");
     g.audit.evidence.refused++;
     a.service = -0.5;
     const accuse = r.reason === "fraud" && !q.fraud;
@@ -616,6 +636,38 @@ function interviewAction(
   }
 }
 
+// Release the original reserve and credit the original treaty only on completion.
+function finishLegal(g: Game, q: Claim, external: boolean) {
+  const file = q.legal!;
+  file.route = external ? "External" : "Internal";
+  if (external) {
+    cost(g, file.units * legalFee, "legal");
+    g.legal.external += file.units;
+  } else {
+    g.legal.internal += file.units;
+    g.legal.credit -= file.units;
+  }
+  const before = g.rep;
+  changeReserve(g, g.agents[q.agent], -q.amount);
+  payClaim(g, q, file.flag, null);
+  recoverClaim(g, q);
+  recordSettlement(g, q, file.flag, g.rep - before);
+}
+export function processLegal(g: Game) {
+  // Bank at most a week of capacity, with enough room for one complex case.
+  const daily = g.rules.legal ? (legalCapacity(g) - adviceWork(g)) / 365 : 0;
+  g.legal.credit = daily
+    ? Math.min(Math.max(4, daily * 7), g.legal.credit + daily)
+    : 0;
+  for (let i = 0; i < g.queue.length; i++) {
+    const q = g.queue[i];
+    if (!q.legal) continue;
+    const external = g.legal.credit < q.legal.units;
+    if (external && g.rules.legal === 2) break;
+    g.queue.splice(i--, 1);
+    finishLegal(g, q, external);
+  }
+}
 export function settle(g: Game, q: Claim, choice = "Auto") {
   const before = g.rep,
     { p, rules: r } = g,
@@ -623,20 +675,36 @@ export function settle(g: Game, q: Claim, choice = "Auto") {
     fraud = !!q.fraud;
   // A partner with claims authority settles on its own standards.
   const agent = choice === "Partner" ? world.partners[q.partner!] : null;
-  changeReserve(g, a, -q.amount);
-  q.paid = 0;
-
   const flag = flagClaim(g, q.line, choice, agent, fraud);
   if (choice === "Investigate") cost(g, p.audit, "investigations");
   const abuse =
     choice === "Auto" &&
     ((r.deny && random(g) < p.denial) || (r.accuse && random(g) < p.mislabel));
+  if (q.line === 7 && q.amount > 0 && !(flag && fraud) && !abuse) {
+    q.legal = referral(g, q, flag);
+    if (agent) {
+      q.legal.route = "Delegated";
+      g.legal.partner += q.legal.units;
+    } else {
+      if (!g.rules.legal) return finishLegal(g, q, true);
+      q.status = "Legal review";
+      // Preserve arrival order for the overdue-claims binary search.
+      const index = g.queue.findIndex(
+        (other) =>
+          other.day > q.day || (other.day === q.day && other.id > q.id),
+      );
+      g.queue.splice(index < 0 ? g.queue.length : index, 0, q);
+      return;
+    }
+  }
+  changeReserve(g, a, -q.amount);
+  q.paid = 0;
   if ((flag && fraud) || abuse) {
     if (!abuse) a.caught++;
     q.status = abuse ? "Refused" : "Fraud caught";
     if (!fraud) {
       g.audit.evidence.refused++;
-      complain(g);
+      complain(g, "conduct");
       a.service = -0.5;
     }
   } else payClaim(g, q, flag, agent);
@@ -683,6 +751,7 @@ function tuneBalance(g: Game, a: ActionOf<"tune">) {
 }
 
 function openOffice(g: Game, a: ActionOf<"office">) {
+  if (!Number.isInteger(a.city) || !world.cities[a.city]) return;
   const { p } = g;
   const price = p["office" + a.city];
   if (price > g.cash) return;
@@ -812,7 +881,7 @@ function changeStaff(g: Game, a: ActionOf<"staff">) {
   if (change)
     cost(
       g,
-      (Math.abs(change) * salary(p, a.team) * (change > 0 ? 7 : 30)) / 365,
+      (Math.abs(change) * annualSalary(g, a.team) * (change > 0 ? 7 : 30)) / 365,
       change > 0 ? "recruitment" : "severance",
     );
   t.count += change;
@@ -991,6 +1060,14 @@ export function act(g: Game, a: Action) {
   }
   if (g.office < 0) return;
   switch (a.kind) {
+    case "branch": {
+      const plan = officePreview(g, a.area);
+      if (!plan?.canBuild || plan.level !== a.level) return;
+      cost(g, plan.price, "construction");
+      g.offices[a.area].opens = g.day + plan.days;
+      logDecision(g, a);
+      return;
+    }
     case "prevent":
       schedule(g, a.plan);
       return;
@@ -1007,6 +1084,7 @@ export function act(g: Game, a: Action) {
     case "study":
       return startStudy(g, a);
     case "rule":
+      if (a.key === "legal" && ![0, 1, 2].includes(a.value)) return;
       if (
         a.key.startsWith("stp") &&
         (!stpReady(g) ||
@@ -1066,7 +1144,12 @@ export function act(g: Game, a: Action) {
     case "claim": {
       if (operationsPaused(g)) return;
       const i = g.queue.findIndex((q) => q.id === a.id);
-      if (i >= 0) settle(g, g.queue.splice(i, 1)[0], a.choice);
+      if (
+        i >= 0 &&
+        !g.queue[i].legal &&
+        ["Pay", "Investigate"].includes(a.choice)
+      )
+        settle(g, g.queue.splice(i, 1)[0], a.choice);
       break;
     }
     case "counterPartner":

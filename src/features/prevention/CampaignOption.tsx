@@ -1,3 +1,4 @@
+import { CampaignEffects } from "../../components/CampaignEffects";
 import { Layers, ArrowRight, Clock3 } from "lucide-react";
 import { useGame } from "../../stores/game";
 import { money, grouped } from "../../lib/format";
@@ -10,7 +11,7 @@ import {
 } from "../../engine/prevention";
 import { lineIcons } from "../../components/lineIcons";
 import { Category } from "./Category";
-import { target, effects } from "./labels";
+import { target } from "./labels";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("prevention");
@@ -48,13 +49,15 @@ export function CampaignOption({
         {tr(x.info)}
       </p>
       <b className="pvImpact">
-        {estimate.count
-          ? effects(
-              x,
-              estimate.peak,
-              x.rep * estimate.peak * Math.min(1, estimate.count / 1000),
-            )
-          : tr("Potential · ") + effects(x)}
+        <CampaignEffects
+          x={x}
+          strength={estimate.count ? estimate.peak : 1}
+          reputation={
+            estimate.count
+              ? x.rep * estimate.peak * Math.min(1, estimate.count / 1000)
+              : x.rep
+          }
+        />
       </b>
       <div className="pvRow pvOptionFoot">
         {estimate.count ? (

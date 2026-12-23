@@ -9,12 +9,21 @@ import {
   Minus,
   Scan,
   Building2,
+  HardHat,
+  Store,
+  Landmark,
   LockKeyhole,
   Check,
   ArrowRight,
 } from "lucide-react";
 import { Screen } from "../../lib/screens";
-import { useGame, go } from "../../stores/game";
+import { useGame, go, officeFocus } from "../../stores/game";
+import {
+  access,
+  marketAccess,
+  officeLevel,
+  officeNames,
+} from "../../engine/offices";
 import { ClaimPin } from "./ClaimPin";
 import { useWeather, WeatherControls, WeatherLayer } from "./Weather";
 import { interviewDue, world } from "../../engine/model";
@@ -35,7 +44,7 @@ import { Legend } from "./Legend";
 import { Timeline } from "./Timeline";
 import { SitePanel } from "./SitePanel";
 import { Actions } from "./Actions";
-import { rounded } from "../../lib/format";
+import { rounded, date } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("map");
@@ -48,7 +57,14 @@ export function Country() {
     pixi = useRef<ApplicationRef>(null),
     el = useRef<HTMLDivElement>(null),
     terrain = useRef<HTMLDivElement>(null);
-  const view = useRef({ zoom: 1, pan: [0, 0], w: 1200, h: 800 }),
+  const view = useRef({
+      zoom: 1,
+      pan: [0, 0],
+      w: 1200,
+      h: 800,
+      pricing: false,
+      preview: false,
+    }),
     camera = useRef<Camera>({ pending: null, markers: null });
   const [stat, setStat] = useMapSetting(g, "stat"),
     [historyMode, setMode] = useMapSetting(g, "historyMode"),
@@ -62,9 +78,14 @@ export function Country() {
     [small, setSmall] = useState(false),
     [hideActions, setHideActions] = useState(false),
     [hideStats, setHideStats] = useState(false),
-    [selected, select] = useState(-1),
+    [selected, select] = useState(officeFocus),
     [hover, setHover] = useState(-1),
     [whole, setWhole] = useState(false);
+  const candidate =
+    g.office === -1 && !whole && rep.sites[selected]?.kind === "city"
+      ? rep.sites[selected]
+      : undefined;
+  const preview = !!candidate;
   const drag = useRef<{
     id: number;
     x: number;
@@ -75,7 +96,7 @@ export function Country() {
   const [ready, setReady] = useState(false);
   const frame = () => {
     const { zoom, pan, w, h } = view.current,
-      base = w / 1200,
+      base = view.current.preview ? Math.min(w / 860, h / 630) : w / 1200,
       s = base * zoom;
     return {
       base,
@@ -98,6 +119,21 @@ export function Country() {
     });
   };
   function queueView() {
+    // Fit the capitals beside Actions without losing the player's camera.
+    const { pricing, w, h } = view.current;
+    if (pricing) {
+      const left =
+        el.current!.querySelector<HTMLElement>(".mapActions")!.offsetWidth + 28;
+      const s = Math.min((w - left) / 960, h / 660);
+      if (s > 0)
+        camera.current.pending = {
+          x: (w + left) / 2 - 600 * s,
+          y: h / 2 - 380 * s,
+          s,
+          zoom: 1,
+        };
+      return;
+    }
     const { x, y, s } = frame();
     if (s > 0) camera.current.pending = { x, y, s, zoom: view.current.zoom };
   }
@@ -112,10 +148,15 @@ export function Country() {
   }, [rep.sites]);
   useLayoutEffect(() => {
     const r = terrain.current!.getBoundingClientRect();
+    if (view.current.preview !== preview) {
+      view.current.preview = preview;
+      view.current.zoom = 1;
+      view.current.pan = [0, 0];
+    }
     view.current.w = r.width;
     view.current.h = r.height;
     queueView();
-  }, []);
+  }, [preview]);
   useEffect(() => {
     // Panels overlay the terrain. Only resizing the terrain changes the camera.
     const box = terrain.current!;
@@ -289,9 +330,10 @@ export function Country() {
     weather.today.find((w) => w.areas.includes(rep.sites[selected].area));
   return (
     <div
-      className="atlas"
+      className={preview ? "atlas choosingHQ" : "atlas"}
       ref={el}
       onWheel={(e) => {
+        if (view.current.pricing) return;
         // Zoom over the map itself; panels and controls on top of it scroll as usual.
         if (
           !(e.target as Element).closest(
@@ -312,6 +354,7 @@ export function Country() {
         );
       }}
       onPointerDown={(e) => {
+        if (view.current.pricing) return;
         if (!e.isPrimary || e.button !== 0) return;
         const surface = (e.target as Element).closest(".terrain, .site");
         if (!surface) return;
@@ -405,10 +448,37 @@ export function Country() {
           camera.current.markers = node;
         }}
       >
-        {!claim && <WeatherLayer forecast={weather} closeOthers={closeForWeather} />}
+        {candidate && (
+          <svg
+            className="reachRoutes"
+            viewBox="0 0 1200 800"
+            aria-hidden="true"
+          >
+            {rep.sites
+              .filter((site) => site.kind === "city" && site !== candidate)
+              .map((site) => (
+                <line
+                  key={site.id}
+                  x1={candidate.x}
+                  y1={candidate.y}
+                  x2={site.x}
+                  y2={site.y}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+          </svg>
+        )}
+        {!claim && (
+          <WeatherLayer forecast={weather} closeOthers={closeForWeather} />
+        )}
         {claim && town && <ClaimPin site={town} file={claim} />}
         {rep.sites.map((site) => {
           const capital = site.kind === "city";
+          const reach =
+            candidate && capital
+              ? rounded(100 * access[site === candidate ? 3 : 0])
+              : undefined;
+          const office = capital && g.offices[site.id];
           const count =
             site.kind === "village" ? 0 : (policies?.counts[site.id] ?? 0);
           const height =
@@ -420,6 +490,7 @@ export function Country() {
                 "site " +
                 site.kind +
                 (g.office === site.id ? " hq" : "") +
+                (office && (office.opens || office.level) ? " regional" : "") +
                 (look.selected === site.id ? " chosen" : "")
               }
               style={{
@@ -440,13 +511,23 @@ export function Country() {
               onBlur={() => setHover(-1)}
               aria-describedby={tip === site ? "site-tip" : undefined}
               onPointerLeave={() => setHover(-1)}
-              aria-label={site.name}
+              aria-label={
+                reach === undefined
+                  ? site.name
+                  : tr("{0} · {1}% market reach", site.name, reach)
+              }
             >
               {height > 0 && <b className="policyBar" aria-hidden="true" />}
               <i>
                 {capital ? (
-                  g.office === site.id ? (
+                  g.office === site.id || candidate === site ? (
                     <Building2 size={15} />
+                  ) : office && office.opens ? (
+                    <HardHat size={16} />
+                  ) : office && office.level === 2 ? (
+                    <Landmark size={15} />
+                  ) : office && office.level === 1 ? (
+                    <Store size={15} />
                   ) : site.id === 0 ? (
                     "★"
                   ) : (
@@ -458,6 +539,13 @@ export function Country() {
               </i>
               <span>
                 {site.name}
+                {reach !== undefined && (
+                  <b className="marketReach">
+                    {site === candidate
+                      ? tr("{0}% market reach", reach)
+                      : reach + "%"}
+                  </b>
+                )}
                 {count > 0 && <b className="policyCount">{rounded(count)}</b>}
                 {capital &&
                   currentRuns(g).some(
@@ -504,6 +592,14 @@ export function Country() {
             {" · "}
             {tr(world.cities[tip.area].label)}
           </span>
+          {tip.kind === "city" && g.office >= 0 && (
+            <span>
+              {tr(officeNames[officeLevel(g, tip.area)])} ·{" "}
+              {tr("{0}% access", rounded(marketAccess(g, tip.area) * 100))}
+              {g.offices[tip.area].opens > 0 &&
+                " · " + tr("Opens {0}", date(g.offices[tip.area].opens))}
+            </span>
+          )}
           {demographic ? (
             <DemographicReading data={demographic} scope={tip.id} />
           ) : (
@@ -667,8 +763,8 @@ export function Country() {
         </button>
       </div>
       <Legend
-        key={String(actions)}
-        compact={actions}
+        key={String(actions || preview)}
+        compact={actions || preview}
         stat={statNow}
         mode={mode}
         t={t}
@@ -727,8 +823,6 @@ export function Country() {
       {actions && (
         <Actions
           key={JSON.stringify([
-            selected,
-            whole,
             active,
             statNow,
             demographic && [
@@ -742,6 +836,14 @@ export function Country() {
           site={rep.sites[selected]}
           look={look}
           overlay={active}
+          priceMap={{
+            markers: camera.current.markers,
+            sites: rep.sites,
+            show(active) {
+              view.current.pricing = active;
+              queueView();
+            },
+          }}
           collapsed={hideActions}
           toggle={() => setHideActions(!hideActions)}
           forecast={

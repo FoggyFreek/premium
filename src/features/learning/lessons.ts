@@ -39,50 +39,68 @@ export function label(topic: Topic) {
       : target;
 }
 
-type Lesson = {
+export type Lesson = {
   title: string;
   intro: string;
   steps: [string, string, string?][];
   next: Topic;
 };
+export const expansion: Lesson = {
+  title: "Reach another province",
+  intro:
+    "A sales office raises access to new direct customers from 35% to 70%. A regional branch reaches 100%.",
+  steps: [
+    [
+      "Compare locations",
+      "Select a capital outside your home province. Check local risks before you invite more applications.",
+      ".site.city:not(.hq)",
+    ],
+    [
+      "Estimate the return",
+      "Open Actions → Regional office. Compare rent and extra claims work. You need both underwriting profit and cash to build.",
+      ".mapActions .actionRow:has(.reachBadge)",
+    ],
+  ],
+  next: "product",
+};
 export const lessons: Record<Topic, Lesson> = {
   office: {
     title: "Find a home base",
     intro:
-      "Only gold capitals can host your HQ. Each city gives your company a different head start.",
+      "Your HQ reaches every local prospect. In other provinces you start with 35% access.",
     steps: [
       [
         "Compare capitals",
-        "Select a gold city to see its hiring advantages and rent.",
+        "Select a gold capital. Compare rent, local risks and the benefit only your HQ gets.",
         ".site.city",
       ],
       [
         "Open an office",
-        "Choose Open office in the city panel. The clock starts when you settle.",
+        "Choose Open office to start the clock. Press Space to pause while you plan your first sale.",
         ".office .primary",
       ],
     ],
     next: "product",
   },
   product: {
-    title: "Launch your first product",
+    title: "Price a product",
     intro:
-      "Choose what to insure and how much to charge. You can try different prices before you launch.",
+      "Start with one line to reach more customers per successful quote. Adding lines reduces that advantage.",
     steps: [
       [
         "Choose a product line",
-        "Compare published rates in Launch research, then pick a line using the product menu.",
+        "Compare published risks in Launch research. Pick a line from the menu and return to Pricing.",
         ".pickLine",
       ],
       [
         "Set your terms",
-        "Try the annual premium slider. Higher prices usually attract fewer buyers.",
-        ".stack .sliderRow",
+        "Adjust the annual base premium. Compare demand and expected losses as you change cover and the deductible.",
+        ".tariffTerms",
       ],
       [
-        "Launch product",
-        "Check demand and the estimated loss ratio. Launch when you’re ready to accept applications.",
-        ".stack .actions .primary",
+        "Launch or save",
+        "Launch to take applications. Before renewal, check inflation and rival prices. Saved changes apply to new quotes and renewals.",
+        ".tariffSubmit",
       ],
     ],
     next: "review",
@@ -90,34 +108,34 @@ export const lessons: Record<Topic, Lesson> = {
   review: {
     title: "Choose what needs review",
     intro:
-      "Underwriting decides who gets cover. Try sending applications for unusually valuable items to a person first.",
+      "Use Underwriter to set acceptance rules. In Compliance, check which decisions led to complaints or audit findings.",
     steps: [
       [
         "Inspect a rule",
-        "High object value means over 120% of the typical insured value.",
-        ".uwRule:last-of-type",
+        "Open the help beside a risk flag. A matching condition can remove the extra risk for a fee.",
+        ".uwRule",
       ],
       [
         "Try Review",
-        "Choose Review for a rule. New requests that match need an answer within seven days.",
-        ".uwRule .uwChoices",
+        "Review gives you seven days to decide. Decline takes priority if another rule conflicts. Renewals skip manual review.",
+        ".uwChoices",
       ],
     ],
     next: "partner",
   },
   partner: {
-    title: "Meet your first partner",
+    title: "Weigh a partner offer",
     intro:
-      "A partner brings a ready-made book of policies. New offers arrive as time passes.",
+      "A partner brings a book of policies. A good reputation can lower the purchase price and improve the tariff on new offers.",
     steps: [
       [
         "Read an offer",
-        "Pick a pending offer. Check the price, estimated losses and who handles claims.",
+        "Select an offer. Compare commission with the work you save. For LexAid, check what it would cost to handle liability claims yourself.",
         ".partnerOffer",
       ],
       [
         "Make a decision",
-        "Choose Negotiate purchase to review the price and make up to two counterbids. Buy portfolio transfers the policies.",
+        "Choose Negotiate purchase for up to two counterbids. At renewal, check the last year’s result before agreeing to new fees.",
         ".stack .actions .primary",
       ],
     ],
@@ -126,17 +144,17 @@ export const lessons: Record<Topic, Lesson> = {
   claim: {
     title: "Resolve a claim",
     intro:
-      "A reported loss ties up capital until settlement. Your handlers can work the queue, or you can step in.",
+      "Claims tie up capital while they’re open. After seven days, each waiting in-house claim costs you money every day.",
     steps: [
       [
         "Open the queue",
-        "Check the oldest in-house claims first. Overdue cases cost money.",
+        "Start with the oldest files. For liability, approving intake sends the case to legal handling. Check jurist capacity in Workforce.",
         '[data-guide="claims"]',
       ],
       [
-        "Decide how to settle",
-        "Pay a valid claim or investigate suspicious evidence. Investigations cost money.",
-        ".table .actions",
+        "Weigh the evidence",
+        "Pay valid claims. Investigating honest customers hurts reputation. In interviews, check the customer’s account against independent records.",
+        ".claimsDesk table",
       ],
     ],
     next: "cause",
@@ -144,11 +162,11 @@ export const lessons: Record<Topic, Lesson> = {
   hire: {
     title: "Build your team",
     intro:
-      "More people can reduce overload. Compare the workload and salary of each department.",
+      "Check Effects to see what each team does. Even with an empty claims queue, a lack of Customer service can trigger complaints.",
     steps: [
       [
         "Find a busy team",
-        "Look for high workload. Claims handles your queue and Product & ICT delivers projects.",
+        "Compare workload and sick leave. Claims handles the queue, while Customer service helps keep customers at renewal.",
         "table",
       ],
       [
@@ -156,22 +174,27 @@ export const lessons: Record<Topic, Lesson> = {
         "Use + beside the team. Hiring costs seven days’ salary and new hires need time to reach full output.",
         ".count",
       ],
+      [
+        "Plan legal work",
+        "Under Legal handling, compare outsourcing with a jurist’s salary. Hybrid sends overflow out. In-house lets files wait.",
+        '[data-guide="legal"]',
+      ],
     ],
     next: "ship",
   },
   ship: {
     title: "Ship a first project",
     intro:
-      "Product & ICT works through your backlog one project at a time.",
+      "Product & ICT delivers one project at a time. Between projects, developers use spare time to reduce technical debt.",
     steps: [
       [
         "Check capacity",
-        "Hire a developer if needed. More capacity brings delivery dates forward.",
+        "Hire a developer and check sprint capacity. Working above 100% means overtime and can increase sick leave.",
         ".rdTeam",
       ],
       [
         "Add to the backlog",
-        "Hover over a card to see its benefits. Choose Add to backlog on the card. Drag waiting projects to reorder them.",
+        "Choose Add to backlog on a card. For liability, start with Ticket system to unlock the Legal advice desk. Drag waiting projects to reorder them.",
         ".rdGraph",
       ],
     ],
@@ -180,7 +203,7 @@ export const lessons: Record<Topic, Lesson> = {
   cause: {
     title: "Trace a spike",
     intro:
-      "Find which risks drive your losses. Hire a data analyst in Workforce to investigate them.",
+      "The Data room shows reported losses. Hire a data analyst in Workforce to investigate unusual patterns and check regional prices.",
     steps: [
       [
         "Narrow the search",
@@ -189,7 +212,7 @@ export const lessons: Record<Topic, Lesson> = {
       ],
       [
         "Ask for a study",
-        "Choose a study when enough claims are available. Follow leads until you find the cause.",
+        "Check whether claims are more frequent or more expensive. Follow study leads to unlock measures, or review a suggested provincial rate.",
         ".analysts",
       ],
     ],
@@ -198,35 +221,35 @@ export const lessons: Record<Topic, Lesson> = {
   measure: {
     title: "Turn evidence into action",
     intro:
-      "An analyst finding can unlock a new condition for one product. Tougher terms can cost you sales.",
+      "Studies can unlock conditions for a product. Check the estimated savings in the Data room and watch how demand responds.",
     steps: [
       [
         "Read the new condition",
-        "Choose the affected line under Pricing and expand Risk measures. A study must unlock a measure first.",
-        ".measureToggles",
+        "Select the affected product. In Pricing, find Risk measures and check the cost and exclusions before switching a measure on.",
+        '[data-guide="measures"]',
       ],
       [
         "Apply the measure",
-        "Enable the condition and save pricing. It applies at sale or renewal.",
-        ".stack .actions .primary",
+        "Choose Save pricing or launch the product. New quotes and renewals use the change. Pending applications keep their terms.",
+        ".tariffSubmit",
       ],
     ],
     next: "campaign",
   },
   campaign: {
-    title: "Prevent a loss",
+    title: "Choose a campaign goal",
     intro:
-      "Prevention campaigns help customers avoid losses. Public awareness can reach people before you sell cover.",
+      "Prevention cuts losses. Market awareness brings uninsured households into the market. They can choose a rival, too.",
     steps: [
       [
         "Choose an initiative",
-        "Open Catalogue and select an initiative for the risk you want to reduce.",
+        "Open Catalogue. Target a costly risk, or attract shoppers where you have a product, good access and a strong reputation.",
         ".pvTabs",
       ],
       [
-        "Check the net claims benefit",
-        "Set the audience, duration and budget. A scheduled campaign earns its badge when it starts.",
-        ".pvLaunch",
+        "Read the forecast",
+        "Set your audience and budget. Compare net savings for prevention. For new business, subtract claims and costs from potential extra premium.",
+        ".pvQuote",
       ],
     ],
     next: "combined",
@@ -242,25 +265,30 @@ export const lessons: Record<Topic, Lesson> = {
       ],
       [
         "Check for profit",
-        "Below 100% means an underwriting profit. Investment results also count toward net profit.",
+        "Below 100% means an underwriting profit. Cumulative underwriting profit helps fund regional offices. Investment gains count toward net profit only.",
       ],
     ],
     next: "invest",
   },
   invest: {
-    title: "Make a first trade",
+    title: "Compare investments and offices",
     intro:
-      "Buying assets uses cash and increases required capital. Each trade also costs 0.4%.",
+      "Each trade costs 0.4%. Before buying, check the capital charge and leave cash for claims and expansion.",
     steps: [
       [
-        "Check the limits",
-        "Compare available cash with the capital charges. Bonds tie up less capital than equities.",
-        ".marketKpis",
+        "Read Market Pulse",
+        "Open Sector outlook to see how the economy, bank rate and news affect expected returns. Actual prices can move the other way.",
+        ".policyOutlook button",
       ],
       [
         "Choose a holding",
-        "Check the lot size before buying. Ranked trading locks again after the order day.",
+        "Compare lot sizes and limits. Bonds tie up less capital than shares. In Ranked, group orders on one day, then wait 90 days.",
         ".marketTable",
+      ],
+      [
+        "Check the office network",
+        "Compare access, premium and reported losses by province. Select a capital to estimate the return on a new office.",
+        ".officeNetwork",
       ],
     ],
     next: "buffer",
@@ -276,7 +304,7 @@ export const lessons: Record<Topic, Lesson> = {
       ],
       [
         "Leave room for shocks",
-        "At 150%, you hold one and a half times the required amount. Check again after expanding.",
+        "At 150%, you hold one and a half times the required amount. Check the effect of construction costs and new policies before expanding.",
       ],
     ],
     next: "treaty",
@@ -288,18 +316,22 @@ export const lessons: Record<Topic, Lesson> = {
     steps: [
       [
         "Compare protections",
-        "Event XL covers a large single event. Annual stop-loss covers a bad year.",
+        "Event XL covers losses from one event above your retention. Annual stop-loss covers a bad year after Event XL recoveries.",
         ".treatyGrid",
       ],
       [
         "Choose next year’s cover",
-        "Compare limits and premiums. You can revise your choice until the first tick of January.",
+        "Compare limits and premiums before January. Fast growth can leave a smaller share covered. Choose again each year.",
         ".treatyOptions",
       ],
     ],
     next: "campaign",
   },
 };
+
+export function lessonFor(g: Game, topic: Topic) {
+  return topic === "office" && g.office >= 0 ? expansion : lessons[topic];
+}
 export const chapters: [string, Topic[]][] = [
   ["Open your doors", ["office", "product", "review", "partner"]],
   ["Serve customers", ["claim", "hire", "ship"]],
@@ -315,5 +347,5 @@ export function suggestion(g: Game, topic: Topic) {
   )
     return "hire";
   if (topic === "buffer" && !g.annual) return "product";
-  return lessons[topic].next;
+  return lessonFor(g, topic).next;
 }

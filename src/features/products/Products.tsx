@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { ImpactReview } from "../../components/ImpactReview";
+import { useEffect, useRef, useState } from "react";
 import { LaunchResearch } from "./LaunchResearch";
-import { MarketCycle } from "./MarketCycle";
 import { ProductPerformance } from "./ProductPerformance";
 import { lineResults } from "../../engine/performance";
-import { productFocus, useGame } from "../../stores/game";
+import { dispatch, productFocus, useGame } from "../../stores/game";
 import { money, pct, grouped } from "../../lib/format";
 import { world } from "../../engine/model";
 import { lineIcons } from "../../components/lineIcons";
@@ -11,6 +11,53 @@ import { Editor } from "./Editor";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("products");
+
+function RetireProduct({ line }: { line: number }) {
+  const g = useGame();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const loss = Math.min(g.p.retire, g.rep - g.p.reputationMin);
+  return (
+    <>
+      <button
+        className="danger small"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
+        {tr("Retire")}
+      </button>
+      <dialog
+        ref={dialog}
+        className="dialog retireProduct"
+        aria-labelledby="retire-title"
+        aria-describedby="retire-loss retire-terms"
+      >
+        <h2 id="retire-title">{tr("Retire {0}?", tr(world.lines[line]))}</h2>
+        <p id="retire-loss" className="bad">
+          {tr("Reputation loss · {0}", grouped(loss))}
+        </p>
+        <p id="retire-terms">
+          {tr(
+            "Direct policies and pending direct applications end immediately. Partner policies stay in force.",
+          )}
+        </p>
+        <div className="actions">
+          <button className="secondary" onClick={() => dialog.current?.close()}>
+            {tr("Cancel")}
+          </button>
+          <button
+            className="danger"
+            onClick={() => {
+              dialog.current?.close();
+              dispatch({ kind: "product", line, value: null });
+            }}
+          >
+            {tr("Retire")}
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}
 
 export function Products() {
   const g = useGame(),
@@ -83,14 +130,17 @@ export function Products() {
             ),
           )}
         </div>
+        {viewName === "Pricing" && g.products[line] && (
+          <RetireProduct key={line} line={line} />
+        )}
       </div>
       {performance && <ProductPerformance line={line} pick={pick} />}
       {viewName === "Launch research" && (
         <LaunchResearch line={line} pick={pick} edit={() => view("Pricing")} />
       )}
       <div hidden={viewName !== "Pricing"}>
-        <MarketCycle line={line} pick={pick} />
-        <Editor line={line} key={line} />
+        <Editor line={line} key={line} visible={viewName === "Pricing"} />
+        <ImpactReview mode="measures" />
       </div>
     </>
   );

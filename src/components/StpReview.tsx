@@ -1,4 +1,6 @@
+import { Metrics, ShareBar } from "./Metrics";
 import { overdueClaims } from "../engine/model";
+import { annualSalary } from "../engine/markets";
 import { stpDays, stpSavings } from "../engine/stp";
 import { stpReady } from "../engine/systems";
 import { decimal, grouped, money, pct } from "../lib/format";
@@ -32,6 +34,7 @@ export function StpReview() {
             <div>
               <span>{tr("Automated · last {0} days", stpDays)}</span>
               <strong className="good">{pct(100 * s.share)}</strong>
+              <ShareBar share={s.share} />
               <p>
                 {tr(
                   "{0} of {1} in-house claims",
@@ -43,13 +46,6 @@ export function StpReview() {
             <div>
               <span>{tr("Capacity freed by STP")}</span>
               <strong>{tr("{0} FTE", decimal(s.freed, 2))}</strong>
-              <p>
-                {tr(
-                  "Handlers needed · {0} → {1}",
-                  grouped(s.before),
-                  grouped(s.after),
-                )}
-              </p>
             </div>
             <div>
               <span>{tr("STP payback")}</span>
@@ -62,14 +58,13 @@ export function StpReview() {
               <p>{tr("{0} per year after upkeep", money(s.path.net))}</p>
             </div>
           </div>
-          <p>
-            {tr(
-              "Estimated handlers needed before research, after prerequisites and with STP · {0} → {1} → {2}",
-              grouped(s.beforePath),
-              grouped(s.before),
-              grouped(s.after),
-            )}
-          </p>
+          <Metrics
+            items={[
+              [tr("Handlers before R&D"), grouped(s.beforePath)],
+              [tr("After prerequisites"), grouped(s.before)],
+              [tr("With STP"), grouped(s.after)],
+            ]}
+          />
           <p>
             {tr(
               "Payroll only falls if you reduce staffing or avoid a hire. New limits affect the figures as claims arrive.",
@@ -101,7 +96,7 @@ export function StpReview() {
               <p>
                 {tr(
                   "Only whole positions count toward savings, at {0} each per year. Estimates exclude temporary overload, sickness, training, severance and developer payroll.",
-                  money(g.p.salary),
+                  money(annualSalary(g, 1)),
                 )}
               </p>
               <p>

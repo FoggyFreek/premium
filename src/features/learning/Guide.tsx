@@ -1,3 +1,4 @@
+import { ShareBar } from "../../components/Metrics";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MuteMessage } from "../../components/EventMessages";
 import {
@@ -15,12 +16,14 @@ import {
 import { achievements, type Badge, type Topic } from "../../lib/achievements";
 import { Screen, type ScreenId } from "../../lib/screens";
 import { dismiss, setGuide, useCareer, visit } from "../../stores/career";
-import { go, useGame } from "../../stores/game";
+import { go, openUnderwriting, useGame } from "../../stores/game";
 import {
   byScreen,
   chapters,
   destination,
   label,
+  type Lesson,
+  lessonFor,
   lessons,
   suggestion,
 } from "./lessons";
@@ -65,6 +68,7 @@ export function useGuide(screen: ScreenId, show: Show) {
     }
     show("");
     if (screen === target) {
+      if (target === Screen.Underwriting) openUnderwriting("Underwriter");
       visit(id);
       setTopic(id);
       setReplay((n) => n + 1);
@@ -163,7 +167,7 @@ export function GuideIndex({ open }: { open: OpenTopic }) {
               >
                 <span>
                   <b>{tr(label(id))}</b>
-                  <p>{tr(lessons[id].title)}</p>
+                  <p>{tr(lessonFor(g, id).title)}</p>
                 </span>
                 {seen.includes(id) ? (
                   <Check className="good" size={16} />
@@ -238,20 +242,31 @@ export function FinanceGuide({
 }
 
 // Pointers observe real controls. They never perform an insurance decision.
-function usePointer(topic: Topic, active: boolean) {
+function usePointer(topic: Topic, steps: Lesson["steps"], active: boolean) {
   const [step, select] = useState(0);
-  const steps = lessons[topic].steps;
   const selector = steps[step][2];
+  // The planner can open from the catalogue, a shortcut or another screen.
   useEffect(() => {
-    if (!active) return;
+    if (!active || topic !== "campaign") return;
+    const panel = document.querySelector("main .pv");
+    const forecast = steps[1][2];
+    if (!panel || !forecast) return;
+    const followPlanner = () => select(panel.querySelector(forecast) ? 1 : 0);
+    followPlanner();
+    const observer = new window.MutationObserver(followPlanner);
+    observer.observe(panel, { childList: true });
+    return () => observer.disconnect();
+  }, [topic, steps, active]);
+  useEffect(() => {
+    if (!active || topic === "campaign") return;
     const root = document.querySelector("main");
     if (!root) return;
     function follow(e: Event) {
       const el = e.target;
       if (!(el instanceof Element)) return;
       if (topic === "product") {
-        if (el.closest(".list button")) select(1);
-        if (e.type === "input" && el.closest(".sliderRow")) select(2);
+        if (el.closest(".pickLine button")) select(1);
+        if (e.type === "input" && el.closest(".tariffTerms")) select(2);
       } else if (step === 0 && selector && el.closest(selector)) select(1);
     }
     root.addEventListener("click", follow);
@@ -281,9 +296,9 @@ type GuideProps = {
 export function Guide({ topic, hide, open, show }: GuideProps) {
   const g = useGame(),
     { notices, earned } = useCareer(),
-    lesson = lessons[topic];
+    lesson = lessonFor(g, topic);
   const win = notices.includes(topic);
-  const { step, point, selector } = usePointer(topic, !win);
+  const { step, point, selector } = usePointer(topic, lesson.steps, !win);
   const next = suggestion(g, topic);
   const [expanded, expand] = useState(false);
   const badge = achievements[topic];
@@ -298,7 +313,7 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
       className={"kitRail" + (expanded ? " kitExpanded" : "")}
     >
       {!win && selector && (
-        <style>{`main ${selector}${selector === ".site.city" ? " i" : ""} {outline:1.5px solid var(--gold);outline-offset:3px;box-shadow:0 0 0 6px #ffbd3b0d;scroll-margin-block:28px}`}</style>
+        <style>{`main ${selector}${selector.startsWith(".site.city") ? " i" : ""} {outline:1.5px solid var(--gold);outline-offset:3px;box-shadow:0 0 0 6px #ffbd3b0d;scroll-margin-block:28px}`}</style>
       )}
       <div className="kitCard">
         <button
@@ -334,8 +349,7 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
                 <small>
                   <Compass size={15} /> {tr("Try next")}
                 </small>
-                <h3>{tr(lessons[next].title)}</h3>
-                <p>{tr(lessons[next].intro)}</p>
+                <h3>{tr(lessonFor(g, next).title)}</h3>
                 {nextButton}
               </div>
               <button className="kitStay" onClick={hide}>
@@ -349,11 +363,15 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
             <div className="kitBody">
               <small>
                 <Compass size={15} />
-                {tr("Kit’s guide ·")}{" "}
-                {tr(earned[topic] ? "Refresher" : "Introduction")}
+                {tr(
+                  "Kit’s guide · {0} · v{1}",
+                  tr(earned[topic] ? "Refresher" : "Introduction"),
+                  g.balanceVersion,
+                )}
               </small>
               <h2>{tr(lesson.title)}</h2>
-              <p className="kitIntro">{tr(lesson.intro)}</p>
+              <ShareBar share={(step + 1) / lesson.steps.length} />
+              {step === 0 && <p className="kitIntro">{tr(lesson.intro)}</p>}
               <div className="kitSteps">
                 {lesson.steps.map(([title, text], i) => (
                   <button

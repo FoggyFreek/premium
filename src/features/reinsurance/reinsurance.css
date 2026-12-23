@@ -41,22 +41,9 @@
 .treatyStats {
   grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
   border-top: 1px solid var(--line);
-  padding-top: 14px;
-}
-.treatyStats > div {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.treatyStats strong {
-  display: block;
-  font-size: var(--metric-size);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-  margin-top: 5px;
 }
 .treatyGrid section {
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-rows: 1fr auto auto;
 }
 .treatyOptions {
   display: grid;

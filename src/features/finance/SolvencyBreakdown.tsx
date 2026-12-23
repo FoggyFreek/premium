@@ -1,3 +1,4 @@
+import { Metrics } from "../../components/Metrics";
 import { SolvencyInsight } from "../../components/SolvencyInsight";
 import {
   type Game,
@@ -85,17 +86,18 @@ export function SolvencyBreakdown({ game: g }: { game: Game }) {
         <dt>{tr("Required capital")}</dt>
         <dd>{money(r.total)}</dd>
       </dl>
-      <p>
-        <strong className={margin < 0 ? "bad" : "good"}>
-          {money(Math.abs(margin))}
-        </strong>{" "}
-        {tr(margin < 0 ? "below" : "above")}{" "}
-        {tr(
-          "the {0}% minimum. The regulator watches solvency below {1}%.",
-          g.p.solvency,
-          g.p.warning,
-        )}
-      </p>
+      <Metrics
+        items={[
+          [tr("Minimum solvency"), g.p.solvency + "%"],
+          [tr("Regulator watch"), "< " + g.p.warning + "%"],
+          [
+            tr(margin < 0 ? "Shortfall" : "Headroom"),
+            <span className={margin < 0 ? "bad" : "good"}>
+              {money(Math.abs(margin))}
+            </span>,
+          ],
+        ]}
+      />
       <p>
         <SolvencyInsight />
         {tr(

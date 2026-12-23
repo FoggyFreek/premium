@@ -15,6 +15,7 @@ node --import tsx --test tests/engine.test.ts tests/save.test.ts   # quick regre
 node --import tsx --test tests/<name>.test.ts             # one focused test file
 npm test                                                  # all tests
 npm run build                                             # tsc --noEmit + vite build
+node scripts/bench.mjs                                    # balance benchmark, see below
 npx prettier --write <touched files>                      # format only what you changed
 ```
 
@@ -74,6 +75,53 @@ Modules are `src/engine/*.ts`. Tests are `tests/*.test.ts`.
 - **Claims:** reserve both claim queues at report and release each amount exactly once. Disputed balances stay reserved through review. Late settlements use the original treaty.
 - **Money:** the Data room uses reported losses and statements use incurred losses. Route every expense through `cost` (`actions.ts`) and give it a category in `statement.ts`. Totals count closed years plus the open ledger once, even when the run fails.
 - **Balance:** for ranked challenge or simulation changes, bump `version` in [balance.json](balance.json) and record reproducible comparisons (same seeds and settings) in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
+
+## Balance benchmarks
+
+`node scripts/bench.mjs` plays 24 named strategies on the five-year ranked challenge. Use `--years 10` or `--years 20` for the separate six-strategy benchmarks. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
+
+### Configure strategies
+
+Edit [scripts/benchStrategies.mjs](scripts/benchStrategies.mjs). Each term has its own list in `benchmarks`. The first entry is the baseline. The four shared strategies use the same definitions across terms.
+
+| Field      | Meaning                                                                                                               | Default |
+| ---------- | --------------------------------------------------------------------------------------------------------------------- | ------- |
+| `name`     | Unique label. Renaming it loses the comparison with earlier runs                                                      | needed  |
+| `city`     | Headquarters: 0 Aurel, 1 Brennick, 2 Highfold, 3 Saltmere                                                             | needed  |
+| `offices`  | Three targets in city order outside HQ. 0 none, 1 sales office, 2 regional branch. Each step needs profit and cash | needed  |
+| `reviewExpansion` | Check payback, capital and claims staffing every 91 days. Order at most one project at a time | `false` |
+| `legal`    | 0 Outsourced, 1 Hybrid, 2 In-house                                                                                    | 0       |
+| `lines`    | Product indices to sell as a string, such as `"0567"`                                                                 | all     |
+| `partners` | Use `true` for any book, `false` for direct only or `"sameLines"` for books matching `lines` | `true` |
+| `retainClaims` | Keep claims unless the partner requires delegation. Acceptance remains delegated where offered | `false` |
+| `roadmap` | Omit for general development. `"lean"` uses one developer and a short list. `"legal"` starts with two developers for Ticket system and Legal advice desk, then keeps one | omitted |
+| `training` | Fund company-wide skill maintenance at launch. Community also funds it | `false` |
+| `pricing` | Omit for the original tariff. `"fixed"` and `"research"` use the editor's included modules. Research revisits prices twice a year | omitted |
+| `annualPricing` | Adjust direct base prices each January using general inflation since launch. Use with a fixed tariff. Research already follows market rates | `false` |
+| `studies` | Commission studies, including analyst leads with research pricing | `true` |
+| `campaigns` | `"standard"`, `"none"`, `"targeted"` by reported peril and payback, or `"community"` with sponsorship, training and selective investigations | `"standard"` |
+| `negotiate` | Counter on price or fees when buying and renewing partner books | `false` |
+
+The shared bot lives in [scripts/rankedLab.mjs](scripts/rankedLab.mjs). [Decision helpers](scripts/benchDecisions.ts) use published history, reported losses and player previews. A new player lever needs bot behaviour, a field in the `bench` batch and a strategy that uses it. Keep the existing controls for paired comparisons.
+
+### Run and read
+
+```sh
+node scripts/bench.mjs                      # five years, compared with the last five-year run
+node scripts/bench.mjs --years 10           # The CEO
+node scripts/bench.mjs --years 20           # The Tycoon
+node scripts/bench.mjs --only branches      # baseline plus names containing the text
+node scripts/bench.mjs --keep --only liability  # liability specialists, including LexAid and direct controls
+node scripts/bench.mjs --seeds 8            # quicker and rougher
+node scripts/bench.mjs --keep --set rate7=70 --set rent=0.12   # trial values, reference unchanged
+```
+
+- **Reference:** `vs last run` compares each strategy seed by seed with `reports/bench-last.json`, `reports/bench10-last.json` or `reports/bench20-last.json`. Every run without `--keep` updates the relevant reference, so run once before a change and use `--keep` while trying alternatives. Delete the file to start over.
+- **Overrides:** `--set` takes numeric keys from `balance.json`. Office prices and access (`engine/offices.ts`), legal fee and jurist capacity (`engine/legal.ts`) and specialist salaries (`engine/markets.ts`) are code: edit them and rerun.
+- **Columns:** judge on median net and underwriting profit, mean change, share of seeds better and target hits (€1M, €7M or €14M). Hits require completion, premiums every year, policies at finish and positive underwriting. For expansion, compare median final policies, the number of builders and their median first order day. The official seed alone is mostly noise, because one early change sends partner deals and claims down another path.
+- **Timeline:** each run writes `reports/timeline.html`, `reports/timeline10.html` or `reports/timeline20.html` for the official seed. Runs without `--only` or `--set` also update that term's `benchmark*.html`. The batches are `bench`, `bench10` and `bench20`. To draw another batch, add `--timeline` to `node --import tsx scripts/rankedLab.mjs <batch>` and pass its `reports/rank-<batch>.jsonl` to [scripts/timeline.ts](scripts/timeline.ts).
+
+When keeping a change, bump `version` in `balance.json` and record the table and command in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
 
 ## Saves and storage
 

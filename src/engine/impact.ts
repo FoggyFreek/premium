@@ -80,7 +80,6 @@ export function closeImpact(g: Game, next: number, sales: Review["sales"]) {
         inHouseReserve(g) +
         g.partnerQueue.reduce((sum, q) => sum + q.amount, 0),
     });
-    if (history.length > 8) history.pop();
   }
   g.impact.current = period(next, g.rep, g.day);
 }

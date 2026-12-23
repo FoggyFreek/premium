@@ -185,6 +185,9 @@ test("a data breach costs money and trust, and specialists shorten a disruption 
   assert.ok(g.book.some((id) => g.agents[id].service === g.p.breachTrust));
   const o = g.rd.systems[ARCHITECTURE].outage!,
     left = o.end - g.day;
+  assert.equal(o.impact?.reputation, g.rep - rep);
+  assert.equal(o.impact?.cost, g.y.items.breaches);
+  assert.equal(o.impact?.customers, (g.y.items.breaches - 25000) / g.p.breachCost);
   act(g, { kind: "hotfix", system: ARCHITECTURE });
   assert.equal(o.end - g.day, Math.ceil(left / 2));
   const end = o.end;
@@ -231,6 +234,7 @@ test("ransomware queues even instant claims, preserves reserves and resumes afte
   const saved = deserializeGame(raw);
   const compressed = deserializeGame("lz:" + LZ.compressToUTF16(raw));
   for (const run of [g, saved, compressed]) {
+    assert.deepEqual(run.rd.systems[ARCHITECTURE].outage?.impact, outage.impact);
     advance(run, outage.end - run.day - 1);
     assert.ok(run.queue.some((c) => c.id === q.id));
     assert.equal(run.rd.worked, worked);
@@ -293,7 +297,7 @@ test("staff productivity and ICT delivery use separate base rates", () => {
   const g = create(42);
   assert.deepEqual(
     g.teams.map((_, i) => efficiency(g, i)),
-    [1.2, 1, 1.2, 1, 1.2, 1.2, 1.2, 1.2, 1],
+    [1.2, 1, 1.2, 1, 1.2, 1.2, 1.2, 1.2, 1, 1],
   );
   assert.equal(g.p.rdWeeks, 4);
 });

@@ -1,8 +1,19 @@
+.claimsControls .option {
+  border-top: 0;
+  padding-top: 0;
+}
 .claimsDesk {
   display: flex;
   flex-direction: column;
   height: 440px;
   overflow: auto;
+}
+.claimsDesk .pagination {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.claimsDesk :is(th, td) {
+  padding-block: 8px;
 }
 .claimsDesk > h3 {
   margin-bottom: 0;

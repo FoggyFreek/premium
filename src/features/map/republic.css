@@ -1,4 +1,5 @@
 @import "./history.css";
+@import "./economicTimeline.css";
 @import "./demographics.css";
 @import "./actions.css";
 /* Republic atlas: settlements, data legend, timeline and records panel. */
@@ -78,11 +79,22 @@
   vertical-align: -1px;
   border-radius: 2px;
 }
-.swatch.plain { background: #2f6fa860; }
-.swatch.flood { background: #2f6fa8b0; border-radius: 50% !important; }
-.swatch.fire { background: #d9480f; }
-.swatch.wave { border: 2px solid #b3261e; }
-.swatch.fraud { background: #9b1424; }
+.swatch.plain {
+  background: #2f6fa860;
+}
+.swatch.flood {
+  background: #2f6fa8b0;
+  border-radius: 50% !important;
+}
+.swatch.fire {
+  background: #d9480f;
+}
+.swatch.wave {
+  border: 2px solid #b3261e;
+}
+.swatch.fraud {
+  background: #9b1424;
+}
 
 .densityKey {
   display: grid;
@@ -135,7 +147,9 @@
   margin-left: 5px;
   border-radius: 3px;
   padding: 2px 4px;
-  font: 600 calc(11 * var(--map-unit)) Inter, sans-serif;
+  font:
+    600 calc(11 * var(--map-unit)) Inter,
+    sans-serif;
   letter-spacing: normal;
   text-shadow: none;
   vertical-align: middle;
@@ -183,8 +197,12 @@
   pointer-events: none;
   will-change: transform;
 }
-.mapMarkers:not(.detailed) .site.village:not(:hover, .chosen, :focus-visible) span,
-.mapMarkers.crowded:has(.policyBar) .site.village:not(:hover, .chosen, :focus-visible) span {
+.mapMarkers:not(.detailed)
+  .site.village:not(:hover, .chosen, :focus-visible)
+  span,
+.mapMarkers.crowded:has(.policyBar)
+  .site.village:not(:hover, .chosen, :focus-visible)
+  span {
   display: none;
 }
 .mapMarkers .site:not(:hover, .chosen, :focus-visible) span[data-crowded] {
@@ -230,7 +248,9 @@
   scale: 0.77;
 }
 .mapMarkers .site:is(.town, .village) span {
-  font: 600 calc(11 * var(--map-unit)) Inter, sans-serif;
+  font:
+    600 calc(11 * var(--map-unit)) Inter,
+    sans-serif;
   background: #f8edcfee;
   border-radius: 3px;
   padding: 1px 3px;
@@ -259,7 +279,9 @@
 }
 .site.town span,
 .site.village span {
-  font: 14px "IM Fell English SC", serif;
+  font:
+    14px "IM Fell English SC",
+    serif;
   color: #2b2418;
   white-space: nowrap;
   text-shadow:
@@ -543,18 +565,32 @@
   height: 5px;
   border-radius: 50%;
 }
-.bars i .flood { background: #4f93d6; }
-.bars i .storm { background: #a7b6c8; }
-.bars i .fire { background: #f08c00; }
-.bars i .wave { background: #e5684f; }
+.bars i .flood {
+  background: #4f93d6;
+}
+.bars i .storm {
+  background: #a7b6c8;
+}
+.bars i .fire {
+  background: #f08c00;
+}
+.bars i .wave {
+  background: #e5684f;
+}
 .axis {
   position: relative;
   height: 12px;
   font-size: 9.5px;
   color: var(--muted);
 }
-.axis span:first-child { position: absolute; left: 0; }
-.axis span:last-child { position: absolute; right: 0; }
+.axis span:first-child {
+  position: absolute;
+  left: 0;
+}
+.axis span:last-child {
+  position: absolute;
+  right: 0;
+}
 .axis span:nth-child(2):not(:last-child) {
   position: absolute;
   transform: translateX(-50%);
@@ -638,18 +674,12 @@
   color: var(--text);
   line-height: 1.4;
 }
-.sitePanel .office > div {
-  display: flex;
-  gap: 18px;
+.sitePanel .office .metrics {
   margin-top: 10px;
-  font-size: 11.5px;
-  color: var(--muted);
 }
-.sitePanel .office strong {
-  display: block;
-  color: white;
-  font-size: 15px;
-  margin-top: 3px;
+.sitePanel .office .metrics > div {
+  flex-basis: 6rem;
+  padding: 8px;
 }
 .sitePanel .office .primary {
   width: 100%;
@@ -798,17 +828,27 @@
   margin-right: 4px;
   font-family: "Space Grotesk";
 }
-.chronicle li.flood { border-color: #4f93d6; }
-.chronicle li.storm { border-color: #a7b6c8; }
-.chronicle li.fire { border-color: #f08c00; }
+.chronicle li.flood {
+  border-color: #4f93d6;
+}
+.chronicle li.storm {
+  border-color: #a7b6c8;
+}
+.chronicle li.fire {
+  border-color: #f08c00;
+}
 .chronicle li.theft,
 .chronicle li.gang,
-.chronicle li.closure { border-color: #e5684f; }
+.chronicle li.closure {
+  border-color: #e5684f;
+}
 .chronicle li.defence,
 .chronicle li.patrol,
 .chronicle li.cameras,
 .chronicle li.bypass,
-.chronicle li.firebreak { border-color: var(--teal); }
+.chronicle li.firebreak {
+  border-color: var(--teal);
+}
 @media (max-width: 1180px) {
   .sitePanel {
     padding-inline: 12px;

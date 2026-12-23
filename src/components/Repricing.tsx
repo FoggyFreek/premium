@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { world } from "../../engine/model";
-import type { repricingSchedule } from "../../engine/repricing";
-import { calendarYear, money, rounded } from "../../lib/format";
-import { numberLocale, translator } from "../../lib/i18n";
+import { world } from "../engine/model";
+import type { repricingSchedule } from "../engine/repricing";
+import { calendarYear, money, rounded } from "../lib/format";
+import { numberLocale, translator } from "../lib/i18n";
 
 const tr = translator("products");
 type Schedule = ReturnType<typeof repricingSchedule>;
@@ -30,7 +30,7 @@ function PremiumChart({ policies, current, renewals: rows }: Schedule) {
   const difference = Math.round(selected.after) - Math.round(current);
   return (
     <>
-      <div className="premiumStats">
+      <div className="premiumStats statRow">
         <strong>{monthName(selected.month)}</strong>
         <span>
           {tr("Current premium")}

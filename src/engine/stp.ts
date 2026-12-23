@@ -1,5 +1,6 @@
 import type { Game } from "./model";
-import { salary } from "./markets";
+import { ownLiability } from "./legal";
+import { annualSalary } from "./markets";
 import { bonus, projectById, projectChain, stpReady } from "./systems";
 
 export type StpDay = { day: number; reported: number; automated: number };
@@ -31,16 +32,20 @@ export function stpActivity(g: Game) {
   return { reported, automated, share: reported ? automated / reported : 0 };
 }
 
-// Automation reduces expected intake only. Every file still waiting in the
-// real queue counts towards the same backlog penalty as before.
-export function claimsWork(g: Game) {
+// Automation reduces expected intake only. Legal review has its own backlog.
+export function claimsWork(g: Game, extraIntake = 0) {
   const own = Math.max(0, g.exposure - g.delegated[1]);
   const activity = stpActivity(g);
-  const base = (own * 1.35) / 365 / g.p.capacity;
+  const intake = Math.max(0, own - 0.75 * ownLiability(g)) + extraIntake;
+  const base = (intake * 1.35) / 365 / g.p.capacity;
   const manual = base * (1 - activity.share);
   const reviewDays = g.rules.delay ? g.p.delayDays : g.p.normalDays;
   const backlog =
-    Math.max(0, g.queue.length - ((own * 1.5) / 365) * (reviewDays + 1)) / 40;
+    Math.max(
+      0,
+      g.queue.filter((q) => !q.legal).length -
+        ((own * 1.5) / 365) * (reviewDays + 1),
+    ) / 40;
   return { ...activity, base, manual, load: manual + backlog };
 }
 
@@ -69,7 +74,7 @@ export function stpSavings(g: Game) {
   // Keep a handler for exceptions, even after an all-automatic sample.
   const after = before ? Math.max(1, Math.ceil(work.manual / capacity)) : 0;
   function payback(cost: number, handlers: number) {
-    const payroll = (handlers - after) * salary(g.p, 1);
+    const payroll = (handlers - after) * annualSalary(g, 1);
     const maintenance = cost * g.p.maintenance;
     const net = payroll - maintenance;
     return {

@@ -44,8 +44,8 @@
 }
 .annualSky {
   position: absolute;
-  height: calc(100% - 78px);
-  bottom: 78px;
+  height: calc(100% - var(--stat-height));
+  bottom: var(--stat-height);
   right: 0;
   max-width: 56%;
   object-fit: contain;
@@ -75,7 +75,6 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background: #121e31;
-  height: 78px;
   align-items: center;
   border-top: 1px solid #435169;
   position: relative;
@@ -105,6 +104,16 @@
 }
 .annualMetrics .bad {
   color: #ff8871;
+}
+.annualExpansion {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 4px 0;
+  color: var(--teal);
+  font-size: 13px;
 }
 .annualDetails {
   display: grid;
@@ -199,7 +208,6 @@
   }
   .annualMetrics {
     grid-template-columns: 1fr;
-    height: auto;
     padding: 6px 12px;
   }
   .annualMetrics > div {

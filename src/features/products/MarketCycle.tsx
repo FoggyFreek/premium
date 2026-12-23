@@ -1,6 +1,5 @@
 import { Help } from "../../components/Help";
-import { lineIcons } from "../../components/lineIcons";
-import { world, type Game } from "../../engine/model";
+import type { Game } from "../../engine/model";
 import {
   benchmark,
   marketPhase,
@@ -15,7 +14,7 @@ const tr = translator("products");
 
 const phases = {
   Hard: { label: "Hard market", tone: "good" },
-  Balanced: { label: "Balanced market", tone: "" },
+  Balanced: { label: "Flat market", tone: "" },
   Soft: { label: "Soft market", tone: "bad" },
 };
 const advice = {
@@ -26,8 +25,8 @@ const advice = {
 const signed = (change: number) =>
   (change < 0 ? "−" : "+") + decimal(Math.abs(100 * change), 1) + "%";
 
-const width = 240,
-  height = 64;
+const width = 84,
+  height = 44;
 // Three years of quarterly benchmark rates up to today.
 function RateHistory({ game, line }: { game: Game; line: number }) {
   const rates = Array.from({ length: 13 }, (_, i) =>
@@ -51,81 +50,48 @@ function RateHistory({ game, line }: { game: Game; line: number }) {
       )}
     >
       <polyline points={points.map((p) => p.join(",")).join(" ")} />
-      <circle cx={x} cy={y} r={3.5} />
+      <circle cx={x} cy={y} r={3} />
     </svg>
   );
 }
 
-export function MarketCycle({
-  line,
-  pick,
-}: {
-  line: number;
-  pick: (line: number) => void;
-}) {
+export function MarketCycle({ line }: { line: number }) {
   const g = useGame();
   const phase = marketPhase(g, line),
     outlook = rateOutlook(g, line);
   return (
-    <section className="box marketCycle" aria-label={tr("Market cycle")}>
-      <div className="cycleNow">
-        <h3>
-          {tr("Market cycle")}{" "}
-          <Help label={tr("About the market cycle")}>
-            {tr(
-              "Each product moves between soft markets with thin margins and hard markets with room to earn. The phase compares its rate and claims costs with an average product this year. From year six claims costs rise faster than market rates, so prevention and terms must make up the difference. Rivals match your low rates once you hold a large share.",
-            )}
-          </Help>
-        </h3>
-        <p>
-          <b className={phases[phase].tone}>{tr(phases[phase].label)}</b>{" "}
+    <div className="marketCycle" role="group" aria-label={tr("Market cycle")}>
+      <RateHistory game={g} line={line} />
+      <div>
+        <strong>{tr("Market cycle")}</strong>
+        <Help label={tr("Market cycle")}>
+          <b>{tr(phases[phase].label)}</b>{" "}
           {tr("· Benchmark {0}", money(benchmark(g, line)))}
-        </p>
-        <p>{tr(advice[phase])}</p>
-      </div>
-      <div className="cycleTrend">
-        <RateHistory game={g} line={line} />
+          <p>{tr(advice[phase])}</p>
+          <p>
+            {outlook ? (
+              <>
+                {tr("Analyst outlook")} <b>{signed(outlook.change)}</b>{" "}
+                {tr(
+                  "± {0} pp next year",
+                  decimal(Math.abs(100 * outlook.margin), 1),
+                )}
+              </>
+            ) : (
+              tr("Hire an analyst for a 12-month outlook.")
+            )}
+          </p>
+          <p>
+            {tr(
+              "The graph shows three years of benchmark rates. The market phase compares this product’s rates and claims costs with the average this year.",
+            )}
+          </p>
+        </Help>
+        <p className={phases[phase].tone}>{tr(phases[phase].label)}</p>
         <p>
-          {tr("Past year")} <b>{signed(yearlyChange(g, line))}</b>
-        </p>
-        <p>
-          {outlook ? (
-            <>
-              {tr("Analyst outlook")} <b>{signed(outlook.change)}</b>{" "}
-              {tr(
-                "± {0} pp next year",
-                decimal(Math.abs(100 * outlook.margin), 1),
-              )}
-            </>
-          ) : (
-            tr("Hire an analyst for a 12-month outlook.")
-          )}
+          {tr("Past year")} {signed(yearlyChange(g, line))}
         </p>
       </div>
-      <div
-        className="cycleProducts"
-        role="group"
-        aria-label={tr("Compare product markets")}
-      >
-        {world.lines.map((name, i) => {
-          const Icon = lineIcons[i],
-            state = marketPhase(g, i);
-          return (
-            <button
-              key={name}
-              aria-pressed={i === line}
-              className={g.products[i] ? "onSale" : undefined}
-              onClick={() => pick(i)}
-            >
-              <Icon size={15} aria-hidden="true" />
-              <span>{tr(name)}</span>
-              <b className={phases[state].tone}>
-                {tr(state)} {signed(yearlyChange(g, i))}
-              </b>
-            </button>
-          );
-        })}
-      </div>
-    </section>
+    </div>
   );
 }

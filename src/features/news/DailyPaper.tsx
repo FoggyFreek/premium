@@ -1,13 +1,20 @@
+import { Metrics } from "../../components/Metrics";
+import { EventArt } from "../../components/EventArt";
 import { carrierMottos, PartnerLogo } from "../../components/Carrier";
 import { MuteMessage } from "../../components/EventMessages";
 import { useEffect, useRef } from "react";
-import { date, money, grouped } from "../../lib/format";
+import { date, decimal, money, grouped } from "../../lib/format";
+import { Screen } from "../../lib/screens";
 import {
   closeOpportunity,
+  dispatch,
+  go,
   newsDue,
+  openUnderwriting,
   opportunity,
   paperContent,
   dismissPaper,
+  missedPartnerRenewals,
   renewalReminders,
   reviewProduct,
   emergencyCards,
@@ -18,7 +25,14 @@ import { emergencyKind } from "../../stores/messages";
 import { ResponseOptions } from "./Decisions";
 import { events, world } from "../../engine/model";
 import { renewalDays } from "../../engine/partnerDeals";
-import { projectById, systems } from "../../engine/systems";
+import {
+  ARCHITECTURE,
+  helpCost,
+  operationsResume,
+  outageTitle,
+  projectById,
+  systems,
+} from "../../engine/systems";
 import { brokerMessage } from "./brokerMessages";
 import { translator } from "../../lib/i18n";
 
@@ -57,22 +71,20 @@ function Opportunity({ id }: { id: number }) {
           </div>
         </div>
       </article>
-      <p>
-        {!renewal && (
-          <>
-            {grouped(offer.policies)} {tr("policies ·")} {money(offer.premium)}{" "}
-            {tr("opening premium")}
-            <br />
-          </>
-        )}
-        {tr("Available in Partners & offers through")}{" "}
-        {date(
-          renewal
-            ? renewal.day + renewalDays - 1
-            : offer.arrives + Math.round(g.p.offerValid) - 1,
-        )}
-        .
-      </p>
+      <Metrics
+        items={[
+          !renewal && [tr("Policies"), grouped(offer.policies)],
+          !renewal && [tr("Opening premium"), money(offer.premium)],
+          [
+            tr("Respond by"),
+            date(
+              renewal
+                ? renewal.day + renewalDays - 1
+                : offer.arrives + Math.round(g.p.offerValid) - 1,
+            ),
+          ],
+        ]}
+      />
       <MuteMessage kind="offer" />
       <div className="paperActions">
         <button onClick={() => closeOpportunity()}>{tr("Dismiss")}</button>
@@ -89,7 +101,8 @@ export function DailyPaper() {
   const pending = g.ending ? [] : emergencyCards(g);
   const current = pending[0];
   const renewals = current ? [] : renewalReminders(g);
-  const { deliveries, stories } = paperContent(g);
+  const departures = missedPartnerRenewals(g);
+  const { deliveries, stories, cyber, serviceComplaints } = paperContent(g);
   const kinds = new Set(stories.map((story) => story.kind));
   if (current) kinds.add(emergencyKind(g, current));
   const response = events.cards.find((spec) => spec.emergency)!;
@@ -125,6 +138,97 @@ export function DailyPaper() {
             <b>{tr("Breaking news")}</b>
             <time>{date(g.day)}</time>
           </div>
+          {!current && serviceComplaints > 0 && (
+            <article>
+              <h2 tabIndex={-1}>{tr("Customers struggle to get help")}</h2>
+              <p>
+                {tr(
+                  "An empty Customer service team has caused {0} complaints. Hiring staff helps prevent further complaints, builds your reputation and encourages direct customers to renew.",
+                  grouped(serviceComplaints),
+                )}
+              </p>
+              <div className="paperActions">
+                <button
+                  onClick={() => {
+                    dismissPaper(true);
+                    openUnderwriting("Compliance");
+                    // The player may already be further down the Compliance tab.
+                    document.querySelector(".page")?.scrollTo?.(0, 0);
+                  }}
+                >
+                  {tr("Review complaints")}
+                </button>
+                <button
+                  onClick={() => {
+                    dismissPaper(true);
+                    go(Screen.Workforce);
+                  }}
+                >
+                  {tr("Review staffing")}
+                </button>
+              </div>
+            </article>
+          )}
+          {cyber?.impact && (
+            <>
+              <article>
+                <h2 tabIndex={-1}>{tr(outageTitle(cyber.kind))}</h2>
+                <Metrics
+                  items={[
+                    [
+                      tr("Reputation change"),
+                      <span className="fall">
+                        {decimal(cyber.impact.reputation, 1)}
+                      </span>,
+                    ],
+                    [tr("Customers affected"), grouped(cyber.impact.customers)],
+                    [tr("Incident cost"), money(cyber.impact.cost)],
+                  ]}
+                />
+                <p>
+                  {tr(
+                    "Direct sales and in-house claim payments are on hold until {0}.",
+                    date(operationsResume(g) - 1),
+                  )}{" "}
+                  {tr(
+                    "Development, fraud checks and the data room are offline until {0}.",
+                    date(cyber.end - 1),
+                  )}
+                </p>
+                <div className="renewalRow">
+                  {cyber.helped ? (
+                    <b className="rise">{tr("Specialists are on site")}</b>
+                  ) : (
+                    <>
+                      <span>{tr("Specialists halve the time left.")}</span>
+                      <button
+                        disabled={g.cash < helpCost(g)}
+                        onClick={() =>
+                          dispatch({ kind: "hotfix", system: ARCHITECTURE })
+                        }
+                      >
+                        {tr("Call specialists ·")} {money(helpCost(g))}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </article>
+              <MuteMessage kind="cyber" />
+            </>
+          )}
+          {departures.map((id) => (
+            <article key={id}>
+              <h2>
+                {tr("{0} has ended the partnership", world.partners[id].name)}
+              </h2>
+              <p>
+                {tr(
+                  "The renewal deadline passed without a signed agreement. The partner has chosen another insurer. Existing policies will leave as they come up for renewal.",
+                )}
+              </p>
+            </article>
+          ))}
+          {!!departures.length && <MuteMessage kind="offer" />}
           {!!renewals.length && (
             <>
               <article>
@@ -240,6 +344,7 @@ export function DailyPaper() {
           ))}
           {current && (
             <section className="emergency" key={current.id} aria-live="polite">
+              <EventArt title={current.title} />
               <strong>
                 {tr("Time paused ·")}{" "}
                 {tr(

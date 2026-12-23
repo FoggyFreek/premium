@@ -10,6 +10,7 @@ import {
 } from "./model";
 import {
   initiative,
+  publicCampaign,
   items,
   prices,
   durations,
@@ -152,7 +153,8 @@ export const overlaps = (a: Plan, b: Plan) =>
       b[k] < 0 ||
       a[k] === b[k] ||
       (k === "source" &&
-        (initiative[a.key].type === 0 || initiative[b.key].type === 0)),
+        (publicCampaign(initiative[a.key]) ||
+          publicCampaign(initiative[b.key]))),
   );
 type Resident = Pick<Person, "area" | "line" | "segment">;
 export function matchesPlan(
@@ -187,7 +189,7 @@ function exposure(r: Run, start: number): Exposure {
     key,
     line,
     area,
-    source: initiative[key].type === 0 ? -1 : source,
+    source: publicCampaign(initiative[key]) ? -1 : source,
     segment,
     factor: 1 - 0.75 * delivered * (1 - rest),
   };
@@ -266,6 +268,7 @@ export function problem(g: Game, p: Plan) {
     p.budget >= budgets.length ||
     p.segment < -1 ||
     p.segment > 3 ||
+    (x.interest && p.source !== -1) ||
     p.source < -1 ||
     p.source > world.partners.length ||
     p.cap < 0 ||
@@ -389,7 +392,7 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
   const funded = previous.filter(
     (r) => r.grants > 0 && r.end + 7 * r.half * 7 >= p.start,
   );
-  for (const id of costOnly && x.type === 0 ? [] : g.book) {
+  for (const id of costOnly && publicCampaign(x) ? [] : g.book) {
     const a = g.agents[id],
       terms = g.contracts[id],
       partner = terms.partner ?? -1;
@@ -408,7 +411,7 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
     if (!costOnly) {
       const key = groupKey(a.line, cellsOf(a, partner));
       allocation[key] = (allocation[key] ?? 0) + a.count;
-      if (x.type !== 0) members[id] = partner + 1;
+      if (!publicCampaign(x)) members[id] = partner + 1;
     }
     count += a.count;
     const reach = audienceReach(exposures, a, partner + 1);
@@ -455,7 +458,7 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
     }
   }
   const policies = count;
-  if (x.type === 0) {
+  if (publicCampaign(x)) {
     // The portfolio is an accounting and evaluation filter only. The same ad
     // costs the same before launch, after launch and across sponsor books.
     count = reached = repeated = 0;
@@ -467,15 +470,23 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
         segmentShares[line].forEach((weight, segment) => {
           const resident = { line, area, segment };
           if (!matchesPlan(p, resident, p.source)) return;
-          const n = Math.round(
-            (g.p.population * share * weight) / lines.length,
-          );
+          // Each household shops for one main line. Round the market only
+          // after summing segments, retaining the older safety ad tariffs.
+          const population = g.p.population * share * weight;
+          const n = x.interest
+            ? population / world.lines.length
+            : Math.round(population / lines.length);
           const reach = audienceReach(exposures, resident, p.source);
           count += n;
           reached += n * reach;
           if (reach < 1) repeated += n;
         });
       });
+    if (x.interest && count) {
+      reached *= Math.round(count) / count;
+      count = Math.round(count);
+      repeated = Math.round(repeated);
+    }
     // Allocate pre-launch spend across the potential direct customer mix.
     if (!costOnly && !policies && p.source <= 0 && count) {
       let samples = 0;
@@ -510,7 +521,7 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
     fatigue *
     g.p.campaignReach *
     (1 +
-      (p.segment >= 0 || (p.source >= 0 && x.type !== 0) || p.area >= 0
+      (p.segment >= 0 || (p.source >= 0 && !publicCampaign(x)) || p.area >= 0
         ? bonus(g, "targeting")
         : 0));
   const half =
@@ -583,7 +594,15 @@ export function schedule(g: Game, p: Plan) {
   if (p.start <= g.day || problem(g, p)) return;
   const q = quotePlan(g, p);
   if (q.error) return;
-  g.prevention.push({
+  g.prevention.push(plannedRun(g, p, q));
+}
+
+export function plannedRun(
+  g: Game,
+  p: Plan,
+  q: ReturnType<typeof quotePlan>,
+): Run {
+  return {
     ...p,
     id: g.prevention.length + 1,
     end: endDay(p),
@@ -609,7 +628,7 @@ export function schedule(g: Game, p: Plan) {
     members: {},
     allocation: {},
     observed: Array.from({ length: 3 }, () => ({ claims: 0, gross: 0 })),
-  });
+  };
 }
 function observe(r: Run, l: Loss, index: number) {
   if (!matchesPlan(r, l, l.source, l.peril)) return;
@@ -642,15 +661,18 @@ function finish(g: Game, r: Run) {
   r.allocation = {};
   if (!r.strength) r.members = {};
   if (!r.stopped) {
+    const x = initiative[r.key];
     event(
       g,
       r,
-      "Completed · €" +
-        Math.round(r.saved).toLocaleString("en-GB") +
-        " estimated claims avoided so far",
+      !x.freq && !x.sev
+        ? "Completed"
+        : "Completed · €" +
+            Math.round(r.saved).toLocaleString("en-GB") +
+            " estimated claims avoided so far",
     );
-    const x = initiative[r.key];
     if (
+      !x.interest &&
       (x.rep || r.grants) &&
       r.count >= 500 &&
       r.weeks >= 4 &&
@@ -833,7 +855,7 @@ export function customerEffect(
   g: Game,
   a: Person,
   partner: number,
-  field: "complaints" | "retention" | "acquisition",
+  field: "complaints" | "retention" | "acquisition" | "interest",
 ) {
   let effect = 0;
   for (const r of live(g, a.line))
@@ -843,7 +865,18 @@ export function customerEffect(
           r.strength *
           relativeReach(r, a, partner + 1)) /
         100;
-  return Math.min(effect, field === "complaints" ? 0.3 : 0.1);
+  return Math.min(
+    effect,
+    field === "interest" ? 1 : field === "complaints" ? 0.3 : 0.1,
+  );
+}
+
+// The existing annual shopping draw happens before a direct offer. A rival
+// can win the shopper even when we have no product or local office.
+export function shoppingChance(g: Game, a: Person) {
+  return a.owner < 0
+    ? clamp(g.p.populationGrowth * (1 + customerEffect(g, a, -1, "interest")))
+    : 1;
 }
 // Apply campaigns after contractual measures. Sequential marginal attribution
 // prevents two campaigns taking credit for the same avoided loss.

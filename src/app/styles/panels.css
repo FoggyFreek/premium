@@ -12,8 +12,7 @@
 .box {
   min-width: 0;
 }
-.box,
-.summaries > div {
+.box {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 11px;
@@ -35,52 +34,6 @@
   gap: 10px;
   flex-wrap: wrap;
   font-size: 13px;
-}
-.summaries {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--card-gap);
-  margin-bottom: var(--card-gap);
-}
-.summaries > div {
-  flex: 1 1 145px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  min-width: 0;
-}
-.summaries strong {
-  display: block;
-  font-size: var(--metric-size);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-@media (min-width: 851px) {
-  .summaries {
-    container-type: inline-size;
-  }
-  @container (width < 980px) {
-    .summaries:has(> :nth-child(6):last-child) > div {
-      flex-basis: calc((100% - 2 * var(--card-gap)) / 3);
-    }
-  }
-  @container (width < 700px) {
-    .summaries:has(> :nth-child(4):last-child) > div {
-      flex-basis: calc((100% - var(--card-gap)) / 2);
-      padding: 12px 14px;
-    }
-  }
-  @container (width < 820px) {
-    .summaries:has(> :nth-child(5):last-child) > div {
-      flex-basis: calc((100% - 2 * var(--card-gap)) / 3);
-    }
-  }
-  @container (width < 1160px) {
-    .summaries:has(> :nth-child(7):last-child) > div {
-      flex-basis: calc((100% - 3 * var(--card-gap)) / 4);
-    }
-  }
 }
 .box.list {
   padding: 10px;
@@ -239,12 +192,6 @@ td button.secondary {
   .options {
     grid-template-columns: 1fr;
   }
-  .summaries strong {
-    font-size: 18px;
-  }
-  .summaries > div {
-    padding: 12px;
-  }
   .pageHeading span {
     font-size: 11px;
   }
@@ -256,12 +203,6 @@ td button.secondary {
   }
   .list button {
     padding: 9px;
-  }
-  .summaries {
-    gap: 8px;
-  }
-  .summaries > div {
-    flex-basis: 135px;
   }
   .box.list {
     display: flex;

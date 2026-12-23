@@ -82,7 +82,8 @@ test("catalog edits leave claims on existing contracts unchanged until renewal",
     (id) => g.agents[id].years > 1 && g.agents[id].line === 0,
   );
   assert.ok(renewed !== undefined);
-  const { insuredValue, ...terms } = g.contracts[renewed];
+  // Screening belongs to the individual applicant, outside the product terms.
+  const { insuredValue, screening, ...terms } = g.contracts[renewed];
   assert.ok(insuredValue && insuredValue > 0);
   assert.deepEqual(terms, changed);
 });

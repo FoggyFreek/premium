@@ -11,7 +11,6 @@ import {
   Megaphone,
   Plus,
   Search,
-  Clock3,
 } from "lucide-react";
 import { Screen } from "../../lib/screens";
 import { useGame, preventionDraft, go } from "../../stores/game";
@@ -38,6 +37,7 @@ import { RunCard } from "./RunCard";
 import { target, tone, audience } from "./labels";
 import { lineIcons } from "../../components/lineIcons";
 import { Planner } from "./Planner";
+import { CampaignEffectiveness } from "./CampaignEffectiveness";
 import { Stat } from "./Stat";
 import { CampaignOption } from "./CampaignOption";
 import { translator } from "../../lib/i18n";
@@ -99,7 +99,7 @@ export function Prevention() {
           .map((x) => x.id)
       : [],
   );
-  const starters = new Set([...regional, "road", "lose", "prepared"]);
+  const starters = new Set([...regional, "discover", "road", "lose", "prepared"]);
   const filtered = initiatives.filter(
     (x) =>
       (line === -1 ||
@@ -108,6 +108,7 @@ export function Prevention() {
           : !!x.targets[line])) &&
       (type < 0 || x.type === type) &&
       [
+        tr(types[x.type]),
         tr(x.name),
         tr(x.info),
         x.statistic && tr(familyInfo[x.statistic].label),
@@ -155,10 +156,13 @@ export function Prevention() {
         />
       ) : tab === "Overview" ? (
         <>
-          <div className="box pvStats pvOverview">
+          <div className="statCards statTiles pvStats pvOverview">
             <Stat
               icon={Radio}
               name="Active / slots"
+              help={tr(
+                "Residual benefits halve over time and use no slots. Two analysts and 25,000 policies add a slot. Marketing automation adds another.",
+              )}
               value={active.length + " / " + capacity(g)}
             >
               <span className="pvSlots" aria-hidden="true">
@@ -181,6 +185,7 @@ export function Prevention() {
               color={tone(saved - spent)}
             />
           </div>
+          <CampaignEffectiveness edit={edit} />
           {(event || (!active.length && !scheduled.length)) && (
             <section className="box pvStart">
               <div className="pvIntro">
@@ -196,11 +201,7 @@ export function Prevention() {
                       {tr(event.detail)}
                     </p>
                   ) : (
-                    <p>
-                      {tr(
-                        "Start with public awareness ads, even before selling your first policy. Explore the catalogue for targeted campaigns for your customers and partner portfolios.",
-                      )}
-                    </p>
+                    <p>{tr("Public ads can start before your first sale.")}</p>
                   )}
                 </div>
                 <button
@@ -235,12 +236,6 @@ export function Prevention() {
           {section("Active", active)}
           {section("Scheduled", scheduled)}
           {section("Residual benefits", fading)}
-          <p>
-            <Clock3 size={15} />{" "}
-            {tr(
-              "Residual benefits halve over time and use no slots. Two analysts and 25,000 policies add a slot. Marketing automation adds another.",
-            )}
-          </p>
         </>
       ) : tab === "Catalogue" ? (
         <>
@@ -373,11 +368,6 @@ export function Prevention() {
           <div className="box pvEmpty">
             <History size={30} />
             <h2>{tr("No past campaigns")}</h2>
-            <p>
-              {tr(
-                "Completed and cancelled campaigns will appear here. Review spending and estimated savings before planning a follow-up.",
-              )}
-            </p>
             <button className="secondary" onClick={() => select("Catalogue")}>
               {tr("Browse initiatives")} <ArrowRight size={15} />
             </button>

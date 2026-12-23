@@ -36,12 +36,14 @@ test("the partner desk lets an insurer review and change future terms without a 
   const acceptance = () => ui.getByRole("checkbox", { name: /acceptance/ });
   fireEvent.click(acceptance());
   fireEvent.click(commission);
+  assert.ok(ui.getByText("Extra legal units / year"));
+  assert.ok(ui.getByText("LexAid / year"));
   assert.equal(ui.getAllByRole("tabpanel").length, 1);
   assert.match(
     ui.getByRole("tabpanel", { name: "Commission" }).textContent!,
     /Acceptance.*3\.0%/,
   );
-  assert.ok(ui.getByText("13.0%"));
+  assert.ok(ui.getByText("11.0%"));
   fireEvent.keyDown(commission, { key: "ArrowRight" });
   assert.equal(document.activeElement, records);
   assert.ok(ui.getByRole("tabpanel", { name: "Track records" }));
@@ -51,6 +53,7 @@ test("the partner desk lets an insurer review and change future terms without a 
   assert.ok((acceptance() as HTMLInputElement).checked);
   fireEvent.click(records);
   fireEvent.click(ui.getByRole("button", { name: "Negotiate purchase" }));
+  assert.ok(ui.getByText(/At renewal, ask for up to 20% off distribution/));
   const cut = (name: string, value: number) =>
     fireEvent.change(ui.getByRole("slider", { name: "Reduce " + name }), {
       target: { value: String(value) },

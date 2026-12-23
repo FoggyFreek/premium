@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
+import { Help } from "../../components/Help";
 import { dispatch } from "../../stores/game";
 import { money, date, rounded, decimal } from "../../lib/format";
 import { ProjectCard, type TreeProps } from "./Detail";
@@ -18,6 +19,7 @@ import {
   disruptionRisk,
   helpCost,
   loadOf,
+  maintainedSystem,
   outageTitle,
   projectById,
   projects,
@@ -98,18 +100,26 @@ export function Lane({ i, ...tree }: TreeProps & { i: number }) {
     n > bad ? "red" : n > warn ? "gold" : "teal";
   return (
     <section className={"box rdLane s" + i}>
-      <div className="rdSystem">
+      <div className="rdSystem statRow">
         <div className="rdName">
           <div className="rdHeading">
             <h3>
               <SystemIcon size={18} aria-hidden="true" />
               {tr(s.name)}
+              <Help label={tr(s.name)}>{tr(s.role)}</Help>
             </h3>
             <span className={offline ? "bad" : "good"}>
               {tr(offline ? "Offline" : "Online")}
             </span>
+            {maintainedSystem(g) === i && (
+              <span className="amber">{tr("Maintenance")}</span>
+            )}
           </div>
-          <p>{tr(s.role)}</p>
+          <p>
+            {tr("Delivered")} ·{" "}
+            {list.filter((x) => g.rd.done[x.id] !== undefined).length} /{" "}
+            {list.length}
+          </p>
         </div>
         <div
           title={tr(

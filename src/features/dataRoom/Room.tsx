@@ -286,7 +286,10 @@ export function Room() {
         </p>
       )}
       {months.length > 0 && (
-        <section className="kpis" aria-label={tr("Key figures")}>
+        <section
+          className="kpis statCards statTiles"
+          aria-label={tr("Key figures")}
+        >
           <Kpi
             label={tr("Policies in force")}
             value={rounded(now[M.active])}

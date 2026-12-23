@@ -15,8 +15,8 @@ import { tick } from "../src/engine/tick";
 import { deserializeGame, serializeGame } from "../src/stores/save";
 
 const initial = { ...defaults, cash: 3 * defaults.cash };
-function company(rep = 50) {
-  const g = create(23, initial);
+function company(rep = 50, seed = 23) {
+  const g = create(seed, initial);
   act(g, { kind: "office", city: 0 });
   g.rep = rep;
   tick(g);
@@ -38,6 +38,26 @@ const buy = (g: Game) => act(g, { kind: "accept", id: 0 });
 const renew = (g: Game, measures?: string[]) =>
   act(g, { kind: "renewPartner", id: 0, measures });
 
+test("LexAid keeps its purchase price and charges 8% for distribution without a bid", () => {
+  const g = create(23, initial);
+  act(g, { kind: "office", city: 3 });
+  g.rep = 50;
+  const o = g.offers[0];
+  const price = Math.round(o.premium * 0.12);
+  tick(g);
+  assert.equal(o.price, price);
+  assert.equal(o.deal.fees.distribution, 0.08);
+  const services = { accept: true, claims: false };
+  const preview = acquisitionPreview(g, 0, services);
+  assert.ok(Math.abs(preview.commission - o.premium * 0.11) < 0.001);
+  act(g, { kind: "accept", id: 0, services });
+  assert.equal(o.state, "signed");
+  assert.equal(o.paid, price);
+  assert.equal(g.y.items.acquisition, price);
+  assert.equal(o.commission, 0.11);
+  assert.equal(o.services.claims, false);
+});
+
 test("strong reputation earns a larger price cut at the first negotiation", () => {
   for (const rep of [50, 70, 90]) {
     const g = company(rep);
@@ -55,7 +75,7 @@ test("unsupported bids, adverse evidence and reputation change the same negotiat
   const snapshot = serializeGame(g);
   assert.deepEqual(bidPreview(o, { price: 15 }), {
     price: Math.round(o.price * 0.85),
-    distribution: 0.1,
+    distribution: 0.08,
     accept: 0.03,
     claims: 0.05,
   });
@@ -109,7 +129,8 @@ test("malformed actions, two refusals and a withdrawal cannot produce a third bi
 });
 
 test("renewal freezes the contract year, grants partner research and applies valid demands only on future policies", () => {
-  const g = company();
+  // Preserve the profitable first contract year that earns the +1 point offer.
+  const g = company(50, 1);
   advance(g, 37);
   act(g, { kind: "accept", id: 0, services: { accept: true, claims: false } });
   const o = g.offers[0],
@@ -126,7 +147,7 @@ test("renewal freezes the contract year, grants partner research and applies val
     commission += b.commission / 365;
   }
   const r = d.renewal!;
-  assert.equal(r.fees.distribution, 0.11);
+  assert.equal(r.fees.distribution, 0.09);
   assert.ok(Math.abs(r.earned - earned) < 0.001);
   assert.ok(Math.abs(r.commission - commission) < 0.001);
   assert.ok(r.claimed > 0);
@@ -160,7 +181,7 @@ test("renewal freezes the contract year, grants partner research and applies val
   ]);
   assert.ok(!g.unlocked.includes("liability-mediation"));
   assert.ok(
-    previous.every((x) => !x.measures?.length && x.commission === 0.13),
+    previous.every((x) => !x.measures?.length && x.commission === 0.11),
   );
   advance(g, 767);
   assert.ok(g.book.some((id) => g.contracts[id].proof));
@@ -201,7 +222,7 @@ test("renewal uses recent reputation, losses and a separate two-bid budget", () 
   g.offers[0].deal.year.claimed = 2 * g.offers[0].deal.year.earned;
   tick(g);
   const d = g.offers[0].deal;
-  assert.equal(d.renewal?.fees.distribution, 0.09);
+  assert.equal(d.renewal?.fees.distribution, 0.07);
   g.rep = 95;
   bid(g, 5);
   const saved = serializeGame(g);
@@ -215,7 +236,7 @@ test("renewal uses recent reputation, losses and a separate two-bid budget", () 
       { distribution: 4 },
     ]);
     renew(restored);
-    assert.equal(restored.offers[0].commission, 0.09);
+    assert.equal(restored.offers[0].commission, 0.07);
   }
 });
 
@@ -245,7 +266,7 @@ test("negotiated fees bind the selected services and carry into later quotes wit
   act(g, { kind: "counterPartner", id: 0, cuts, services });
   assert.equal(original.deal.response, "accepted");
   assert.deepEqual(original.deal.bids, [cuts]);
-  const initialFees = { distribution: 0.099, accept: 0.0297, claims: 0.0495 };
+  const initialFees = { distribution: 0.0792, accept: 0.0297, claims: 0.0495 };
   assert.deepEqual(original.deal.fees, initialFees);
   const restored = deserializeGame(serializeGame(g)),
     o = restored.offers[0];
@@ -253,12 +274,12 @@ test("negotiated fees bind the selected services and carry into later quotes wit
     accept: false,
     claims: false,
   });
-  assert.ok(Math.abs(preview.commission - o.premium * 0.1782) < 0.001);
+  assert.ok(Math.abs(preview.commission - o.premium * 0.1584) < 0.001);
   buy(restored);
   assert.deepEqual(o.services, services);
   assert.equal(o.paid, Math.round(price * 0.98));
   assert.ok(
-    Math.abs(partnerBook(restored, 0).commission - o.premium * 0.1782) < 0.001,
+    Math.abs(partnerBook(restored, 0).commission - o.premium * 0.1584) < 0.001,
   );
   advance(restored, 365);
   restored.rep = 90;

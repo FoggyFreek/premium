@@ -5,7 +5,6 @@ import {
   capital,
   equityLimit,
   sectorCap,
-  borrowRate,
   required,
   shortCap,
   shortSectorCap,
@@ -16,11 +15,12 @@ import {
   tradeFee,
 } from "./model";
 import { cost, news, coverShort } from "./actions";
+import { shortBorrowRate } from "./economy";
 
 export function settleShorts(g: Game) {
   const exposure = shorts(g);
   if (!exposure) return;
-  const borrow = (exposure * borrowRate) / 365;
+  const borrow = (exposure * shortBorrowRate(g)) / 365;
   cost(g, borrow, "shortBorrow");
   g.shortBook.borrow += borrow;
   const final = g.day === g.p.years * 365;

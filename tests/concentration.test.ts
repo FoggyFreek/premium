@@ -16,12 +16,16 @@ test("one-off incidents strike existing policies once and group claims under the
     epidemicChance: 0,
   });
   act(g, { kind: "office", city: 1 });
+  // Build national exposure before testing clustered claims in year two.
+  g.y.premium = 1000000;
+  for (const area of [0, 2, 3]) act(g, { kind: "branch", area, level: 1 });
   act(g, { kind: "staff", team: 0, delta: 1 });
   world.lines.forEach((_, line) => {
     const value = standard(g.p, line);
-    value.base *= 1.13;
     act(g, { kind: "product", line, value });
   });
+  while (g.day < 60 && !g.ending) tick(g);
+  for (const area of [0, 2, 3]) act(g, { kind: "branch", area, level: 2 });
   while (g.day < 365 && !g.ending) tick(g);
   Object.assign(g.p, { pileupChance: 1, spreeChance: 1, epidemicChance: 1 });
   act(g, { kind: "reinsurance", year: 1, choice: { xl: 3, stop: 0 } });

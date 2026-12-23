@@ -4,13 +4,21 @@ import {
   ShieldCheck,
   Users,
   Megaphone,
+  Telescope,
 } from "lucide-react";
 import { types } from "../../engine/initiatives";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("prevention");
 
-const categoryIcons = [Megaphone, GraduationCap, Coins, ShieldCheck, Users];
+const categoryIcons = [
+  Megaphone,
+  GraduationCap,
+  Coins,
+  ShieldCheck,
+  Users,
+  Telescope,
+];
 
 export function Category({ type }: { type: number }) {
   const Icon = categoryIcons[type];

@@ -1,4 +1,9 @@
 {
+  "Central bank raises the policy rate to {0}% · See Investments": "Centrale bank verhoogt de beleidsrente naar {0}% · Zie Beleggingen",
+  "Central bank cuts the policy rate to {0}% · See Investments": "Centrale bank verlaagt de beleidsrente naar {0}% · Zie Beleggingen",
+  "Central bank holds the policy rate at {0}% · See Investments": "Centrale bank houdt de beleidsrente op {0}% · Zie Beleggingen",
+  "Economy · {0} · Annual inflation {1}% · Review pricing": "Economie · {0} · Jaarinflatie {1}% · Controleer je tarieven",
+  "Temporary claims costs · {0} and {1} · +{2} pp above general inflation since launch": "Tijdelijk hogere schadekosten · {0} en {1} · +{2} procentpunt boven de algemene inflatie sinds de start",
   "Excessive workload": "Te hoge werkdruk",
   "Low staff satisfaction": "Lage medewerkerstevredenheid",
   "Insufficient HR support": "Onvoldoende ondersteuning van HR",

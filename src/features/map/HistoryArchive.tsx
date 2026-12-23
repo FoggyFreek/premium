@@ -1,7 +1,15 @@
+import { Metrics } from "../../components/Metrics";
 import { useState, useRef, useEffect } from "react";
 import { viewedForecast } from "../../stores/career";
-import { ChartNoAxesCombined, Landmark, RotateCcw, X } from "lucide-react";
+import {
+  BookOpen,
+  ChartNoAxesCombined,
+  Landmark,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import { ArchivePrint } from "./ArchivePrint";
+import { EconomicTimeline } from "./EconomicTimeline";
 import { InvestigationLeads } from "./InvestigationLeads";
 import { EraBriefing, EraLeads, readEra, type Reading } from "./EraBriefing";
 import { world, type Game } from "../../engine/model";
@@ -81,6 +89,7 @@ export function HistoryArchive({
     reveal();
   };
   const [area, setArea] = useState(initialArea);
+  const [economy, setEconomy] = useState(false);
   const [selected, select] = useState<string | null>(null);
   const [followUp, setFollowUp] = useState<{
     era: PublicEra;
@@ -102,14 +111,21 @@ export function HistoryArchive({
         )
       : undefined;
   const matches = (e: PublicEra) => e.families.some((f) => f === stat);
-  const active =
+  const record =
     (reviewing && matches(reviewing) && reviewing) ||
     (picked && matches(picked) && picked) ||
     eras.find(
       (e) =>
         e.start <= through && (e.end === null || e.end > through) && matches(e),
     );
+  const active = economy
+    ? (picked ??
+      (record && record.start <= t && (record.end === null || record.end > t)
+        ? record
+        : eras.find((e) => e.start <= t && (e.end === null || e.end > t))))
+    : record;
   const reading =
+    !economy &&
     active &&
     stat !== "population" &&
     g.teams[3].count > 0 &&
@@ -117,7 +133,7 @@ export function HistoryArchive({
     interpretations[active.name]
       ? readEra(rep, active, eras, area, stat, t)
       : undefined;
-  const series = historySeries(rep, stat, area, pub);
+  const series = economy ? [] : historySeries(rep, stat, area, pub);
   const max = Math.max(...series) || 1;
   const shown = hover ?? t;
   const pickYear = (year: number) => {
@@ -159,36 +175,52 @@ export function HistoryArchive({
           <small>{tr("Republic of Valdoria")}</small>
           <h2>{tr("National Archives")}</h2>
         </div>
-        <div className="archiveControls">
-          <select
-            aria-label={tr("History region")}
-            value={area}
-            onChange={(e) => {
-              setArea(Number(e.target.value));
-              reveal();
-            }}
-          >
-            <option value={-1}>{tr("National")}</option>
-            {world.cities.map((c, i) => (
-              <option key={i} value={i}>
-                {tr(c.label)}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label={tr("History statistic")}
-            value={stat}
-            onChange={(e) => chooseStat(e.target.value as Stat)}
-          >
-            {stats
-              .filter((s) => s.unlock <= g.teams[3].count)
-              .map((s) => (
-                <option key={s.id} value={s.id}>
-                  {tr(statLabel(s.id))}
+        <div
+          className="archiveViews"
+          role="group"
+          aria-label={tr("Archive view")}
+        >
+          <button aria-pressed={!economy} onClick={() => setEconomy(false)}>
+            <BookOpen size={15} />
+            {tr("Records")}
+          </button>
+          <button aria-pressed={economy} onClick={() => setEconomy(true)}>
+            <ChartNoAxesCombined size={15} />
+            {tr("Economy")}
+          </button>
+        </div>
+        {!economy && (
+          <div className="archiveControls">
+            <select
+              aria-label={tr("History region")}
+              value={area}
+              onChange={(e) => {
+                setArea(Number(e.target.value));
+                reveal();
+              }}
+            >
+              <option value={-1}>{tr("National")}</option>
+              {world.cities.map((c, i) => (
+                <option key={i} value={i}>
+                  {tr(c.label)}
                 </option>
               ))}
-          </select>
-        </div>
+            </select>
+            <select
+              aria-label={tr("History statistic")}
+              value={stat}
+              onChange={(e) => chooseStat(e.target.value as Stat)}
+            >
+              {stats
+                .filter((s) => s.unlock <= g.teams[3].count)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {tr(statLabel(s.id))}
+                  </option>
+                ))}
+            </select>
+          </div>
+        )}
         <button autoFocus onClick={close} aria-label={tr("Close history")}>
           <X size={20} />
         </button>
@@ -235,174 +267,186 @@ export function HistoryArchive({
             })}
           </div>
         </div>
-        <div className="archiveSheet" ref={sheet}>
-          <div className="eraDetail">
-            <ArchivePrint era={active} />
-            <div className="eraCopy">
-              <small>
-                {tr(active ? period(active) : yearLabel(through))}{" "}
-                <span>◆</span>{" "}
-                {tr(
-                  reviewing
-                    ? "Follow-up through " + yearLabel(t)
-                    : "National record",
-                )}
-              </small>
-              <h3>{tr(active?.name ?? "A year in Valdoria")}</h3>
-              <p>
-                {tr(
-                  active?.description ??
-                    "Explore the annual figures and local reports, or choose another era.",
-                )}
-              </p>
-              {active?.families.map((f) => (
-                <button
-                  key={f}
-                  onClick={() => chooseStat(f)}
-                  aria-pressed={stat === f}
-                >
-                  {tr(statShort(f))}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="archiveColumns">
-            <div className="archiveFigures">
-              {reading && <EraBriefing reading={reading} setArea={setArea} />}
-              <div className="annualReadout">
+        {economy ? (
+          <EconomicTimeline
+            rep={rep}
+            period={g.period}
+            era={active}
+            t={t}
+            pickYear={pickYear}
+          />
+        ) : (
+          <div className="archiveSheet" ref={sheet}>
+            <div className="eraDetail">
+              <ArchivePrint era={active} />
+              <div className="eraCopy">
                 <small>
-                  {tr(area < 0 ? "National" : world.cities[area].label)}{" "}
-                  {tr("figures ·")} {yearLabel(shown)}
+                  {tr(active ? period(active) : yearLabel(through))}{" "}
+                  <span>◆</span>{" "}
+                  {tr(
+                    reviewing
+                      ? "Follow-up through " + yearLabel(t)
+                      : "National record",
+                  )}
                 </small>
-                {!reading && <h3>{tr(statLabel(stat))}</h3>}
-                <p className="archiveValue">
-                  <strong>{format(stat, series[shown])}</strong>{" "}
-                  {tr(statUnit(stat))}
+                <h3>{tr(active?.name ?? "A year in Valdoria")}</h3>
+                <p>
+                  {tr(
+                    active?.description ??
+                      "Explore the annual figures and local reports, or choose another era.",
+                  )}
                 </p>
-              </div>
-              <div
-                className="historyPlot"
-                role="group"
-                aria-label={tr("Published annual statistics")}
-                onPointerLeave={() => setHover(null)}
-                onBlur={() => setHover(null)}
-              >
-                {series.map((v, k) => (
+                {active?.families.map((f) => (
                   <button
-                    key={k}
-                    aria-pressed={t === k}
-                    className={
-                      active && k >= active.start && k < (active.end ?? pub)
-                        ? "inEra"
-                        : ""
-                    }
-                    onPointerEnter={() => setHover(k)}
-                    onFocus={() => setHover(k)}
-                    title={
-                      yearLabel(k) +
-                      " · " +
-                      format(stat, v) +
-                      " " +
-                      tr(statUnit(stat))
-                    }
-                    aria-label={tr(yearLabel(k) + " · " + format(stat, v))}
-                    onClick={() => {
-                      select(null);
-                      pickYear(k);
-                    }}
+                    key={f}
+                    onClick={() => chooseStat(f)}
+                    aria-pressed={stat === f}
                   >
-                    <span
-                      style={{ height: Math.max(2, (100 * v) / max) + "%" }}
-                    />
+                    {tr(statShort(f))}
                   </button>
                 ))}
               </div>
-              <div className="eraScale">
-                <span>{yearLabel(0)}</span>
-                <span>{yearLabel(Math.floor(pub / 2))}</span>
-                <span>{yearLabel(pub - 1)}</span>
-              </div>
-              {active && (
-                <div className="eraLegend">
-                  <span>
-                    {tr(
-                      active.start < pub
-                        ? active.name
-                        : "Annual figures pending",
-                    )}
-                  </span>
-                  <span>{yearLabel(t)}</span>
-                </div>
-              )}
-              {!!sectors.length && (
-                <p>
-                  {tr("Leading sectors ·")}{" "}
-                  {sectors
-                    .slice(0, 3)
-                    .map(
-                      ([name, share]) =>
-                        tr(name) + " " + Math.round(share * 100) + "%",
-                    )
-                    .join(" · ")}
-                </p>
-              )}
-              <Investigation
-                rep={rep}
-                g={g}
-                stat={stat}
-                t={t}
-                area={area}
-                setArea={(i) => {
-                  setArea(i);
-                  reveal();
-                }}
-                setStat={chooseStat}
-                setPick={(year) => {
-                  select(null);
-                  pickYear(year ?? pub - 1);
-                  reveal();
-                }}
-                eras={eras}
-                reading={reading}
-              />
             </div>
-            <div className="archiveNews" key={[area, t, selected].join("-")}>
-              {reading && (
-                <EraLeads
-                  reading={reading}
-                  pub={pub}
-                  setStat={chooseStat}
-                  follow={(era, year) => {
-                    select(null);
-                    setFollowUp({ era, year });
-                    setPick(year);
+            <div className="archiveColumns">
+              <div className="archiveFigures">
+                {reading && <EraBriefing reading={reading} setArea={setArea} />}
+                <div className="annualReadout">
+                  <small>
+                    {tr(area < 0 ? "National" : world.cities[area].label)}{" "}
+                    {tr("figures ·")} {yearLabel(shown)}
+                  </small>
+                  {!reading && <h3>{tr(statLabel(stat))}</h3>}
+                  <p className="archiveValue">
+                    <strong>{format(stat, series[shown])}</strong>{" "}
+                    {tr(statUnit(stat))}
+                  </p>
+                </div>
+                <div
+                  className="historyPlot"
+                  role="group"
+                  aria-label={tr("Published annual statistics")}
+                  onPointerLeave={() => setHover(null)}
+                  onBlur={() => setHover(null)}
+                >
+                  {series.map((v, k) => (
+                    <button
+                      key={k}
+                      aria-pressed={t === k}
+                      className={
+                        active && k >= active.start && k < (active.end ?? pub)
+                          ? "inEra"
+                          : ""
+                      }
+                      onPointerEnter={() => setHover(k)}
+                      onFocus={() => setHover(k)}
+                      title={
+                        yearLabel(k) +
+                        " · " +
+                        format(stat, v) +
+                        " " +
+                        tr(statUnit(stat))
+                      }
+                      aria-label={tr(yearLabel(k) + " · " + format(stat, v))}
+                      onClick={() => {
+                        select(null);
+                        pickYear(k);
+                      }}
+                    >
+                      <span
+                        style={{ height: Math.max(2, (100 * v) / max) + "%" }}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <div className="eraScale">
+                  <span>{yearLabel(0)}</span>
+                  <span>{yearLabel(Math.floor(pub / 2))}</span>
+                  <span>{yearLabel(pub - 1)}</span>
+                </div>
+                {active && (
+                  <div className="eraLegend">
+                    <span>
+                      {tr(
+                        active.start < pub
+                          ? active.name
+                          : "Annual figures pending",
+                      )}
+                    </span>
+                    <span>{yearLabel(t)}</span>
+                  </div>
+                )}
+                {!!sectors.length && (
+                  <p>
+                    {tr("Leading sectors ·")}{" "}
+                    {sectors
+                      .slice(0, 3)
+                      .map(
+                        ([name, share]) =>
+                          tr(name) + " " + Math.round(share * 100) + "%",
+                      )
+                      .join(" · ")}
+                  </p>
+                )}
+                <Investigation
+                  rep={rep}
+                  g={g}
+                  stat={stat}
+                  t={t}
+                  area={area}
+                  setArea={(i) => {
+                    setArea(i);
                     reveal();
                   }}
-                  revisit={(era) => openEra(era.name + era.start)}
+                  setStat={chooseStat}
+                  setPick={(year) => {
+                    select(null);
+                    pickYear(year ?? pub - 1);
+                    reveal();
+                  }}
+                  eras={eras}
+                  reading={reading}
                 />
-              )}
-              <small>
-                {tr("Press clippings ·")}{" "}
-                {tr(picked ? period(picked) : "Through " + yearLabel(through))}
-              </small>
-              <h3>{tr("In the news")}</h3>
-              {(picked || t < pub - 1) && (
-                <button className="historyReset" onClick={() => openEra("")}>
-                  <RotateCcw size={12} /> {tr("All eras · latest year")}
-                </button>
-              )}
-              <News
-                rep={rep}
-                g={g}
-                t={t}
-                pub={pub}
-                area={area}
-                eras={eras}
-                picked={picked}
-              />
+              </div>
+              <div className="archiveNews" key={[area, t, selected].join("-")}>
+                {reading && (
+                  <EraLeads
+                    reading={reading}
+                    pub={pub}
+                    setStat={chooseStat}
+                    follow={(era, year) => {
+                      select(null);
+                      setFollowUp({ era, year });
+                      setPick(year);
+                      reveal();
+                    }}
+                    revisit={(era) => openEra(era.name + era.start)}
+                  />
+                )}
+                <small>
+                  {tr("Press clippings ·")}{" "}
+                  {tr(
+                    picked ? period(picked) : "Through " + yearLabel(through),
+                  )}
+                </small>
+                <h3>{tr("In the news")}</h3>
+                {(picked || t < pub - 1) && (
+                  <button className="historyReset" onClick={() => openEra("")}>
+                    <RotateCcw size={12} /> {tr("All eras · latest year")}
+                  </button>
+                )}
+                <News
+                  rep={rep}
+                  g={g}
+                  t={t}
+                  pub={pub}
+                  area={area}
+                  eras={eras}
+                  picked={picked}
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
   );
@@ -558,12 +602,16 @@ function Investigation({
           <h3>
             {tr("Outlook for")} {yearLabel(t + 1)}
           </h3>
-          <p>
-            {tr("Central estimate")} <strong>{fmt(forecast.estimate)}</strong>{" "}
-            {tr(statUnit(stat))}
-            {tr(". Plan for a low year of")} {fmt(forecast.low)}{" "}
-            {tr("or a high year of")} {fmt(forecast.high)}.
-          </p>
+          <Metrics
+            items={[
+              [tr("Low estimate"), fmt(forecast.low)],
+              [
+                tr("Central estimate"),
+                fmt(forecast.estimate) + " " + tr(statUnit(stat)),
+              ],
+              [tr("High estimate"), fmt(forecast.high)],
+            ]}
+          />
           <p>
             {tr("The range uses the 80th percentile of errors across")}{" "}
             {forecast.trials}{" "}

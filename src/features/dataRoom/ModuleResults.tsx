@@ -1,3 +1,4 @@
+import { Metrics } from "../../components/Metrics";
 import type { Game } from "../../engine/model";
 import { modulePeriod } from "../../engine/moduleBook";
 import { monthOf } from "../../engine/analytics";
@@ -43,41 +44,55 @@ export function ModuleResults({
     ) ?? [];
   if (!rows.length && !totals && !cases.length) return null;
   return (
-    <Box title={title}>
+    <Box
+      title={title}
+      help={tr(
+        "Direct business by insured object. Bundled premium is split using standard module prices. Extras receive their share of actual premium. Expected losses use historical risk before fraud and events. Paid margin excludes expenses and open reserves.",
+      )}
+    >
       {totals && (
         <>
-          <p>
-            <strong>
-              {totals.reports} {tr("closed reports ·")} {totals.zero}{" "}
-              {tr("with nothing due")}
-            </strong>
-          </p>
-          <p>
-            {tr("Filed")} {money(totals.reported)}{" "}
-            {tr("· Eligible after item checks")} {money(totals.eligible)}{" "}
-            {tr("· Less customer share")} {money(totals.share)}
-            {tr(", caps")} {money(totals.capped)} {tr("and excess")}{" "}
-            {money(totals.excess)} {tr("· Due")} {money(totals.due)}{" "}
-            {tr("· Paid")} {money(totals.paid)}
-          </p>
+          <Metrics
+            items={[
+              [tr("Closed reports"), totals.reports],
+              [tr("Nothing due"), totals.zero, totals.zero / totals.reports],
+              [tr("Filed"), money(totals.reported)],
+              [tr("Eligible"), money(totals.eligible)],
+              [tr("Due"), money(totals.due)],
+              [tr("Paid"), money(totals.paid)],
+            ]}
+          />
+          <details>
+            <summary>{tr("Deductions")}</summary>
+            <Metrics
+              items={[
+                [tr("Customer share"), money(totals.share)],
+                [tr("Caps"), money(totals.capped)],
+                [tr("Deductible"), money(totals.excess)],
+              ]}
+            />
+          </details>
         </>
       )}
       {!!cases.length && (
-        <p>
-          {cases.length} {tr("disputes ·")}{" "}
-          {cases.filter((c) => c.assessment!.penalty && c.appeal).length}{" "}
-          {tr("appealed complaints ·")}{" "}
-          {cases.filter((c) => c.assessment!.penalty).length}{" "}
-          {tr("adverse findings ·")}{" "}
-          {money(cases.reduce((n, c) => n + c.assessment!.saved!, 0))}{" "}
-          {tr("overpayments prevented")}
-        </p>
+        <Metrics
+          items={[
+            [tr("Disputes"), cases.length],
+            [
+              tr("Appealed complaints"),
+              cases.filter((c) => c.assessment!.penalty && c.appeal).length,
+            ],
+            [
+              tr("Adverse findings"),
+              cases.filter((c) => c.assessment!.penalty).length,
+            ],
+            [
+              tr("Overpayments prevented"),
+              money(cases.reduce((n, c) => n + c.assessment!.saved!, 0)),
+            ],
+          ]}
+        />
       )}
-      <p>
-        {tr(
-          "Direct business by insured object. Bundled premium is split using standard module prices. Extras receive their share of actual premium. Expected losses use historical risk before fraud and events. Paid margin excludes expenses and open reserves.",
-        )}
-      </p>
       <div className="researchScroll">
         <table>
           <thead>

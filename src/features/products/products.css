@@ -94,12 +94,6 @@
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 15px;
 }
-.loyalty strong {
-  display: block;
-  font-size: var(--metric-size);
-  font-variant-numeric: tabular-nums;
-  margin-top: 6px;
-}
 .tenureBands > div {
   display: grid;
   grid-template-columns: 100px auto 68px;
@@ -156,6 +150,12 @@
 .productBar {
   margin-bottom: 12px;
   flex-wrap: wrap;
+}
+.productBar > .danger {
+  margin-left: auto;
+}
+.retireProduct .actions {
+  justify-content: flex-end;
 }
 .pickLine {
   position: relative;
@@ -223,7 +223,7 @@
 .nationalMarket {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
@@ -257,12 +257,16 @@
 }
 .tariffMetrics {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-self: center;
   border-left: 1px solid var(--line);
 }
 .tariffMetrics > div {
-  padding: 7px 12px;
-  align-content: center;
+  align-content: start;
+  padding: 8px 12px 2px;
+}
+.tariffMetrics p {
+  line-height: 1.15;
 }
 .tariffMetrics > div:nth-child(-n + 2) {
   border-bottom: 1px solid var(--line);
@@ -271,7 +275,6 @@
   border-right: 1px solid var(--line);
 }
 .tariffMetrics strong {
-  font: 700 var(--metric-size) "Space Grotesk";
   margin-right: 8px;
 }
 .tariffMetrics b {
@@ -478,6 +481,14 @@
   box-shadow: inset 3px 0 var(--gold);
 }
 @container (max-width:980px) {
+  .nationalMarket {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 12px;
+  }
+  .nationalMarket > div:nth-child(odd) {
+    border: 0;
+    padding-left: 0;
+  }
   .tariffForecast,
   .tariffGrid {
     grid-template-columns: 1fr;
@@ -487,7 +498,7 @@
     border-left: none;
   }
   .tariffMetrics > div {
-    padding: 2px 7px;
+    padding-inline: 7px;
     border: 0 !important;
   }
   .tariffForecast {
@@ -497,7 +508,7 @@
     font-size: 16px;
   }
 }
-@container (max-width:630px) {
+@container (max-width:500px) {
   .nationalMarket {
     grid-template-columns: 1fr;
     gap: 8px;
@@ -506,6 +517,8 @@
     border: 0;
     padding-left: 0;
   }
+}
+@container (max-width:630px) {
   .moduleRow {
     grid-template-columns: 1fr 1fr 1fr;
   }

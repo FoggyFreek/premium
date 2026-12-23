@@ -11,6 +11,8 @@ import {
 } from "./partners";
 import { news } from "./actions";
 import { covers, lineMeasures } from "./risk";
+import { legalCapacity, legalWork } from "./legal";
+import { juristTeam } from "./systems";
 
 export const renewalDays = 30;
 export const maxDiscount = 60;
@@ -73,12 +75,47 @@ export function bidPreview(o: Offer, cuts: BidCuts) {
   };
 }
 
-function respond(o: Offer, cuts: BidCuts) {
+// LexAid saves administration on shared files. At renewal, a staffed desk
+// gives room to cut distribution, never unrelated fees or an upfront price.
+export const deskDiscount = 20;
+export function deskTerms(g: Game, id: number) {
+  const o = g.offers[id];
+  const renewal = o?.deal.renewal;
+  if (!renewal || o.line !== 7 || o.services.claims)
+    return { credit: 0, reason: "unavailable" } as const;
+  if (
+    g.rd.done.legalDesk === undefined ||
+    g.rd.done.legalDesk > renewal.day - 90 ||
+    !g.teams[juristTeam].hired.some((day) => day <= renewal.day - 90)
+  )
+    return { credit: 0, reason: "tenure" } as const;
+  if (!renewal.earned || !g.legal.internal)
+    return { credit: 0, reason: "experience" } as const;
+  if (!g.rules.legal || legalCapacity(g) < legalWork(g))
+    return { credit: 0, reason: "capacity" } as const;
+  // The shared service can only replace half of the original distribution fee.
+  const floor = world.partners[id].commission / 2;
+  const credit = Math.max(
+    0,
+    Math.min(
+      deskDiscount,
+      Math.floor(100 * (1 - floor / renewal.fees.distribution) + 1e-8),
+    ),
+  );
+  return { credit, reason: credit ? "ready" : "limit" } as const;
+}
+export const distributionCredit = (g: Game, id: number) =>
+  deskTerms(g, id).credit;
+
+function respond(o: Offer, cuts: BidCuts, credit: number) {
   const { renewal, happiness } = o.deal;
   // A cut on each recurring fee costs twice the same discount on a purchase.
   const discount =
     (cuts.price ?? 0) +
-    2 * ((cuts.distribution ?? 0) + (cuts.accept ?? 0) + (cuts.claims ?? 0));
+    2 *
+      (Math.max(0, (cuts.distribution ?? 0) - credit) +
+        (cuts.accept ?? 0) +
+        (cuts.claims ?? 0));
   const gap = renewal
     ? (renewal.loss ?? 0) - 0.7
     : o.estimate - reportedLoss(o);
@@ -136,7 +173,7 @@ export function counterPartner(
     if (cuts[key] && (!ask[key] || bid[key] >= ask[key] || bid[key] <= 0))
       return;
   }
-  const { next, response } = respond(o, cuts);
+  const { next, response } = respond(o, cuts, distributionCredit(g, id));
   d.bids.push({ ...cuts });
   d.happiness = next;
   d.response = response;

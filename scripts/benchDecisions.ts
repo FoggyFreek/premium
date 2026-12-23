@@ -1,0 +1,277 @@
+import { studyLeads } from "../src/engine/analystAdvice";
+import { runningStudies } from "../src/engine/analytics";
+import { initiatives } from "../src/engine/initiatives";
+import { economicYear } from "../src/engine/economy";
+import {
+  balance,
+  capital,
+  clamp,
+  required,
+  snapRegion,
+  type Action,
+  type Game,
+  type Product,
+} from "../src/engine/model";
+import {
+  bidAmounts,
+  bidLimit,
+  bidPreview,
+  dealReputation,
+  reportedLoss,
+} from "../src/engine/partnerDeals";
+import type { Offer, Services } from "../src/engine/partners";
+import {
+  capacity,
+  defaultPlan,
+  quotePlan,
+  type Plan,
+} from "../src/engine/prevention";
+import { productResearch, type Research } from "../src/engine/productResearch";
+import { officePreview } from "../src/engine/offices";
+import { branchOutlook } from "../src/engine/review";
+import { dataDown, studySlots } from "../src/engine/systems";
+import { opportunity } from "../src/engine/underwriting";
+
+type Send = (action: Action) => void;
+type Line = Research["lines"][number];
+const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+
+// Review one investment at a time. Keep a capital cushion and allow
+// half a year for the extra policies to build up before counting full returns.
+export function expansion(g: Game, targets: number[]) {
+  if (g.offices.some((o) => o.opens)) return;
+  let best = 0,
+    order: Extract<Action, { kind: "branch" }> | undefined;
+  for (const [area, target] of targets.entries()) {
+    const plan = officePreview(g, area);
+    if (
+      !plan?.canBuild ||
+      plan.level > target ||
+      capital(g) - plan.price < required(g) * g.p.buffer
+    )
+      continue;
+    const outlook = branchOutlook(g, area)!;
+    if (outlook.extraHandlers) continue;
+    const years = (365 * g.p.years - g.day - plan.days) / 365 - 0.5;
+    const gain = Math.max(0, years) * outlook.net - plan.price;
+    if (gain > best) {
+      best = gain;
+      order = { kind: "branch", area, level: plan.level };
+    }
+  }
+  return order;
+}
+
+// Price from the launch screen alone. Shrink sparse experience back to
+// published risks and anchor each review to today's market, not the last edit.
+export function tariff(r: Line, current: Product): Product {
+  const trend = mean(
+    r.national.map((h) => clamp((h.change ?? 0) / 100, -0.5, 0.5)),
+  );
+  const loss = r.book.loss ?? 0.6;
+  const margin =
+    r.book.claims >= 30 ? clamp((loss - 0.6) * 0.2, -0.05, 0.1) : 0;
+  const { min, max } =
+    balance.values[("rate" + r.line) as keyof typeof balance.values];
+  const base = clamp(
+    Math.round(r.market * (1.05 + 0.15 * trend + margin)),
+    min,
+    max,
+  );
+  const regions = r.provinces.map((p) => {
+    const relative = mean(
+      p.rates.map((h, i) =>
+        clamp(h.recent / Math.max(0.001, r.national[i].recent) - 1, -0.5, 0.5),
+      ),
+    );
+    const local = p.claims >= 20 && p.loss !== null ? p.loss - loss : 0;
+    return snapRegion(1 + clamp(relative * 0.25 + local * 0.2, -0.1, 0.2));
+  });
+  return { ...current, base, regions };
+}
+
+// Rebase on the opening tariff so whole-euro rounding never compounds.
+export function indexPrices(
+  g: Game,
+  opening: (number | undefined)[],
+  send: Send,
+) {
+  const index = economicYear(g.seed, g.period).index;
+  if (index === 1) return;
+  for (const [line, product] of g.products.entries()) {
+    const original = opening[line];
+    if (!product || product.partner !== undefined || original === undefined)
+      continue;
+    const { min, max } =
+      balance.values[("rate" + line) as keyof typeof balance.values];
+    const base = clamp(Math.round(original * index), min, max);
+    if (base !== product.base)
+      send({ kind: "product", line, value: { ...product, base } });
+  }
+}
+
+export function reviewPrices(g: Game, send: Send, studies = true) {
+  if (!g.teams[3].count || dataDown(g)) return;
+  for (const r of productResearch(g).lines) {
+    const x = g.products[r.line];
+    if (!x) continue;
+    // Test a cheaper and a dearer quote on the editor's contribution curve.
+    const draft = tariff(r, x);
+    const { min, max } =
+      balance.values[("rate" + r.line) as keyof typeof balance.values];
+    const { value } = [1, 0.9, 1.1]
+      .map((scale) => {
+        const value = {
+          ...draft,
+          base: clamp(Math.round(draft.base * scale), min, max),
+        };
+        return {
+          value,
+          contribution: opportunity(g, r.line, value).contribution,
+        };
+      })
+      .sort((a, b) => b.contribution - a.contribution)[0];
+    if (
+      value.base !== x.base ||
+      value.regions!.some((v, i) => v !== (x.regions?.[i] ?? 1))
+    )
+      send({ kind: "product", line: r.line, value });
+  }
+  // The analyst desk can detect a peril spike hidden in a profitable line.
+  if (!studies || !g.months.length || runningStudies(g).length >= studySlots(g))
+    return;
+  const months = g.months.slice(-12);
+  const lead = studyLeads(g, months, -1).find(
+    ({ focus }) =>
+      !g.studies.some(
+        (s) =>
+          g.day - s.day < 180 &&
+          s.focus.line === focus.line &&
+          s.focus.peril === focus.peril,
+      ),
+  );
+  if (lead)
+    send({
+      kind: "study",
+      focus: lead.focus,
+      metric: lead.metric,
+      from: months[0].m,
+      to: months.at(-1)!.m,
+    });
+}
+
+// Negotiate the largest annual fee, or the upfront price late in the term.
+// Only submitted bids reveal a response. A refusal leaves room to ask for less.
+export function negotiate(
+  o: Offer,
+  id: number,
+  services: Services,
+  yearsLeft: number,
+  send: Send,
+  credit = 0,
+) {
+  const { deal } = o;
+  const { renewal } = deal;
+  const ask = bidAmounts(o, services);
+  const fee = (["distribution", "accept", "claims"] as const).reduce((a, b) =>
+    ask[a] >= ask[b] ? a : b,
+  );
+  const key = credit
+    ? "distribution"
+    : ask.price > ask[fee] * o.premium * yearsLeft
+      ? "price"
+      : fee;
+  const gap = renewal
+    ? (renewal.loss ?? 0) - 0.7
+    : o.estimate - reportedLoss(o);
+  const trust = dealReputation(o);
+  if (trust < 35 || !ask[key]) return;
+  const request = clamp(
+    5 + Math.floor((trust - 50) / 10) + Math.round(30 * Math.max(0, gap)),
+    2,
+    10,
+  );
+  for (let i = deal.bids.length; i < bidLimit; i++) {
+    if (deal.response && deal.response !== "refused") break;
+    const cut =
+      credit +
+      (key === "price" ? 2 : 1) * (i ? Math.floor(request / 2) : request);
+    const cuts = { [key]: cut };
+    if (bidPreview(o, cuts)[key] >= ask[key]) break;
+    send({ kind: "counterPartner", id, services, cuts });
+    if (deal.bids.length === i) break;
+  }
+}
+
+// Concentrate the planner on the costliest reported perils. Compare marginal
+// savings per occupied day including seasonality, overlap and the term end.
+export function targetedPlan(g: Game) {
+  if (
+    !g.policies ||
+    dataDown(g) ||
+    g.prevention.filter((r) => !r.finished).length >= capacity(g)
+  )
+    return;
+  const risks = productResearch(g)
+    .lines.flatMap(({ line, perils }) =>
+      perils.map(({ claims, cost }, peril) => ({ line, peril, claims, cost })),
+    )
+    .filter((r) => r.claims >= 5 && r.cost > 0)
+    .sort((a, b) => b.cost - a.cost)
+    .slice(0, 3);
+  let best = 0,
+    plan: Plan | undefined;
+  for (const x of initiatives) {
+    if (
+      !risks.some((r) => x.targets[r.line]?.includes(r.peril)) ||
+      (!x.freq && !x.sev)
+    )
+      continue;
+    for (const [weeks, budget] of [
+      [4, 0],
+      [8, 1],
+      [16, 2],
+    ]) {
+      const p = {
+        ...defaultPlan(g, x.id),
+        weeks,
+        budget,
+        cap: x.unit ? 50000 : 0,
+      };
+      const q = quotePlan(g, p);
+      const score = (q.saved - q.total) / weeks;
+      if (
+        !q.error &&
+        q.total < g.cash - required(g) &&
+        q.saved > 1.2 * q.total &&
+        score > best
+      ) {
+        plan = p;
+        best = score;
+      }
+    }
+  }
+  return plan;
+}
+
+// Fund local sponsorship where a modest audience can still earn full credit.
+export function communityPlan(g: Game) {
+  if (g.rep >= 70 || g.policies < 1000) return;
+  let best = 0,
+    plan: Plan | undefined;
+  for (const area of g.offices.keys()) {
+    const p = { ...defaultPlan(g, "local"), area };
+    const q = quotePlan(g, p);
+    const score = (q.peak * Math.min(1, q.count / 1000)) / q.total;
+    if (
+      !q.error &&
+      q.fatigue >= 0.9 &&
+      q.total < g.cash - required(g) &&
+      score > best
+    ) {
+      plan = p;
+      best = score;
+    }
+  }
+  return plan;
+}

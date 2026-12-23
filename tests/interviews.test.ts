@@ -552,8 +552,8 @@ test("editor products offer a fraud interview after a coverage review and replay
 });
 
 test("actual filings replay questions, review date and result across saves", () => {
-  // The first interview on this weather calendar is the clinic case.
-  const g = create(23),
+  // This seed produces a clinic case as the first interview.
+  const g = create(52),
     logs: Playtest["logs"] = [];
   function play(action: Action) {
     logs.push({ day: g.day, kind: "decision", action });

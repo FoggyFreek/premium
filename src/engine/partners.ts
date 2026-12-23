@@ -1,4 +1,6 @@
 import { partnerCostFactor, partnerOversight } from "./hr";
+import { economicYear } from "./economy";
+import { marketAccess } from "./offices";
 // Partner portfolios. Each offer is a real book of households on one product line.
 // Signing buys the book: its policies join the company register with the partner's
 // terms, and claims, renewals, fraud and analytics run through the normal engine.
@@ -290,7 +292,7 @@ export function publishOffer(g: Game, i: number) {
   const bonus = trust > 0;
   const tariff = 1 + (bonus ? 0.2 : 0.12) * trust;
   const cycle = partnerCycle(g, o.line, g.day);
-  const factor = partnerIndex(g.day) * cycle * tariff;
+  const factor = partnerIndex(g, g.day) * cycle * tariff;
   o.price = Math.round(o.price * (1 - (bonus ? 0.5 : 0.35) * trust));
   o.base *= factor;
   o.premium *= factor;
@@ -348,8 +350,8 @@ export function refreshOffers(g: Game) {
 }
 
 // Shared long-run inflation is indexed at renewal. Local shocks still matter.
-function partnerIndex(day: number) {
-  return 1 + Math.min(0.6, 0.04 * Math.max(0, Math.floor((day - 1) / 365) - 4));
+function partnerIndex(g: Game, day: number) {
+  return economicYear(g.seed, Math.floor((day - 1) / 365)).index;
 }
 
 // Partners sell in the same market. A book bought in a hard year earns less
@@ -378,9 +380,9 @@ export function agreementTerms(g: Game, i: number) {
   const terms = partnerTerms(
     (o.base *
       partnerPlans[o.plan].rate *
-      partnerIndex(g.day) *
+      partnerIndex(g, g.day) *
       partnerCycle(g, o.line, g.day)) /
-      (partnerIndex(o.arrives) * partnerCycle(g, o.line, o.arrives)),
+      (partnerIndex(g, o.arrives) * partnerCycle(g, o.line, o.arrives)),
     i,
     o.services,
     o.deal.fees,
@@ -486,7 +488,7 @@ function place(
     info.accept.conduct &&
     random(g) < info.accept.conduct * count * (1 - 0.5 * partnerOversight(g))
   ) {
-    complain(g);
+    complain(g, "partners");
     news(g, info.name + " · Complaint about a policy it sold for you");
   }
   issue(
@@ -590,7 +592,26 @@ export function terminate(g: Game, i: number) {
   );
 }
 
-function salesChance(g: Game, a: Person, i: number) {
+export function partnerRenewal(g: Game, a: Person, i: number) {
+  const o = g.offers[i], info = world.partners[i];
+  const keep =
+    g.suspended > g.day
+      ? 0
+      : info.retention +
+        partnerPlans[o.plan].keep +
+        0.5 * a.service +
+        (g.rep - 50) / 400;
+  const renewal = g.suspended > g.day ? 0 : caseModifier(g, "renewal", a.line);
+  const chance =
+    clamp(
+      keep *
+        demandFactor(o.deal, a.line, a.segment) *
+        (1 + customerEffect(g, a, i, "retention")),
+    ) + renewal;
+  return { chance, renewal };
+}
+
+export function salesChance(g: Game, a: Person, i: number) {
   const o = g.offers[i];
   if (excluded(o.deal, a.line, a.segment)) return 0;
   return clamp(
@@ -635,22 +656,9 @@ export function partnerTurn(g: Game, a: Person): boolean {
     drop(g, a, i, a.count);
     return true;
   }
-  const keep =
-    g.suspended > g.day
-      ? 0
-      : info.retention +
-        partnerPlans[o.plan].keep +
-        0.5 * a.service +
-        (g.rep - 50) / 400;
   const count = a.count;
-  const renewal = g.suspended > g.day ? 0 : caseModifier(g, "renewal", a.line);
+  const { chance, renewal } = partnerRenewal(g, a, i);
   const roll = random(g);
-  const chance =
-    clamp(
-      keep *
-        demandFactor(o.deal, a.line, a.segment) *
-        (1 + customerEffect(g, a, i, "retention")),
-    ) + renewal;
   const trust = (g.rep - 50) / 400 + renewal;
   const issued =
     roll < chance && place(g, a, agreementTerms(g, i), count, true, condition);
@@ -692,10 +700,10 @@ export function directReach(g: Game, a: Person) {
       (state === "ended" && a.owner === 0)
     )
       return 0;
-    return 1;
+    return a.owner === 0 ? 1 : marketAccess(g, a.area);
   }
   if (a.owner === 0) return 1;
-  let reach = 1;
+  let reach = marketAccess(g, a.area);
   for (const [i, o] of g.offers.entries()) {
     if (o.reach && active(g, i) && fits(world.partners[i], a))
       reach *= 1 - salesChance(g, a, i);

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { act } from "../src/engine/actions";
+import { costPressure, economicYear } from "../src/engine/economy";
 import { marketLevel, tightness } from "../src/engine/marketCycle";
 import {
   marketMovers,
@@ -8,7 +9,15 @@ import {
   rateOutlook,
   yearlyChange,
 } from "../src/engine/marketOutlook";
-import { create, defaults, market, standard, world } from "../src/engine/model";
+import {
+  create,
+  defaults,
+  market,
+  marketBase,
+  marketFrequency,
+  standard,
+  world,
+} from "../src/engine/model";
 import { agreementTerms, publishOffer } from "../src/engine/partners";
 import { tick } from "../src/engine/tick";
 import { opportunity } from "../src/engine/underwriting";
@@ -22,6 +31,28 @@ const seeds = Array.from(
   { length: 40 },
   (_, i) => (7001 + Math.imul(i, 0x9e3779b1)) >>> 0,
 );
+
+test("rivals follow the general index while temporary claims spikes stay local", () => {
+  const g = create(72);
+  g.period = 6;
+  g.day = 6 * 365 + 1;
+  const { index, pressure } = economicYear(g.seed, g.period);
+  close(costPressure(g, 3) - costPressure(g, 1), pressure.points);
+  for (const line of [3, 1]) {
+    const risk = marketFrequency(g.seed, line, g.period);
+    const frequency = Math.min(1.18, Math.max(0.88, 1 + 0.65 * (risk - 1)));
+    const prior =
+      g.p["rate" + line] * frequency * marketLevel(g.p, g.seed, line, g.day);
+    close(marketBase(g.p, g.seed, line, g.period, g.day) / prior, index);
+  }
+  const offer = g.offers[0];
+  const cycle = (day: number) =>
+    1 + g.p.cycle * tightness(g.seed, offer.line, day);
+  close(
+    agreementTerms(g, 0).base / offer.base,
+    (index * cycle(g.day)) / cycle(offer.arrives),
+  );
+});
 
 test("each product has its own bounded market cycle and every world differs", () => {
   for (const seed of seeds)
@@ -83,24 +114,28 @@ test("both soft and hard markets remain on offer late in a long game", () => {
 });
 
 test("only analysts forecast rates, and skilled teams come closer", () => {
-  const error = (skill: number) => {
+  const error = (skill: number, period: number) => {
     let total = 0;
     for (const seed of seeds) {
       const g = create(seed);
       g.office = 0;
-      g.day = 400;
-      g.period = 1;
+      g.period = period;
+      g.day = g.period * 365 + 35;
       assert.equal(rateOutlook(g, 0), null);
       Object.assign(g.teams[3], { count: 1, skill, sick: 0, load: 0 });
       const forecast = rateOutlook(g, 0)!;
+      const inflation = 1 + economicYear(seed, period).inflation / 100;
       const actual =
-        marketLevel(g.p, seed, 0, 765) / marketLevel(g.p, seed, 0, 400) - 1;
+        (marketLevel(g.p, seed, 0, g.day + 365) * inflation) /
+          marketLevel(g.p, seed, 0, g.day) -
+        1;
       assert.ok(Math.abs(forecast.change - actual) <= forecast.margin);
       total += Math.abs(forecast.change - actual);
     }
     return total;
   };
-  assert.ok(error(5) < error(1));
+  assert.ok(error(5, 1) < error(1, 1));
+  assert.ok(error(5, 6) < error(1, 6));
 });
 
 test("rivals ignore a small discounter and answer a large one", () => {
@@ -135,7 +170,11 @@ test("partner tariffs move with their market and keep the quoted loss in step", 
   close(loss / o.loss, level(o.arrives));
   const quoted = o.base;
   g.day += 800;
-  close(agreementTerms(g, 0).base / quoted, level(g.day) / level(o.arrives));
+  close(
+    agreementTerms(g, 0).base / quoted,
+    (economicYear(g.seed, Math.floor((g.day - 1) / 365)).index * level(g.day)) /
+      level(o.arrives),
+  );
 });
 
 test("every ranked world opens with a choice of workable products", () => {
@@ -154,6 +193,16 @@ test("market headlines render in Dutch", () => {
   const tr = translator("news");
   setLanguage("nl");
   try {
+    assert.equal(
+      tr("Economy · Weak demand · Annual inflation 0.88% · Review pricing"),
+      "Economie · Zwakke vraag · Jaarinflatie 0,88% · Controleer je tarieven",
+    );
+    assert.equal(
+      tr(
+        "Temporary claims costs · Travel and Liability · +33 pp above general inflation since launch",
+      ),
+      "Tijdelijk hogere schadekosten · Reis en Aansprakelijkheid · +33 procentpunt boven de algemene inflatie sinds de start",
+    );
     assert.equal(
       tr(
         "Market rates in one year · Car +14%, Liability -9% · Compare your prices",

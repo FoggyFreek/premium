@@ -1,7 +1,32 @@
-// node --import tsx scripts/rankedLab.mjs [systems|tune|final|cash|ethics|events|markets|shorts]
+// node --import tsx scripts/rankedLab.mjs [systems|tune|final|cash|ethics|events|markets|shorts|offices|officeControl|oneOffice|bench|bench10|bench20]
+// Run the ranked benchmarks through bench.mjs for a faster prebuilt bot.
 import { challenges, startCompany, result } from "../src/engine/campaign.ts";
 import { eventLog } from "./eventLog.mjs";
+import { tracer } from "./timeline/trace.ts";
+import { benchmarks, benchmarkRuns } from "./benchStrategies.mjs";
 import {
+  communityPlan,
+  expansion,
+  indexPrices,
+  negotiate,
+  reviewPrices,
+  targetedPlan,
+} from "./benchDecisions.ts";
+import { schedule } from "../src/engine/coverage.ts";
+import { distributionCredit } from "../src/engine/partnerDeals.ts";
+import { maintenanceSetting } from "../src/engine/hr.ts";
+import { availableParallelism } from "node:os";
+import {
+  adviceUnits,
+  annualUnits,
+  legalDemand,
+  legalFee,
+  legalWork,
+} from "../src/engine/legal.ts";
+import { juristTeam, bonus } from "../src/engine/systems.ts";
+import { annualSalary, sectorReturn } from "../src/engine/markets.ts";
+import {
+  defaults,
   standard,
   world,
   capital,
@@ -21,28 +46,48 @@ import { defaultPlan, quotePlan, capacity } from "../src/engine/prevention.ts";
 import { initiatives } from "../src/engine/initiatives.ts";
 import { resolve, commissionOf } from "../src/engine/partners.ts";
 import { research } from "./research.ts";
-import { fillBacklog } from "./strategy.ts";
+import { developmentBatch, fillBacklog } from "./strategy.ts";
 import { fork } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-function partners(g, doIt) {
+function partners(g, doIt, negotiateTerms, allowedLines, retainClaims) {
   g.offers.forEach((o, id) => {
     const p = world.partners[id];
-    if (o.deal.renewal) doIt({ kind: "renewPartner", id });
+    if (allowedLines && !allowedLines.includes(String(p.line))) {
+      if (o.state === "pending" && o.arrives <= g.day)
+        doIt({ kind: "decline", id });
+      return;
+    }
+    const yearsLeft = g.p.years - g.day / 365;
+    if (o.deal.renewal) {
+      if (negotiateTerms)
+        negotiate(
+          o,
+          id,
+          o.services,
+          yearsLeft,
+          doIt,
+          distributionCredit(g, id),
+        );
+      if (o.deal.renewal) doIt({ kind: "renewPartner", id });
+    }
     if (o.state === "pending" && o.arrives <= g.day) {
       if (p.migration) return doIt({ kind: "decline", id });
       if (!o.estimate) {
         if (!o.analysis) doIt({ kind: "analyse", id });
         return;
       }
-      const services = resolve(p, { accept: true, claims: true });
+      const services = resolve(p, { accept: true, claims: !retainClaims });
       const buffer = p.line === 2 ? 0.29 : p.line === 3 ? 0.16 : 0.08;
-      const buy =
+      const expectedCost = () =>
         o.estimate +
-          commissionOf(p, services) +
-          o.price / o.premium / 3 +
-          buffer <
-        0.95;
+        commissionOf(p, services, o.deal.fees) +
+        o.price / o.premium / 3 +
+        buffer;
+      if (negotiateTerms && expectedCost() < 0.98)
+        negotiate(o, id, services, yearsLeft, doIt);
+      if (o.state !== "pending") return;
+      const buy = expectedCost() < 0.95;
       doIt({ kind: buy ? "accept" : "decline", id, services });
     } else if (o.state === "signed" && !o.analysis) {
       const last = o.reviews.at(-1);
@@ -148,7 +193,7 @@ function rebalance(g, style, doIt) {
     ? order.slice(-2).map((x) => x.i)
     : [];
   const publicOutlook = (i) =>
-    g.p["return" + i] + openingTrend(g, i, g.day + 1) + g.marketNews.impulse[i];
+    sectorReturn(g, i) + openingTrend(g, i, g.day + 1) + g.marketNews.impulse[i];
   let picks = [];
   if (style === "public") {
     picks = order
@@ -201,6 +246,31 @@ function rebalance(g, style, doIt) {
     if (amount > 0) doIt({ kind: "short", sector, amount });
   }
 }
+// Hybrid hires while the forecast fees exceed a salary. In-house sizes for 80%
+// use, allowing for illness and for waiting files to clear within a month.
+function jurists(g) {
+  const team = g.teams[juristTeam];
+  const capacity =
+    annualUnits * Math.max(0.2, 1 + g.p.productivity * (team.skill - 3));
+  if (g.rd.done.legalDesk !== undefined) {
+    const output =
+      capacity * (1 + bonus(g, "team" + juristTeam)) * (1 - team.sick);
+    return Math.ceil((legalWork(g) + adviceUnits) / (0.85 * output));
+  }
+  const demand = legalDemand(g);
+  const waiting = g.queue.reduce((sum, q) => sum + (q.legal?.units ?? 0), 0);
+  return g.rules.legal === 2
+    ? Math.max(
+        1,
+        Math.ceil(
+          (demand + (waiting * 365) / 30) / (capacity * 0.8 * (1 - team.sick)),
+        ),
+      )
+    : Math.max(
+        0,
+        Math.ceil((demand - annualSalary(g, juristTeam) / legalFee) / capacity),
+      );
+}
 function play(job) {
   const {
     years,
@@ -214,15 +284,51 @@ function play(job) {
     features = [],
   } = job;
   const has = (f) => features.includes(f);
+  const advice = job.roadmap === "legal";
+  // Sensitivity runs replace balance values without editing balance.json. Set
+  // them first: market prices and households are built with the company.
+  if (job.params) Object.assign(defaults, job.params);
   const g = startCompany(
     { years, name: "Lab", mode: "ranked" },
     seed,
     "offline",
   );
-  const doIt = (a) => act(g, a);
+  const decisions = {
+    repriced: 0,
+    bids: 0,
+    agreed: 0,
+    renewed: 0,
+    deskDeals: 0,
+  };
+  const construction = [];
+  const doIt = (a) => {
+    const prior = a.kind === "product" && g.products[a.line];
+    const shared =
+      a.kind === "counterPartner" &&
+      a.cuts.distribution &&
+      distributionCredit(g, a.id);
+    act(g, a);
+    if (prior && prior !== g.products[a.line]) decisions.repriced++;
+    if (a.kind === "counterPartner") {
+      decisions.bids++;
+      if (g.offers[a.id].deal.response === "accepted") {
+        decisions.agreed++;
+        if (shared) decisions.deskDeals++;
+      }
+    }
+    if (a.kind === "renewPartner" && !g.offers[a.id].deal.renewal)
+      decisions.renewed++;
+    if (a.kind === "branch" && g.offices[a.area].opens)
+      construction.push({ day: g.day, area: a.area, level: a.level });
+  };
   doIt({ kind: "office", city });
+  if (has("community") || job.training)
+    doIt({ kind: "rule", key: "training", value: maintenanceSetting(g) });
+  if (job.legal) doIt({ kind: "rule", key: "legal", value: job.legal });
+  const areas = [0, 1, 3, 2].filter((area) => area !== city);
+  let built = 0;
   for (const line of [...lines].map(Number)) {
-    const value = standard(g.p, line);
+    const value = job.pricing ? schedule(g.p, line) : standard(g.p, line);
     value.base = Math.round((value.base * price) / 100);
     value.cover = cover / 100;
     value.excess += extra;
@@ -243,7 +349,33 @@ function play(job) {
     watched = 0,
     worstDay = 0,
     net = 0;
+  const trace = job.timeline ? tracer(g) : undefined;
+  const opening = g.products.map((x) => x?.base);
   while (!g.ending) {
+    // Largest markets first. Retry unfunded projects at the next trading window.
+    if (
+      has("expand") &&
+      built < (has("oneOffice") ? 1 : 6) &&
+      g.day % 90 === 0 &&
+      g.day >= built * 180
+    ) {
+      const area = areas[built % 3];
+      doIt({ kind: "branch", area, level: built < 3 ? 1 : 2 });
+      if (g.offices[area].opens) built++;
+    }
+    // Target levels per province. A regional branch starts as a sales office,
+    // and an unaffordable step is retried.
+    if (has("reviewExpansion")) {
+      if (g.day % 91 === 0) {
+        const order = expansion(g, job.offices);
+        if (order) doIt(order);
+      }
+    } else if (job.offices && g.day >= (job.buildFrom ?? 0))
+      job.offices.forEach((target, area) => {
+        const o = g.offices[area];
+        if (area !== city && !o.opens && o.level < target)
+          doIt({ kind: "branch", area, level: o.level + 1 });
+      });
     for (const c of [...g.cards]) {
       if (has("response") && !has("relief") && c.hazard !== undefined)
         doIt({ kind: "reinforce", id: c.id });
@@ -258,7 +390,7 @@ function play(job) {
             365 /
             g.p.capacity /
             Math.max(0.8, efficiency(g, 1)) +
-            g.queue.length / 100,
+            g.queue.filter((q) => !q.legal).length / 100,
         ),
       );
       peak = Math.max(peak, claims);
@@ -271,15 +403,41 @@ function play(job) {
         +has("ops"),
         +has("hr"),
         +has("advisor"),
-        has("dev") ? 2 : 1,
+        (has("dev") && !job.roadmap) ||
+        (advice && g.rd.done.legalDesk === undefined)
+          ? 2
+          : 1,
       ];
       for (const team of [6, 0, 1, 2, 3, 4, 5, 7, 8]) {
         const delta = counts[team] - g.teams[team].count;
         if (delta) doIt({ kind: "staff", team, delta });
       }
+      if (g.rules.legal) {
+        const count = jurists(g);
+        const delta = count - g.teams[juristTeam].count;
+        if (delta) doIt({ kind: "staff", team: juristTeam, delta });
+      }
       if (counts[3] && !has("noStudies")) research(g);
-      if (has("dev")) fillBacklog(g, "fair");
+      if (job.roadmap) {
+        // Finish the advice desk before general upgrades, then retain one developer.
+        if (!g.rd.active && !g.rd.backlog.length) {
+          const priorities =
+            advice && g.rd.done.legalDesk === undefined
+              ? ["tickets", "legalDesk"]
+              : ["tickets", "rules", "mart", "mfa", "stp"];
+          const projects = developmentBatch(
+            g,
+            priorities,
+            capital(g) - required(g) * g.p.buffer,
+          );
+          if (projects.length) doIt({ kind: "backlog", projects });
+        }
+      } else if (has("dev")) fillBacklog(g, "fair");
     }
+    if (job.pricing === "research" && [0, 182].includes(g.day % 365))
+      reviewPrices(g, doIt, !has("noStudies"));
+    else if (has("annualPricing") && g.day % 365 === 1)
+      indexPrices(g, opening, doIt);
     if (has("dev"))
       g.rd.systems.forEach((s, system) => {
         if (s.outage && !s.outage.helped) doIt({ kind: "hotfix", system });
@@ -291,11 +449,40 @@ function play(job) {
       }
     if (has("response"))
       for (const q of [...g.queue])
-        if (q.score > 70 && q.amount > 1000 && q.partner === undefined) {
+        if (
+          q.score > (has("community") && g.rep < 70 ? 82 : 70) &&
+          q.amount > 1000 &&
+          q.partner === undefined
+        ) {
           investigated++;
           doIt({ kind: "claim", id: q.id, choice: "Investigate" });
         }
-    if (has("partner")) partners(g, doIt);
+    if (has("partner"))
+      partners(
+        g,
+        doIt,
+        has("negotiate"),
+        has("sameLines") ? lines : undefined,
+        has("retainClaims"),
+      );
+    if (has("awareness") && g.day % 182 === 28) {
+      // Alternate a broad invitation with workshops, resting each audience.
+      const key = Math.floor(g.day / 182) % 2 ? "firstCover" : "discover";
+      // Single-campaign controls keep the same dates as the alternating bot.
+      if (!job.onlyKey || job.onlyKey === key) {
+        const plan = defaultPlan(g, key);
+        const q = quotePlan(g, plan);
+        if (!q.error && q.total < g.cash * 0.08) doIt({ kind: "prevent", plan });
+      }
+    }
+    if (has("community") && g.day % 84 === 0) {
+      const plan = communityPlan(g);
+      if (plan) doIt({ kind: "prevent", plan });
+    }
+    if (has("targeted") && g.day % 28 === 0) {
+      const plan = targetedPlan(g);
+      if (plan) doIt({ kind: "prevent", plan });
+    }
     if (has("prevent") && g.day % 56 === 0) prevent(g, doIt);
     if (g.day && g.day % 365 === 0 && (has("xl") || has("stop")))
       doIt({
@@ -333,6 +520,7 @@ function play(job) {
     }
     log?.beforeTick();
     tick(g);
+    trace?.day();
     if (job.strategy) {
       const { gross, fees, borrow } = g.shortBook;
       const now = gross - fees - borrow;
@@ -353,14 +541,36 @@ function play(job) {
     claims,
     costs,
     eligible,
+    completed,
     reason,
     version,
     policies,
     day,
     rep,
   } = result(g);
+  const items = [...g.lineHistory, g.y]
+    .slice(0, g.period + 1)
+    .reduce((t, y) => {
+      for (const [k, v] of Object.entries(y.items ?? {}))
+        t[k] = (t[k] ?? 0) + v;
+      return t;
+    }, {});
   return {
     ...job,
+    built,
+    timeline: trace?.done(),
+    levels: g.offices.map((o, i) => (i === g.office ? 3 : o.level)),
+    construction: items.construction ?? 0,
+    officeOrders: construction,
+    rent: items.rent ?? 0,
+    legalFees: items.legal ?? 0,
+    legalDesk: g.rd.done.legalDesk,
+    partnerFees: items.partners ?? 0,
+    development: items.projects ?? 0,
+    jurists: items["salary" + juristTeam] ?? 0,
+    legalUnits: g.legal,
+    legalOpen: g.queue.filter((q) => q.legal).length,
+    liability: g.lines[7].active,
     shortStats: job.strategy
       ? { ...g.shortBook, net, drawdown, worstDay, watched }
       : undefined,
@@ -382,6 +592,10 @@ function play(job) {
     claims,
     costs,
     eligible,
+    completed,
+    premiumsEveryYear:
+      g.reports.length === years && g.reports.every((r) => r.premium > 0),
+    decisions: job.name ? { ...decisions, discoveries: g.insights } : undefined,
     reason,
     policies,
     day,
@@ -392,12 +606,18 @@ function play(job) {
     investigated,
     measures: g.measureLog,
     partners: g.offers.map((o) => [o.signed, o.reviews.length]),
+    campaignSpend: g.prevention.reduce((sum, r) => sum + r.spent, 0),
     campaigns: g.prevention.filter((x) => x.launched).length,
   };
 }
 const batch = process.argv[2] ?? "systems";
+const benchmark = benchmarks.find((b) => b.batch === batch);
+const timeline = process.argv.includes("--timeline");
 const jobs = [];
-for (const { years, seed } of challenges) {
+// PARAMS='{"rent":0.12}' overrides balance values for one sensitivity batch.
+const params = process.env.PARAMS ? JSON.parse(process.env.PARAMS) : undefined;
+for (const challenge of challenges) {
+  const { years, seed } = challenge;
   const base = {
     years,
     seed,
@@ -407,7 +627,82 @@ for (const { years, seed } of challenges) {
     portfolio: years === 20 ? "346" : "234",
   };
   const full = "ops hr dev partner prevent screen response xl stop advisor";
-  if (batch === "shorts") {
+  if (benchmark) {
+    const runs = benchmarkRuns(
+      benchmark,
+      challenge,
+      Number(process.env.BENCH_SEEDS ?? 24),
+      process.env.BENCH_ONLY,
+    );
+    for (const { strategy, ...run } of runs) {
+      const {
+        name,
+        city,
+        offices,
+        legal,
+        lines,
+        partners = true,
+        retainClaims = false,
+        roadmap,
+        training,
+        pricing,
+        studies = true,
+        campaigns = "standard",
+        onlyKey,
+        negotiate = false,
+        reviewExpansion = false,
+        annualPricing = false,
+      } = strategy;
+      const rest = [...offices].map(Number);
+      jobs.push({
+        ...base,
+        ...run,
+        name,
+        lines: lines ?? "01234567",
+        pricing,
+        roadmap,
+        training,
+        onlyKey,
+        features: [
+          ...(partners ? ["partner"] : []),
+          ...(partners === "sameLines" ? ["sameLines"] : []),
+          ...(retainClaims ? ["retainClaims"] : []),
+          ...(["standard", "community"].includes(campaigns) ? ["prevent"] : []),
+          ...(["community", "targeted", "awareness"].includes(campaigns)
+            ? [campaigns]
+            : []),
+          ...(negotiate ? ["negotiate"] : []),
+          ...(reviewExpansion ? ["reviewExpansion"] : []),
+          ...(annualPricing ? ["annualPricing"] : []),
+          ...(!studies ? ["noStudies"] : []),
+          "dev",
+          "response",
+        ],
+        city,
+        legal,
+        offices: [0, 1, 2, 3].map((a) => (a === city ? 0 : rest.shift())),
+        params,
+      });
+    }
+  } else if (["offices", "officeControl", "oneOffice"].includes(batch)) {
+    for (const city of [0, 1, 2, 3])
+      for (const expand of batch === "offices"
+        ? [false, true]
+        : [batch === "oneOffice"])
+        jobs.push({
+          ...base,
+          city,
+          lines: "01234567",
+          features: [
+            "partner",
+            "prevent",
+            "dev",
+            "response",
+            ...(expand ? ["expand"] : []),
+            ...(batch === "oneOffice" ? ["oneOffice"] : []),
+          ],
+        });
+  } else if (batch === "shorts") {
     for (const strategy of [
       "bonds",
       "fixed",
@@ -515,6 +810,8 @@ for (const { years, seed } of challenges) {
     for (const city of [0, 1, 3]) jobs.push({ ...base, city });
   } else throw Error("Unknown batch");
 }
+// The benchmark records the official seed, so its page is always available.
+for (const job of jobs) job.timeline = timeline || job.official;
 if (process.send) {
   process.on("message", (i) => process.send([i, play(jobs[i])]));
   process.send([-1]);
@@ -524,10 +821,14 @@ if (process.send) {
   const rows = [];
   await Promise.all(
     Array.from(
-      { length: Math.min(8, jobs.length) },
+      {
+        length: Math.min(Math.max(1, availableParallelism() - 1), jobs.length),
+      },
       () =>
         new Promise((resolve, reject) => {
-          const child = fork(process.argv[1], [batch], { windowsHide: true });
+          const child = fork(process.argv[1], process.argv.slice(2), {
+            windowsHide: true,
+          });
           child.on("message", ([i, row]) => {
             if (i >= 0) {
               rows[i] = row;

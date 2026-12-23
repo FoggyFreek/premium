@@ -1,4 +1,4 @@
-import { broadInflation, costPressure } from "./growth";
+import { costPressure, economicYear } from "./economy";
 import { marketLevel } from "./marketCycle";
 import { type Game, marketBase, normal, skill, world } from "./model";
 
@@ -18,7 +18,7 @@ export const yearlyChange = (g: Game, line: number) =>
 // comparison every late market would look soft.
 export function marketRoom(g: Game, line: number) {
   const costs =
-    (1 + costPressure(g, line) / 100) / (1 + broadInflation(g.period) / 100);
+    (1 + costPressure(g, line) / 100) / economicYear(g.seed, g.period).index;
   return marketLevel(g.p, g.seed, line, g.day) / costs;
 }
 export function marketPhase(g: Game, line: number) {
@@ -26,8 +26,8 @@ export function marketPhase(g: Game, line: number) {
   return room > 1.05 ? "Hard" : room < 0.95 ? "Soft" : "Balanced";
 }
 
-// Analysts project the cycle a year ahead. Next year's new era stays unknown. The error is fixed for a quarter and
-// shrinks with the team's effective skill.
+// Analysts carry forward the published rate. They cannot see the next
+// economic turn. The error is fixed for a quarter and shrinks with skill.
 export function rateOutlook(g: Game, line: number) {
   const quality = skill(g, 3);
   if (quality <= 0) return null;
@@ -40,7 +40,9 @@ export function rateOutlook(g: Game, line: number) {
         0 || 1,
   };
   const margin = 0.08 / Math.sqrt(quality);
-  const next = marketLevel(g.p, g.seed, line, g.day + 365);
+  const next =
+    marketLevel(g.p, g.seed, line, g.day + 365) *
+    (1 + economicYear(g.seed, g.period).inflation / 100);
   return {
     change:
       next / marketLevel(g.p, g.seed, line, g.day) -

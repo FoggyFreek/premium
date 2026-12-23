@@ -1,3 +1,13 @@
+.emergency .eventArt {
+  float: right;
+  width: 36%;
+  margin: 0 0 10px 14px;
+  border: 3px double #746a56;
+  border-radius: 3px;
+}
+.emergency .responseOptions {
+  clear: both;
+}
 .dailyPaper,
 .dialog.newsArchive {
   width: min(570px, 94vw);
@@ -176,6 +186,10 @@
 .dailyPaper h2 {
   font: bold clamp(26px, 6vw, 38px)/1.08 Georgia, serif;
   text-wrap: balance;
+}
+/* Initial reading focus keeps Space away from the paid action. */
+.dailyPaper h2[tabindex="-1"]:focus {
+  outline: none;
 }
 .dailyPaper p {
   margin: 10px 0 15px;

@@ -443,6 +443,21 @@ test("all seven layers have records, trends and consistent denominators across t
   );
   assert.match(panel.querySelector(".localRisks")!.textContent, /high theft/);
   assert.equal(panel.querySelector(".office .localRisks"), null);
+  assert.deepEqual(
+    Array.from(
+      panel.querySelectorAll(".office dt"),
+      (label) => label.textContent,
+    ),
+    ["Talent", "Annual rent"],
+  );
+  const brennick = rep.sites.find((s) => s.kind === "city" && s.area === 1)!;
+  try {
+    setLanguage("nl");
+    panel.innerHTML = renderPanel(false, brennick);
+    assert.equal(panel.querySelector(".office dd")?.textContent, "3,5 / 5");
+  } finally {
+    setLanguage("en");
+  }
   const f = familyIndex.travelDisruption;
   const rate = provinceRate(rep, f, 0, t);
   const province = { province: 0 };

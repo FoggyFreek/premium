@@ -9,6 +9,7 @@ export const messageNames = new Map<string, string>([
   ["offer", "Partner offers"],
   ["renewal", "Policy renewals"],
   ["delivery", "R&D deliveries"],
+  ["cyber", "Cyber incidents"],
   ["resignation", "Resignations"],
   ["achievement", "Achievements"],
   ["storm", "Storms"],
@@ -122,6 +123,8 @@ export function mutedHeadline(headline: string) {
     return isMuted("resignation");
   if (headline.startsWith("R&D · ") && headline.includes(" delivered · "))
     return isMuted("delivery");
+  if (/^(Data breach|Ransomware|Regulator informed) · /.test(headline))
+    return isMuted("cyber");
   const [title, response] = headline.split(/ · Response requested$| — /);
   if (response === undefined) return false;
   const request = events.cards.findIndex(

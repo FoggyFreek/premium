@@ -402,6 +402,13 @@
 .kitDialog:has(.kitGuideContent) {
   width: min(820px, 94vw);
 }
+.kitVersion {
+  display: inline-block;
+  margin-left: 12px;
+  color: #64d6be;
+  font-size: 12px;
+  font-weight: 500;
+}
 .kitDialog:has(.kitPreview),
 .kitDialog:has(.kitDetail) {
   width: min(470px, 94vw);

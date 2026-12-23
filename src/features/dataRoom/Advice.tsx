@@ -1,3 +1,4 @@
+import { Metrics } from "../../components/Metrics";
 import { useState } from "react";
 import { ArrowRight, LockKeyhole } from "lucide-react";
 import {
@@ -39,19 +40,18 @@ export function Advice({
   return (
     <>
       <section>
-        <h4>{tr("Regional price checks")}</h4>
-        <p className="vizNote">
-          {tr(
-            "We check up to 12 complete months of your own book for at least 20 claims and a loss ratio of 95% or more, with at least 85% in each half.",
-          )}
-        </p>
-        {!regions.length && (
-          <p>
-            {tr(
-              "No persistent pricing gaps yet. At least six complete months are needed.",
-            )}
-          </p>
-        )}
+        <h4>
+          {tr("Regional price checks")} · {tr("Own book")}
+        </h4>
+        <Metrics
+          items={[
+            [tr("Closed months"), "6–12"],
+            [tr("Claims"), "≥ 20"],
+            [tr("Loss ratio"), "≥ 95%"],
+            [tr("Each half"), "≥ 85%"],
+          ]}
+        />
+        {!regions.length && <p>{tr("No persistent pricing gaps.")}</p>}
         <ul className="adviceList">
           {(expanded ? regions : regions.slice(0, 3)).map((a) => (
             <li key={a.line + "-" + a.area}>
@@ -120,11 +120,7 @@ export function Advice({
       {!!leads.length && (
         <section>
           <h4>{tr("Perils worth investigating")}</h4>
-          <p className="vizNote">
-            {tr(
-              "Across all provinces for the selected period. Follow a lead to review the evidence before paying for a study.",
-            )}
-          </p>
+          <p className="vizNote">{tr("All provinces · Selected period")}</p>
           <ul className="alertList">
             {leads.slice(0, 4).map(({ focus: f, metric, ratio }) => (
               <li key={f.line + "-" + f.peril}>

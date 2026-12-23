@@ -17,6 +17,8 @@ import {
   weeksPerDay,
   disrupt,
   ARCHITECTURE,
+  maintainedSystem,
+  onMaintenance,
   upkeep,
 } from "../src/engine/systems";
 
@@ -151,6 +153,79 @@ test("maintenance sprints are targeted, repeatable and carry no upkeep", () => {
   queue(g, "refactor1");
   work(g);
   assert.equal(g.y.items.projects, 50000);
+});
+
+test("an empty backlog puts the team on maintenance until work is queued", () => {
+  const g = company();
+  g.rd.systems.forEach((s, i) => (s.debt = [30, 10, 40, 10][i]));
+  const before = JSON.stringify(g);
+  assert.equal(onMaintenance(g), true);
+  assert.equal(maintainedSystem(g), 2);
+  assert.equal(JSON.stringify(g), before);
+  work(g, 7);
+  assert.ok(g.rd.systems[2].debt < 40);
+  assert.ok(g.rd.systems[0].debt > 30, "one system at a time");
+  g.rd.systems.forEach((s) => (s.debt = 0));
+  g.rd.maintenance = undefined;
+  assert.equal(maintainedSystem(g), -1);
+  g.rd.systems[3].debt = 50;
+
+  // Too little cash for the next item leaves the team on maintenance.
+  const cash = g.cash;
+  queue(g, "refactor1");
+  assert.equal(onMaintenance(g), false);
+  assert.equal(maintainedSystem(g), -1);
+  g.cash = 0;
+  assert.equal(maintainedSystem(g), 3);
+  g.cash = cash;
+  work(g);
+  assert.equal(g.rd.active?.id, "refactor1");
+  assert.equal(onMaintenance(g), false);
+  assert.equal(maintainedSystem(g), 1);
+  work(g, 40);
+  assert.equal(g.rd.active, null);
+  assert.equal(onMaintenance(g), true);
+  queue(g, "rules");
+  work(g);
+  assert.equal(maintainedSystem(g), -1, "a project is not maintenance");
+  g.rd.active = null;
+  g.teams[ictTeam].count = 0;
+  assert.equal(onMaintenance(g), false);
+  assert.equal(maintainedSystem(g), -1);
+});
+
+test("routine maintenance stays on a system for 14 days or until its debt is gone", () => {
+  const g = company();
+  g.rd.systems.forEach((s) => (s.debt = 40));
+  const days: number[] = [];
+  for (let day = 0; day < 42; day++) {
+    days.push(maintainedSystem(g));
+    if (day === 5) {
+      const saved = deserializeGame(serializeGame(g));
+      assert.deepEqual(saved.rd.maintenance, { system: 0, days: 5 });
+    }
+    const before = g.rd.systems.map((s) => s.debt);
+    work(g);
+    assert.deepEqual(
+      g.rd.systems.flatMap((s, i) => (s.debt < before[i] ? [i] : [])),
+      [days[day]],
+      "the screen names the system that improves",
+    );
+  }
+  for (const start of [0, 14, 28])
+    assert.equal(new Set(days.slice(start, start + 14)).size, 1);
+  assert.equal(new Set(days).size, 3);
+
+  // A clean system frees the team early.
+  const now = maintainedSystem(g);
+  g.rd.systems[now].debt = 0.1;
+  work(g);
+  assert.notEqual(maintainedSystem(g), now);
+  // A project interrupts maintenance and the choice starts fresh afterwards.
+  work(g, 3);
+  queue(g, "refactor1");
+  work(g);
+  assert.equal(g.rd.maintenance, undefined);
 });
 
 test("delivery news lists actual gains, feature access and newly ready projects only", () => {

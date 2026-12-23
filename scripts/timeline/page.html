@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PREMIUM strategy timelines</title>
+    <meta
+      name="description"
+      content="Month-by-month financial results, milestones and staffing for each PREMIUM strategy."
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #f6f6f4;
+        --surface: #ffffff;
+        --ink: #191919;
+        --muted: #666666;
+        --grid: #e6e6e3;
+        --s1: #257de0;
+        --s2: #f47230;
+        --s3: #00b894;
+        --s4: #f2a600;
+        --s5: #ee7fac;
+        --s6: #008a17;
+        --s7: #6a4ce2;
+        --s8: #ec4647;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:where(:not([data-theme="light"])) {
+          color-scheme: dark;
+          --page: #111111;
+          --surface: #191919;
+          --ink: #efefef;
+          --muted: #9c9c9c;
+          --grid: #2e2e2e;
+          --s1: #338ced;
+          --s2: #e76624;
+          --s3: #00a888;
+          --s4: #d28e05;
+          --s5: #e24d8b;
+          --s6: #0aac23;
+          --s7: #9887ef;
+          --s8: #eb6263;
+        }
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --page: #111111;
+        --surface: #191919;
+        --ink: #efefef;
+        --muted: #9c9c9c;
+        --grid: #2e2e2e;
+        --s1: #338ced;
+        --s2: #e76624;
+        --s3: #00a888;
+        --s4: #d28e05;
+        --s5: #e24d8b;
+        --s6: #0aac23;
+        --s7: #9887ef;
+        --s8: #eb6263;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 24px 16px 60px;
+      }
+      h1 {
+        font-size: 28px;
+        letter-spacing: -0.035em;
+        margin: 0;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0;
+      }
+      h3 {
+        font-size: 13px;
+        margin: 12px 0 0;
+      }
+      p {
+        color: var(--muted);
+        margin: 4px 0 12px;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 18px;
+        justify-content: space-between;
+      }
+      .brand {
+        color: var(--s1);
+        font-weight: 750;
+        letter-spacing: 0.15em;
+        font-size: 12px;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 10px 0;
+        background: var(--page);
+      }
+      select {
+        background: var(--surface);
+        color: inherit;
+        font: inherit;
+        padding: 7px 10px;
+        border: 1px solid var(--grid);
+        border-radius: 6px;
+        max-width: 100%;
+      }
+      #strategy {
+        width: 360px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--grid);
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .results {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .results b {
+        color: var(--ink);
+        margin-left: 5px;
+      }
+      .results b + span {
+        margin-left: 18px;
+      }
+      #overview {
+        padding-inline: 8px;
+        margin-bottom: 12px;
+      }
+      #overview[open] {
+        background: var(--surface);
+        padding-block: 8px;
+      }
+      .wide {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 4px 8px;
+        border-bottom: 1px solid var(--grid);
+        white-space: nowrap;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        margin: 8px 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .legend i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        margin-right: 5px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+      }
+      svg text {
+        fill: var(--muted);
+        font-size: 11px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+      #tip {
+        position: fixed;
+        pointer-events: none;
+        background: var(--surface);
+        border: 1px solid var(--grid);
+        border-radius: 6px;
+        padding: 8px 10px;
+        box-shadow: 0 4px 14px #0003;
+        max-width: 320px;
+        display: none;
+        z-index: 2;
+      }
+      #tip b {
+        display: block;
+        margin-bottom: 4px;
+      }
+      #tip span {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      #tip em {
+        display: block;
+        color: var(--muted);
+        font-style: normal;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="bar">
+        <span class="brand">PREMIUM</span>
+        <span class="results" id="about"></span>
+      </header>
+      <nav class="bar">
+        <h1></h1>
+        <div class="bar">
+          <select id="strategy"></select>
+          <select id="language">
+            <option value="en">English</option>
+            <option value="nl">Nederlands</option>
+          </select>
+        </div>
+      </nav>
+      <p id="guide"></p>
+      <details id="overview">
+        <summary></summary>
+        <div class="wide"><table id="summary"></table></div>
+      </details>
+      <div id="timelines"></div>
+    </main>
+    <div id="tip"></div>
+    <script type="application/json" id="data">
+      __DATA__
+    </script>
+    <script>
+      const { runs, version, made, dutch } = JSON.parse(
+        document.getElementById("data").textContent,
+      );
+      const url = new URL(location.href);
+      const language = document.getElementById("language");
+      const nl = (
+        url.searchParams.get("lang") || navigator.language
+      ).startsWith("nl");
+      document.documentElement.lang = language.value = nl ? "nl" : "en";
+      const locale = nl ? "nl-NL" : "en-GB";
+      const tr = (key, ...args) => {
+        const message = nl && Object.hasOwn(dutch, key) ? dutch[key] : key;
+        return args.length
+          ? message.replace(/\{(\d+)\}/g, (_, i) => args[i])
+          : message;
+      };
+      language.setAttribute("aria-label", tr("Language"));
+      language.onchange = () => {
+        url.searchParams.set("lang", language.value);
+        location.href = url.href;
+      };
+      const NS = "http://www.w3.org/2000/svg";
+      const money = [
+        ["premium", "Premium", "var(--s1)"],
+        ["claims", "Claims", "var(--s2)"],
+        ["costs", "Operating costs", "var(--s3)"],
+      ];
+      const groups = [
+        ["Underwriting", ["Underwriting"]],
+        ["Claims", ["Claims"]],
+        ["Fraud", ["Fraud team"]],
+        ["Analysts", ["Actuarial / data analyst"]],
+        ["Service", ["Customer service"]],
+        [
+          "Compliance, HR, investing",
+          ["Compliance", "HR", "Investment consultants"],
+        ],
+        ["Product & ICT", ["Product & ICT"]],
+        ["Jurists", ["Jurists"]],
+      ].map(([name, teams], i) => ({ name, teams, color: `var(--s${i + 1})` }));
+      const marks = [
+        ["product", "Product", "●"],
+        ["campaign", "Campaign", "▲"],
+        ["office", "Office", "■"],
+        ["partner", "Partner", "◆"],
+        ["legal", "Legal handling", "✚"],
+      ];
+      const decimal = (n, digits) =>
+        n.toLocaleString(locale, {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        });
+      const euro = (n) =>
+        (n < 0 ? "−€" : "€") +
+        (Math.abs(n) >= 1e6
+          ? decimal(Math.abs(n) / 1e6, 2) + "M"
+          : Math.round(Math.abs(n) / 1e3) + "K");
+      const text = (tag, content, parent) => {
+        const node = document.createElement(tag);
+        node.textContent = content;
+        parent?.append(node);
+        return node;
+      };
+      const svg = (tag, attrs, parent) => {
+        const node = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        parent.append(node);
+        return node;
+      };
+      const table = (parent, rows) => {
+        rows.forEach((cells, i) => {
+          const row = parent.insertRow();
+          for (const cell of cells)
+            text(i ? "td" : "th", i ? cell : tr(cell), row);
+        });
+      };
+      const niceMax = (n) => {
+        const step = 10 ** Math.floor(Math.log10(n || 1));
+        return Math.ceil(n / step / 0.5) * 0.5 * step;
+      };
+      const horizon = Math.max(1, ...runs.map((r) => r.total.day));
+      const per30 = (m, key) => (m[key] * 30) / m.length;
+      // Combined ratio: claims and operating costs as a share of premium. The
+      // line covers the trailing year, as one month swings too much to read.
+      const ratio = (rows) => {
+        const sum = (k) => rows.reduce((n, m) => n + m[k], 0);
+        const premium = sum("premium");
+        return premium > 0
+          ? (100 * (sum("claims") + sum("costs"))) / premium
+          : Infinity;
+      };
+      const cor = (run, i) =>
+        ratio(run.months.slice(Math.max(0, i - 11), i + 1));
+      const percent = (n) => (Number.isFinite(n) ? Math.round(n) + "%" : "–");
+      const headcount = (run, m, group) =>
+        group.teams.reduce(
+          (n, t) => n + (m.staff[run.teams.indexOf(t)] || 0),
+          0,
+        );
+      const moneyMax = niceMax(
+        Math.max(
+          1,
+          ...runs.flatMap((r) =>
+            r.months.flatMap((m) => money.map(([k]) => per30(m, k))),
+          ),
+        ),
+      );
+      // Whole people on the gridlines: a multiple of four.
+      const staffMax =
+        4 *
+        Math.ceil(
+          Math.max(
+            1,
+            ...runs.flatMap((r) =>
+              r.months.map((m) => m.staff.reduce((a, b) => a + (b || 0), 0)),
+            ),
+          ) / 4,
+        );
+
+      document.querySelector("h1").textContent = tr("Strategy timelines");
+      document.title = "PREMIUM · " + tr("Strategy timelines");
+      const seeds = new Set(runs.map((r) => r.seed));
+      const sameSeed = seeds.size === 1 && runs[0].seed != null;
+      document.getElementById("about").textContent = [
+        runs.length === 1
+          ? tr("1 strategy")
+          : tr("{0} strategies", runs.length),
+        sameSeed && tr("Seed") + " " + runs[0].seed,
+        "v" + version,
+        made,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      document.getElementById("guide").textContent = tr(
+        "Hover over a month to compare it across charts. Amounts are per 30 days. A combined ratio below 100% means an underwriting profit.",
+      );
+      document.querySelector("#overview summary").textContent =
+        tr("Strategy totals");
+      const strategy = document.getElementById("strategy");
+      strategy.setAttribute("aria-label", tr("Strategy"));
+      const label = (r) =>
+        sameSeed || r.seed == null
+          ? r.name
+          : r.name + " · " + tr("Seed") + " " + r.seed;
+      strategy.add(new Option(tr("All strategies"), ""));
+      runs.forEach((r, i) => strategy.add(new Option(label(r), i)));
+      const selected = url.searchParams.get("strategy");
+      if (selected && runs[selected]?.months) strategy.value = selected;
+      table(document.getElementById("summary"), [
+        [
+          "Strategy",
+          "Profit",
+          "Underwriting result",
+          "Premium",
+          "Claims",
+          "Operating costs",
+          "Combined ratio",
+          "Investments",
+          "Policies",
+        ],
+        ...runs.map((r) => [
+          label(r),
+          euro(r.total.profit),
+          euro(r.total.premium - r.total.claims - r.total.costs),
+          euro(r.total.premium),
+          euro(r.total.claims),
+          euro(r.total.costs),
+          percent(ratio([r.total])),
+          euro(r.total.investments),
+          r.total.policies.toLocaleString(locale),
+        ]),
+      ]);
+      function key(legend, name, color) {
+        const item = text("span", "", legend);
+        text("i", "", item).style.background = color;
+        item.append(tr(name));
+      }
+
+      const left = 88,
+        right = 46,
+        corMax = 200;
+      let charts = [];
+      const tip = document.getElementById("tip");
+      function frame(card, height, max, format) {
+        const width = Math.max(320, card.clientWidth - 32);
+        const root = svg(
+          "svg",
+          { viewBox: `0 0 ${width} ${height.total}`, height: height.total },
+          card,
+        );
+        const x = (day) => left + (day / horizon) * (width - left - right);
+        const y = (v) => height.plot - (v / max) * (height.plot - 8);
+        for (let i = 0; i <= 4; i++) {
+          const v = (max * i) / 4;
+          svg(
+            "line",
+            {
+              x1: left,
+              x2: width - right,
+              y1: y(v),
+              y2: y(v),
+              stroke: "var(--grid)",
+            },
+            root,
+          );
+          svg(
+            "text",
+            { x: left - 6, y: y(v) + 4, "text-anchor": "end" },
+            root,
+          ).textContent = format(v);
+        }
+        for (let year = 0; year * 365 <= horizon; year++) {
+          svg(
+            "line",
+            {
+              x1: x(year * 365),
+              x2: x(year * 365),
+              y1: 8,
+              y2: height.plot,
+              stroke: "var(--grid)",
+            },
+            root,
+          );
+          if ((year + 0.5) * 365 < horizon)
+            svg(
+              "text",
+              {
+                x: x((year + 0.5) * 365),
+                y: height.plot + 13,
+                "text-anchor": "middle",
+              },
+              root,
+            ).textContent = tr("Year {0}", year + 1);
+        }
+        return { root, x, y, width };
+      }
+      function hover(chart, run, describe) {
+        if (!run.months.length) return;
+        const cursor = svg(
+          "line",
+          {
+            y1: 8,
+            y2: chart.bottom,
+            stroke: "var(--muted)",
+            "stroke-dasharray": "3 3",
+            visibility: "hidden",
+          },
+          chart.root,
+        );
+        charts.push({ ...chart, cursor });
+        chart.root.addEventListener("pointermove", (e) => {
+          const box = chart.root.getBoundingClientRect();
+          const px = ((e.clientX - box.left) / box.width) * chart.width;
+          const day = ((px - left) / (chart.width - left - right)) * horizon;
+          const month =
+            run.months.find((m) => m.day >= day) ?? run.months.at(-1);
+          for (const c of charts) {
+            const at = c.x(month.day - month.length / 2);
+            c.cursor.setAttribute("x1", at);
+            c.cursor.setAttribute("x2", at);
+            c.cursor.setAttribute("visibility", "visible");
+          }
+          tip.replaceChildren();
+          const year = Math.floor((month.day - 1) / 365) + 1;
+          text(
+            "b",
+            label(run) +
+              " · " +
+              tr(
+                "Year {0}, month {1}",
+                year,
+                (run.months.indexOf(month) % 12) + 1,
+              ),
+            tip,
+          );
+          const economy = run.economy?.[year - 1];
+          if (economy) {
+            line("Economy", tr(economy.climate));
+            line("Inflation", decimal(economy.inflation, 2) + "%");
+          }
+          describe(month);
+          for (const ev of run.events)
+            if (ev.day > month.day - month.length && ev.day <= month.day)
+              text("em", tr(ev.label), tip);
+          tip.style.display = "block";
+          tip.style.left =
+            Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px";
+          tip.style.top =
+            Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + "px";
+        });
+        chart.root.addEventListener("pointerleave", () => {
+          tip.style.display = "none";
+          for (const c of charts) c.cursor.setAttribute("visibility", "hidden");
+        });
+      }
+      const line = (name, value) => {
+        const row = text("span", "", tip);
+        text("span", tr(name), row);
+        text("span", value, row);
+      };
+      function drawMoney(run, node) {
+        const legend = text("div", "", node);
+        legend.className = "legend";
+        for (const [, name, color] of money) key(legend, name, color);
+        text("span", "┅ " + tr("Combined ratio, 12 months"), legend);
+        for (const [, name, glyph] of marks)
+          text("span", glyph + " " + tr(name), legend);
+        const height = { plot: 150, total: 150 + 20 + marks.length * 13 };
+        const chart = frame(node, height, moneyMax, euro);
+        for (const [key, , color] of money)
+          svg(
+            "path",
+            {
+              d: run.months
+                .map(
+                  (m, i) =>
+                    (i ? "L" : "M") +
+                    chart.x(m.day - m.length / 2) +
+                    " " +
+                    chart.y(per30(m, key)),
+                )
+                .join(""),
+              fill: "none",
+              stroke: color,
+              "stroke-width": 2,
+              "stroke-linejoin": "round",
+            },
+            chart.root,
+          );
+        // Right axis, dashed: the combined ratio. Higher values stop at the top.
+        const ratioY = (v) =>
+          chart.y((Math.min(v, corMax) / corMax) * moneyMax);
+        for (let i = 0; i <= 4; i++) {
+          const v = (corMax * i) / 4;
+          svg(
+            "text",
+            { x: chart.width - right + 6, y: ratioY(v) + 4 },
+            chart.root,
+          ).textContent = v + "%";
+        }
+        svg(
+          "line",
+          {
+            x1: left,
+            x2: chart.width - right,
+            y1: ratioY(100),
+            y2: ratioY(100),
+            stroke: "var(--muted)",
+          },
+          chart.root,
+        );
+        svg(
+          "path",
+          {
+            d: run.months
+              .map(
+                (m, i) =>
+                  (i ? "L" : "M") +
+                  chart.x(m.day - m.length / 2) +
+                  " " +
+                  ratioY(cor(run, i)),
+              )
+              .join(""),
+            fill: "none",
+            stroke: "var(--ink)",
+            "stroke-width": 1.5,
+            "stroke-dasharray": "6 4",
+          },
+          chart.root,
+        );
+        marks.forEach(([type, name, glyph], row) => {
+          const at = height.plot + 28 + row * 13;
+          // One marker per month and type, numbered when several coincide.
+          const byMonth = new Map();
+          for (const ev of run.events.filter((e) => e.type === type)) {
+            const slot = run.months.find(
+              (m) => ev.day > m.day - m.length && ev.day <= m.day,
+            );
+            if (!slot) continue;
+            byMonth.set(slot, [...(byMonth.get(slot) ?? []), ev]);
+          }
+          if (!byMonth.size) return;
+          svg(
+            "text",
+            { x: left - 12, y: at, "text-anchor": "end" },
+            chart.root,
+          ).textContent = tr(type === "legal" ? "Jurists" : name);
+          for (const [month, list] of byMonth) {
+            const mark = svg(
+              "text",
+              {
+                x: chart.x(month.day - month.length / 2),
+                y: at,
+                "text-anchor": "middle",
+                style: "fill: var(--ink)",
+              },
+              chart.root,
+            );
+            mark.textContent = glyph + (list.length > 1 ? list.length : "");
+            svg("title", {}, mark).textContent = list
+              .map((e) => tr(e.label))
+              .join("\n");
+          }
+        });
+        hover({ ...chart, bottom: height.total }, run, (m) => {
+          for (const [key, name] of money) line(name, euro(per30(m, key)));
+          line(
+            "Combined ratio, 12 months",
+            percent(cor(run, run.months.indexOf(m))),
+          );
+          line("Policies", m.policies.toLocaleString(locale));
+        });
+      }
+      function drawDetails(run, node) {
+        const details = text("details", "", node);
+        text("summary", tr("Yearly figures and events"), details);
+        const wrap = text("div", "", details);
+        wrap.className = "wide";
+        const years = [];
+        for (const m of run.months) {
+          const y = Math.floor((m.day - 1) / 365);
+          years[y] ??= { premium: 0, claims: 0, costs: 0 };
+          for (const [k] of money) years[y][k] += m[k];
+        }
+        table(text("table", "", wrap), [
+          [
+            "Year",
+            ...(run.economy
+              ? ["Economy", "Inflation", "Price index", "Wage index"]
+              : []),
+            "Premium",
+            "Claims",
+            "Operating costs",
+            "Combined ratio",
+          ],
+          ...years.map((v, i) => [
+            String(i + 1),
+            ...(run.economy
+              ? [
+                  tr(run.economy[i].climate),
+                  decimal(run.economy[i].inflation, 2) + "%",
+                  decimal(100 * run.economy[i].index, 1),
+                  decimal(100 * run.economy[i].wages, 1),
+                ]
+              : []),
+            euro(v.premium),
+            euro(v.claims),
+            euro(v.costs),
+            percent(ratio([v])),
+          ]),
+        ]);
+        table(text("table", "", wrap), [
+          ["Day", "Event"],
+          ...run.events.map((e) => [String(e.day), tr(e.label)]),
+        ]);
+      }
+      function drawStaff(run, node) {
+        text("h3", tr("Average employees by team"), node);
+        const legend = text("div", "", node);
+        legend.className = "legend";
+        for (const g of groups) key(legend, g.name, g.color);
+        const chart = frame(node, { plot: 110, total: 128 }, staffMax, (v) =>
+          String(Math.round(v * 10) / 10),
+        );
+        const base = run.months.map(() => 0);
+        for (const group of groups) {
+          const top = run.months.map(
+            (m, i) => base[i] + headcount(run, m, group),
+          );
+          if (top.some((v, i) => v > base[i])) {
+            // Each month is a flat step: headcount changes are discrete.
+            const step = (values) =>
+              run.months.flatMap((m, i) => [
+                [chart.x(m.day - m.length), chart.y(values[i])],
+                [chart.x(m.day), chart.y(values[i])],
+              ]);
+            const points = [...step(top), ...step(base).reverse()];
+            svg(
+              "path",
+              {
+                d: "M" + points.map((p) => p.join(" ")).join("L") + "Z",
+                fill: group.color,
+                stroke: "var(--surface)",
+                "stroke-width": 1,
+              },
+              chart.root,
+            );
+          }
+          top.forEach((v, i) => (base[i] = v));
+        }
+        hover({ ...chart, bottom: 110 }, run, (m) => {
+          let total = 0;
+          for (const group of groups) {
+            const n = headcount(run, m, group);
+            total += n;
+            if (n) line(group.name, decimal(n, 1));
+          }
+          line("Total", decimal(total, 1));
+        });
+      }
+      const timelines = document.getElementById("timelines");
+      function drawRun(run) {
+        const node = text("section", "", timelines);
+        node.className = "card";
+        const header = text("div", "", node);
+        header.className = "bar";
+        text("h2", label(run), header);
+        const results = text("div", "", header);
+        results.className = "results";
+        const t = run.total;
+        for (const [name, value] of [
+          ["Profit", euro(t.profit)],
+          ["Underwriting result", euro(t.premium - t.claims - t.costs)],
+          ["Policies", t.policies.toLocaleString(locale)],
+        ]) {
+          text("span", tr(name), results);
+          text("b", value, results);
+        }
+        drawMoney(run, node);
+        drawStaff(run, node);
+        drawDetails(run, node);
+      }
+      let drawn = -1;
+      function draw() {
+        const width = timelines.clientWidth;
+        if (width === drawn) return;
+        drawn = width;
+        tip.style.display = "none";
+        charts = [];
+        timelines.replaceChildren();
+        if (strategy.value === "") runs.forEach(drawRun);
+        else drawRun(runs[strategy.value]);
+      }
+      strategy.onchange = () => {
+        if (strategy.value) url.searchParams.set("strategy", strategy.value);
+        else url.searchParams.delete("strategy");
+        document.getElementById("overview").open = false;
+        drawn = -1;
+        draw();
+        window.scrollTo(0, 0);
+      };
+      draw();
+      addEventListener("resize", draw);
+    </script>
+  </body>
+</html>

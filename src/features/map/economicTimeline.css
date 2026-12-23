@@ -1,0 +1,301 @@
+.economicTimeline {
+  min-width: 0;
+  overflow: auto;
+  padding: 12px clamp(14px, 2cqw, 32px);
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.economyHeading,
+.economyHeading div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.economyHeading h3 {
+  font: 400 clamp(21px, 3cqw, 28px)/1.1 var(--display);
+}
+.economyHeading span {
+  color: var(--sepia);
+  font: 14px var(--typewriter);
+  white-space: nowrap;
+}
+.economyHeading b {
+  font: 700 22px var(--serif);
+}
+.economyHeading button {
+  padding: 4px;
+  color: var(--print);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+.economyHeading button:hover:not(:disabled),
+.economyMetrics button:hover {
+  background: #d0bea34a;
+}
+.economyMetrics {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-block: 1px solid var(--rule);
+  margin: 8px 0;
+}
+.economyMetrics button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 7px 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sepia);
+}
+.economyMetrics button + button {
+  border-left: 1px solid var(--hairline);
+}
+.economyMetrics b {
+  color: var(--ink);
+  font: 700 clamp(16px, 2cqw, 21px) var(--serif);
+  white-space: nowrap;
+}
+.economyMetrics button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--print);
+  background: #29554e14;
+}
+.economyMetrics button[aria-pressed="true"],
+.economyMetrics button[aria-pressed="true"] b {
+  color: var(--print);
+}
+.economyHint,
+.economyKey {
+  color: var(--sepia);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.economyHint span {
+  margin-right: 10px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.economyHint select {
+  padding: 3px 6px;
+  margin-right: 5px;
+}
+.economyContributions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.economyHint span::before {
+  content: "";
+  display: inline-block;
+  border-bottom: 2px solid var(--ink);
+  width: 20px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.economyHint span + span::before {
+  border-bottom: 2px dashed var(--rubric);
+}
+.economyPlot {
+  position: relative;
+  height: clamp(115px, 20vh, 240px);
+  margin: 35px 14px 31px 43px;
+  font-size: 11px;
+}
+.economyBand {
+  position: absolute;
+  inset-block: -6px 0;
+  text-align: center;
+  border-top: 4px solid;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.economyBand b {
+  position: relative;
+  top: -19px;
+  font-size: 10px;
+}
+.economyGrid {
+  position: absolute;
+  width: 100%;
+  border-top: 1px solid #66512a38;
+}
+.economyGrid span {
+  position: absolute;
+  right: calc(100% + 6px);
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+.economyTick {
+  position: absolute;
+  top: calc(100% + 11px);
+  transform: translateX(-50%);
+}
+.economyBracket {
+  position: absolute;
+  top: calc(100% + 1px);
+  height: 7px;
+  border: 2px solid var(--rubric);
+  border-top: 0;
+}
+.economyPlot svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.economyPlot polyline + polyline {
+  stroke: var(--rubric);
+  stroke-dasharray: 6 3;
+}
+.economyCursor {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px dashed var(--ink);
+}
+.economyCursor i {
+  position: absolute;
+  left: -0.5px;
+  width: 11px;
+  height: 11px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.economyCursor i + i {
+  background: var(--rubric);
+}
+.economyPlot input {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  top: -21px;
+  height: calc(100% + 44px);
+  opacity: 0;
+  cursor: crosshair;
+  appearance: none;
+}
+.economyPlot input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+}
+.economyPlot input::-moz-range-thumb {
+  width: 1px;
+  border: none;
+}
+.economyPlot:has(:focus-visible) {
+  outline: 2px solid var(--rubric);
+  outline-offset: 2px;
+}
+.economyKey {
+  display: flex;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.economyEraKey {
+  color: var(--rubric);
+  font-weight: 600;
+}
+.economyEraKey::before {
+  display: inline-block;
+  content: "";
+  width: 16px;
+  height: 5px;
+  margin: 0 5px 1px 0;
+  border: 2px solid;
+  border-top: 0;
+}
+.economyNotes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+  margin-top: 10px;
+  padding: 10px 0;
+  border-top: 3px double var(--rule);
+}
+.economyNotes em {
+  margin-left: 6px;
+  font: italic 15px var(--serif);
+  color: var(--sepia);
+}
+.economyComparison {
+  border-left: 1px solid var(--rule);
+  padding-left: 18px;
+}
+.economyComparison table {
+  width: 100%;
+  font-size: 12px;
+  text-align: right;
+  border-collapse: collapse;
+}
+.economyComparison th {
+  color: inherit;
+  letter-spacing: normal;
+}
+.economyComparison thead {
+  color: var(--sepia);
+}
+.economyComparison th,
+.economyComparison td {
+  padding: 4px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--hairline);
+}
+.economyComparison th:first-child {
+  text-align: left;
+  white-space: nowrap;
+}
+.economyComparison tbody tr:last-child {
+  background: #923d2610;
+  color: var(--rubric);
+}
+@media (max-height: 780px) {
+  .economicTimeline {
+    padding-block: 8px;
+  }
+  .economyPlot {
+    height: clamp(100px, 16vh, 125px);
+  }
+  .economyMetrics {
+    margin: 5px 0;
+  }
+  .economyNotes {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+}
+@container (max-width: 825px) {
+  .economyMetrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .economyMetrics button {
+    padding-block: 4px;
+  }
+}
+@container (max-width: 625px) {
+  .economyNotes {
+    grid-template-columns: 1fr;
+  }
+  .economyComparison {
+    border-left: none;
+    padding-left: 0;
+  }
+}
+@container (max-width: 510px) {
+  .economyMetrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .economyHeading span {
+    display: block;
+  }
+  .economyTick:not(:last-of-type):nth-of-type(even) {
+    display: none;
+  }
+}

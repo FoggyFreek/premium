@@ -1,0 +1,188 @@
+/* Use statRow for a single strip, statCards for a group of label/value
+   pairs, and add statTiles when each pair has its own frame. */
+:root {
+  --stat-height: 7rem;
+}
+.statRow,
+:where(.statCards) > div {
+  min-height: var(--stat-height);
+  font-variant-numeric: tabular-nums;
+}
+.statCards {
+  grid-auto-rows: 1fr;
+}
+:where(.statCards) > div {
+  display: grid;
+  /* Two label lines or a Help button fit above the value. Notes and bars
+     use the next row without moving the value when they wrap. */
+  grid-template-rows: minmax(28px, auto) auto;
+  align-content: center;
+  align-items: center;
+  row-gap: 3px;
+  padding-block: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.statCards > div > small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  line-height: 14px;
+  letter-spacing: 0.9px;
+}
+:where(.statCards) > div strong {
+  font-size: var(--metric-size, 20px);
+  line-height: 1.15;
+}
+.statTiles {
+  gap: var(--card-gap);
+}
+.statTiles > div {
+  container-type: inline-size;
+  align-content: start;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 7px 16px 1px;
+}
+.statTiles > div > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  line-height: 13px;
+}
+.statTiles > div > span:not(.good, .bad) {
+  color: var(--muted);
+}
+@container (width < 155px) {
+  .statTiles > div > small {
+    font-size: 10px;
+    letter-spacing: normal;
+  }
+  .statTiles > div strong {
+    font-size: clamp(16px, 14cqi, var(--metric-size, 20px));
+  }
+}
+.summaries {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: var(--card-gap);
+}
+.summaries > div {
+  flex: 1 1 160px;
+}
+@media (min-width: 851px) {
+  .summaries {
+    container-type: inline-size;
+  }
+  @container (width < 980px) {
+    .summaries:has(> :nth-child(6):last-child) > div {
+      flex-basis: calc((100% - 2 * var(--card-gap)) / 3);
+    }
+  }
+  @container (width < 700px) {
+    .summaries:has(> :nth-child(4):last-child) > div {
+      flex-basis: calc((100% - var(--card-gap)) / 2);
+    }
+  }
+  @container (width < 820px) {
+    .summaries:has(> :nth-child(5):last-child) > div {
+      flex-basis: calc((100% - 2 * var(--card-gap)) / 3);
+    }
+  }
+  @container (width < 1160px) {
+    .summaries:has(> :nth-child(7):last-child) > div {
+      flex-basis: calc((100% - 3 * var(--card-gap)) / 4);
+    }
+  }
+}
+@media (max-width: 850px) {
+  .statTiles {
+    gap: 8px;
+  }
+  .summaries > div {
+    flex-basis: 135px;
+  }
+}
+
+/* Joined metrics share a single outer border. */
+:where(.metrics) {
+  margin: 0;
+}
+.metrics {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+  text-align: left;
+}
+.option + .metrics,
+.decisionPreview > .metrics,
+.renewalInflation .metrics {
+  margin-top: 8px;
+}
+@container (width < 455px) {
+  .metrics:has(> :nth-child(4):last-child) > div {
+    flex-basis: calc(50% - 1px);
+  }
+}
+.metrics > div {
+  flex: 1 1 9rem;
+  grid-template-rows: 1fr auto 4px;
+  min-height: calc(var(--stat-height) - 2px);
+  padding: 5px 12px 15px;
+  background: #151e2f;
+}
+.metrics dt {
+  font:
+    500 0.84rem/1.3 Inter,
+    sans-serif;
+  color: var(--muted);
+}
+.metrics dd {
+  margin: 0;
+  color: var(--text);
+  font:
+    600 1.12rem/1.2 "Space Grotesk",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.shareBar {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #34445c;
+}
+.shareBar > span {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+}
+.bad .shareBar > span {
+  background: var(--red);
+}
+td > .shareBar {
+  margin-top: 4px;
+}
+:is(.dailyPaper, .archiveSheet) .metrics {
+  margin-block: 12px;
+  background: #cabb9d;
+  border-color: #cabb9d;
+  border-radius: 2px;
+}
+:is(.dailyPaper, .archiveSheet) .metrics > div {
+  background: #f7eed9;
+}
+:is(.dailyPaper, .archiveSheet) .metrics dt {
+  color: #66573e;
+}
+:is(.dailyPaper, .archiveSheet) .metrics dd {
+  color: #30281a;
+}

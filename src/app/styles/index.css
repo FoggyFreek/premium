@@ -9,6 +9,8 @@
 @import "./panels.css";
 @import "./compact.css";
 @import "./fields.css";
+@import "../../components/metrics.css";
+@import "../../components/inflation.css";
 @import "../../features/investments/market.css";
 @import "../../features/products/products.css";
 @import "../../features/products/marketCycle.css";
@@ -28,6 +30,7 @@
 @import "../../features/news/decisions.css";
 @import "./navigation.css";
 @import "../../features/underwriting/underwriting.css";
+@import "../../features/workforce/effects.css";
 @import "../../features/company/campaign.css";
 @import "../../features/reinsurance/reinsurance.css";
 @import "../../features/company/timeline.css";

@@ -13,6 +13,7 @@ export const costGroups: { label: string; items: [string, string][] }[] = [
       ["subsidies", "Prevention subsidies"],
       ["limitation", "Damage limitation"],
       ["community", "Community & reputation"],
+      ["marketAwareness", "Market awareness"],
     ],
   },
   { label: "Staff changes and trading", items: [
@@ -36,6 +37,7 @@ export const costGroups: { label: string; items: [string, string][] }[] = [
     label: "Premises & overhead",
     items: [
       ["rent", "Office rent"],
+      ["construction", "Regional office construction"],
       ["overhead", "General overhead"],
     ],
   },
@@ -51,6 +53,7 @@ export const costGroups: { label: string; items: [string, string][] }[] = [
     label: "Claims & risk control",
     items: [
       ["devices", "Risk devices (locks, trackers)"],
+      ["legal", "External legal assessments"],
       ["investigations", "Claim investigations"],
       ["followUp", "Overdue claim follow-up"],
       ["arrears", "Arrears collection"],

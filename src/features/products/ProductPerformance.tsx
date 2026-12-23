@@ -326,7 +326,7 @@ function Loyalty({ line }: { line: number }) {
         <p>{tr("No active policies · Select another product.")}</p>
       ) : (
         <>
-          <div className="loyalty">
+          <div className="statCards loyalty">
             <div>
               <small>{tr("Active policies")}</small>
               <strong>{grouped(t.count)}</strong>

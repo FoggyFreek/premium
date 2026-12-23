@@ -1,6 +1,10 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { Repricing } from "../../components/Repricing";
+import { repricingSchedule } from "../../engine/repricing";
 import {
   ArrowUpRight,
+  Building2,
   ChartNoAxesCombined,
   ChevronDown,
   CloudSun,
@@ -30,7 +34,7 @@ import {
 import type { Site } from "../../engine/republic";
 import { dataDown, dimReady } from "../../engine/systems";
 import { campaignBenefit } from "../../lib/campaignBenefit";
-import { date, grouped, money } from "../../lib/format";
+import { date, grouped, money, rounded } from "../../lib/format";
 import { getLanguage, translator } from "../../lib/i18n";
 import {
   dispatch,
@@ -47,15 +51,23 @@ import {
   type ActionContext,
 } from "./actionContext";
 import type { Extra, Look } from "./statistics";
+import { OfficeAction } from "./OfficeAction";
+import { marketAccess } from "../../engine/offices";
 
 const tr = translator("map");
 const pv = translator("prevention");
 const sections = [
+  ["office", Building2, "Regional office"],
   ["campaign", Megaphone, "Launch campaign"],
   ["pricing", Tags, "Adjust province price"],
   ["research", ChartNoAxesCombined, "Compare in Data room"],
 ] as const;
 type Selection = { g: Game; ctx: ActionContext; line: number };
+type PriceMap = {
+  markers: HTMLDivElement | null;
+  sites: readonly Site[];
+  show: (active: boolean) => void;
+};
 
 export function Actions({
   g,
@@ -65,6 +77,7 @@ export function Actions({
   collapsed,
   toggle,
   forecast,
+  priceMap,
 }: {
   g: Game;
   site: Site;
@@ -73,16 +86,19 @@ export function Actions({
   collapsed: boolean;
   toggle: () => void;
   forecast?: () => void;
+  priceMap?: PriceMap;
 }) {
   const language = getLanguage();
   const ctx = useMemo(
     () => actionContext(g, site, look, overlay),
     [g, site, look, overlay, g.day, g.book.length, language],
   );
-  const [line, setLine] = useState(ctx.lines[0]);
-  const [section, expand] = useState<ActionContext["first"] | undefined>(
-    ctx.first,
-  );
+  const [chosenLine, setLine] = useState<number>();
+  const line = chosenLine ?? ctx.lines[0];
+  const [section, expand] = useState<(typeof sections)[number][0]>();
+  // Keep the open section while navigating, but never carry a draft or
+  // purchase confirmation into a different location.
+  const location = typeof look.selected === "number" ? site.id : "province-" + site.area;
   const province = tr(world.cities[site.area].label);
   const age =
     ctx.filter?.metric === "age" && dimReady(g, "age")
@@ -106,7 +122,7 @@ export function Actions({
             {place} · {ctx.label}
           </strong>
           <span>{tr("Province-wide · {0}", province)}</span>
-          <label>
+          <label hidden={section === "office"}>
             {tr("Product")}
             <select
               aria-label={tr("Product")}
@@ -137,10 +153,18 @@ export function Actions({
             >
               <Icon size={16} />
               {tr(title)}
+              {key === "office" && (
+                <span className="reachBadge" title={tr("Market access")}>
+                  {rounded(marketAccess(g, site.area) * 100)}%
+                </span>
+              )}
               <ChevronDown size={16} />
             </button>
-            <div className="actionForm" hidden={section !== key}>
-              {key === "campaign" ? (
+            <div key={location} className="actionForm" hidden={section !== key}>
+              {key === "office" ? (
+                section === key &&
+                !collapsed && <OfficeAction g={g} area={site.area} />
+              ) : key === "campaign" ? (
                 <Campaign
                   key={line}
                   g={g}
@@ -149,7 +173,14 @@ export function Actions({
                   visible={!collapsed && section === key}
                 />
               ) : key === "pricing" ? (
-                <Pricing key={line} g={g} ctx={ctx} line={line} />
+                <Pricing
+                  key={line}
+                  g={g}
+                  line={line}
+                  priceMap={
+                    !collapsed && section === key ? priceMap : undefined
+                  }
+                />
               ) : (
                 <>
                   <span>
@@ -431,12 +462,27 @@ function Campaign({ g, ctx, line, visible }: Selection & { visible: boolean }) {
 
 const adjustment = (f: number) =>
   (f > 1 ? "+" : "") + Math.round((f - 1) * 100) + "%";
-function Pricing({ g, ctx, line }: Selection) {
-  const [draft, set] = useState<number>();
-  const area = ctx.area,
-    product = tr(world.lines[line]),
-    province = tr(world.cities[area].label);
+function Pricing({
+  g,
+  line,
+  priceMap,
+}: Pick<Selection, "g" | "line"> & { priceMap?: PriceMap }) {
+  const [regions, edit] = useState<number[]>();
+  const [renewals, setRenewals] =
+    useState<ReturnType<typeof repricingSchedule>>();
+  const product = tr(world.lines[line]);
   const x = g.products[line];
+  const visible = !!(
+    regions &&
+    priceMap?.markers &&
+    x &&
+    x.partner === undefined
+  );
+  useLayoutEffect(() => {
+    if (!visible || !priceMap) return;
+    priceMap.show(true);
+    return () => priceMap.show(false);
+  }, [visible]);
   if (!x || x.partner !== undefined)
     return (
       <>
@@ -446,49 +492,90 @@ function Pricing({ g, ctx, line }: Selection) {
         </button>
       </>
     );
-  const current = regionFactor(x, area),
-    next = draft ?? current;
+  if (regions && priceMap?.markers)
+    return (
+      <>
+        <span>
+          {tr("Adjust prices on the map for new policies and renewals.")}
+        </span>
+        {createPortal(
+          <div className="provincePrices">
+            {world.cities.map((city, i) => {
+              const { x: left, y: top } = priceMap.sites[i];
+              const province = tr(city.label);
+              const value = regions[i];
+              return (
+                <label
+                  key={i}
+                  style={{
+                    left: `calc(${left}px * var(--s))`,
+                    top: `calc(${top}px * var(--s))`,
+                  }}
+                >
+                  <strong>{province}</strong>
+                  <b>{adjustment(value)}</b>
+                  <input
+                    type="range"
+                    aria-label={tr("{0} price in {1}", product, province)}
+                    aria-valuetext={adjustment(value)}
+                    min={Math.round((REGION_MIN - 1) * 100)}
+                    max={Math.round((REGION_MAX - 1) * 100)}
+                    step={REGION_STEP * 100}
+                    value={Math.round((value - 1) * 100)}
+                    onChange={(e) => {
+                      const prices = [...regions];
+                      prices[i] = snapRegion(1 + e.target.valueAsNumber / 100);
+                      edit(prices);
+                    }}
+                  />
+                  <small>
+                    {money(regionFactor(x, i) * x.base)}
+                    {value !== regionFactor(x, i) &&
+                      " → " + money(value * x.base)}
+                  </small>
+                </label>
+              );
+            })}
+          </div>,
+          priceMap.markers,
+        )}
+        <button
+          className="primary"
+          disabled={
+            !!g.ending || regions.every((v, i) => v === regionFactor(x, i))
+          }
+          onClick={() => {
+            dispatch({ kind: "product", line, value: { ...x, regions } });
+            setRenewals(repricingSchedule(g, line));
+            edit(undefined);
+          }}
+        >
+          {tr("Save product")}
+        </button>
+        <button className="secondary" onClick={() => edit(undefined)}>
+          {tr("Cancel")}
+        </button>
+      </>
+    );
   return (
     <>
-      <span>{tr("New policies and renewals throughout {0}.", province)}</span>
-      <div className="priceDraft">
+      {renewals &&
+        createPortal(
+          <Repricing
+            line={line}
+            data={renewals}
+            close={() => setRenewals(undefined)}
+          />,
+          document.body,
+        )}
+      {priceMap?.markers && (
         <button
-          className="secondary"
-          aria-label={tr("Lower {0} price in {1}", product, province)}
-          disabled={next <= REGION_MIN}
-          onClick={() => set(snapRegion(next - REGION_STEP))}
+          className="primary"
+          onClick={() => edit(world.cities.map((_, i) => regionFactor(x, i)))}
         >
-          <Minus size={15} />
+          <Tags size={15} /> {tr("Set prices")}
         </button>
-        <output>
-          {next === current
-            ? adjustment(current)
-            : adjustment(current) + " → " + adjustment(next)}
-        </output>
-        <button
-          className="secondary"
-          aria-label={tr("Raise {0} price in {1}", product, province)}
-          disabled={next >= REGION_MAX}
-          onClick={() => set(snapRegion(next + REGION_STEP))}
-        >
-          <Plus size={15} />
-        </button>
-      </div>
-      <span>{tr("Regional base premium")}</span>
-      <strong>
-        {money(current * x.base)}{" "}
-        {next !== current && "→ " + money(next * x.base)}
-      </strong>
-      <button
-        className="primary"
-        disabled={next === current || !!g.ending}
-        onClick={() => {
-          dispatch({ kind: "region", area, line, value: next });
-          set(undefined);
-        }}
-      >
-        {tr("Apply price")}
-      </button>
+      )}
     </>
   );
 }

@@ -9,7 +9,7 @@ import { translator, setLanguage, getLanguage } from "../src/lib/i18n";
 import { money, scoreMoney, grouped, pct, date } from "../src/lib/format";
 import { screenNames } from "../src/lib/screens";
 import { achievements } from "../src/lib/achievements";
-import { lessons } from "../src/features/learning/lessons";
+import { expansion, lessons } from "../src/features/learning/lessons";
 import { world } from "../src/engine/model";
 
 test("Dutch catalogs preserve placeholders and cover the game's static copy", () => {
@@ -31,7 +31,7 @@ test("Dutch catalogs preserve placeholders and cover the game's static copy", ()
       b.rule,
       b.hint,
     ]),
-    ...Object.values(lessons).flatMap((l) => [
+    ...[...Object.values(lessons), expansion].flatMap((l) => [
       l.title,
       l.intro,
       ...l.steps.flatMap(([label, hint]) => [label, hint]),

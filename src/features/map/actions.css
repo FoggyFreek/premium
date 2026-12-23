@@ -101,6 +101,22 @@
 .mapActions .actionRow {
   border-top: 1px solid #3b465b;
 }
+.site.city.regional i {
+  background: #b6e7ff;
+}
+.mapActions .reachBadge {
+  font-variant-numeric: tabular-nums;
+  color: var(--teal);
+}
+.actionForm summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.actionForm progress {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--teal);
+}
 .mapActions .actionRow[aria-expanded="true"] {
   color: var(--gold);
 }
@@ -236,12 +252,50 @@
 .analystPick:hover {
   border-color: var(--teal);
 }
-.priceDraft {
-  display: flex;
+.atlas:has(.provincePrices) > :not(.terrain, .mapActions, .mapMarkers),
+.mapMarkers:has(.provincePrices) > :not(.provincePrices) {
+  display: none;
+}
+.atlas:has(.provincePrices) .terrain {
+  cursor: default;
+}
+.atlas:has(.provincePrices) .mapActions {
+  top: 14px;
+  max-height: calc(100% - 28px);
+  width: min(270px, 30cqw);
+}
+.provincePrices label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
   align-items: center;
-  justify-content: space-between;
-  font-size: 15px;
-  font-weight: 600;
+  width: clamp(138px, 19cqw, 204px);
+  padding: 9px 12px;
+  background: #151e2ef5;
+  color: #fff;
+  border: 1px solid #53627a;
+  border-radius: 9px;
+  box-shadow: 0 4px 14px #0b152d42;
+  font:
+    13px/1.3 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.provincePrices b {
+  color: var(--teal);
+}
+.provincePrices input,
+.provincePrices small {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  color: #d7e1ef;
+  accent-color: var(--teal);
+  font-size: 12px;
 }
 @container (1000px <= width < 1200px) {
   .atlas .mapActions {

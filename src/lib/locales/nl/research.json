@@ -1,4 +1,7 @@
 {
+  "Complete": "Voltooid",
+  "On time": "Op tijd",
+  "Choose a project below to start.": "Kies hieronder een project om te starten.",
   "Discoveries {0}/{1}": "Ontdekkingen {0}/{1}",
   "Complete studies that unlock new measures in the Data room. You have made {0} of {1} discoveries.": "Rond onderzoeken af die nieuwe maatregelen vrijspelen in de dataroom. Je hebt {0} van de {1} ontdekkingen gedaan.",
   "left": "over",
@@ -58,7 +61,6 @@
   "Ready to start": "Klaar om te starten",
   "Maintenance": "Onderhoud",
   "Routine maintenance": "Regulier onderhoud",
-  "The team reduces the highest technical debt first. Choose a maintenance sprint below to target one system.": "Het team pakt eerst de grootste technische schuld aan. Kies hieronder een onderhoudssprint om één systeem aan te pakken.",
   "Work on hold": "Werk gepauzeerd",
   "Failed check · rework": "Controle mislukt · herstelwerk",
   "paid": "betaald",

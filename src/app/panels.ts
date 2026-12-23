@@ -91,7 +91,6 @@ export const panels: Record<ScreenId, ManagementPanel> = {
   [Screen.Campaigns]: {
     icon: Megaphone,
     component: Prevention,
-    heading: "Prevention campaigns",
     alerts: (g) => g.prevention.filter((r) => r.launched && !r.finished).length,
   },
 };

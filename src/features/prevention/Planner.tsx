@@ -1,7 +1,9 @@
+import { CampaignEffects } from "../../components/CampaignEffects";
 import { PartnerLogo } from "../../components/Carrier";
 import { useState } from "react";
 import { ShieldCheck, Users, ArrowRight, CalendarDays, X } from "lucide-react";
 import { useGame, dispatch } from "../../stores/game";
+import { campaignOutlook } from "../../engine/campaignOutlook";
 import { campaignBenefit } from "../../lib/campaignBenefit";
 import { money, date, grouped, decimal } from "../../lib/format";
 import { world } from "../../engine/model";
@@ -9,6 +11,7 @@ import { segments } from "../../engine/risk";
 import { bonus } from "../../engine/systems";
 import {
   initiative,
+  publicCampaign,
   initiatives,
   types,
   durations,
@@ -24,12 +27,23 @@ import {
   type Plan,
 } from "../../engine/prevention";
 import { Category } from "./Category";
-import { target, effects, reachPercent } from "./labels";
+import { target, reachPercent } from "./labels";
 import { Stat } from "./Stat";
 import { BenefitCurve } from "./BenefitCurve";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("prevention");
+
+// Use broad bands so a change of budget does not reveal the simulation odds.
+function band(n: number, cash = false) {
+  const format = cash ? (v: number) => money(v, true) : grouped;
+  const floor = cash ? 10 : 5;
+  if (n <= 0) return tr("Little or none");
+  if (n < floor) return tr("Under {0}", format(floor));
+  const unit = 10 ** Math.floor(Math.log10(n));
+  const [low, high] = n >= 5 * unit ? [5, 10] : n >= 2 * unit ? [2, 5] : [1, 2];
+  return format(unit * low) + "–" + format(unit * high);
+}
 
 function Choices({
   name,
@@ -84,6 +98,9 @@ export function Planner({
   const q = quote,
     benefit = campaignBenefit(q.saved - q.total),
     lines = Object.keys(x.targets).map(Number);
+  const claims = !!(x.freq || x.sev);
+  const outlook = campaignOutlook(g, p, q);
+  const extra = outlook ? outlook.applications + outlook.renewals : 0;
   const update = (patch: Partial<Plan>) => set({ ...p, ...patch });
   const option = (
     label: string,
@@ -157,7 +174,7 @@ export function Planner({
                 weeks: p.weeks,
                 ...(same
                   ? {
-                      source: p.source,
+                      source: initiative[next.key].interest ? -1 : p.source,
                       line: p.line,
                       segment: initiative[next.key].segment ?? p.segment,
                     }
@@ -186,21 +203,22 @@ export function Planner({
             ],
             (line) => update({ line, segment: x.segment ?? -1, source: -1 }),
           )}
-          {option(
-            x.type === 0 ? "Portfolio for costs and savings" : "Portfolio",
-            p.source,
-            [
-              [-1, "All books"],
-              [0, "Own book"],
-              ...world.partners.flatMap((v, i) =>
-                x.targets[v.line] && (p.line < 0 || p.line === v.line)
-                  ? [[i + 1, v.name] as [number, string]]
-                  : [],
-              ),
-            ],
-            (source) => update({ source }),
-            world.partners[p.source - 1]?.name,
-          )}
+          {!x.interest &&
+            option(
+              x.type === 0 ? "Portfolio for costs and savings" : "Portfolio",
+              p.source,
+              [
+                [-1, "All books"],
+                [0, "Own book"],
+                ...world.partners.flatMap((v, i) =>
+                  x.targets[v.line] && (p.line < 0 || p.line === v.line)
+                    ? [[i + 1, v.name] as [number, string]]
+                    : [],
+                ),
+              ],
+              (source) => update({ source }),
+              world.partners[p.source - 1]?.name,
+            )}
           {option(
             "Geography",
             p.area,
@@ -284,20 +302,27 @@ export function Planner({
           <Category type={x.type} />
         </div>
         <h2>{target(x, p.line)}</h2>
-        <div className="pvFinancial">
+        <div className="pvFinancial statRow">
           <Stat name="Estimated cost" value={money(q.total)} />
           <Stat
             name="Forecast period"
             value={tr("{0} days", Math.max(forecastDays, 0))}
           />
-          <Stat
-            name="Net claims benefit"
-            value={benefit.label}
-            color={benefit.color}
-          />
+          {claims ? (
+            <Stat
+              name="Net claims benefit"
+              value={benefit.label}
+              color={benefit.color}
+            />
+          ) : (
+            <Stat
+              name="Potential extra premium"
+              value={outlook ? band(outlook.premium, true) : "—"}
+            />
+          )}
         </div>
         <div className="pvRow pvAudience">
-          {x.type === 0 && (
+          {publicCampaign(x) && (
             <span>
               <Users size={15} />
               {grouped(q.count)} {tr("residents in scope")}
@@ -315,8 +340,53 @@ export function Planner({
             )}
           </p>
         )}
+        {outlook && (
+          <>
+            <dl>
+              {!!x.interest && (
+                <>
+                  <dt>{tr("New shoppers across insurers")}</dt>
+                  <dd>{band(outlook.shoppers)}</dd>
+                </>
+              )}
+              <dt>{tr("Extra applications")}</dt>
+              <dd>{band(outlook.applications)}</dd>
+              <dt>{tr("Extra renewals")}</dt>
+              <dd>{band(outlook.renewals)}</dd>
+              {claims && (
+                <>
+                  <dt>{tr("Potential extra premium")}</dt>
+                  <dd>{band(outlook.premium, true)}</dd>
+                </>
+              )}
+              <dt>{tr("Cost per extra policy")}</dt>
+              <dd>{extra >= 1 ? band(q.total / extra, true) : "—"}</dd>
+            </dl>
+            <p className="pvNote">
+              {!!x.interest &&
+                (outlook.canSell ? (
+                  tr(
+                    "A good reputation helps you win new shoppers. A poor one can send them to rivals.",
+                  )
+                ) : (
+                  <strong className="amber">
+                    {tr(
+                      "You have no matching offer yet. Rivals can win these shoppers.",
+                    )}
+                  </strong>
+                ))}{" "}
+              {tr(
+                "Rough estimates for your selected audience at today’s prices. Premium assumes applications go through and includes renewals, before claims and costs.",
+              )}
+            </p>
+          </>
+        )}
         <b className="pvImpact">
-          {effects(x, q.peak, x.rep * q.peak * Math.min(1, q.count / 1000))}
+          <CampaignEffects
+            x={x}
+            strength={q.peak}
+            reputation={x.rep * q.peak * Math.min(1, q.count / 1000)}
+          />
         </b>
         <p>
           {tr("Peak estimate ·")} {decimal(q.half, 1)}{" "}
@@ -334,7 +404,7 @@ export function Planner({
             </strong>
             <p>
               {grouped(q.repeated)} {tr("of")} {grouped(q.count)}{" "}
-              {tr(x.type === 0 ? "residents" : "policies")}{" "}
+              {tr(publicCampaign(x) ? "residents" : "policies")}{" "}
               {tr(
                 "overlap with earlier runs. An immediate repeat retains 25% of normal reach for that group. Penalties stack and fade daily over 52 weeks. Setup and distribution still cost the same.",
               )}
@@ -356,7 +426,7 @@ export function Planner({
             )}
           </div>
         )}
-        {overlap && (
+        {claims && overlap && (
           <p className="amber">
             {tr(
               "Overlapping benefits may lower incremental savings. Frequency and severity reductions are capped at 40% and 35%.",
@@ -364,12 +434,20 @@ export function Planner({
           </p>
         )}
         <dl>
-          <dt>{tr("Modelled annual losses in scope")}</dt>
-          <dd>{money(q.annualLoss)}</dd>
+          {claims && (
+            <>
+              <dt>{tr("Modelled annual losses in scope")}</dt>
+              <dd>{money(q.annualLoss)}</dd>
+            </>
+          )}
           <dt>{tr("Preparation")}</dt>
           <dd>{money(q.setup)}</dd>
           <dt>
-            {tr(x.type === 0 ? "Public ads per week" : "Distribution per week")}
+            {tr(
+              publicCampaign(x)
+                ? "Public ads per week"
+                : "Distribution per week",
+            )}
           </dt>
           <dd>{money(q.daily * 7)}</dd>
           {q.unit > 0 && (
@@ -387,15 +465,17 @@ export function Planner({
             </>
           )}
         </dl>
-        <p className="pvNote">
-          {tr(
-            x.type === 0 &&
-              "The same protection applies to rival customers, uninsured residents and new customers while the effect lasts. See Country → Map key for population estimates. ",
-          )}
-          {tr(
-            "Assumes today’s book stays insured. Includes current overlapping campaigns. Excludes future shocks and the value of reputation, acquisition and retention.",
-          )}
-        </p>
+        {claims && (
+          <p className="pvNote">
+            {tr(
+              x.type === 0 &&
+                "The same protection applies to rival customers, uninsured residents and new customers while the effect lasts. See Country → Map key for population estimates. ",
+            )}
+            {tr(
+              "Assumes today’s book stays insured. Includes current overlapping campaigns. Excludes future shocks and the value of reputation, acquisition and retention.",
+            )}
+          </p>
+        )}
       </section>
       <div className="pvLaunch">
         {q.error ? (
@@ -409,8 +489,12 @@ export function Planner({
         ) : (
           <p>
             {tr("Estimated cost")} <strong>{money(q.total)}</strong>{" "}
-            {tr("· Net")}{" "}
-            <strong className={benefit.color}>{benefit.label}</strong>
+            {claims && (
+              <>
+                {tr("· Net")}{" "}
+                <strong className={benefit.color}>{benefit.label}</strong>
+              </>
+            )}
           </p>
         )}
         <div className="actions">

@@ -62,17 +62,7 @@ export function actionContext(
     : look.demographic
       ? demographicContext(look.demographic, look.selected)
       : tr(statLabel(look.stat));
-  const research =
-    risks.includes("fraud") ||
-    active === "book" ||
-    (filter && ["age", "size", "income"].includes(filter.metric));
-  const first: "research" | "pricing" | "campaign" = research
-    ? "research"
-    : (active === "rivals" || filter?.metric === "uninsured") &&
-        g.products.some(Boolean)
-      ? "pricing"
-      : "campaign";
-  return { lines, label, risks, filter, first, book, area: site.area };
+  return { lines, label, risks, filter, book, area: site.area };
 }
 export type ActionContext = ReturnType<typeof actionContext>;
 

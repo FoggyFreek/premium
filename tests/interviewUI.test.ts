@@ -59,7 +59,8 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   } = await import("@testing-library/react");
   t.after(cleanup);
   const store = await import("../src/stores/game");
-  const { InterviewNotice, InterviewDesk, InterviewModal } =
+  const { Claims } = await import("../src/features/claims/Claims");
+  const { InterviewNotice, InterviewModal } =
     await import("../src/features/claims/Interview");
   store.changeSpeed(4);
   assert.equal(store.speed, 0);
@@ -213,8 +214,15 @@ test("the interview pauses fast play, hides the finding, and links the Board res
     new window.Event("cancel", { cancelable: true }),
   );
   assert.equal(store.speed, 1);
-  ui.rerender(createElement(InterviewDesk));
-  assert.match(ui.container.textContent!, /Active claim decisions/);
+  ui.rerender(createElement(Claims));
+  const results = ui
+    .getByRole("heading", { name: "Interview files" })
+    .closest("section")!;
+  assert.equal(
+    results.previousElementSibling?.querySelector("h3")?.textContent,
+    "Review policy",
+  );
+  assert.match(results.textContent!, /Active claim decisions/);
   assert.equal(ui.queryByRole("article"), null);
   click(/Open file/);
   ui.rerender(map());
@@ -361,4 +369,27 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   assert.equal(value("Excluded main perils"), "Glass");
   assert.equal(value("Declined cover"), "Glass");
   assert.equal(value("Proof of value"), "Not required");
+
+  store.game.teams[2].count = 1;
+  store.game.queue = Array.from({ length: 11 }, (_, i) => ({
+    ...c.claim,
+    id: 100 + i,
+  }));
+  ui.rerender(createElement(Claims));
+  const policy = ui
+    .getByRole("heading", { name: "Review policy" })
+    .closest("section")!;
+  assert.ok(policy.querySelector("h3 + .metrics + label input[type=checkbox]"));
+  const rows = () => ui.container.querySelectorAll(".claimsDesk tbody tr");
+  assert.equal(rows().length, 5);
+  click(/Next page/);
+  assert.match(rows()[0].textContent!, /#105/);
+  click(/Next page/);
+  assert.equal(rows().length, 1);
+  store.game.queue.pop();
+  ui.rerender(createElement(Claims));
+  assert.match(rows()[0].textContent!, /#105/);
+  click(/Recent decisions/);
+  click(/Queue \(/);
+  assert.match(rows()[0].textContent!, /#100/);
 });

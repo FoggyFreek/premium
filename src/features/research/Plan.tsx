@@ -1,3 +1,4 @@
+import { Metrics } from "../../components/Metrics";
 import { useState } from "react";
 import {
   ArrowDown,
@@ -18,6 +19,7 @@ import {
   developmentBlock,
   developmentSchedule,
   ictTeam,
+  maintainedSystem,
   projectById,
   satisfaction,
   setbackWeeks,
@@ -26,6 +28,7 @@ import {
   sprintTarget,
   sprintWorkload,
   successChance,
+  systems,
   validBacklog,
   weeksPerDay,
 } from "../../engine/systems";
@@ -134,7 +137,7 @@ function Active({ g, pick }: Pick<Props, "g" | "pick">) {
   const next = projectById(backlog[0]);
   const outage = cyberOutage(g);
   const message = outage
-    ? tr("Development resumes {0}.", date(outage.end))
+    ? tr("Development resumes {0}.", date(outage.end - 1))
     : !g.teams[ictTeam].count
       ? "Hire a developer to continue. Progress and queue order are saved."
       : block === "cash"
@@ -143,24 +146,35 @@ function Active({ g, pick }: Pick<Props, "g" | "pick">) {
             money(next!.cost - g.cash),
           )
         : "";
+  // A project waiting for cash keeps its own heading.
+  const maintained = next ? undefined : systems[maintainedSystem(g)];
   if (!active)
     return (
       <div className="rdNow">
         <small className={message ? "amber" : "good"}>
           {tr(message ? "Waiting" : next ? "Ready to start" : "Maintenance")}
         </small>
-        <h2>{tr(next ? name(next.id) : "Routine maintenance")}</h2>
-        <p>
-          {tr(
-            message ||
-              (next
-                ? tr(
-                    "{0} will be charged on the next working day.",
-                    money(next.cost),
-                  )
-                : "The team reduces the highest technical debt first. Choose a maintenance sprint below to target one system."),
+        <h2>
+          {tr(next ? name(next.id) : "Routine maintenance")}
+          {maintained && (
+            <>
+              {" · "}
+              {tr(maintained.name)}
+              <i className="rdSpinner" aria-hidden="true" />
+            </>
           )}
-        </p>
+        </h2>
+        {next || message ? (
+          <p>
+            {tr(
+              message ||
+                tr(
+                  "{0} will be charged on the next working day.",
+                  money(next!.cost),
+                ),
+            )}
+          </p>
+        ) : null}
       </div>
     );
   const x = projectById(active.id)!;
@@ -211,13 +225,12 @@ function Active({ g, pick }: Pick<Props, "g" | "pick">) {
           +{setbackWeeks(x)} {tr("wk setback · No additional fee")}
         </p>
       ) : (
-        <p>
-          {percent(progress)} {tr("complete")}
-          {tr(
-            !message &&
-              " · " + tr("{0} on time", percent(successChance(g, x, 1))),
-          )}
-        </p>
+        <Metrics
+          items={[
+            [tr("Complete"), percent(progress)],
+            !message && [tr("On time"), percent(successChance(g, x, 1))],
+          ]}
+        />
       )}
     </div>
   );
@@ -259,13 +272,7 @@ function Queue({ g, pick, update }: Props) {
         aria-label={tr("Development backlog")}
         role="list"
       >
-        {!rows.length && (
-          <p>
-            {tr(
-              "Choose a project or sprint below. Work starts automatically when the team is free.",
-            )}
-          </p>
-        )}
+        {!rows.length && <p>{tr("Choose a project below to start.")}</p>}
         {rows.map(({ id, duration: time, days }, i) => {
           const x = projectById(id)!,
             title = name(id);
@@ -391,7 +398,7 @@ export function Plan(props: Props) {
   return (
     <>
       <section className="box rdPlan">
-        <div className="rdPlanHead">
+        <div className="rdPlanHead statRow">
           <div>
             <h3>
               {tr("Development backlog")}

@@ -109,6 +109,9 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     store.changeSpeed(4);
     const standalone = render(createElement(Edition));
     standalone.getByText("Theft wave");
+    assert.ok(
+      standalone.container.querySelector('.emergency [data-kind="theft"]'),
+    );
     advance();
     assert.equal(g.day, 2);
     fireEvent.click(standalone.getByText("Offer advice"));

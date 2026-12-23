@@ -1,3 +1,4 @@
+import { Metrics } from "../../components/Metrics";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -171,7 +172,10 @@ export function SetupForm({ close }: { close: () => void }) {
                 </div>
                 <Skyline level={i} />
                 <strong>{tr(challenges[i].title)}</strong>
-                <p>{tr(challenges[i].brief)}</p>
+                <p>
+                  {tr("Net profit target")}{" "}
+                  <b className="targetValue">{money(challenges[i].target)}</b>
+                </p>
                 <small>
                   {tr("Seed")} {rankedSeed(n)}
                 </small>
@@ -181,13 +185,12 @@ export function SetupForm({ close }: { close: () => void }) {
           <div className="boardNote">
             <Trophy size={20} />
             <p>
-              <b>
-                {tr("Net profit target ·")} {money(challenge.target)}
-              </b>{" "}
+              <b>{tr("Ranked scoring")}</b>{" "}
               <Help label={tr("ranked scoring")}>
                 {tr(
                   "Scores below target count too. Underwriting profit excludes investments.",
-                )}
+                )}{" "}
+                {tr(challenge.brief)}
               </Help>
               <br />
               {tr(
@@ -301,14 +304,15 @@ export function SetupForm({ close }: { close: () => void }) {
         </p>
       )}
       <div className="boardActions">
-        <p>
-          {money(
-            settings.cash !== undefined && custom
-              ? settings.cash
-              : defaults.cash,
-          )}{" "}
-          {tr("starting capital ·")} {length} {tr("years")}
-        </p>
+        <Metrics
+          items={[
+            [
+              tr("Starting capital"),
+              money(custom ? (settings.cash ?? defaults.cash) : defaults.cash),
+            ],
+            [tr("Years"), length],
+          ]}
+        />
         <button disabled={busy} className="primary">
           {tr(
             busy

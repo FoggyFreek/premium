@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Screen } from "../../lib/screens";
-import { acknowledgeAudit, go, useGame } from "../../stores/game";
+import { acknowledgeAudit, openUnderwriting, useGame } from "../../stores/game";
 import { Findings } from "../../components/Findings";
 import { translator } from "../../lib/i18n";
 
@@ -38,10 +37,10 @@ export function AuditNotice({ close }: { close: () => void }) {
         onClick={() => {
           acknowledgeAudit();
           close();
-          go(Screen.Underwriting);
+          openUnderwriting("Compliance");
         }}
       >
-        {tr("Review underwriting rules")}
+        {tr("Review compliance")}
       </button>
     </dialog>
   );

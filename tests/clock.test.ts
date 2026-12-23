@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { tick } from "../src/engine/tick";
+import { renewalDays } from "../src/engine/partnerDeals";
+import { deserializeGame, serializeGame } from "../src/stores/save";
 import { Screen } from "../src/lib/screens";
 
 test("the default clock advances one day in 1.644s, 822ms or 411ms", async (t) => {
@@ -59,4 +61,23 @@ test("the default clock advances one day in 1.644s, 822ms or 411ms", async (t) =
   assert.equal(store.partnerFocus, 0);
   assert.equal(store.speed, 0);
   assert.ok(g.offers[0].deal.renewal);
+
+  const deadline = g.day + renewalDays;
+  while (g.day < deadline - 1 && !g.ending) tick(g);
+  g.marketNews.readDay = g.day;
+  store.changeSpeed(4);
+  now += 1000;
+  advance();
+  assert.equal(g.day, deadline);
+  assert.deepEqual(store.missedPartnerRenewals(g), [0]);
+  assert.ok(store.newsDue(deserializeGame(serializeGame(g))));
+  now += 1000;
+  advance();
+  assert.equal(g.day, deadline);
+  store.dismissPaper();
+  assert.equal(store.newsDue(g), false);
+  assert.deepEqual(
+    store.missedPartnerRenewals(deserializeGame(serializeGame(g))),
+    [],
+  );
 });

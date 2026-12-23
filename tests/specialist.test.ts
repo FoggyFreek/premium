@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { serializeGame, deserializeGame } from "../src/stores/save";
 import { replay } from "../src/engine/replay";
 import { operatingBudget } from "../src/engine/review";
+import { directReach } from "../src/engine/partners";
 import { create, world, type Action } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
@@ -15,8 +16,11 @@ test("a specialist reaches more new buyers without changing a pending offer when
   const bike = schedule(g.p, 2);
   const forecast = () => opportunity(g, 2, bike);
   const solo = forecast();
-  const groups = g.agents.filter((a) => a.line === 2 && a.owns[2]).length;
-  const count = solo.reachable / groups;
+  const groups = g.agents
+    .filter((a) => a.line === 2 && a.owns[2])
+    .reduce((n, a) => n + directReach(g, a), 0);
+  const count = newBusinessSize(g, 2);
+  assert.equal(solo.reachable, Math.round(groups * count));
   assert.ok(count > batchSize(g.p));
   act(g, { kind: "product", line: 2, value: bike });
   assert.equal(forecast().reachable, solo.reachable);
@@ -26,7 +30,7 @@ test("a specialist reaches more new buyers without changing a pending offer when
   assert.equal(offer.count, count);
   for (const line of [3, 6, 7])
     act(g, { kind: "product", line, value: schedule(g.p, line) });
-  assert.equal(forecast().reachable, groups * batchSize(g.p));
+  assert.equal(forecast().reachable, Math.round(groups * batchSize(g.p)));
   act(g, { kind: "decide", id: offer.id, accept: true });
   assert.equal(g.agents[offer.agent].count, count);
 });
@@ -70,7 +74,7 @@ test("specialist renewals keep their actual count after expansion, through saves
   const value = schedule(g.p, 2);
   decide({ kind: "product", line: 2, value });
   const large = newBusinessSize(g, 2);
-  while (g.day < 100) tick(g);
+  while (g.day < 200) tick(g);
   const original = [...g.book];
   assert.ok(original.length > 20);
   decide({ kind: "product", line: 7, value: schedule(g.p, 7) });
@@ -78,8 +82,8 @@ test("specialist renewals keep their actual count after expansion, through saves
   assert.ok(small < large);
   const saved = deserializeGame(serializeGame(g));
   for (const company of [g, saved]) {
-    for (let day = 100; day < 465; day++) tick(company);
-    assert.equal(company.day, 465);
+    for (let day = 200; day < 565; day++) tick(company);
+    assert.equal(company.day, 565);
     const old = original.filter((i) => company.agents[i].years > 1);
     assert.ok(old.length);
     assert.ok(old.every((i) => company.agents[i].count === large));

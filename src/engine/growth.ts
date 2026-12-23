@@ -1,4 +1,6 @@
 import type { Game } from "./model";
+import { economicYear } from "./economy";
+export { costPressure } from "./economy";
 import { hrSupport, hrTeam } from "./hr";
 import { bonus } from "./systems";
 import world from "../config/world.json";
@@ -21,7 +23,13 @@ export function hireSkill(g: Game, team: number, hires = 1) {
 
 export function overhead(g: Game) {
   const scale = Math.min(1, Math.max(0, g.annual) / 5e6);
-  return g.p.overhead * (0.25 + 0.75 * scale) * (g.office === 3 ? 0.5 : 1) * (1 - bonus(g, "admin"));
+  return (
+    g.p.overhead *
+    (0.25 + 0.75 * scale) *
+    (g.office === 3 ? 0.5 : 1) *
+    (1 - bonus(g, "admin")) *
+    economicYear(g.seed, g.period).index
+  );
 }
 
 // Concentrated marketing for small catalogues. Count the quoted line once,
@@ -38,19 +46,6 @@ export function specialist(g: Game, line: number) {
   const size = catalogueSize(g, line);
   return size <= 2 ? 0.11 : size === 3 ? 0.055 : 0;
 }
-
-// Two lines face extra replacement costs for a two-year cycle. Keep the
-// schedule independent of player actions and of the claims random stream.
-export function costPressure(g: Game, line: number, year = g.period) {
-  if (year < 5) return 0;
-  const cycle = Math.floor((year - 5) / 2);
-  const first = ((g.seed >>> 0) + cycle * 3) % world.lines.length;
-  const exposed = line === first || line === (first + 5) % world.lines.length;
-  return broadInflation(year) + (exposed ? (year >= 10 ? 40 : 30) : 0);
-}
-// Broad inflation continues through year 20, with steeper rotating shocks after year 10.
-export const broadInflation = (year: number) =>
-  year < 5 ? 0 : Math.min(60, 4 * (year - 4));
 
 export function introLine(g: Game) {
   if (

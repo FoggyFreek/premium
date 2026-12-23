@@ -330,7 +330,12 @@ test("staffing estimates appear after delivery and distinguish payroll potential
   assert.ok(ui.getByText("€77,250 per year after upkeep"));
   assert.ok(ui.getByText("4.7 years"));
   assert.ok(ui.getByText("8.5 years"));
-  assert.ok(ui.getByText(/3 → 2 → 1/));
+  assert.deepEqual(
+    ["Handlers before R&D", "After prerequisites", "With STP"].map(
+      (label) => ui.getByText(label).nextElementSibling?.textContent,
+    ),
+    ["3", "2", "1"],
+  );
   setLanguage("nl");
   ui.rerender(createElement(StpReview));
   assert.ok(ui.getByText("4,7 jaar"));

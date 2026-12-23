@@ -1,3 +1,4 @@
+import { ShareBar } from "../../components/Metrics";
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowLeft, Trophy, Download } from "lucide-react";
 import { Help } from "../../components/Help";
@@ -99,13 +100,22 @@ function Details({
         ))}
       </dl>
       <h3>{tr("Portfolio")}</h3>
-      <p>
-        {g.lines
-          .flatMap((l, i) =>
-            l.active ? [tr(world.lines[i]) + " " + grouped(l.active)] : [],
-          )
-          .join(" · ") || tr("No active policies")}
-      </p>
+      {g.lines.some((l) => l.active) ? (
+        <dl>
+          {g.lines.map(
+            (l, i) =>
+              l.active > 0 && (
+                <div key={i}>
+                  <dt>{tr(world.lines[i])}</dt>
+                  <dd>{grouped(l.active)}</dd>
+                  <ShareBar share={l.active / g.policies} />
+                </div>
+              ),
+          )}
+        </dl>
+      ) : (
+        <p>{tr("No active policies")}</p>
+      )}
       <h3>{tr("Company timeline")}</h3>
       <CompanyTimeline game={g} />
       <h3>{tr("Financial history")}</h3>

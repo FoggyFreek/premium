@@ -107,25 +107,25 @@ nav button:not(.current):not(:disabled):hover {
 .solvencyFormula strong {
   font-size: 26px;
 }
-.solvencyDetail dl {
+.solvencyDetail dl:not(.metrics) {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px 0;
   margin: 0;
   font-size: 13px;
 }
-.solvencyDetail dt {
+.solvencyDetail dl > dt {
   color: var(--muted);
   padding-right: 10px;
 }
 .solvencyDetail dt p {
   font-size: 12px;
 }
-.solvencyDetail dd {
+.solvencyDetail dl > dd {
   text-align: right;
   margin: 0;
 }
-.solvencyDetail dl > :nth-last-child(-n + 2) {
+.solvencyDetail dl:not(.metrics) > :nth-last-child(-n + 2) {
   border-top: 1px solid var(--line);
   padding-top: 8px;
   color: var(--text);

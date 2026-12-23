@@ -1,9 +1,9 @@
 {
-  "version": "0.54.0",
+  "version": "0.67.0",
   "rankedEquityWeight": 0.39,
   "values": {
     "campaignCost": { "start": 1, "min": 0.5, "max": 2, "comment": "Prevention campaign costs" },
-    "campaignReach": { "start": 1, "min": 0.5, "max": 1.5, "comment": "Prevention campaign reach" },
+    "campaignReach": { "start": 1.25, "min": 0.5, "max": 1.5, "comment": "Prevention campaign reach" },
     "campaignLife": { "start": 1, "min": 0.5, "max": 2, "comment": "Campaign half-life factor" },
     "minutes": {
       "start": 20,
@@ -648,7 +648,7 @@
       "comment": "Share of focused distribution available to small direct catalogues"
     },
     "reach": {
-      "start": 7,
+      "start": 12,
       "min": 1,
       "max": 15,
       "comment": "Individuals acquired per winning quote sample"
@@ -708,7 +708,7 @@
       "comment": "Diligence cost"
     },
     "partnerBook": {
-      "start": 650000,
+      "start": 400000,
       "min": 250000,
       "max": 1500000,
       "comment": "Partner annual premium scale"
@@ -996,7 +996,7 @@
       "comment": "Liability mean severity"
     },
     "rate7": {
-      "start": 60,
+      "start": 65,
       "min": 10,
       "max": 250,
       "comment": "Liability starting market price"

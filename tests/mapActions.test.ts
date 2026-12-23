@@ -2,13 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { act } from "../src/engine/actions";
-import {
-  create,
-  defaults,
-  regionFactor,
-  standard,
-  world,
-} from "../src/engine/model";
+import { create, defaults, standard, world } from "../src/engine/model";
 import { initiative } from "../src/engine/initiatives";
 import { quotePlan } from "../src/engine/prevention";
 import { republic } from "../src/engine/republic";
@@ -111,11 +105,20 @@ test("map quick actions dispatch only after confirmation and pass the same draft
   const site = republic(g.seed).sites.find(
     (s) => s.kind === "town" && s.area !== 0,
   )!;
+  const markers = document.body.appendChild(document.createElement("div"));
+  t.after(() => markers.remove());
+  const views: boolean[] = [];
+  store.dispatch({ kind: "region", area: site.area, line: 0, value: 1.05 });
   const ui = render(
     createElement(Actions, {
       g,
       site,
       look: { ...look, selected: site.id },
+      priceMap: {
+        markers,
+        sites: republic(g.seed).sites,
+        show: (active: boolean) => views.push(active),
+      },
       collapsed: false,
       toggle: () => {},
     }),
@@ -124,6 +127,11 @@ test("map quick actions dispatch only after confirmation and pass the same draft
     fireEvent.click(ui.getByRole("button", { name }));
   const change = (name: string, value: string) =>
     fireEvent.change(ui.getByLabelText(name), { target: { value } });
+  assert.equal(
+    ui.container.querySelectorAll('.actionRow[aria-expanded="true"]').length,
+    0,
+  );
+  click("Launch campaign");
   assert.ok(ui.getByText("Hire an analyst for recommendations."));
   change("Search catalogue", "commuters");
   click("Eyes on the Road");
@@ -149,13 +157,36 @@ test("map quick actions dispatch only after confirmation and pass the same draft
       .disabled,
   );
   click("Adjust province price");
-  click(
-    "Raise " + world.lines[0] + " price in " + world.cities[site.area].label,
+  assert.equal(
+    ui
+      .getByRole("button", { name: "Set prices" })
+      .parentElement!.querySelectorAll("button").length,
+    1,
   );
-  assert.equal(regionFactor(g.products[0]!, site.area), 1);
-  click("Apply price");
-  assert.equal(regionFactor(g.products[0]!, site.area), 1.05);
-  assert.equal(regionFactor(g.products[0]!, 0), 1);
+
+  const before = structuredClone(g.products[0]!);
+  click("Set prices");
+  const sliders = () => ui.getAllByRole("slider") as HTMLInputElement[];
+  assert.equal(sliders().length, world.cities.length);
+  assert.equal(sliders()[site.area].value, "5");
+  fireEvent.change(sliders()[0], { target: { value: "-15" } });
+  click("Cancel");
+  assert.deepEqual(g.products[0], before);
+  click("Set prices");
+  assert.equal(sliders()[0].value, "0");
+  fireEvent.change(sliders()[0], { target: { value: "-10" } });
+  fireEvent.change(sliders()[site.area], { target: { value: "25" } });
+  assert.deepEqual(g.products[0], before);
+  click("Save product");
+  assert.deepEqual(g.products[0], {
+    ...before,
+    regions: world.cities.map((_, i) =>
+      i === 0 ? 0.9 : i === site.area ? 1.25 : 1,
+    ),
+  });
+  assert.deepEqual(views, [true, false, true, false]);
+  assert.ok(ui.getByText(/Pricing saved/));
+  fireEvent.click(ui.getByLabelText("Close renewal schedule"));
   click("Compare in Data room");
   click("Open Data room");
   assert.deepEqual(store.claimsFocus, { line: 0, area: site.area });
@@ -176,6 +207,11 @@ test("map quick actions dispatch only after confirmation and pass the same draft
       toggle: () => {},
     });
   ui.rerender(ageView());
+  assert.equal(
+    ui.container.querySelectorAll('.actionRow[aria-expanded="true"]').length,
+    0,
+  );
+  click("Compare in Data room");
   click("Open Data room");
   assert.deepEqual(store.claimsFocus, { line: 0, area: site.area });
   g.rd.done[featureProject("segments").id] = g.day;

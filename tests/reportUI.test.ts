@@ -17,13 +17,15 @@ test("reports navigate closed years and the live ledger", async (t) => {
   t.after(() => window.close());
   const { render, fireEvent, cleanup } = await import("@testing-library/react");
   t.after(cleanup);
-  const { AnnualReports } = await import("../src/features/finance/AnnualReports");
+  const { AnnualReports } =
+    await import("../src/features/finance/AnnualReports");
   const { Statement } = await import("../src/features/finance/Statement");
   const { game } = await import("../src/stores/game");
   const { money } = await import("../src/lib/format");
   Object.assign(game, create(70));
   const ui = render(createElement(AnnualReports, { game }));
   assert.ok(ui.getByText("Annual report due 31 Dec 2025"));
+  assert.ok(ui.getByText("Inflation 2025 · 0.00%"));
   assert.ok(ui.getByText("—"));
   game.reports.push(
     { ...report(game), profit: 1000 },
@@ -39,6 +41,20 @@ test("reports navigate closed years and the live ledger", async (t) => {
   });
   assert.ok(ui.getByText("Annual report due 31 Dec 2027"));
   assert.ok(!ui.queryByText(/vs 2026/));
+  game.office = 1;
+  let visits = 0;
+  const reviewOffices = () => visits++;
+  ui.rerender(createElement(AnnualReports, { game, reviewOffices }));
+  assert.equal(ui.queryByText("Compare locations"), null);
+  game.y.premium = 100000;
+  ui.rerender(createElement(AnnualReports, { game, reviewOffices }));
+  fireEvent.click(ui.getByText("Compare locations"));
+  assert.equal(visits, 1);
+  assert.equal(game.offices[0].opens, 0);
+  fireEvent.click(ui.getByLabelText("Previous year"));
+  assert.ok(ui.getByText("Compare locations"));
+  fireEvent.click(ui.getByLabelText("Previous year"));
+  assert.equal(ui.queryByText("Compare locations"), null);
   game.lineHistory.push({
     year: 2,
     lines: game.lines,
@@ -59,4 +75,38 @@ test("reports navigate closed years and the live ledger", async (t) => {
   assert.ok(ui.getByText("Unallocated costs"));
   fireEvent.click(ui.getByLabelText("Next year"));
   assert.ok(ui.getAllByText("20.0%").length >= 2);
+  const later = create(72);
+  while (later.period < 6) {
+    later.reports.push(report(later));
+    later.period++;
+    later.day += 365;
+  }
+  ui.rerender(createElement(AnnualReports, { game: later }));
+  assert.ok(ui.getByText("Inflation 2031 · 2.86%"));
+  assert.ok(ui.getByText("18.4% since launch"));
+  assert.ok(ui.getByText(/Bank rate cut from 3.50% to 3.00%/));
+  assert.ok(ui.getByText("Strong demand since 2029"));
+  assert.ok(ui.getByText("Extra claims costs · Travel & Liability +32 pp"));
+  fireEvent.click(ui.getByText("Compare economic periods"));
+  assert.equal(
+    ui
+      .getByRole("table", { name: "Economic periods" })
+      .querySelectorAll("tbody tr").length,
+    7,
+  );
+  assert.ok(
+    ui.getByText("Inflation target 2% · Avg. unemployment (2030) 5.4%"),
+  );
+  assert.ok(
+    ui.getByText(
+      "Impact on expected annual returns · Tech +3.45 pp · Defence -0.10 pp",
+    ),
+  );
+  assert.equal(
+    ui.queryByText(/Rivals factor inflation|Customers are less sensitive/),
+    null,
+  );
+  fireEvent.click(ui.getByLabelText("Previous year"));
+  assert.ok(ui.getByText("Inflation 2029 · 4.07%"));
+  assert.equal(ui.queryByText("2.86%"), null);
 });

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { ImpactReview } from "../../components/ImpactReview";
 import { dispatch, projectFocus, useGame } from "../../stores/game";
 import { systems, validBacklog } from "../../engine/systems";
 import { Plan } from "./Plan";
@@ -42,7 +41,6 @@ export function Research() {
           />
         ))}
       </div>
-      <ImpactReview />
     </div>
   );
 }

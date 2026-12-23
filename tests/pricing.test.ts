@@ -2,7 +2,7 @@ import test, { after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { JSDOM } from "jsdom";
-import {schedule} from "../src/engine/coverage";
+import { schedule } from "../src/engine/coverage";
 import { market, world, balance } from "../src/engine/model";
 
 import { opportunity } from "../src/engine/underwriting";
@@ -14,6 +14,12 @@ const dom = new JSDOM("<!doctype html><body></body>", {
   pretendToBeVisual: true,
 });
 const { window } = dom;
+window.HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+window.HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+};
 Object.assign(globalThis, {
   window,
   document: window.document,
@@ -38,7 +44,8 @@ Object.defineProperties(window.HTMLElement.prototype, {
   offsetWidth: { value: 640 },
   offsetHeight: { value: 180 },
 });
-const { render, fireEvent, cleanup, within } = await import("@testing-library/react");
+const { render, fireEvent, cleanup, within } =
+  await import("@testing-library/react");
 const { Products } = await import("../src/features/products/Products");
 const { game } = await import("../src/stores/game");
 const { money, pct } = await import("../src/lib/format");
@@ -200,12 +207,14 @@ test("all eight editors show category defaults and enforce whole-euro endpoints"
         );
       }
     }
-    const launch=ui.getByRole("button",{name:"Launch product"});
+    const launch = ui.getByRole("button", { name: "Launch product" });
     // Car glass tops out at the maximum deductible, so this combination is invalid.
-    assert.equal(launch.hasAttribute("disabled"), i===0);
-    if(i===0){
-      fireEvent.change(ui.getByLabelText("Glass limit"),{target:{value:"1200"}});
-      assert.equal(launch.hasAttribute("disabled"),false);
+    assert.equal(launch.hasAttribute("disabled"), i === 0);
+    if (i === 0) {
+      fireEvent.change(ui.getByLabelText("Glass limit"), {
+        target: { value: "1200" },
+      });
+      assert.equal(launch.hasAttribute("disabled"), false);
     }
   });
 });
@@ -240,7 +249,9 @@ test("module sliders scale to the peril and show the draft in euros", () => {
   assert.equal(plus.value, "35000");
   assert.equal(premium.value, "42");
   fireEvent.click(
-    ui.getByRole("button", { name: "Reset Theft Plus extra premium to default" }),
+    ui.getByRole("button", {
+      name: "Reset Theft Plus extra premium to default",
+    }),
   );
   assert.equal(premium.value, "30");
   assert.equal(glass.value, "1200");
@@ -299,7 +310,10 @@ test("pricing breaks down product contribution separately from company costs", (
   ui.change("500");
   const draft = opportunity(game, 0, { ...schedule(game.p, 0), base: 500 });
   const budget = operatingBudget(game);
-  assert.doesNotMatch(ui.container.textContent!, /Broker commissions|Company payroll/);
+  assert.doesNotMatch(
+    ui.container.textContent!,
+    /Broker commissions|Company payroll/,
+  );
   const open = (label: string) => {
     fireEvent.click(ui.getByRole("button", { name: "About " + label }));
     return within(ui.getByRole("tooltip"));
@@ -317,6 +331,72 @@ test("pricing breaks down product contribution separately from company costs", (
   assert.equal(company.queryByText("Broker commissions and devices"), null);
 });
 
+test("the inflation callout only appears for new products", () => {
+  const { period, seed, office } = game;
+  const prior = game.products[0];
+  try {
+    game.seed = 91;
+    game.period = 6;
+    game.office = 0;
+    game.products[0] = null;
+    const ui = editor();
+    assert.ok(ui.getByText("Inflation in 2031 · 0.67% year on year"));
+    assert.ok(ui.getByText("5.4% since launch"));
+    assert.ok(ui.getByText("Temporary costs"));
+    assert.ok(ui.getByText("+27 pp"));
+    fireEvent.click(ui.getByRole("button", { name: "Launch product" }));
+    assert.ok(ui.getByText(/Active product/));
+    assert.equal(ui.queryByText(/Inflation in/), null);
+    assert.equal(ui.queryByText("Temporary costs"), null);
+    ui.change("750");
+    assert.equal(ui.queryByText(/Inflation in/), null);
+  } finally {
+    Object.assign(game, { period, seed, office });
+    game.products[0] = prior;
+  }
+});
+
+test("the selected market cycle sits beside country demand in the forecast", () => {
+  const ui = editor();
+  const market = within(ui.getByRole("group", { name: "National market" }));
+  const demand = market.getByRole("img", { name: /^Country demand/ });
+  const cycle = market.getByRole("group", { name: "Market cycle" });
+  assert.equal(demand.nextElementSibling, cycle);
+  assert.ok(
+    within(cycle).getByRole("img", { name: /Benchmark rate over three years/ }),
+  );
+});
+
+test("retirement confirms the actual reputation loss and can be cancelled", () => {
+  const { office, rep } = game;
+  const prior = game.products[0];
+  try {
+    game.office = 0;
+    game.rep = game.p.reputationMin + 1;
+    const product = (game.products[0] = schedule(game.p, 0));
+    const ui = editor();
+    const retire = ui.getByRole("button", { name: "Retire" });
+    assert.ok(retire.closest(".productBar"));
+    fireEvent.click(retire);
+    const prompt = within(
+      ui.getByRole("dialog", { name: `Retire ${world.lines[0]}?` }),
+    );
+    assert.ok(prompt.getByText("Reputation loss · 1"));
+    fireEvent.click(prompt.getByRole("button", { name: "Cancel" }));
+    assert.equal(ui.queryByRole("dialog"), null);
+    assert.equal(game.products[0], product);
+    assert.equal(game.rep, game.p.reputationMin + 1);
+    fireEvent.click(retire);
+    fireEvent.click(prompt.getByRole("button", { name: "Retire" }));
+    assert.equal(game.products[0], null);
+    assert.equal(game.rep, game.p.reputationMin);
+    assert.equal(ui.queryByRole("button", { name: "Retire" }), null);
+  } finally {
+    Object.assign(game, { office, rep });
+    game.products[0] = prior;
+  }
+});
+
 test("positive replacement cost pressure appears beside the loss ratio", () => {
   const period = game.period;
   try {
@@ -324,7 +404,9 @@ test("positive replacement cost pressure appears beside the loss ratio", () => {
     const ui = editor();
     const ratio = ui.getByText("Est. loss ratio").parentElement!;
     assert.ok(
-      within(ratio).getByText(`Replacement costs +${costPressure(game, 0)}%`),
+      within(ratio).getByText(
+        `Replacement costs +${pct(costPressure(game, 0))}`,
+      ),
     );
   } finally {
     game.period = period;
@@ -373,10 +455,7 @@ test("the €180, 10% cover, €500 deductible draft shifts the actual curve and
   const x = { ...schedule(game.p, 0), base: 180, cover: 0.1, excess: 500 };
   const expected = pct(100 * opportunity(game, 0, x).demandAt(180));
   assert.ok(ui.container.textContent!.includes("Estimated demand " + expected));
-  assert.match(
-    ui.container.textContent!,
-    /Low protection .*reimbursement/,
-  );
+  assert.match(ui.container.textContent!, /Low protection .*reimbursement/);
 });
 
 test("the pricing preview explains why an uncompetitive quote has no premium", () => {
@@ -386,6 +465,20 @@ test("the pricing preview explains why an uncompetitive quote has no premium", (
   assert.match(text, /Estimated demand 0.0%/);
   assert.match(text, /Projected annual direct premium €0/);
   assert.match(text, /50% above market/);
+});
+
+test("the demand curve unmounts while hidden and returns with the unsaved premium", () => {
+  const ui = editor();
+  ui.change("810");
+  const marker = ui.marker()!.getAttribute("cx");
+  fireEvent.click(ui.getByRole("button", { name: "Launch research" }));
+  assert.equal(ui.marker(), null);
+  fireEvent.click(ui.getByRole("button", { name: "Pricing" }));
+  const premium = ui.getByRole("slider", {
+    name: "Annual base premium",
+  }) as HTMLInputElement;
+  assert.equal(premium.value, "810");
+  assert.equal(ui.marker()!.getAttribute("cx"), marker);
 });
 
 test("launch research, module controls, regional prices and forecast stay connected", () => {

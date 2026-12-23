@@ -1,4 +1,6 @@
+import { Metrics } from "../../components/Metrics";
 import { RivalRates } from "./RivalRates";
+import { MarketCycle } from "./MarketCycle";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Area,
@@ -34,16 +36,15 @@ import {
   type ModuleSpec,
 } from "../../engine/coverage";
 import { lineIcons } from "../../components/lineIcons";
-import { Screen } from "../../lib/screens";
 import { Help } from "../../components/Help";
 import { operatingBudget } from "../../engine/review";
-import { catalogueSize, costPressure, specialist } from "../../engine/growth";
+import { costPressure, economicYear } from "../../engine/economy";
+import { Inflation } from "../../components/Inflation";
 import { opportunity } from "../../engine/underwriting";
 import { lineMeasures, lossShares, perilShares } from "../../engine/risk";
 import {
   useGame,
   dispatch,
-  go,
   reviewClaims,
   productFocus,
 } from "../../stores/game";
@@ -65,7 +66,7 @@ import {
 import { Slider } from "../../components/Slider";
 import { Toggle } from "../../components/Toggle";
 import { translator } from "../../lib/i18n";
-import { Repricing } from "./Repricing";
+import { Repricing } from "../../components/Repricing";
 import { repricingSchedule } from "../../engine/repricing";
 
 const tr = translator("products");
@@ -78,8 +79,10 @@ const tip = {
 };
 
 function NationalMarket({
+  line,
   forecast: f,
 }: {
+  line: number;
   forecast: ReturnType<typeof opportunity>;
 }) {
   function ring(
@@ -155,6 +158,7 @@ function NationalMarket({
         ),
         "var(--gold)",
       )}
+      <MarketCycle line={line} />
     </div>
   );
 }
@@ -188,7 +192,7 @@ function limitRange(
   };
 }
 
-export function Editor({ line }: { line: number }) {
+export function Editor({ line, visible }: { line: number; visible: boolean }) {
   const g = useGame(),
     product = g.products[line],
     avg = market(g, line);
@@ -237,7 +241,6 @@ export function Editor({ line }: { line: number }) {
     x.base >= min &&
     x.base <= max;
   const budget = operatingBudget(g);
-  const size = catalogueSize(g, line);
   const forecast = opportunity(g, line, x),
     previous = opportunity(g, line, baseline);
   const prices = new Set(
@@ -267,6 +270,10 @@ export function Editor({ line }: { line: number }) {
   const severity = g.p["sev" + line],
     low = protection(g.p, x.cover, x.excess, severity) < 0.15;
   const pressure = costPressure(g, line);
+  const economy = economicYear(g.seed, g.period);
+  const extraPressure = economy.pressure.lines.includes(line)
+    ? economy.pressure.points
+    : 0;
   function metric(
     label: string,
     current: number | null,
@@ -285,17 +292,19 @@ export function Editor({ line }: { line: number }) {
     return (
       <div>
         <p>{tr(label)}</p>{" "}
-        <strong>{current === null ? "—" : show(current)}</strong>
-        {delta !== null && Math.abs(delta) > 0.05 && (
-          <b className={delta > 0 !== lower ? "good" : "bad"}>
-            {delta > 0 ? "+" : "−"}
-            {tr(
-              unit === "pct"
-                ? decimal(Math.abs(delta), 1) + " pp"
-                : show(Math.abs(delta)),
-            )}
-          </b>
-        )}
+        <div>
+          <strong>{current === null ? "—" : show(current)}</strong>
+          {delta !== null && Math.abs(delta) > 0.05 && (
+            <b className={delta > 0 !== lower ? "good" : "bad"}>
+              {delta > 0 ? "+" : "−"}
+              {tr(
+                unit === "pct"
+                  ? decimal(Math.abs(delta), 1) + " pp"
+                  : show(Math.abs(delta)),
+              )}
+            </b>
+          )}
+        </div>
         {tr(detail)}
       </div>
     );
@@ -326,62 +335,64 @@ export function Editor({ line }: { line: number }) {
               {tr(product ? "On sale" : "Preset")}
             </span>
           </div>
-          <div className="chart">
-            <ResponsiveContainer>
-              <AreaChart
-                data={curve}
-                margin={{ top: 34, right: 21, bottom: 0, left: 0 }}
-              >
-                <CartesianGrid vertical={false} stroke="#35435a" />
-                <XAxis
-                  type="number"
-                  domain={["dataMin", "dataMax"]}
-                  dataKey="price"
-                  tickFormatter={(p) => money(p)}
-                />
-                <YAxis width={47} unit="%" domain={[0, 100]} />
-                <Tooltip
-                  contentStyle={tip}
-                  labelFormatter={(v) => money(Number(v))}
-                  formatter={(v, n) => [
-                    pct(Number(v)),
-                    tr(n === "demand" ? "Draft" : "Baseline"),
-                  ]}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="demand"
-                  stroke="#f2b33d"
-                  fill="#f2b33d23"
-                  strokeWidth={2}
-                  isAnimationActive={false}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="saved"
-                  stroke="#a8b4c8"
-                  strokeDasharray="4 4"
-                  fill="transparent"
-                  isAnimationActive={false}
-                />
-                <RivalRates game={g} line={line} />
-                <ReferenceLine
-                  x={draft.price}
-                  stroke="#f2b33d"
-                  strokeDasharray="3 4"
-                />
-                <ReferenceDot
-                  className="draft-demand"
-                  x={draft.price}
-                  y={draft.demand}
-                  r={5}
-                  fill="#f2b33d"
-                  stroke="#111827"
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          {visible && (
+            <div className="chart">
+              <ResponsiveContainer>
+                <AreaChart
+                  data={curve}
+                  margin={{ top: 34, right: 21, bottom: 0, left: 0 }}
+                >
+                  <CartesianGrid vertical={false} stroke="#35435a" />
+                  <XAxis
+                    type="number"
+                    domain={["dataMin", "dataMax"]}
+                    dataKey="price"
+                    tickFormatter={(p) => money(p)}
+                  />
+                  <YAxis width={47} unit="%" domain={[0, 100]} />
+                  <Tooltip
+                    contentStyle={tip}
+                    labelFormatter={(v) => money(Number(v))}
+                    formatter={(v, n) => [
+                      pct(Number(v)),
+                      tr(n === "demand" ? "Draft" : "Baseline"),
+                    ]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="demand"
+                    stroke="#f2b33d"
+                    fill="#f2b33d23"
+                    strokeWidth={2}
+                    isAnimationActive={false}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="saved"
+                    stroke="#a8b4c8"
+                    strokeDasharray="4 4"
+                    fill="transparent"
+                    isAnimationActive={false}
+                  />
+                  <RivalRates game={g} line={line} />
+                  <ReferenceLine
+                    x={draft.price}
+                    stroke="#f2b33d"
+                    strokeDasharray="3 4"
+                  />
+                  <ReferenceDot
+                    className="draft-demand"
+                    x={draft.price}
+                    y={draft.demand}
+                    r={5}
+                    fill="#f2b33d"
+                    stroke="#111827"
+                    strokeWidth={2}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
           <p>
             <b className="amber">
               {money(x.base)} {tr("· Estimated demand")} {pct(draft.demand)}
@@ -389,7 +400,7 @@ export function Editor({ line }: { line: number }) {
             {tr("· Market")} {money(avg)}
           </p>
         </div>
-        <div className="tariffMetrics" aria-live="polite">
+        <div className="tariffMetrics statCards" aria-live="polite">
           {metric(
             "Expected policies",
             forecast.expectedPolicies,
@@ -415,7 +426,7 @@ export function Editor({ line }: { line: number }) {
                 <p>
                   <span className="amber">
                     {tr("Replacement costs +")}
-                    {pressure}%
+                    {pct(pressure)}
                   </span>
                 </p>
               )}
@@ -428,7 +439,7 @@ export function Editor({ line }: { line: number }) {
             "pct",
           )}
         </div>
-        <NationalMarket forecast={forecast} />
+        <NationalMarket line={line} forecast={forecast} />
       </section>
       <div className="tariffGrid">
         <div className="tariffColumn">
@@ -438,8 +449,33 @@ export function Editor({ line }: { line: number }) {
                 {tr(world.lines[line])} ·{" "}
                 {tr(product ? "Active product" : "New product")}
               </h3>
-              {note && <span className="good">{tr(note)}</span>}
+              {product && note && <span className="good">{tr(note)}</span>}
             </div>
+            {!product && pressure > 0 && (
+              <Inflation seed={g.seed} period={g.period}>
+                <Metrics
+                  items={[
+                    extraPressure > 0 && [
+                      tr("Temporary costs"),
+                      <span className="amber">
+                        {tr("+{0} pp", extraPressure)}
+                      </span>,
+                    ],
+                    extraPressure > 0 && [
+                      tr("Claims costs since launch"),
+                      "+" + pct(pressure),
+                    ],
+                  ]}
+                />
+                {extraPressure > 0 &&
+                  economy.pressure.source &&
+                  economy.pressure.related.includes(line) &&
+                  tr(
+                    "Linked to the “{0}” period.",
+                    tr(economy.pressure.source),
+                  )}
+              </Inflation>
+            )}
             <div className="tariffTerms">
               <Slider
                 title={tr("Annual base premium")}
@@ -738,40 +774,6 @@ export function Editor({ line }: { line: number }) {
               <p>{tr("All modules added.")}</p>
             )}
           </section>
-          <section>
-            <div className="tariffTitle">
-              <h3>{tr("Marketing")}</h3>
-              <button className="link" onClick={() => go(Screen.Underwriting)}>
-                {tr("Underwriting ↗")}
-              </button>
-            </div>
-            <p>
-              {tr(
-                specialist(g, line)
-                  ? "Focused marketing"
-                  : "Standard marketing",
-              )}{" "}
-              · {size} {tr(size === 1 ? "product" : "products")} ·{" "}
-              {forecast.newSize} {tr("new policies per winning quote group.")}
-              {tr(
-                size <= 3 &&
-                  !!g.p.specialistReach &&
-                  " Expanding the catalogue reduces new customer reach per line. Renewals keep their group size.",
-              )}
-            </p>
-            {product && (
-              <button
-                className="danger small"
-                onClick={() => {
-                  dispatch({ kind: "product", line, value: null });
-                  notify("Product retired");
-                }}
-              >
-                {tr("Retire · −")}
-                {g.p.retire} {tr("reputation")}
-              </button>
-            )}
-          </section>
         </div>
         <div className="tariffColumn tariffRail">
           <section>
@@ -786,11 +788,21 @@ export function Editor({ line }: { line: number }) {
                 {tr("Reset")}
               </button>
             </div>
-            <p>
-              {world.cities[forecast.region].name} · {pct(forecast.share * 100)}{" "}
-              {tr("of")}{" "}
-              {tr(forecast.active ? "your book" : "the reachable market")}
-            </p>
+            <Metrics
+              items={[
+                [
+                  tr(
+                    forecast.active
+                      ? "Book concentration"
+                      : "Market concentration",
+                  ),
+                  world.cities[forecast.region].name +
+                    " · " +
+                    pct(forecast.share * 100),
+                  forecast.share,
+                ],
+              ]}
+            />
             {lead && (
               <div ref={review} className="decisionPreview">
                 <b>
@@ -846,7 +858,7 @@ export function Editor({ line }: { line: number }) {
               </div>
             ))}
           </section>
-          <section>
+          <section data-guide="measures">
             <div className="tariffTitle">
               <h3>
                 <ShieldCheck size={17} /> {tr("Risk measures")}

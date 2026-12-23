@@ -1,8 +1,9 @@
+import { Metrics } from "../../components/Metrics";
 import { CloudLightning, CalendarRange } from "lucide-react";
 import { Help } from "../../components/Help";
 import { treatyReview } from "../../engine/review";
 import { dispatch, useGame } from "../../stores/game";
-import { money } from "../../lib/format";
+import { money, decimal } from "../../lib/format";
 import { SolvencyInsight } from "../../components/SolvencyInsight";
 import {
   prices,
@@ -48,13 +49,26 @@ export function Reinsurance() {
             </Help>
           )}
         </h3>
-        <p>
-          {tr(
-            xl
-              ? "Pays 100% above the retention per event."
-              : "Pays 90% above the annual retention after XL.",
-          )}
-        </p>
+        <Metrics
+          items={[
+            [
+              tr(
+                xl
+                  ? "Above retention / event"
+                  : "Above annual retention after XL",
+              ),
+              xl ? "100%" : "90%",
+            ],
+            [
+              tr("Annual payout limit"),
+              money(xl ? quote.xlLimit : quote.stopLimit),
+            ],
+            [
+              tr("Limit / opening premium"),
+              xl ? "30%" : decimal(31.5, 1) + "%",
+            ],
+          ]}
+        />
         <div
           className="treatyOptions"
           role="radiogroup"
@@ -88,11 +102,6 @@ export function Reinsurance() {
             </label>
           ))}
         </div>
-        <p>
-          {tr("Annual payout limit")}{" "}
-          <strong>{money(xl ? quote.xlLimit : quote.stopLimit)}</strong> ·{" "}
-          {xl ? "30%" : "31.5%"} {tr("of opening premium")}
-        </p>
       </section>
     );
   };
@@ -112,7 +121,7 @@ export function Reinsurance() {
           </h2>
           <small>{tr("Year to date")}</small>
         </div>
-        <div className="treatyStats">
+        <div className="statCards treatyStats">
           {(
             [
               ["Premium charged", spent],
@@ -129,23 +138,29 @@ export function Reinsurance() {
         </div>
         {active && (
           <>
-            {!!active.xl && (
-              <p>
-                {tr("XL · You retain")} {money(active.xlRetention)}{" "}
-                {tr("per event.")} {money(active.xlLimit - active.incurred.xl)}{" "}
-                {tr("of cover remains after open claims.")}
-              </p>
-            )}
-            {!!active.stop && (
-              <p>
-                {tr("Stop-loss ·")}{" "}
-                {money(active.incurred.total - active.incurred.xl)}{" "}
-                {tr("of losses toward the")} {money(active.stopRetention)}{" "}
-                {tr("threshold.")}{" "}
-                {money(active.stopLimit - active.incurred.stop)}{" "}
-                {tr("of cover remains.")}
-              </p>
-            )}
+            <Metrics
+              items={[
+                !!active.xl && [tr("XL retention"), money(active.xlRetention)],
+                !!active.xl && [
+                  tr("XL remaining"),
+                  money(active.xlLimit - active.incurred.xl),
+                  1 - active.incurred.xl / active.xlLimit,
+                ],
+                !!active.stop && [
+                  tr("Losses / stop-loss threshold"),
+                  money(active.incurred.total - active.incurred.xl) +
+                    " / " +
+                    money(active.stopRetention),
+                  (active.incurred.total - active.incurred.xl) /
+                    active.stopRetention,
+                ],
+                !!active.stop && [
+                  tr("Stop-loss remaining"),
+                  money(active.stopLimit - active.incurred.stop),
+                  1 - active.incurred.stop / active.stopLimit,
+                ],
+              ]}
+            />
             <p>
               {tr("Locked through December")}
               <Help label={tr("pending recoveries")}>
@@ -176,25 +191,27 @@ export function Reinsurance() {
           <p>
             {tr(
               enabled
-                ? "Pick one or both · Autosaves · Locks for one year in January · No auto-renewal"
+                ? "Locks in January for one year · No auto-renewal"
                 : "Issue policies for a quote. Cover starts next January.",
-            )}
-          </p>
-          <p>
-            {tr("Annualised premium")} {money(g.annual)}{" "}
-            {tr("· Growth reduces the share covered")}
+            )}{" "}
             <Help label={tr("coverage basis")}>
               {tr(
                 "Prices, retentions and limits use annualised premium at inception. If the book grows, only the opening share of each new claim is covered. Events count in the year they start.",
-              )}
-            </Help>
-          </p>
-          {!!next.xl && (
-            <p className="good">
+              )}{" "}
               {tr(
                 "Stop-loss prices include a 50% discount because XL pays first.",
               )}
-            </p>
+            </Help>
+          </p>
+          {enabled && (
+            <Metrics
+              items={[
+                [tr("Annualised premium"), money(g.annual)],
+                [tr("Event XL"), money(quote.xlPremium)],
+                [tr("Stop-loss"), money(quote.stopPremium)],
+                !!next.xl && [tr("Stop-loss discount"), "50%"],
+              ]}
+            />
           )}
           <div className="treatyGrid">
             {levels("xl")}
@@ -213,8 +230,7 @@ export function Reinsurance() {
             {premium > 0 && (
               <>
                 <p>
-                  {tr("Charged daily · about")} {money(premium / 365)}{" "}
-                  {tr("per day")}
+                  {money(premium / 365)} {tr("/day")}
                 </p>
                 <button
                   className="secondary"

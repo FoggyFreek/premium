@@ -11,6 +11,7 @@ export const types = [
   "Subsidy",
   "Damage limitation",
   "Community & reputation",
+  "Market awareness",
 ] as const;
 export type Initiative = {
   id: string;
@@ -27,6 +28,7 @@ export type Initiative = {
   segment?: number;
   retention?: number;
   acquisition?: number;
+  interest?: number;
   complaints?: number;
   statistic?: Family;
   weather?: WeatherKind;
@@ -927,7 +929,7 @@ add(
 );
 // Alerts can only be booked from a published watch. Keep them out of the
 // regular catalogue, suggestions and the existing response stream indices.
-export const initiatives = catalogue.slice();
+
 function alert(
   kind: WeatherKind,
   name: string,
@@ -975,6 +977,35 @@ alert(
   14,
   8,
 );
+// Append after alerts to preserve every existing response stream.
+add(
+  -1,
+  "discover",
+  "Discover the Value of Insurance",
+  5,
+  -1,
+  0,
+  0,
+  16,
+  "Show uninsured households what an unexpected bill could cost. Some will shop around, and some will remember your name.",
+  0,
+  { targets: all, interest: 24, acquisition: 2.4, rep: 0.6 },
+);
+add(
+  -1,
+  "firstCover",
+  "Your First Policy",
+  5,
+  -1,
+  0,
+  0,
+  12,
+  "Run free insurance workshops for first-time buyers. More households start comparing offers, including your rivals’ quotes.",
+  0,
+  { targets: all, interest: 52, acquisition: 1.6, rep: 1.2 },
+);
+export const initiatives = catalogue.filter((x) => !x.weather);
+export const publicCampaign = (x: Initiative) => x.type === 0 || !!x.interest;
 export const initiative = Object.fromEntries(catalogue.map((x) => [x.id, x]));
 export const durations = [2, 4, 8, 12, 16];
 export const budgets = ["Modest", "Standard", "Extensive", "Maximum"];
@@ -984,6 +1015,7 @@ export const prices = [
   [1000, 75],
   [1500, 150],
   [2500, 200],
+  [3500, 0.65], // Market awareness per 1,000 residents per week.
 ];
 export const items = [
   "awareness",
@@ -991,4 +1023,5 @@ export const items = [
   "subsidies",
   "limitation",
   "community",
+  "marketAwareness",
 ];
