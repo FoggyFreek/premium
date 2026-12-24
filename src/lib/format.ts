@@ -5,6 +5,8 @@ export const money = (n: number, compact = false) =>
   new Intl.NumberFormat(currencyLocale(), {
     style: "currency",
     currency: "EUR",
+    // Engines disagree on the compact default: €100K or €100.00K.
+    minimumFractionDigits: 0,
     maximumFractionDigits: compact ? 2 : 0,
     notation: compact ? "compact" : "standard",
   }).format(n);
