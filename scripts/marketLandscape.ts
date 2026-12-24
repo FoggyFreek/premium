@@ -2,26 +2,14 @@
 // How much does reading the market matter? Compare the best price per product
 // in each world and year with one memorised plan used everywhere. Estimates
 // come from the pricing screen's own annual contribution, without any book.
-import { fork } from "node:child_process";
+import { arg, overrides, trialSeed, trials, type Batch } from "./trials";
 import { writeFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
-import { fileURLToPath } from "node:url";
 import { act } from "../src/engine/actions";
 import { create, defaults, market, standard, world } from "../src/engine/model";
 import { tick } from "../src/engine/tick";
 import { opportunity } from "../src/engine/underwriting";
 
-const arg = (key: string, fallback: string) => {
-  const i = process.argv.indexOf("--" + key);
-  return i < 0 ? fallback : process.argv[i + 1];
-};
-const overrides = Object.fromEntries(
-  arg("set", "")
-    .split(",")
-    .filter(Boolean)
-    .map((pair) => pair.split("="))
-    .map(([key, value]) => [key, Number(value)]),
-);
+const settings = overrides();
 // Multiples of the opening market rate, the scale a player remembers.
 const factors = Array.from({ length: 16 }, (_, i) => 0.8 + i * 0.1);
 const multiples = Array.from({ length: 11 }, (_, i) => 0.85 + i * 0.05);
@@ -38,7 +26,7 @@ type Cell = {
 };
 
 function survey(seed: number): Cell[] {
-  const g = create(seed, { ...defaults, ...overrides });
+  const g = create(seed, { ...defaults, ...settings });
   // An idle insurer with ample cash leaves both rivals to the market.
   g.cash = 1e9;
   act(g, { kind: "office", city: 2 });
@@ -150,47 +138,12 @@ function summarise(cells: Cell[]) {
   };
 }
 
-async function main() {
+async function main(batch: Batch<number, Cell[]>) {
   const from = Number(arg("from", "7001"));
-  const jobs = Array.from(
-    { length: Number(arg("seeds", "24")) },
-    (_, i) => (from + Math.imul(i, 0x9e3779b1)) >>> 0,
+  const jobs = Array.from({ length: Number(arg("seeds", "24")) }, (_, i) =>
+    trialSeed(from, i),
   );
-  const cells: Cell[] = [];
-  const workers = Math.min(
-    jobs.length,
-    8,
-    Math.max(1, availableParallelism() - 2),
-  );
-  await Promise.all(
-    Array.from(
-      { length: workers },
-      () =>
-        new Promise<void>((resolve, reject) => {
-          const child = fork(
-            fileURLToPath(import.meta.url),
-            process.argv.slice(2),
-            {
-              execArgv: ["--import", "tsx"],
-            },
-          );
-          const next = () => {
-            const seed = jobs.shift();
-            if (seed === undefined) child.disconnect();
-            else child.send(seed);
-          };
-          child.on("message", (rows: Cell[]) => {
-            cells.push(...rows);
-            next();
-          });
-          child.on("exit", (code) =>
-            code ? reject(Error("Worker exited " + code)) : resolve(),
-          );
-          next();
-        }),
-    ),
-  );
-  const result = summarise(cells);
+  const result = summarise((await batch(jobs)).flat());
   console.table(result.products);
   console.log(
     `Memorised price ${result.fixedPrice.toFixed(1)}% · memorised market multiple ${result.fixedMultiple.toFixed(1)}% · memorised product pair ${result.samePair.toFixed(1)}% · opening plan kept ${result.openingPlan.toFixed(1)}% · top product leads ${result.topLine.toFixed(0)}% of situations`,
@@ -199,10 +152,4 @@ async function main() {
   if (path) writeFileSync(path, JSON.stringify(result, null, 2));
 }
 
-if (process.send)
-  process.on("message", (seed: number) => process.send!(survey(seed)));
-else
-  main().catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-  });
+trials(survey, main);

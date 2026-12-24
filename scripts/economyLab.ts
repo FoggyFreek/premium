@@ -2,10 +2,8 @@
 //   [--players static,follower,reader] [--offices 2] [--invest] [--set key=value,...] [--json path]
 // Whole games under identical staffing and research. Only the attention paid to
 // prices and products differs, so the gaps show what reading the market earns.
-import { fork } from "node:child_process";
+import { arg, overrides, trialSeed, trials, type Batch } from "./trials";
 import { writeFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
-import { fileURLToPath } from "node:url";
 import { act } from "../src/engine/actions";
 import { totals } from "../src/engine/campaign";
 import {
@@ -26,19 +24,9 @@ import { opportunity } from "../src/engine/underwriting";
 import { research } from "./research";
 import { fillBacklog } from "./strategy";
 
-const arg = (key: string, fallback: string) => {
-  const i = process.argv.indexOf("--" + key);
-  return i < 0 ? fallback : process.argv[i + 1];
-};
 const years = Number(arg("years", "10"));
 const invest = process.argv.includes("--invest");
-const overrides = Object.fromEntries(
-  arg("set", "")
-    .split(",")
-    .filter(Boolean)
-    .map((pair) => pair.split("="))
-    .map(([key, value]) => [key, Number(value)]),
-);
+const settings = overrides();
 
 const cover = 0.9;
 const terms = (g: Game, line: number, base: number) => ({
@@ -94,7 +82,7 @@ function priceProducts(g: Game, player: string, send: (a: Action) => void) {
 }
 
 function play(seed: number, player: string, office: number) {
-  const g = create(seed, { ...defaults, ...overrides, years });
+  const g = create(seed, { ...defaults, ...settings, years });
   const send = (a: Action) => act(g, a);
   send({ kind: "office", city: office });
   let lowest = Infinity;
@@ -170,7 +158,7 @@ function play(seed: number, player: string, office: number) {
     products: g.products.flatMap((x, i) => (x ? [i] : [])),
   };
 }
-type Run = ReturnType<typeof play>;
+type Job = { seed: number; player: string; office: number };
 
 const median = (values: number[]) => {
   const v = [...values].sort((a, b) => a - b);
@@ -178,50 +166,20 @@ const median = (values: number[]) => {
 };
 const millions = (n: number) => +(n / 1e6).toFixed(2);
 
-async function main() {
+async function main(batch: Batch<Job, ReturnType<typeof play>>) {
   const players = arg("players", "static,follower,reader").split(",");
   const offices = arg("offices", "2").split(",").map(Number);
+  const from = Number(arg("from", "42"));
   const jobs = Array.from({ length: Number(arg("runs", "12")) }, (_, i) =>
     players.flatMap((player) =>
       offices.map((office) => ({
-        seed: (Number(arg("from", "42")) + Math.imul(i, 0x9e3779b1)) >>> 0,
+        seed: trialSeed(from, i),
         player,
         office,
       })),
     ),
   ).flat();
-  const runs: Run[] = [];
-  const workers = Math.min(
-    jobs.length,
-    Number(arg("workers", "8")),
-    Math.max(1, availableParallelism() - 2),
-  );
-  await Promise.all(
-    Array.from(
-      { length: workers },
-      () =>
-        new Promise<void>((resolve, reject) => {
-          const child = fork(
-            fileURLToPath(import.meta.url),
-            process.argv.slice(2),
-            { execArgv: ["--import", "tsx"] },
-          );
-          const next = () => {
-            const job = jobs.shift();
-            if (job) child.send(job);
-            else child.disconnect();
-          };
-          child.on("message", (run: Run) => {
-            runs.push(run);
-            next();
-          });
-          child.on("exit", (code) =>
-            code ? reject(Error("Worker exited " + code)) : resolve(),
-          );
-          next();
-        }),
-    ),
-  );
+  const runs = await batch(jobs, Number(arg("workers", "8")));
   console.table(
     players.flatMap((player) =>
       offices.map((office) => {
@@ -304,14 +262,4 @@ async function main() {
     );
 }
 
-if (process.send)
-  process.on(
-    "message",
-    (job: { seed: number; player: string; office: number }) =>
-      process.send!(play(job.seed, job.player, job.office)),
-  );
-else
-  main().catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-  });
+trials((job: Job) => play(job.seed, job.player, job.office), main);

@@ -1,7 +1,5 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { fork } from "node:child_process";
-import { availableParallelism } from "node:os";
-import { fileURLToPath } from "node:url";
+import { arg, trialSeed, trials, type Batch } from "./trials";
 import {
   create,
   defaults,
@@ -12,10 +10,6 @@ import {lineResults} from "../src/engine/performance";
 import { bot } from "./strategy";
 import { tick, report } from "../src/engine/tick";
 
-const arg = (key: string, fallback = "") => {
-  const i = process.argv.indexOf("--" + key);
-  return i < 0 ? fallback : process.argv[i + 1];
-};
 const config = JSON.parse(
   readFileSync(arg("config", "balance.json"), "utf8").replace(/^\uFEFF/, ""),
 );
@@ -355,54 +349,12 @@ function output(path: string, results: Result[], p: Params) {
     );
   return checks;
 }
-async function batch(p: Params) {
-  const jobs = (all ? strategies : [selected]).flatMap((strategy) =>
-    // Spread nearby runs across the full xorshift32 state space. Adjacent small
-    // seeds otherwise have strongly correlated first draws for market penetration.
-    Array.from({ length: count }, (_, i) => ({
-      seed: (seed + Math.imul(i, 0x9e3779b1)) >>> 0,
-      strategy,
-    })),
-  );
-  if (jobs.length === 1) return [run(seed, selected, p)];
-  const results: Result[] = [];
-  await Promise.all(
-    Array.from(
-      {
-        length: Math.min(
-          jobs.length,
-          Math.max(1, availableParallelism() - 2),
-          8,
-        ),
-      },
-      () =>
-        new Promise<void>((resolve, reject) => {
-          const child = fork(
-            fileURLToPath(import.meta.url),
-            process.argv.slice(2),
-            { execArgv: ["--import", "tsx"] },
-          );
-          const next = () => {
-            const job = jobs.shift();
-            if (job) child.send({ ...job, p });
-            else child.disconnect();
-          };
-          child.on("message", (r: Result) => {
-            results.push(r);
-            next();
-          });
-          child.on("exit", (code) =>
-            code
-              ? reject(Error("Simulation worker exited " + code))
-              : resolve(),
-          );
-          next();
-        }),
-    ),
-  );
-  return results;
+type Job = { seed: number; strategy: string; p: Params };
+function simulate(job: Job) {
+  return run(job.seed, job.strategy, job.p);
 }
-async function main() {
+
+async function main(batch: Batch<Job, Result>) {
   if (!all && !strategies.includes(selected))
     throw Error("Use all or " + strategies.join(", "));
   const keys = arg("sweep").split(",").filter(Boolean);
@@ -419,18 +371,18 @@ async function main() {
   for (const v of variants) {
     const p = { ...params, ...v },
       path = keys.length ? dir + "/" + Object.entries(v).flat().join("-") : dir;
-    const checks = output(path, await batch(p), p);
+    const jobs = (all ? strategies : [selected]).flatMap((strategy) =>
+      Array.from({ length: count }, (_, i) => ({
+        seed: trialSeed(seed, i),
+        strategy,
+        p,
+      })),
+    );
+    const results = jobs.length === 1 ? [run(seed, selected, p)] : await batch(jobs);
+    const checks = output(path, results, p);
     summary.push({ settings: v, checks });
     if (keys.length)
       writeFileSync(dir + "/sweep.json", JSON.stringify(summary, null, 2));
   }
 }
-if (process.send)
-  process.on("message", ({ seed, strategy, p }) =>
-    process.send!(run(seed, strategy, p)),
-  );
-else
-  main().catch((e) => {
-    console.error(e);
-    process.exitCode = 1;
-  });
+trials(simulate, main, "Simulation worker");
