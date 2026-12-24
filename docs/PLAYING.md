@@ -259,7 +259,9 @@ Your game seed determines which other partner approaches you between days 14 and
 
 A stronger reputation when the offer arrives improves the tariff and lowers the opening price. At 100 reputation, the same book earns 20% more premium and costs half as much to buy as at 50. Acceptance and claims delegation reduce your workload and add commission.
 
-Choose **Negotiate purchase** to buy at the asking price or submit up to two counterbids. Pick your services first. You can bid without an analyst. Each bid combines your price and commission changes. A 5% reduction on a 10% fee brings it to 9.50%. The partner responds after you send the bid. A refusal leaves the standing offer open, but the partner can also withdraw. An accepted bid locks the services and rates and still needs your signature.
+Choose **Negotiate purchase** to buy at the asking price or submit up to two counterbids. Pick your services first. You can bid without an analyst. Each bid combines your price and commission changes. A 5% reduction on a 10% fee brings it to 9.50%. The partner responds after you send the bid. A refusal leaves the standing offer open, but the partner can also withdraw.
+
+Purchase offers stay open for **120 days** by default. The **Respond by** date in the Daily Paper is the last day to bid and sign for both purchases and renewals. An accepted bid locks the services and rates. You still need to sign by the same deadline.
 
 Every 365 days from signing, continuing partners give you **30 days** to renew. Check the past year's results and negotiate distribution, acceptance and claims handling commissions with two fresh bids. Agreed rates carry forward. The annual distribution offer also reflects the past year's loss ratio. The estimated yearly savings compare the rates on the same premium volume.
 

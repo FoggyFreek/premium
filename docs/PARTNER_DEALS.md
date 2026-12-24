@@ -28,4 +28,10 @@ Give the negotiation its own panel. Show current happiness, reputation and remai
 
 In the reaction card, pair the actual outcome with one short quote from the partner. Distinguish an accepted bid from a signed purchase or renewal, and a refusal from a withdrawal. A missed deadline or a player decision to walk away gets its own reply. Vary wording by partner, proposal, year and attempt. Reopening the same deal keeps the same quote. Show no reply to a draft.
 
-Announce renewals through the offer notification and partner list. Respect muted offers. Keep the deadline and consequence visible on the deal. Use deterministic decisions with no random draws. Save the standing offer, bids, happiness, anniversary figures and partner measures. Verify both languages, replay through two anniversaries and test expiry without a browser.
+## Deadlines
+
+Announce renewals through the offer notification and partner list. Respect muted offers. Show the same last day to sign in the Daily Paper, offer details and negotiation panel. A purchase stays open for `offerValid` days (120 by default) and a renewal for 30 days, counting the opening day. A counterbid leaves the deadline unchanged.
+
+[`offerExpiry`](../src/engine/partnerDeals.ts) returns the first day the partner rejects both bids and signatures. Subtract one when displaying the deadline. For example, a renewal offered on day 366 expires on day 396. Show day 395 as the last day to sign.
+
+Keep the consequence visible on the deal. Use deterministic decisions with no random draws. Save the standing offer, bids, happiness, anniversary figures and partner measures. Verify both languages, replay through two anniversaries and [test expiry without a browser](../tests/partnerDeals.test.ts).

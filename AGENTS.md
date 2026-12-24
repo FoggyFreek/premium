@@ -43,7 +43,7 @@ Inside `src/`, a file may import from its own layer or any layer to its left. Fe
 `config ← engine ← lib ← stores ← components ← features ← app` (entry `main.tsx`)
 
 - **New player action:** extend `Action` in `engine/model.ts`, validate and apply it in `act` (`engine/actions.ts`) and describe it in `engine/journal.ts`. Components read `useGame()` and call `dispatch` in `stores/game.ts`, which logs, acts, notifies and autosaves.
-- **Store tests:** set up jsdom before importing `stores/game.ts`. Importing it loads saves and starts the clock. Browser pauses and the unattended `tick` defaults are separate paths, so test each.
+- **Store and UI tests** use [tests/chartWindow.ts](tests/chartWindow.ts). Call `createTestWindow()` or, for charts, `createChartWindow()` before dynamically importing Testing Library, `stores/game.ts` or components that load the store. Close the window in teardown. Importing the store loads saves and starts the clock. Test browser pauses separately from unattended `tick` defaults.
 - **New screen:** append a stable ID and label in `lib/screens.ts` (sessions and telemetry depend on them). Then update `app/panels.ts`, `app/Sidebar.tsx`, `features/learning/lessons.ts` and `tests/navigation.test.ts`. Load colocated CSS through `app/styles/index.css`, keeping its order.
 - **Map rendering:** when the fixed geography or artwork through the rivers changes, regenerate `src/features/map/terrain.webp` from the reference page's terrain export using the encoder settings in [its source](tests/atlas-reference.html). Check the displayed grain seed against `grainSeed` in `atlas.ts`. Roads, translated labels and paper grain are drawn at runtime. Run `atlas`, `labelLayout`, `mapSelection` and `demographics` tests.
 
@@ -53,11 +53,13 @@ Modules are `src/engine/*.ts`. Tests are `tests/*.test.ts`.
 
 | System                    | Start here                                                                | Focused tests                                                      |
 | ------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Random streams            | `random`, `eras`, `tick`, `marketCycle`, `marketNews`                     | `random`, `engine`, `marketCycle`, `historyReplay`                 |
 | Atlas and history         | `geo`, `republic`, `eras`, `eraResearch`, `eraContext`                    | `statistics`, `eras`, `eraResearch`, `eraContext`, `historyReplay` |
 | Perils and events         | `risk`, `localRisk`, `seasonality`, `regionalEvents`, `concentration`     | `localRisk`, `seasonality`, `concentration`                        |
 | Weather                   | `weather`, `temperature`                                                  | `weather`                                                          |
 | Products and pricing      | `productResearch`, `coverage`, `moduleBook`, `underwriting`               | `pricing`, `coverage`, `specialist`, `demand`                      |
-| Applications and partners | `partners`, `issue` and `adjustBook` in `actions`                         | `underwriting`, `partners`, `partnerUI`, `accounting`              |
+| Applications and renewals | `underwriting`, `actions`, `tick`, `renewalReviews`                       | `underwriting`, `underwritingUI`, `renewalReviews`, `accounting`   |
+| Partner books and deals   | `partners`, `partnerDeals`, `actions`, `review`                           | `partners`, `partnerDeals`, `partnerUI`, `accounting`              |
 | Claims and disputes       | `claims`, `assessment`, `interviews`, `interviewStory`, `interviewImpact` | `coverage`, `interviews`, `interviewUI`                            |
 | Accounts and treaties     | `performance`, `statement`, `reinsurance`, `review`                       | `accounting`, `statement`, `reinsurance`, `performance`            |
 | Data room and studies     | `analytics`, `cohorts`, `triangle`, `recommendations`                     | `analytics`, `filters`, `triangle`, `dataRoom`                     |
@@ -69,16 +71,23 @@ Modules are `src/engine/*.ts`. Tests are `tests/*.test.ts`.
 
 ## Simulation invariants
 
-- **Determinism:** `create` (`model.ts`) builds a `Game` and `tick` (`tick.ts`) advances one day. Keep the stage order, random stream IDs and draw order. Previews must leave state and the RNG untouched. After touching any of these, replay fixed seeds and action logs across the affected boundary.
-- **History:** `republic(seed)` caches future years, so never mutate its output. Read history with `countryStatistics(g)` and the `published(g.period)` cutoff. Base player-facing estimates on published data only.
-- **Policies:** each household stands for `count` policies. Product edits leave pending quotes and issued terms unchanged. Specialist reach affects new direct sales only. Direct renewals keep group size. Keep book slots, module totals, exposure, fees and delegated work in step.
+- **Determinism** starts with `create` in `model.ts`. Each `tick` advances one day. Preserve stage order, stream IDs and draw order. Previews must leave game state and random streams untouched. After changing any of these, replay fixed seeds and action logs across the affected boundary.
+- **Random draws** live in [random.ts](src/engine/random.ts). `random` stores unsigned state and `normal` consumes two draws. News and market cycles use `marketDraw` with signed state. `mix32` returns a signed integer and callers handle zero seeds. Use `sample01` for a keyed value without advancing a stream. [Reference sequences](tests/random.test.ts) catch changes that replaying twice on the same build can miss.
+- **History** comes from `republic(seed)`, which caches future years. Never mutate its output. Use `geo.segmentDistance` for point-to-segment distances and `provinceRate` or `nationalRate` in `republic.ts` for exposure-weighted rates. Base player-facing estimates on published data only, using `countryStatistics(g)` and the `published(g.period)` cutoff.
+- **Applications** from direct sales and partner books share `request` in [underwriting.ts](src/engine/underwriting.ts). It keeps the terms supplied by the caller. Run [`syncMeasureFlags`](src/engine/risk.ts) only on newly built terms. Product edits must leave pending quotes and issued policies unchanged. Use `expireRequests` to remove and record expired referrals.
+- Each **household** represents `count` policies. Specialist reach affects new direct sales only. Direct renewals keep group size. Use `issue` and `adjustBook` in [actions.ts](src/engine/actions.ts) to keep book slots, module totals, exposure, fees and delegated work in step. Capture the original channel before removing a contract so `moveToRival` attributes any lapse to the right book.
+- **Partner deadlines** use `offerExpiry(g, offer)` in [partnerDeals.ts](src/engine/partnerDeals.ts) for purchases and renewals. Reject bids and signatures from that day onward. Display the previous day as the [last day to sign](docs/PARTNER_DEALS.md#deadlines).
 - **Claims:** reserve both claim queues at report and release each amount exactly once. Disputed balances stay reserved through review. Late settlements use the original treaty.
 - **Money:** the Data room uses reported losses and statements use incurred losses. Only the claim triangle follows settlement in the Data room. Release reserves through `releaseReserve` (`actions.ts`) so it stays reconciled with the ledger. Route every expense through `cost` (`actions.ts`) and give it a category in `statement.ts`. Totals count closed years plus the open ledger once, even when the run fails.
 - **Balance:** for ranked challenge or simulation changes, bump `version` in [balance.json](balance.json) and record reproducible comparisons (same seeds and settings) in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
 
+## Simulation tools
+
+[scripts/trials.ts](scripts/trials.ts) supplies argument parsing, `trialSeed` and the worker pool for `sim.ts`, `economyLab.ts` and `marketLandscape.ts`. A single simulator job runs directly. Workers return results in completion order, so compare runs by seed and strategy. See [simulator and market experiments](README.md#simulator-and-market-experiments) for the options each tool accepts.
+
 ## Balance benchmarks
 
-`node scripts/bench.mjs` plays 24 named strategies on the five-year ranked challenge. Use `--years 10` or `--years 20` for the separate six-strategy benchmarks. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
+`node scripts/bench.mjs` plays 27 named strategies on the five-year ranked challenge. Use `--years 10` or `--years 20` for the separate six-strategy benchmarks. Each term uses its own official seed plus 23 more by default and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
 
 ### Configure strategies
 
@@ -99,7 +108,8 @@ Edit [scripts/benchStrategies.mjs](scripts/benchStrategies.mjs). Each term has i
 | `pricing` | Omit for the original tariff. `"fixed"` and `"research"` use the editor's included modules. Research revisits prices twice a year | omitted |
 | `annualPricing` | Adjust direct base prices each January using general inflation since launch. Use with a fixed tariff. Research already follows market rates | `false` |
 | `studies` | Commission studies, including analyst leads with research pricing | `true` |
-| `campaigns` | `"standard"`, `"none"`, `"targeted"` by reported peril and payback, or `"community"` with sponsorship, training and selective investigations | `"standard"` |
+| `campaigns` | `"standard"`, `"none"`, `"targeted"` by reported peril and payback, `"community"` with sponsorship, training and selective investigations, or `"awareness"` to alternate market campaigns | `"standard"` |
+| `onlyKey` | With `"awareness"`, run only `"discover"` or `"firstCover"` on its usual dates | omitted |
 | `negotiate` | Counter on price or fees when buying and renewing partner books | `false` |
 
 The shared bot lives in [scripts/rankedLab.mjs](scripts/rankedLab.mjs). [Decision helpers](scripts/benchDecisions.ts) use published history, reported losses and player previews. A new player lever needs bot behaviour, a field in the `bench` batch and a strategy that uses it. Keep the existing controls for paired comparisons.

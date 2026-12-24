@@ -67,7 +67,7 @@ The reports describe specific seeds and balance versions. Check [balance.json](b
 
 ## Saves and replay
 
-Save format 8 requires a new company. On first load, the game removes earlier active saves and decision logs from this browser. Finished-company history, achievements and preferences remain available. Replay uses the current simulation rules.
+When the [save format](src/stores/save.ts) changes, you need to start a new company. On load, the game removes active saves and decision logs from older formats. Finished-company history, achievements and preferences remain available. Replay uses the current simulation rules.
 
 The active company autosaves in this browser and reloads paused. Starting over after opening an office retires that company after confirmation. **Game settings → Company history** lets you review finished, failed and retired companies and export a read-only snapshot. An archived company cannot resume play.
 
@@ -128,8 +128,8 @@ node scripts/bench.mjs --years 20
 | Challenge | Years | Strategies | Official seed | Target | Reference | Full timeline |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
 | The Founder (default) | 5 | 27 | 36489 | €1M | `bench-last.json` | `benchmark.html` |
-| The CEO | 10 | 4 | 91 | €7M | `bench10-last.json` | `benchmark10.html` |
-| The Tycoon | 20 | 4 | 501 | €14M | `bench20-last.json` | `benchmark20.html` |
+| The CEO | 10 | 6 | 91 | €7M | `bench10-last.json` | `benchmark10.html` |
+| The Tycoon | 20 | 6 | 501 | €14M | `bench20-last.json` | `benchmark20.html` |
 
 To refresh all five-year timelines on the official seed without changing the comparison reference, run `node scripts/bench.mjs --keep --seeds 1` and open `reports/benchmark.html`. The report works offline in English and Dutch. Each strategy pairs financial results with staffing. Hover over a month to compare it across charts, or select one strategy and expand its yearly figures and events.
 
@@ -143,11 +143,21 @@ Run `node scripts/bench.mjs --keep --only liability` to compare [liability speci
 
 The table compares profit on matching seeds with the first strategy and your last run for that term. It also reports median underwriting profit, final policies, how many companies built offices and the median first order day among those that built. A hit requires reaching the [challenge target](src/config/challenges.ts) in net profit, completing the term, earning premiums every year, finishing with active policies and making a positive underwriting profit. Only the official world can submit a ranked score. See [the balance notebook](docs/BALANCE_CHANGELOG.md) for results and [strategy settings](AGENTS.md#configure-strategies) to add a comparison.
 
-`--seeds 8` gives a quicker, rougher answer, `--only branches` runs the baseline and matching strategies, `--set rate7=70` overrides a balance value, and `--keep` holds the reference while you try several changes.
+`--seeds 8` gives a quicker, rougher answer. `--only branches` runs the baseline and matching strategies. Repeat `--set` for each balance override, as in `--set rate7=70 --set rent=0.12`. Use `--keep` to preserve the comparison reference while you try changes. The timeline still updates.
 
 Each run writes `timeline.html`, `timeline10.html` or `timeline20.html` in `reports/`, showing money, combined ratio, milestones and workforce by month on the official seed. Runs without `--only` or `--set` also refresh the full timeline listed above. To draw other runs, add `--timeline` to a `scripts/rankedLab.mjs` batch and pass its `.jsonl` to the [timeline builder](scripts/timeline.ts), with `--top 5` or `--match text` to narrow it. The builder also accepts saved playtests. In your own bot, call [`tracer(g)`](scripts/timeline/trace.ts), then `trace.day()` after each tick.
 
+### Simulator and market experiments
+
 The generic simulator uses [bot strategies](scripts/strategy.ts) and [balance checks](scripts/sim.ts). `--years` caps the days simulated. The configured term still controls end-of-game rules. Each output directory receives strategy JSON, annual CSV, `checks.json` and `index.html`. Use a fresh `--out` path to retain prior results.
+
+The simulator, market landscape and economy lab share [seed spacing and batch workers](scripts/trials.ts). To compare the same worlds, use the same starting seed and count. The first run uses the starting seed, then the batch spreads subsequent seeds across the 32-bit range. To reproduce one run, use its reported seed with the same settings.
+
+| Tool | Starting seed | Number of seeds | Balance settings |
+| --- | --- | --- | --- |
+| `npm run sim --` | `--seed` | `--runs` per strategy | `--config` for a file or `--sweep` for one or two keys |
+| [Market landscape](scripts/marketLandscape.ts) | `--from` | `--seeds` | One comma-separated argument, e.g. `--set rate7=70,rent=0.12` |
+| [Economy lab](scripts/economyLab.ts) | `--from` | `--runs` per player and office | Same `--set` syntax as market landscape |
 
 <details>
 <summary>Batch runs, price sweeps and ranked challenge searches</summary>
@@ -160,7 +170,7 @@ npm run sim:prevention
 npm run sim:initiatives
 ```
 
-A single strategy defaults to one run. **`--strategy all` defaults to 200 seeds per strategy**, or 1,400 runs per setting across passive, fair, cheap, greedy, criminal, balanced and the unchecked fraud control. Start with a low `--runs` count. Batches spread seeds across the 32-bit range. Pass a reported seed to a single run to reproduce it. Sweeps try the minimum, start and maximum of one or two keys and write `sweep.json`. Both prevention scripts write under `reports/prevention/`.
+A single strategy defaults to one run. **`--strategy all` defaults to 200 seeds per strategy**, or 1,400 runs per setting across passive, fair, cheap, greedy, criminal, balanced and the unchecked fraud control. Start with a low `--runs` count. Sweeps try the minimum, start and maximum of one or two keys and write `sweep.json`. Both prevention scripts write under `reports/prevention/`.
 
 Read the eligible sample for each check. Year-five ratio medians use available ratios, while the profitability check counts early failures. Shock survival considers fair runs that experienced a shock and maintained the buffer. Missing comparisons appear as insufficient data.
 
@@ -171,7 +181,7 @@ node --import tsx scripts/priceSweep.ts live 24 "0,5,10,15,20,25,30,50" managed
 
 The [price sweep](scripts/priceSweep.ts) takes market mode, seed count, percentage markups and strategy. It holds starting rates constant for five years. `fixed` freezes rivals and starts with €30M and `live` uses normal capital and repricing. Compare `managed` with `plain`, `lean`, `backlog`, `noFraud` or `overstaffed`. The net column deducts opening cash and unpaid in-house claims from closing capital. Check completion counts in `reports/price-response/` before comparing averages.
 
-Two scripts measure whether reading the market pays. The [market landscape](scripts/marketLandscape.ts) reports how much of the best estimated contribution one memorised price or product pair keeps across worlds. The [economy lab](scripts/economyLab.ts) plays whole games with a fixed plan, a market follower and a player who compares products each quarter. `--set key=value` overrides balance settings.
+Two scripts measure whether reading the market pays. The market landscape reports how much of the best estimated contribution one memorised price or product pair keeps across worlds. The economy lab plays whole games with a fixed plan, a market follower and a player who compares products each quarter. Use `--workers` in the economy lab to limit concurrent games.
 
 ```sh
 node --import tsx scripts/marketLandscape.ts --seeds 24 --from 7001
