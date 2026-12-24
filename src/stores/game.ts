@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { Screen, type ScreenId } from "../lib/screens";
 import type { Plan } from "../engine/prevention";
 import { archive, historyRows } from "./archive";
-import { logDecision, recordDay } from "../engine/journal";
+import { logDecision } from "../engine/journal";
 import { rankedSeed, startCompany, type Setup } from "../engine/campaign";
 import {
   type Action,
@@ -21,17 +21,19 @@ import {
   saveVersion,
 } from "./save";
 import { checkCareer } from "./career";
+import { advanceDay, dayStops, emergencyCards, stopped } from "./day";
 import {
   emergencyKind,
   eventTitle,
-  isMuted,
   mutedMessages,
   upcomingRenewals,
   storyKind,
 } from "./messages";
 import { cyberReport, paperDue } from "../engine/marketNews";
 import { act } from "../engine/actions";
-import { tick, report } from "../engine/tick";
+import { report } from "../engine/tick";
+
+export { emergencyCards };
 
 function load() {
   // Retire only obsolete active companies and their logs. Archives and preferences are independent.
@@ -87,7 +89,14 @@ export function useGame() {
   return game;
 }
 function log(kind: string, fields: Record<string, unknown> = {}) {
-  logs.push({ time: new Date().toISOString(), day: game.day, kind, ...fields });
+  const entry = {
+    time: new Date().toISOString(),
+    day: game.day,
+    kind,
+    ...fields,
+  };
+  logs.push(entry);
+  return entry;
 }
 function trackScreen() {
   const now = Date.now();
@@ -302,9 +311,6 @@ export function changeSpeed(n: number) {
   log("speed", { speed });
   update();
 }
-export function emergencyCards(g: Game) {
-  return g.cards.filter((card) => events.cards[card.type].emergency);
-}
 // Freeze the selection for an open edition. Checking a box must not remove
 // the current story or resume the clock while the player is still reading.
 let editionMutes = mutedMessages();
@@ -386,24 +392,21 @@ export function editionDue(g: Game) {
   return newsDue(g) || (g === game && opportunity >= 0);
 }
 export function dismissPaper(paused = false) {
-  game.marketNews.readDay = game.day;
+  dispatch({ kind: "readPaper" });
   if (paused) changeSpeed(0);
-  else update();
-  scheduleSave();
 }
 export function acknowledgeAudit() {
-  game.audit.pending = false;
+  dispatch({ kind: "closeAudit" });
   changeSpeed(0);
-  scheduleSave();
 }
 function investmentValue(a: Action) {
   if (a.kind === "trade") return game.stocks[a.sector]?.units;
   if (a.kind === "short") return game.stocks[a.sector]?.short?.units;
   if (a.kind === "rule" && a.key === "inside") return !!game.rules.inside;
 }
-export function dispatch(a: Action) {
+export function dispatch(a: Action): boolean {
   if (game.ending || (a.kind === "tune" && game.campaign?.mode === "ranked"))
-    return;
+    return false;
   const responding = a.kind === "respond" || a.kind === "reinforce";
   if (responding) {
     if (reviewing === a.id) reviewing = null;
@@ -412,22 +415,27 @@ export function dispatch(a: Action) {
       ms: Date.now() - (cardTimes.get(a.id) ?? Date.now()),
     });
   }
-  log("decision", { action: a });
+  // Replays follow "decision" entries, so a refused decision is relabelled.
+  const entry = log("decision", { action: a });
   // Construction is recorded by the engine only once the project is funded.
-  if (a.kind !== "branch") logDecision(game, a);
+  const undo = a.kind === "branch" ? undefined : logDecision(game, a);
   const launchLine =
     a.kind === "product" && !game.products[a.line] ? a.line : undefined;
   const before = investmentValue(a);
   const emergency =
     responding && emergencyCards(game).find((card) => card.id === a.id);
-  act(game, a);
+  const accepted = act(game, a);
+  if (!accepted) {
+    entry.kind = "refused";
+    undo?.();
+  }
   if (
     emergency &&
     !game.cards.includes(emergency) &&
     paperDue(game) &&
     !newsDue(game)
   )
-    game.marketNews.readDay = game.day;
+    dispatch({ kind: "readPaper" });
   checkCareer(game, "action", launchLine);
   if (a.kind === "decideClaim" || a.kind === "assess") interviewFocus = a.id;
   if (a.kind === "office") speed = 1;
@@ -435,6 +443,7 @@ export function dispatch(a: Action) {
   if (speed && before !== investmentValue(a)) changeSpeed(0);
   else update();
   scheduleSave();
+  return accepted;
 }
 let timer = 0;
 function scheduleSave() {
@@ -545,6 +554,57 @@ export function minutesPerYear(g: Game) {
   return g.p.minutes / 2;
 }
 
+// Plays one day and shows what it brought. True when play should stop.
+function playDay() {
+  const muted = (editionMutes = mutedMessages());
+  const day = advanceDay(game, {
+    sickLeave: sickLeaveAlerts,
+    workload: workloadAlerts,
+    muted,
+  });
+  for (const c of day.ignored)
+    log("ignored", {
+      day: game.day - 1,
+      id: c.id,
+      default: events.cards[c.type].default,
+    });
+  ({ sickLeaveTeams, workloadTeams, opportunity } = day);
+  checkCareer(game, "day");
+  for (const c of game.cards)
+    if (!cardTimes.has(c.id)) {
+      cardTimes.set(c.id, Date.now());
+      log("arrival", {
+        id: c.id,
+        title: c.title,
+        due: c.due,
+        emergency: !!events.cards[c.type].emergency,
+      });
+    }
+  answerMutedEmergencies();
+  if (game.ending) {
+    speed = 0;
+    trackScreen();
+    log("ending", { ending: game.ending });
+    void finish()?.catch(() => {});
+  }
+  const stops = dayStops(game, day, muted, editionDue(game));
+  if (stops.emptyTeam) speed = 0;
+  if (stops.interview !== undefined) {
+    interviewPause = { id: stops.interview, speed };
+    speed = 0;
+    interviewFocus = undefined;
+  }
+  // Preserve any independent stop on the same day, including game over.
+  if (stops.yearClosed) {
+    annualReportPause = speed;
+    speed = 0;
+  }
+  const stop = stopped(stops);
+  const departure = game.resignations.at(-1)?.day === game.day;
+  if (!game.ending && (game.day % 5 === 0 || stop || departure)) scheduleSave();
+  update();
+  return stop;
+}
 // A game saved while an emergency was open may now have its type muted.
 answerMutedEmergencies();
 let elapsed = 0,
@@ -568,85 +628,7 @@ window.setInterval(() => {
   const interval = (minutesPerYear(game) * 60000) / 365;
   while (elapsed >= interval && !game.ending) {
     elapsed -= interval;
-    for (const c of game.cards)
-      if (c.due <= game.day + 1)
-        log("ignored", { id: c.id, default: events.cards[c.type].default });
-    const period = game.period;
-    const withinLimit =
-      sickLeaveAlerts && game.teams.map((team) => team.sick <= 0.1);
-    tick(game);
-    if (workloadAlerts && !game.ending)
-      workloadTeams = game.teams.flatMap((team, i) =>
-        team.count && team.over === 14 ? [i] : [],
-      );
-    if (withinLimit && !game.ending)
-      sickLeaveTeams = game.teams.flatMap((team, i) =>
-        withinLimit[i] && team.count && team.sick > 0.1 ? [i] : [],
-      );
-    editionMutes = mutedMessages();
-    checkCareer(game, "day");
-    opportunity = -1;
-    if (!isMuted("offer")) {
-      opportunity = game.offers.findIndex(
-        (o) => o.deal.renewal?.day === game.day,
-      );
-      if (opportunity < 0)
-        opportunity = game.offers.findIndex(
-          (o) => o.arrives === game.day && o.state === "pending",
-        );
-    }
-    recordDay(game);
-    for (const c of game.cards)
-      if (!cardTimes.has(c.id)) {
-        cardTimes.set(c.id, Date.now());
-        log("arrival", {
-          id: c.id,
-          title: c.title,
-          due: c.due,
-          emergency: !!events.cards[c.type].emergency,
-        });
-      }
-    answerMutedEmergencies();
-    if (game.ending) {
-      speed = 0;
-      trackScreen();
-      log("ending", { ending: game.ending });
-      void finish()?.catch(() => {});
-    }
-    const departure = game.resignations.at(-1)?.day === game.day;
-    const empty =
-      departure &&
-      !isMuted("resignation") &&
-      game.resignations.some(
-        (n) => n.day === game.day && !game.teams[n.team].count,
-      );
-    if (empty) speed = 0;
-    const file = game.interviews?.[0];
-    const interview =
-      file &&
-      (interviewDue(game) || (file.refusal && file.result?.day === game.day));
-    if (interview) {
-      interviewPause = { id: file.claim.id, speed };
-      speed = 0;
-      interviewFocus = undefined;
-    }
-    // Preserve any independent stop on the same day, including game over.
-    const yearClosed = game.period !== period;
-    if (yearClosed) {
-      annualReportPause = speed;
-      speed = 0;
-    }
-    const breaking =
-      yearClosed ||
-      interview ||
-      empty ||
-      game.audit.pending ||
-      editionDue(game) ||
-      workforceAlertDue();
-    if (!game.ending && (game.day % 5 === 0 || breaking || departure))
-      scheduleSave();
-    update();
-    if (breaking) {
+    if (playDay()) {
       elapsed = 0;
       break;
     }

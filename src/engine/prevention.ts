@@ -584,11 +584,12 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
     exposures,
   };
 }
-export function schedule(g: Game, p: Plan) {
-  if (p.start <= g.day || problem(g, p)) return;
+export function schedule(g: Game, p: Plan): boolean {
+  if (p.start <= g.day || problem(g, p)) return false;
   const q = quotePlan(g, p);
-  if (q.error) return;
+  if (q.error) return false;
   g.prevention.push(plannedRun(g, p, q));
+  return true;
 }
 
 export function plannedRun(
@@ -705,12 +706,13 @@ function finish(g: Game, r: Run) {
     }
   }
 }
-export function stop(g: Game, id: number) {
+export function stop(g: Game, id: number): boolean {
   const r = g.prevention.find((r) => r.id === id);
-  if (!r || r.finished) return;
+  if (!r || r.finished) return false;
   r.stopped = true;
   r.end = g.day;
   finish(g, r);
+  return true;
 }
 function spend(g: Game, r: Run, amount: number) {
   cost(g, amount, items[initiative[r.key].type]);

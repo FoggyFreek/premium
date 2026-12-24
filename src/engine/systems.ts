@@ -226,10 +226,11 @@ export function validBacklog(g: Game, ids: string[]) {
   return true;
 }
 
-export function setBacklog(g: Game, ids: string[]) {
-  if (!validBacklog(g, ids)) return;
+export function setBacklog(g: Game, ids: string[]): boolean {
+  if (!validBacklog(g, ids)) return false;
   // Never mutate arrays referenced by journal entries or telemetry.
   g.rd.backlog = [...ids];
+  return true;
 }
 
 // Include shared and cross-system prerequisites exactly once.
@@ -516,13 +517,14 @@ function breach(g: Game, kind: "breach" | "ransomware") {
   return { customers: hit, cost: expense, reputation: g.rep - before };
 }
 export const helpCost = (g: Game) => g.p.rdHelp;
-export function hotfix(g: Game, i: number) {
+export function hotfix(g: Game, i: number): boolean {
   const o = g.rd.systems[i]?.outage;
-  if (!o || o.helped || g.cash < helpCost(g)) return;
+  if (!o || o.helped || g.cash < helpCost(g)) return false;
   cost(g, helpCost(g), "specialists");
   o.helped = true;
   o.end = g.day + Math.ceil((o.end - g.day) / 2);
   news(g, systems[i].name + " · Outside specialists called in");
+  return true;
 }
 // Debt a system gains in a quarter without work on it. Bigger systems need more care.
 export const debtGrowth = (g: Game, i: number) =>

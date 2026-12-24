@@ -141,11 +141,11 @@ export function counterPartner(
   id: number,
   cuts: BidCuts,
   wanted?: Services,
-) {
+): boolean {
   const o = g.offers[id];
-  if (!o || !cuts || typeof cuts !== "object" || Array.isArray(cuts)) return;
+  if (!o || !cuts || typeof cuts !== "object" || Array.isArray(cuts)) return false;
   const d = o.deal;
-  if (d.bids.length >= bidLimit || d.response === "accepted") return;
+  if (d.bids.length >= bidLimit || d.response === "accepted") return false;
   if (
     d.renewal
       ? !active(g, id) || g.day >= d.renewal.day + renewalDays
@@ -153,7 +153,7 @@ export function counterPartner(
         o.arrives > g.day ||
         g.day >= o.arrives + Math.round(g.p.offerValid)
   )
-    return;
+    return false;
   const info = world.partners[id];
   const services = d.renewal ? o.services : resolve(info, wanted);
   const ask = bidAmounts(o, services);
@@ -166,12 +166,12 @@ export function counterPartner(
         cut > maxDiscount,
     )
   )
-    return;
-  if (!bidFields.some((key) => cuts[key])) return;
+    return false;
+  if (!bidFields.some((key) => cuts[key])) return false;
   const bid = bidPreview(o, cuts);
   for (const key of bidFields) {
     if (cuts[key] && (!ask[key] || bid[key] >= ask[key] || bid[key] <= 0))
-      return;
+      return false;
   }
   const { next, response } = respond(o, cuts, distributionCredit(g, id));
   d.bids.push({ ...cuts });
@@ -193,6 +193,7 @@ export function counterPartner(
     }
     news(g, name + " · Counterbid accepted · Signature required");
   } else news(g, name + " · Counterbid refused · Offer still open");
+  return true;
 }
 
 export function signDeal(o: Offer) {
@@ -225,7 +226,7 @@ export function renewalOptions(g: Game, id: number) {
   );
 }
 
-export function renewPartner(g: Game, id: number, measures?: string[]) {
+export function renewPartner(g: Game, id: number, measures?: string[]): boolean {
   const o = g.offers[id];
   const renewal = o?.deal.renewal;
   if (
@@ -234,14 +235,14 @@ export function renewPartner(g: Game, id: number, measures?: string[]) {
     g.day >= renewal.day + renewalDays ||
     g.suspended > g.day
   )
-    return;
+    return false;
   const options = renewalOptions(g, id);
   if (
     measures !== undefined &&
     (!Array.isArray(measures) ||
       measures.some((key) => !options.some((m) => m.id === key)))
   )
-    return;
+    return false;
   const chosen = options.filter((m) =>
     (measures ?? o.deal.measures).includes(m.id),
   );
@@ -252,6 +253,7 @@ export function renewPartner(g: Game, id: number, measures?: string[]) {
   o.deal.measures = [...o.deal.unlocked, ...chosen.map((m) => m.id)];
   signDeal(o);
   news(g, world.partners[id].name + " · Agreement renewed for one year");
+  return true;
 }
 
 // Called after today's reports. The next 365-day window starts tomorrow,

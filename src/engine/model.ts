@@ -255,6 +255,7 @@ export type Action =
       from: number;
       to: number;
     }
+  | { kind: "readPaper" | "closeAudit" }
   | { kind: "tune"; key: string; value: number };
 type Headline = { day: number; headline: string; interview?: number };
 export type Campaign = {

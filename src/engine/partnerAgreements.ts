@@ -56,9 +56,9 @@ export function release(g: Game, i: number) {
   for (const a of g.agents)
     if (a.agency === i + 1 && a.owner !== 0) a.agency = 0;
 }
-export function terminate(g: Game, i: number) {
+export function terminate(g: Game, i: number): boolean {
   const o = g.offers[i];
-  if (!o || !active(g, i)) return;
+  if (!o || !active(g, i)) return false;
   o.analysis = 0;
   g.desk.pending = g.desk.pending.filter((q) => {
     if (q.terms.partner !== i) return true;
@@ -74,4 +74,5 @@ export function terminate(g: Game, i: number) {
     g,
     world.partners[i].name + " · Agreement ended · Policies leave at renewal",
   );
+  return true;
 }

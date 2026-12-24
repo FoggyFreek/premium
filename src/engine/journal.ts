@@ -228,15 +228,25 @@ function describe(a: Action, g?: Game): string {
           terminate: "End partnership",
         }[a.kind]
       );
+    // Closing a notice is not a company decision.
+    case "readPaper":
+    case "closeAudit":
+      return "";
     case "tune":
       return "Sandbox · " + words(a.key) + " → " + a.value;
   }
 }
+// Returns an undo for a decision the engine turns down. Entries go in before
+// the decision is applied, so its consequences follow it on the timeline.
 export function logDecision(g: Game, action: Action, restoredDay?: number) {
-  journal(g).entries.push({
-    day: restoredDay ?? g.day,
-    label: describe(action, restoredDay === undefined ? g : undefined),
-  });
+  const { entries } = journal(g);
+  const label = describe(action, restoredDay === undefined ? g : undefined);
+  if (!label) return () => {};
+  const entry = { day: restoredDay ?? g.day, label };
+  entries.push(entry);
+  return () => {
+    entries.splice(entries.indexOf(entry), 1);
+  };
 }
 
 export const calendarMonth = (day: number) =>

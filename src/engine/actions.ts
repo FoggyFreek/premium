@@ -56,7 +56,7 @@ import {
   skill,
 } from "./state";
 import { operationsPaused, dataDown, ictTeam } from "./systemStatus";
-import { events, clamp, world, balance, normal } from "./core";
+import { events, clamp, world, balance, normal, stream } from "./core";
 import { snapRegion, standard } from "./formulas";
 import { adjustBook, issue } from "./policies";
 import { active, partnerPlans } from "./partnerReach";
@@ -110,8 +110,8 @@ function closeInterview(g: Game, c: Interview) {
 
 // Coverage reviews pay the undisputed portion immediately. Keep the
 // unspent reserve on the frozen file until the independent review.
-function signAssessment(g: Game, c: Interview, draft: Ruling) {
-  if (!validRuling(c, draft)) return;
+function signAssessment(g: Game, c: Interview, draft: Ruling): boolean {
+  if (!validRuling(c, draft)) return false;
   const r = attachRecords(c, draft);
   const d = c.assessment!,
     q = c.claim;
@@ -125,6 +125,7 @@ function signAssessment(g: Game, c: Interview, draft: Ruling) {
     loss.status = "Under review";
   }
   c.refusal = { citation: r.source, reason: r.reason };
+  return true;
 }
 
 function reviewAssessment(g: Game, c: Interview) {
@@ -284,26 +285,28 @@ export function resolveReview(g: Game) {
 function interviewAction(
   g: Game,
   a: Extract<Action, { kind: "askClaim" | "extendClaim" | "decideClaim" | "assess" }>,
-) {
+): boolean {
   const c = openInterview(g);
-  if (!c || c.claim.id !== a.id || c.refusal || operationsPaused(g)) return;
+  if (!c || c.claim.id !== a.id || c.refusal || operationsPaused(g)) return false;
   if (a.kind === "askClaim") {
-    if (availableQuestions(c).some((q) => q.id === a.question))
-      c.asked.push(a.question);
+    if (!availableQuestions(c).some((q) => q.id === a.question)) return false;
+    c.asked.push(a.question);
   } else if (a.kind === "extendClaim") {
-    if (!canExtend(c)) return;
+    if (!canExtend(c)) return false;
     cost(g, extraTurnFee(c), "investigations");
     c.extra = (c.extra ?? 0) + 1;
   } else if (c.assessment) {
-    if (a.kind === "assess") signAssessment(g, c, a.ruling);
-    else if (a.verdict === "grant")
-      signAssessment(g, c, defaultRuling(c.assessment));
-  } else if (a.kind === "assess") return;
+    if (a.kind === "assess") return signAssessment(g, c, a.ruling);
+    if (a.verdict !== "grant") return false;
+    return signAssessment(g, c, defaultRuling(c.assessment));
+  } else if (a.kind === "assess") return false;
   else if (a.verdict === "grant") closeInterview(g, c);
-  else if (a.verdict === "reject") {
+  else {
     const reason = refusalReasons(c).find((r) => r.id === a.citation);
-    if (reason) c.refusal = { citation: reason.id, reason: reason.label };
+    if (a.verdict !== "reject" || !reason) return false;
+    c.refusal = { citation: reason.id, reason: reason.label };
   }
+  return true;
 }
 
 export function respond(
@@ -311,9 +314,9 @@ export function respond(
   id: number,
   choice: number,
   automatic = false,
-) {
+): boolean {
   const index = g.cards.findIndex((c) => c.id === id);
-  if (index < 0 || !events.choices[choice]) return;
+  if (index < 0 || !events.choices[choice]) return false;
   const c = g.cards.splice(index, 1)[0],
     card = events.cards[c.type],
     effect = events.choices[choice];
@@ -322,6 +325,7 @@ export function respond(
   g.ethics = clamp(g.ethics + effect.ethics, 0, 100);
   if (choice === 2) g.press += 0.2;
   if (!automatic) news(g, c.title + " — " + card.options[choice]);
+  return true;
 }
 // Province price factors in 5% steps; none when every province is at 1.
 function regionsOf(regions?: number[]) {
@@ -330,10 +334,10 @@ function regionsOf(regions?: number[]) {
 }
 type ActionOf<K extends Action["kind"]> = Extract<Action, { kind: K }>;
 
-function tuneBalance(g: Game, a: ActionOf<"tune">) {
+function tuneBalance(g: Game, a: ActionOf<"tune">): boolean {
   const { p } = g;
   if (g.campaign?.mode === "ranked" || (g.campaign && a.key === "years"))
-    return;
+    return false;
   const spec = balance.values[a.key as keyof typeof balance.values];
   if (spec && Number.isFinite(a.value))
     p[a.key] = clamp(a.value, spec.min, spec.max);
@@ -342,13 +346,14 @@ function tuneBalance(g: Game, a: ActionOf<"tune">) {
       campaign: g.campaign,
       interviews: g.interviews,
     });
+  return true;
 }
 
-function openOffice(g: Game, a: ActionOf<"office">) {
-  if (!Number.isInteger(a.city) || !world.cities[a.city]) return;
+function openOffice(g: Game, a: ActionOf<"office">): boolean {
+  if (!Number.isInteger(a.city) || !world.cities[a.city]) return false;
   const { p } = g;
   const price = p["office" + a.city];
-  if (price > g.cash) return;
+  if (price > g.cash) return false;
   g.office = a.city;
   g.cash -= price;
   g.teams.forEach((t, i) => (t.skill = hireSkill(g, i)));
@@ -359,6 +364,7 @@ function openOffice(g: Game, a: ActionOf<"office">) {
       world.cities[a.city].name +
       " · Launch a product to start selling",
   );
+  return true;
 }
 
 function retireProduct(g: Game, line: number) {
@@ -378,12 +384,12 @@ function retireProduct(g: Game, line: number) {
   });
 }
 
-function updateProduct(g: Game, a: ActionOf<"product">) {
+function updateProduct(g: Game, a: ActionOf<"product">): boolean {
   const { line } = a;
   let { value } = a;
-  if (!Number.isInteger(line) || !world.lines[line]) return;
+  if (!Number.isInteger(line) || !world.lines[line]) return false;
   if (value?.modules !== undefined) {
-    if (!validSchedule(line, value) || value.excess >= g.p["sev" + line]) return;
+    if (!validSchedule(line, value) || value.excess >= g.p["sev" + line]) return false;
     value = structuredClone(value);
   }
   if (!value && g.products[line]) retireProduct(g, line);
@@ -412,20 +418,22 @@ function updateProduct(g: Game, a: ActionOf<"product">) {
     if (before.includes(id) !== after.includes(id))
       g.measureLog.push({ day: g.day, line, id, on: after.includes(id) });
   g.products[line] = value ? { ...value } : null;
+  return true;
 }
 
-function updateRegion(g: Game, a: ActionOf<"region">) {
+function updateRegion(g: Game, a: ActionOf<"region">): boolean {
   const x = g.products[a.line];
-  if (!x || x.partner !== undefined || !world.cities[a.area]) return;
+  if (!x || x.partner !== undefined || !world.cities[a.area]) return false;
   const regions = world.cities.map((_, i) => x.regions?.[i] ?? 1);
   regions[a.area] = snapRegion(a.value);
   const terms = { ...x };
   delete terms.regions;
   const priced = regionsOf(regions);
   g.products[a.line] = { ...terms, ...(priced && { regions: priced }) };
+  return true;
 }
 
-function startStudy(g: Game, a: ActionOf<"study">) {
+function startStudy(g: Game, a: ActionOf<"study">): boolean {
   const { p } = g;
   const { focus, metric } = a;
   const analysts = g.teams[3].count,
@@ -448,7 +456,7 @@ function startStudy(g: Game, a: ActionOf<"study">) {
     a.to > monthOf(g.day) ||
     running.some((s) => s.metric === metric && sameFocus(s.focus, focus))
   )
-    return;
+    return false;
   if (p.studyFee) cost(g, p.studyFee, "studies");
   g.studies.push({
     id: ++g.serial,
@@ -462,9 +470,10 @@ function startStudy(g: Game, a: ActionOf<"study">) {
     done: false,
   });
   news(g, "Data room · Analysts start a study");
+  return true;
 }
 
-function changeStaff(g: Game, a: ActionOf<"staff">) {
+function changeStaff(g: Game, a: ActionOf<"staff">): boolean {
   const { p } = g;
   const t = g.teams[a.team];
   if (a.delta > 0)
@@ -472,12 +481,12 @@ function changeStaff(g: Game, a: ActionOf<"staff">) {
       (t.skill * t.count + hireSkill(g, a.team, a.delta) * a.delta) /
       (t.count + a.delta);
   const change = Math.max(-t.count, a.delta);
-  if (change)
-    cost(
-      g,
-      (Math.abs(change) * annualSalary(g, a.team) * (change > 0 ? 7 : 30)) / 365,
-      change > 0 ? "recruitment" : "severance",
-    );
+  if (!change) return false;
+  cost(
+    g,
+    (Math.abs(change) * annualSalary(g, a.team) * (change > 0 ? 7 : 30)) / 365,
+    change > 0 ? "recruitment" : "severance",
+  );
   t.count += change;
   if (change > 0) {
     t.hired.push(...Array(change).fill(g.day));
@@ -501,6 +510,7 @@ function changeStaff(g: Game, a: ActionOf<"staff">) {
     if (change > 0) g.consultantDays.push(...Array(change).fill(0));
     else g.consultantDays.length = t.count;
   }
+  return true;
 }
 
 // Internal covers bypass the order lock without restarting it.
@@ -515,7 +525,7 @@ export function coverShort(g: Game, sector: number, amount: number) {
   g.shortBook.fees += fee;
 }
 
-function tradeShort(g: Game, a: ActionOf<"short">) {
+function tradeShort(g: Game, a: ActionOf<"short">): boolean {
   const s = g.stocks[a.sector];
   if (
     lockedDays(g) ||
@@ -524,11 +534,11 @@ function tradeShort(g: Game, a: ActionOf<"short">) {
     !Number.isInteger(a.sector) ||
     !Number.isFinite(a.amount)
   )
-    return;
+    return false;
   if (a.amount < 0 && s.short) coverShort(g, a.sector, -a.amount);
   else {
     const amount = Math.min(a.amount, shortLimit(g, a.sector));
-    if (amount < 0.01) return;
+    if (amount < 0.01) return false;
     const old = s.short;
     const units = (old?.units ?? 0) + amount / s.price;
     s.short = {
@@ -539,21 +549,22 @@ function tradeShort(g: Game, a: ActionOf<"short">) {
     g.shortBook.fees += amount * tradeFee;
   }
   if (g.campaign?.mode === "ranked") g.allocation.traded = g.day;
+  return true;
 }
-function tradeStock(g: Game, a: ActionOf<"trade">) {
+function tradeStock(g: Game, a: ActionOf<"trade">): boolean {
   if (lockedDays(g) || !g.stocks[a.sector] || !Number.isFinite(a.amount))
-    return;
+    return false;
   const s = g.stocks[a.sector],
     amount = clamp(a.amount, -s.units * s.price, buyLimit(g, a.sector));
+  if (!amount) return false;
   s.units = amount <= -s.units * s.price ? 0 : s.units + amount / s.price;
   g.cash -= amount;
-  if (amount) {
-    cost(g, Math.abs(amount) * tradeFee, "trading");
-    if (g.campaign?.mode === "ranked") g.allocation.traded = g.day;
-  }
+  cost(g, Math.abs(amount) * tradeFee, "trading");
+  if (g.campaign?.mode === "ranked") g.allocation.traded = g.day;
+  return true;
 }
 
-function respondToCard(g: Game, a: ActionOf<"respond">) {
+function respondToCard(g: Game, a: ActionOf<"respond">): boolean {
   const card = g.cards.find((c) => c.id === a.id);
   if (
     card &&
@@ -562,39 +573,41 @@ function respondToCard(g: Game, a: ActionOf<"respond">) {
     events.choices[a.choice]
   )
     g.standing[card.type] = { choice: a.choice, uses: 0 };
-  respond(g, a.id, a.choice);
+  return respond(g, a.id, a.choice);
 }
 
-function reinforceEvent(g: Game, a: ActionOf<"reinforce">) {
+function reinforceEvent(g: Game, a: ActionOf<"reinforce">): boolean {
   const { p } = g;
   const card = g.cards.find((c) => c.id === a.id);
-  if (card?.hazard === undefined) return;
+  if (card?.hazard === undefined) return false;
   const event = g.active.find((e) => e.hazard === card.hazard);
-  if (!event || event.reinforced || event.end <= g.day + 1) return;
+  if (!event || event.reinforced || event.end <= g.day + 1) return false;
   cost(g, p.responseCost * events.cards[card.type].impact, "responses");
   event.reinforced = true;
   g.cards.splice(g.cards.indexOf(card), 1);
   news(g, card.title + " — Temporary claim handler assigned");
+  return true;
 }
 
-function decideRequest(g: Game, a: ActionOf<"decide">) {
+function decideRequest(g: Game, a: ActionOf<"decide">): boolean {
   const index = g.desk.pending.findIndex((q) => q.id === a.id);
-  if (index < 0) return;
+  if (index < 0) return false;
   const q = g.desk.pending[index];
-  if (g.day < reviewStart(q)) return;
-  if (a.accept && !q.renewal && operationsPaused(g)) return;
+  if (g.day < reviewStart(q)) return false;
+  if (a.accept && !q.renewal && operationsPaused(g)) return false;
   if (
     a.accept &&
     (g.suspended > g.day ||
       (q.terms.partner === undefined && !g.products[g.agents[q.agent].line]))
   )
-    return;
+    return false;
   g.desk.pending.splice(index, 1);
   if (a.accept) {
     if (a.condition && applicationRisk(g.agents[q.agent], true))
       q.condition = true;
     issue(g, q, g.day + 1);
   } else record(g, q, "Declined");
+  return true;
 }
 
 export function partnerAnalysisDays(g: Game, id: number) {
@@ -628,49 +641,49 @@ export function partnerAnalysisBlock(g: Game, id: number) {
 function handleOffer(
   g: Game,
   a: ActionOf<"analyse" | "decline" | "terminate" | "accept">,
-) {
+): boolean {
   const { p } = g;
   const o = g.offers[a.id],
     info = world.partners[a.id];
-  if (!o || o.arrives > g.day || o.state !== "pending") return;
+  if (!o || o.arrives > g.day || o.state !== "pending") return false;
   if (a.kind === "analyse") {
-    if (partnerAnalysisBlock(g, a.id)) return;
+    if (partnerAnalysisBlock(g, a.id)) return false;
     cost(g, p.analysisFee, "analysis");
     o.analysis = partnerAnalysisDays(g, a.id);
-  } else if (a.kind === "accept") sign(g, a.id, a.services);
+  } else if (a.kind === "accept") return sign(g, a.id, a.services);
   else {
     decline(g, a.id);
     news(g, info.name + " · Offer declined");
   }
+  return true;
 }
 
-export function act(g: Game, a: Action) {
-  if (g.ending) return;
+// Applies a decision and says whether it was accepted. A refused decision
+// leaves the game exactly as it was.
+export function act(g: Game, a: Action): boolean {
+  if (g.ending) return false;
   if (a.kind === "tune") {
     return tuneBalance(g, a);
   }
   if (a.kind === "office" && g.office === -1) {
     return openOffice(g, a);
   }
-  if (g.office < 0) return;
+  if (g.office < 0) return false;
   switch (a.kind) {
     case "branch": {
       const plan = officePreview(g, a.area);
-      if (!plan?.canBuild || plan.level !== a.level) return;
+      if (!plan?.canBuild || plan.level !== a.level) return false;
       cost(g, plan.price, "construction");
       g.offices[a.area].opens = g.day + plan.days;
       logDecision(g, a);
-      return;
+      return true;
     }
     case "prevent":
-      schedule(g, a.plan);
-      return;
+      return schedule(g, a.plan);
     case "stopPrevention":
-      stop(g, a.id);
-      return;
+      return stop(g, a.id);
     case "reinsurance":
-      elect(g, a.year, a.choice);
-      break;
+      return elect(g, a.year, a.choice);
     case "product":
       return updateProduct(g, a);
     case "region":
@@ -678,7 +691,7 @@ export function act(g: Game, a: Action) {
     case "study":
       return startStudy(g, a);
     case "rule":
-      if (a.key === "legal" && ![0, 1, 2].includes(a.value)) return;
+      if (a.key === "legal" && ![0, 1, 2].includes(a.value)) return false;
       if (
         a.key.startsWith("stp") &&
         (!stpReady(g) ||
@@ -687,43 +700,44 @@ export function act(g: Game, a: Action) {
           a.value < 0 ||
           a.value > stpCeiling(g))
       )
-        return;
+        return false;
       if (a.key === "inside" && a.value) {
         g.insideUsed = true;
         recordInside(g);
       }
       g.rules[a.key] = a.value;
-      break;
+      return true;
     case "staff":
       return changeStaff(g, a);
-    case "dismissResignation":
+    case "dismissResignation": {
+      const before = g.resignations.length;
       g.resignations = g.resignations.filter(
         (n) => n.team !== a.team || n.day !== a.day,
       );
-      return;
+      return g.resignations.length < before;
+    }
     case "sprintCapacity":
       if (
-        Number.isInteger(a.value) &&
-        a.value >= sprintLimits.min &&
-        a.value <= sprintLimits.max
-      ) {
-        g.rd.sprintCapacity = a.value;
-        g.rd.pendingSafeSprint = false;
-      }
-      break;
+        !Number.isInteger(a.value) ||
+        a.value < sprintLimits.min ||
+        a.value > sprintLimits.max
+      )
+        return false;
+      g.rd.sprintCapacity = a.value;
+      g.rd.pendingSafeSprint = false;
+      return true;
     case "backlog":
-      setBacklog(g, a.projects);
-      break;
+      return setBacklog(g, a.projects);
     case "hotfix":
-      hotfix(g, a.system);
-      break;
+      return hotfix(g, a.system);
     case "trade":
       return tradeStock(g, a);
     case "short":
       return tradeShort(g,a);
     case "forgetResponse":
+      if (!g.standing[a.type]) return false;
       delete g.standing[a.type];
-      break;
+      return true;
     case "respond":
       return respondToCard(g, a);
     case "reinforce":
@@ -736,32 +750,32 @@ export function act(g: Game, a: Action) {
     case "decideClaim":
       return interviewAction(g, a);
     case "claim": {
-      if (operationsPaused(g)) return;
+      if (operationsPaused(g)) return false;
       const i = g.queue.findIndex((q) => q.id === a.id);
       if (
-        i >= 0 &&
-        !g.queue[i].legal &&
-        ["Pay", "Investigate"].includes(a.choice)
+        i < 0 ||
+        g.queue[i].legal ||
+        !["Pay", "Investigate"].includes(a.choice)
       )
-        settle(g, g.queue.splice(i, 1)[0], a.choice);
-      break;
+        return false;
+      settle(g, g.queue.splice(i, 1)[0], a.choice);
+      return true;
     }
     case "counterPartner":
       return counterPartner(g, a.id, a.cuts, a.services);
     case "renewPartner":
       return renewPartner(g, a.id, a.measures);
     case "terminate":
-      terminate(g, a.id);
-      break;
+      return terminate(g, a.id);
     case "reviewPartner": {
       const o = g.offers[a.id];
-      if (o?.state !== "signed" || partnerAnalysisBlock(g, a.id)) return;
+      if (o?.state !== "signed" || partnerAnalysisBlock(g, a.id)) return false;
       cost(g, partnerAnalysisFee(g, a.id), "analysis");
       o.analysis = partnerAnalysisDays(g, a.id);
-      return;
+      return true;
     }
     case "adjustPartner": {
-      if (!Object.hasOwn(partnerPlans, a.plan) || !canAdjust(g, a.id)) return;
+      if (!Object.hasOwn(partnerPlans, a.plan) || !canAdjust(g, a.id)) return false;
       const o = g.offers[a.id];
       o.reviews.at(-1)!.decision = o.plan = a.plan;
       news(
@@ -771,16 +785,26 @@ export function act(g: Game, a: Action) {
           partnerPlans[a.plan].name +
           " for new sales and renewals",
       );
-      return;
+      return true;
     }
     case "analyse":
     case "decline":
     case "accept":
       return handleOffer(g, a);
+    // Reading a notice changes only what the browser still has to show.
+    case "readPaper":
+      g.marketNews.readDay = g.day;
+      return true;
+    case "closeAudit":
+      if (!g.audit.pending) return false;
+      g.audit.pending = false;
+      return true;
   }
+  return false;
 }
 export function finishAnalysis(g: Game, i: number) {
   const o = g.offers[i];
+  stream(g, 14, i);
   o.estimate = clamp(
     o.loss + (normal(g) * g.p.diligence) / Math.max(1, skill(g, 3)),
     0.1,
