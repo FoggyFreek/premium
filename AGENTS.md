@@ -60,7 +60,7 @@ Modules are `src/engine/*.ts`. Tests are `tests/*.test.ts`.
 | Applications and partners | `partners`, `issue` and `adjustBook` in `actions`                         | `underwriting`, `partners`, `partnerUI`, `accounting`              |
 | Claims and disputes       | `claims`, `assessment`, `interviews`, `interviewStory`, `interviewImpact` | `coverage`, `interviews`, `interviewUI`                            |
 | Accounts and treaties     | `performance`, `statement`, `reinsurance`, `review`                       | `accounting`, `statement`, `reinsurance`, `performance`            |
-| Data room and studies     | `analytics`, `cohorts`, `recommendations`                                 | `analytics`, `filters`, `dataRoom`                                 |
+| Data room and studies     | `analytics`, `cohorts`, `triangle`, `recommendations`                     | `analytics`, `filters`, `triangle`, `dataRoom`                     |
 | Prevention campaigns      | `initiatives`, `prevention`, `awareness`, `impact`                        | `prevention`, `awareness`, `impact`                                |
 | Staffing, R&D and outages | `hr`, `growth`, `systems`, `../config/systems.json`                       | `hr`, `resignations`, `workforce`, `backlog`, `systems`            |
 | Trading, news and audits  | `markets`, `allocation`, `marketNews`, `audit`                            | `markets`, `shorts`, `allocation`, `paper`, `decisions`, `audit`   |
@@ -73,7 +73,7 @@ Modules are `src/engine/*.ts`. Tests are `tests/*.test.ts`.
 - **History:** `republic(seed)` caches future years, so never mutate its output. Read history with `countryStatistics(g)` and the `published(g.period)` cutoff. Base player-facing estimates on published data only.
 - **Policies:** each household stands for `count` policies. Product edits leave pending quotes and issued terms unchanged. Specialist reach affects new direct sales only. Direct renewals keep group size. Keep book slots, module totals, exposure, fees and delegated work in step.
 - **Claims:** reserve both claim queues at report and release each amount exactly once. Disputed balances stay reserved through review. Late settlements use the original treaty.
-- **Money:** the Data room uses reported losses and statements use incurred losses. Route every expense through `cost` (`actions.ts`) and give it a category in `statement.ts`. Totals count closed years plus the open ledger once, even when the run fails.
+- **Money:** the Data room uses reported losses and statements use incurred losses. Only the claim triangle follows settlement in the Data room. Release reserves through `releaseReserve` (`actions.ts`) so it stays reconciled with the ledger. Route every expense through `cost` (`actions.ts`) and give it a category in `statement.ts`. Totals count closed years plus the open ledger once, even when the run fails.
 - **Balance:** for ranked challenge or simulation changes, bump `version` in [balance.json](balance.json) and record reproducible comparisons (same seeds and settings) in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
 
 ## Balance benchmarks

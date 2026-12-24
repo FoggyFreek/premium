@@ -624,3 +624,51 @@ button.link {
   text-decoration: underline;
   font-size: inherit;
 }
+.triangle :is(td, th),
+.matrix.triangle :is(td, th):not(:first-child) {
+  padding: 6px 5px;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.triangle :is(tbody th, thead tr:first-child th:first-child) {
+  text-align: left;
+}
+.triangle thead tr:first-child th {
+  vertical-align: bottom;
+}
+.matrix.triangle thead th[scope="colgroup"] {
+  text-align: left;
+}
+.matrix.triangle :is(td, thead th) button {
+  justify-items: end;
+}
+.triangle td.still button {
+  color: #a8b4c8;
+}
+.triangleRisks {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.triangleRisks :is(h4, p) {
+  margin: 0;
+}
+.triangleRisks :is(td, th) {
+  padding: 8px 6px;
+  vertical-align: top;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+.triangleRisks td small {
+  display: block;
+  font-size: 12px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* Only the report periods stay pinned, not the first development column. */
+.triangle thead tr + tr th:first-child {
+  position: static;
+}

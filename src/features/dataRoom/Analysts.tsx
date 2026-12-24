@@ -1,5 +1,5 @@
 import { Metrics } from "../../components/Metrics";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AnalystReports } from "./AnalystReports";
 import { Advice } from "./Advice";
 import { regionalAdvice } from "../../engine/analystAdvice";
@@ -47,6 +47,8 @@ export type DeskProps = {
   g: Game;
   months: Month[];
   focus: Focus | null;
+  // Set when the claim triangle hands over a selection.
+  reported?: { from: number; to: number } | null;
   clear?: () => void;
   open: (f: Focus, dim: Dim | undefined, metric: StudyMetric) => void;
 };
@@ -55,9 +57,12 @@ const tabs = ["Research", "Reports", "Advice"] as const;
 type DeskTab = (typeof tabs)[number];
 
 export function Analysts(props: DeskProps) {
-  const { g, open } = props;
+  const { g, open, reported } = props;
   const id = useId();
   const [active, setActive] = useState<DeskTab>("Research");
+  useEffect(() => {
+    if (reported) setActive("Research");
+  }, [reported]);
   const running = runningStudies(g);
   const regions = regionalAdvice(g);
   const slots = studySlots(g);

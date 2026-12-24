@@ -8,7 +8,13 @@ import { create, standard } from "../src/engine/model";
 
 import { act } from "../src/engine/actions";
 import { groupKey, packGroups } from "../src/engine/cohorts";
-import { blank, newMonth, cellsOf } from "../src/engine/analytics";
+import {
+  M,
+  blank,
+  newMonth,
+  cellsOf,
+  settledKey,
+} from "../src/engine/analytics";
 import { tick } from "../src/engine/tick";
 
 const window = createChartWindow();
@@ -283,4 +289,71 @@ test("regional advice opens the right pricing draft without repricing a policy",
   const before = structuredClone(game.products[2]);
   fireEvent.click(ui.getByRole("button", { name: "Save pricing" }));
   assert.deepEqual(game.products[2], { ...before, regions: [1.15, 1, 1, 1] });
+});
+
+test("the claim triangle unlocks with the archive and sends selected fields to the analysts", () => {
+  Object.assign(game, create(211));
+  act(game, { kind: "office", city: 0 });
+  act(game, { kind: "staff", team: 3, delta: 1 });
+  act(game, { kind: "product", line: 2, value: standard(game.p, 2) });
+  game.rd.done.mart = 0;
+  game.months = Array.from({ length: 12 }, (_, i) => {
+    const m = newMonth(i),
+      l = m.l[2]!,
+      k = m.k[2]!;
+    l[M.exposure][0] = l[M.exposure][11] = 100;
+    l[M.earned][0] = l[M.earned][11] = 20000;
+    l[M.claims][0] = 4;
+    l[M.claimed][0] = 8000;
+    l[M.expCost][0] = 2000;
+    k[0][0] = 4;
+    k[1][0] = 8000;
+    k[2][0] = 1;
+    k[3][0] = 2000;
+    m.settled![settledKey(2, 0, 0)] = [8000, 8000];
+    return m;
+  });
+  game.month = newMonth(12);
+  game.day = 370;
+  const ui = render(createElement(DataRoom));
+  fireEvent.click(ui.container.querySelectorAll(".pickerValue")[0]);
+  fireEvent.click(ui.getByRole("checkbox", { name: "Bike / e-bike" }));
+  assert.ok(ui.getByText(/Unlock Historical archive to follow claims/));
+  assert.equal(ui.container.querySelector(".triangle"), null);
+  game.rd.done.archive = 0;
+  ui.rerender(createElement(DataRoom));
+  assert.equal(ui.queryByText(/Unlock Historical archive to follow/), null);
+  const field = ui.getByRole("button", { name: "May 25 +0 · 8k" });
+  fireEvent.click(field);
+  assert.equal(field.getAttribute("aria-pressed"), "true");
+  const risks = ui.getByRole("region", {
+    name: "Risks in the selected fields",
+  });
+  assert.match(risks.textContent!, /€8,000 paid in 1 field/);
+  assert.match(risks.textContent!, /Need 8 claims/);
+  for (const name of ["Jun 25", "Jul 25", "Aug 25"])
+    fireEvent.click(ui.getByRole("button", { name }));
+  assert.match(risks.textContent!, /Theft.*4\.00×.*Study to find measures/);
+  // The handover also brings the desk back from another tab.
+  fireEvent.click(ui.getByRole("tab", { name: "Reports" }));
+  fireEvent.click(ui.getByRole("button", { name: "Investigate · Theft" }));
+  assert.ok(ui.getByRole("tab", { name: "Research", selected: true }));
+  const area = ui.getByRole("region", { name: "Selected area" });
+  assert.match(area.textContent!, /Bike \/ e-bike › Theft.*May 25 – Aug 25/);
+  fireEvent.click(
+    ui.getByRole("button", { name: /Find out why claim frequency/ }),
+  );
+  const [study] = game.studies;
+  assert.deepEqual(
+    [study.focus.line, study.focus.peril, study.from, study.to],
+    [2, 0, 4, 7],
+  );
+  fireEvent.click(ui.getByRole("button", { name: "Clear selection" }));
+  assert.equal(
+    ui.queryByRole("region", { name: "Risks in the selected fields" }),
+    null,
+  );
+  // Another period returns the desk to the room's own window.
+  fireEvent.click(ui.getByRole("button", { name: "24 months" }));
+  assert.match(area.textContent!, /Jan 25 – Jan 26/);
 });

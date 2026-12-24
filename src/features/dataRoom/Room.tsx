@@ -71,7 +71,15 @@ export function Room() {
     [range, setRange] = useState(12),
     [hidden, setHidden] = useState<string[]>([]),
     [table, showTable] = useState(false),
-    [pickedFocus, setFocus] = useState<Focus | null>(null);
+    [pickedFocus, pickFocus] = useState<Focus | null>(null),
+    // Report months chosen in the claim triangle, until the focus changes.
+    [reported, setReported] = useState<{ from: number; to: number } | null>(
+      null,
+    );
+  const setFocus = (f: Focus | null, window: typeof reported = null) => {
+    pickFocus(f);
+    setReported(window);
+  };
   const raw = timeline(g);
   const detailed = needsGroups(filters);
   const filtered = detailed || !!filters.product?.length;
@@ -255,7 +263,10 @@ export function Room() {
                     ? lockedTitle("archive")
                     : undefined,
                 )}
-                onClick={() => setRange(r.n)}
+                onClick={() => {
+                  setRange(r.n);
+                  setReported(null);
+                }}
               >
                 {r.n !== 12 && !hasFeature(g, "archive") && (
                   <LockKeyhole size={11} />
@@ -481,6 +492,9 @@ export function Room() {
               months={raw.slice(from)}
               focus={focus}
               pick={(f) => setFocus(focus && sameFocus(f, focus) ? null : f)}
+              investigate={(peril, from, to) =>
+                setFocus({ ...blank(scope), peril }, { from, to })
+              }
             />
           )}
           {lineScope && hasFeature(g, "mart") && (
@@ -490,7 +504,14 @@ export function Room() {
         <section className="vizDesk" aria-label={tr("Analyst desk")}>
           <Analysts
             g={g}
-            months={months.length ? raw.slice(-months.length) : []}
+            months={
+              reported
+                ? raw.filter((m) => m.m >= reported.from && m.m <= reported.to)
+                : months.length
+                  ? raw.slice(-months.length)
+                  : []
+            }
+            reported={reported}
             focus={focus}
             clear={pickedFocus ? () => setFocus(null) : undefined}
             open={(f, d, m) => {

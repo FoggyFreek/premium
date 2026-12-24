@@ -308,7 +308,7 @@
       "id": "archive",
       "system": 3,
       "name": "Historical archive",
-      "info": "Every month since your first policy is kept and compared with earlier periods.",
+      "info": "Every month since your first policy is kept and compared with earlier periods. Unlocks the claim triangle for each product.",
       "col": 1,
       "row": 0,
       "requires": ["mart"],

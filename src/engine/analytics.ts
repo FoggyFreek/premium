@@ -7,6 +7,7 @@ import { filterDims, groupKey, matches, packGroups, unpackKey, visitGroups, type
 import {
   baseFrequency,
   marketFrequency,
+  type Claim,
   type Game,
   type Person,
   type Params,
@@ -66,6 +67,9 @@ export type Month = {
   c: number;
   live?: boolean;
   groups?: Groups | string;
+  // Settlements booked this month by product, peril and months since the report.
+  // Missing in companies saved before the claim triangle.
+  settled?: Record<number, [paid: number, released: number]>;
 };
 export const ageIndex = (age: number) =>
   age < 25 ? 0 : age < 40 ? 1 : age < 60 ? 2 : 3;
@@ -86,6 +90,7 @@ export function newMonth(m: number): Month {
   return {
     m,
     groups: {},
+    settled: {},
     l: world.lines.map(() => grid(METRICS, CELLS)),
     k: world.lines.map(() => grid(KROWS, SEGMENTS * PERILS)),
     f: world.partners.map(() => 0),
@@ -249,6 +254,30 @@ export function trackClaim(
   line.claims = (line.claims ?? 0) + 1;
   line.claimed = (line.claimed ?? 0) + amount;
 }
+export const settledKey = (line: number, peril: number, lag: number) =>
+  line + LINES * (peril + PERILS * lag);
+export const unpackSettled = (key: number) => {
+  const rest = Math.floor(key / LINES);
+  return {
+    line: key % LINES,
+    peril: rest % PERILS,
+    lag: Math.floor(rest / PERILS),
+  };
+};
+// Money paid and reserve released on a claim, filed under the month it was reported.
+export function trackSettlement(
+  g: Game,
+  q: Pick<Claim, "line" | "peril" | "day">,
+  paid: number,
+  released: number,
+) {
+  const rows = g.month.settled;
+  if (!rows || (!paid && !released)) return;
+  const lag = Math.max(0, g.month.m - monthOf(q.day));
+  const row = (rows[settledKey(q.line, q.peril ?? 0, lag)] ??= [0, 0]);
+  row[0] += paid;
+  row[1] += released;
+}
 export function accrue(g: Game) {
   const cube = g.cube;
   // Benchmark predictable exposure only. The analyst should still detect
@@ -342,6 +371,16 @@ function snapshot(g: Game, month: Month, live: boolean): Month {
     k,
     f,
     groups,
+    ...(month.settled && {
+      settled: live
+        ? month.settled
+        : Object.fromEntries(
+            Object.entries(month.settled).map(([key, [paid, released]]) => [
+              key,
+              [round(paid), round(released)],
+            ]),
+          ),
+    }),
     ...(month.direct ? { direct: { ...month.direct } } : {}),
     c: live ? month.c : round(month.c),
     live,
