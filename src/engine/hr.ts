@@ -33,6 +33,7 @@ export const maintenanceBudget = (g: Game, support = hrSupport(g)) =>
 
 // Use the smallest whole slider step that offsets skill loss.
 export const trainingStep = 1000;
+export const maxTraining = 30000;
 export const maintenanceSetting = (g: Game) =>
   Math.ceil(maintenanceBudget(g) / trainingStep) * trainingStep;
 

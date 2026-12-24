@@ -16,7 +16,9 @@ export interface Playtest {
     screen?: number;
   }>;
 }
-export function replay(run: Playtest) {
+// Historical playtests can contain refused attempts. Ranked score logs contain
+// only accepted decisions, so any refusal there means the replay diverged.
+export function replay(run: Playtest, { strict = false } = {}) {
   const g = create(run.seed, run.initial);
   g.campaign = run.campaign ?? null;
   function advance(to: number) {
@@ -28,10 +30,14 @@ export function replay(run: Playtest) {
       tick(g);
     }
   }
-  for (const entry of run.logs) {
+  for (const [i, entry] of run.logs.entries()) {
     if (entry.kind !== "decision" || !entry.action) continue;
     advance(entry.day);
-    act(g, entry.action);
+    const accepted = act(g, entry.action);
+    if (strict && !accepted)
+      throw Error(
+        `Decision ${i + 1} (${entry.action.kind}) refused on day ${g.day}`,
+      );
   }
   advance(run.day);
   return g;

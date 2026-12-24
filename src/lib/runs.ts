@@ -63,13 +63,16 @@ export function verifyRun(run: unknown, years: number): Verdict {
       "replay",
     );
     const row = result(
-      replay({
-        seed: start.seed,
-        initial: start.initial,
-        campaign: start.campaign,
-        day: years * 365,
-        logs,
-      }),
+      replay(
+        {
+          seed: start.seed,
+          initial: start.initial,
+          campaign: start.campaign,
+          day: years * 365,
+          logs,
+        },
+        { strict: true },
+      ),
     );
     return row.eligible
       ? { cents: Math.round(row.profit * 100) }

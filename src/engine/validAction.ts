@@ -1,4 +1,13 @@
-import { type Action, world } from "./model";
+import { defaults, world } from "./core";
+import { catalogue, validSchedule } from "./coverage";
+import { snapRegion } from "./formulas";
+import { maxTraining, trainingStep } from "./hr";
+import type { Action, Product } from "./model";
+import {
+  moduleLimitRange,
+  modulePriceMax,
+  productLimits,
+} from "./productLimits";
 
 // The decisions a player can actually make, checked before a shared run is
 // replayed. act() judges whether a decision fits the game. This judges whether
@@ -8,9 +17,13 @@ type Check = (value: unknown) => boolean;
 type Shape = Record<string, Check>;
 
 const whole =
-  (min: number, max: number): Check =>
+  (min: number, max: number, step = 1): Check =>
   (v) =>
-    Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+    typeof v === "number" &&
+    Number.isInteger(v) &&
+    v >= min &&
+    v <= max &&
+    (v - min) % step === 0;
 const finite: Check = (v) => Number.isFinite(v);
 const flag: Check = (v) => typeof v === "boolean";
 const text: Check = (v) => typeof v === "string" && v.length <= 80;
@@ -47,6 +60,8 @@ const id = whole(0, 1e9),
   filter = whole(-1, 1e4);
 const services = shape({ accept: flag, claims: flag });
 const measures = list(text);
+const regionalPrice: Check = (v) =>
+  typeof v === "number" && snapRegion(v) === v;
 const product = shape({
   base: finite,
   cover: finite,
@@ -56,25 +71,57 @@ const product = shape({
   wait: flag,
   bundle: flag,
   measures: optional(measures),
-  regions: optional(list(finite, world.cities.length)),
-  // Launching always goes through the module editor. act() checks the limits.
+  regions: optional(list(regionalPrice, world.cities.length)),
+  // Ranked companies start without legacy per-object prices.
   modules: list(
     shape({
       id: text,
       mode: among("included", "optional"),
       limit: finite,
       price: finite,
-      byObject: optional(list(finite, 4)),
     }),
   ),
 });
+
+function editorTerms(line: number, x: Product) {
+  const { rate, excess } = productLimits(line);
+  if (
+    !whole(rate.min, rate.max)(x.base) ||
+    !whole(excess.min, excess.max)(x.excess) ||
+    Math.round(x.cover * 100) / 100 !== x.cover ||
+    !validSchedule(line, x)
+  )
+    return false;
+  return x.modules!.every((m) => {
+    const spec = catalogue[line].find((s) => s.id === m.id)!;
+    const { min, max, step } = moduleLimitRange(
+      defaults,
+      line,
+      spec,
+      spec.limit,
+    );
+    // An item can inherit a smaller limit from its parent when added or reset.
+    const parent = catalogue[line][spec.peril];
+    const lower =
+      spec.kind === "item"
+        ? Math.min(
+            min,
+            moduleLimitRange(defaults, line, parent, parent.limit).min,
+          )
+        : min;
+    return (
+      whole(lower, max, step)(m.limit) &&
+      m.price <= modulePriceMax(defaults, line, spec)
+    );
+  });
+}
 
 const on = whole(0, 1);
 const rules: Shape = {
   min: whole(18, 90),
   max: whole(18, 90),
   strict: whole(0, 100),
-  training: whole(0, 1e5),
+  training: whole(0, maxTraining, trainingStep),
   legal: whole(0, 2),
   skipConditions: on,
   skipInvestigations: on,
@@ -117,9 +164,9 @@ const shapes: Record<Action["kind"], Shape | null> = {
   office: { city: area },
   branch: { area, level: among(1, 2) },
   product: { line, value: (v) => v === null || product(v) },
-  region: { line, area, value: finite },
+  region: { line, area, value: regionalPrice },
   rule: { key: text, value: finite },
-  staff: { team, delta: whole(-1000, 1000) },
+  staff: { team, delta: among(-1, 1) },
   dismissResignation: { team, day },
   trade: { sector, amount: finite },
   short: { sector, amount: finite },
@@ -194,10 +241,14 @@ const shapes: Record<Action["kind"], Shape | null> = {
 
 export function validAction(value: unknown): value is Action {
   if (!value || typeof value !== "object") return false;
-  const { kind, ...fields } = value as { kind: Action["kind"] };
-  const expected = Object.hasOwn(shapes, kind) && shapes[kind];
+  const action = value as Action;
+  const { kind, ...fields } = action;
+  const expected =
+    typeof kind === "string" && Object.hasOwn(shapes, kind) && shapes[kind];
   if (!expected || !shape(expected)(fields)) return false;
-  if (kind !== "rule") return true;
-  const { key, value: setting } = fields as { key: string; value: number };
-  return Object.hasOwn(rules, key) && rules[key](setting);
+  if (action.kind === "product")
+    return action.value === null || editorTerms(action.line, action.value);
+  if (action.kind === "rule")
+    return Object.hasOwn(rules, action.key) && rules[action.key](action.value);
+  return true;
 }

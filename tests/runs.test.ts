@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { act } from "../src/engine/actions";
 import { rankedSeed, result, startCompany } from "../src/engine/campaign";
-import { schedule } from "../src/engine/coverage";
-import { standard, type Action } from "../src/engine/model";
+import { catalogue, moduleOf, schedule } from "../src/engine/coverage";
+import { balance, defaults, standard, type Action } from "../src/engine/model";
+import { replay } from "../src/engine/replay";
 import { tick } from "../src/engine/tick";
 import { validAction } from "../src/engine/validAction";
 import { packRun, unpackRun, verifyRun, type Run } from "../src/lib/runs";
@@ -52,6 +53,82 @@ test("a shared run survives packing and earns its own score again", async () => 
   });
 });
 
+test("ranked replays reject a refused decision even when the remaining run qualifies", () => {
+  const secondOffice = { kind: "office", city: 1 } as const;
+  assert.ok(validAction(secondOffice));
+  assert.match(
+    problem([run[0], [0, secondOffice], ...run.slice(1)]),
+    /Decision 2.*refused.*day 0/,
+  );
+  // Old playtests can include attempts that the engine ignored.
+  const game = replay({
+    seed: rankedSeed(5),
+    day: 0,
+    logs: [run[0][1], secondOffice].map((action) => ({
+      day: 0,
+      kind: "decision",
+      action,
+    })),
+  });
+  assert.equal(game.office, 2);
+});
+
+test("ranked training uses the Workforce slider's ceiling and increments", () => {
+  const training = (value: number) => ({
+    kind: "rule",
+    key: "training",
+    value,
+  });
+  for (const budget of [0, 1000, 15000, 30000])
+    assert.ok(validAction(training(budget)));
+  for (const budget of [500, 30001, 100000])
+    assert.match(
+      problem([run[0], [0, training(budget)], ...run.slice(1)]),
+      /Decision 2.*not possible/,
+    );
+});
+
+test("ranked products follow each line's price, cover and deductible controls", () => {
+  const specs: Record<string, { min: number; max: number }> = balance.values;
+  for (const line of catalogue.keys()) {
+    const terms = schedule(defaults, line);
+    const accepts = (patch: object) =>
+      validAction({ kind: "product", line, value: { ...terms, ...patch } });
+    const { min, max } = specs["rate" + line];
+    const excess = specs["excess" + line].max;
+    assert.ok(accepts({ base: min, cover: 0.29 }));
+    assert.ok(accepts({ base: max, excess, modules: [terms.modules[0]] }));
+    assert.ok(!accepts({ base: min - 1 }));
+    assert.ok(!accepts({ base: max + 1 }));
+    assert.ok(!accepts({ base: min + 0.5 }));
+    assert.ok(!accepts({ excess: excess + 1 }));
+    assert.ok(!accepts({ cover: 0.555 }));
+  }
+});
+
+test("ranked products only accept editor module prices, limits and regional steps", () => {
+  const terms = schedule(defaults, 0);
+  const extra = moduleOf(catalogue[0][3], "optional");
+  const accepts = (patch: object, regions = [0.7, 1.05, 1.15, 1.5]) =>
+    validAction({
+      kind: "product",
+      line: 0,
+      value: {
+        ...terms,
+        regions,
+        modules: [...terms.modules, { ...extra, ...patch }],
+      },
+    });
+  assert.ok(accepts({ price: 42, limit: 30000 }));
+  assert.ok(!accepts({ price: 91 }));
+  assert.ok(!accepts({ limit: 1000000 }));
+  assert.ok(!accepts({ limit: 30001 }));
+  assert.ok(!accepts({ byObject: [1, 2, 3, 4] }));
+  assert.ok(!accepts({}, [1, 1, 1, 1.12]));
+  assert.ok(!accepts({}, [1, 1, 1, 1.55]));
+  assert.ok(!validAction({ kind: "region", line: 0, area: 0, value: 1.11 }));
+});
+
 test("a replay ignores the claimed score and refuses impossible decisions", () => {
   // Dropping a decision still replays, but to what the rest really earned.
   const fewer = verifyRun(
@@ -68,6 +145,8 @@ test("a replay ignores the claimed score and refuses impossible decisions", () =
     { kind: "rule", key: "training", value: -1e6 },
     { kind: "rule", key: "cash", value: 1 },
     { kind: "staff", team: 1, delta: 0.5 },
+    { kind: "staff", team: 1, delta: 2 },
+    { kind: ["readPaper"] },
     { kind: "product", line: 7, value: standard({ rate7: 1 }, 7) },
     {
       kind: "product",

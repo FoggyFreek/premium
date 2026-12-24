@@ -4,6 +4,7 @@ import {
   annualSkillLoss,
   hrSupport,
   maintenanceSetting,
+  maxTraining,
   trainingStep,
   onboardingDays,
   trainingRate,
@@ -338,7 +339,7 @@ export function Workforce() {
         <Slider
           title={tr("Annual training per employee")}
           min={0}
-          max={30000}
+          max={maxTraining}
           step={trainingStep}
           value={g.rules.training}
           unit="€"

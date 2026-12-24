@@ -102,9 +102,9 @@ VERIFY_TOKEN=... node --import tsx scripts/verifyScores.ts https://premium-inc.p
 VERIFY_TOKEN=... node --import tsx scripts/verifyScores.ts https://premium-inc.pages.dev
 ```
 
-Without an address the script uses the dev server, which reads the same variable. [Impossible decisions](src/engine/validAction.ts) fail before the replay starts. The queue holds 500 runs. Sharing stops when it is full, so check scores regularly.
+Without an address the script uses the dev server, which reads the same variable. Both modes check the full queue in batches of five. Only pending runs for the current balance version count toward the 500-run limit. Sharing stops when the queue is full, so check scores regularly.
 
-Browsers may round `Math.log` and similar functions differently in the last digit, which can change a run. That is why the replayed profit counts instead of requiring an exact match. A run that fails keeps its decisions in the database, hidden from the board.
+[Invalid settings](src/engine/validAction.ts) fail before the replay starts. A decision the engine refuses during replay also disqualifies the run. Browsers may round `Math.log` and similar functions differently in the last digit, so the replayed profit counts even if the submitted total differs. Rejected scores stay hidden and their IDs remain reserved. The database keeps the decisions of the 50 most recently submitted rejected runs for manual review.
 
 ### Project layout
 

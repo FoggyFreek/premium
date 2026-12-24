@@ -46,8 +46,7 @@ function api(t: test.TestContext) {
 }
 
 // The checker's side of the API, with the secret it was started with.
-function checker(t: test.TestContext) {
-  const db = localScores(":memory:");
+function checker(t: test.TestContext, db = localScores(":memory:")) {
   t.after(() => db.close());
   return (init: RequestInit = {}, query = "?years=5", sent = "secret") =>
     onRequest({
@@ -61,6 +60,116 @@ function checker(t: test.TestContext) {
       env: { SCORES: db, VERIFY_TOKEN: "secret" },
     });
 }
+
+test(
+  "only pending current-version decisions consume the 500 queue slots",
+  { skip: !sqlite },
+  async (t) => {
+    const db = localScores(":memory:");
+    const call = checker(t, db);
+    const post = (id: string) =>
+      call({ method: "POST", body: JSON.stringify({ ...score, id }) });
+    const seed = (version: string, checked: number, run: string) =>
+      db
+        .prepare(
+          `INSERT INTO scores(id, version, years, nickname, company, cents, checked, run)
+                  VALUES(?, ?, 5, 'Sam', 'Atlas', 100, ?, NULLIF(?, ''))`,
+        )
+        .bind(crypto.randomUUID(), version, checked, run)
+        .all();
+    await seed("0.1.0", 0, score.run);
+    await seed(score.version, 0, "");
+    await seed(score.version, 2, score.run);
+    for (let i = 0; i < 499; i++) await seed(score.version, 0, score.run);
+    assert.equal((await post(score.id)).status, 201);
+    assert.equal((await post(score.id)).status, 409);
+    const next = crypto.randomUUID();
+    assert.equal((await post(next)).status, 503);
+    const reject = await call({
+      method: "PUT",
+      body: JSON.stringify({ id: score.id, cents: null }),
+    });
+    assert.equal(reject.status, 200);
+    assert.equal((await post(next)).status, 201);
+    assert.equal((await post(score.id)).status, 409);
+  },
+);
+
+test(
+  "rejected logs are bounded and their IDs remain reserved",
+  { skip: !sqlite },
+  async (t) => {
+    const db = localScores(":memory:");
+    const call = checker(t, db);
+    const post = (id: string) =>
+      call({ method: "POST", body: JSON.stringify({ ...score, id }) });
+    const ids = Array.from({ length: 51 }, () => crypto.randomUUID());
+    for (const id of ids) {
+      assert.equal((await post(id)).status, 201);
+      const response = await call({
+        method: "PUT",
+        body: JSON.stringify({ id, cents: null }),
+      });
+      assert.equal(response.status, 200);
+    }
+    const { results } = await db
+      .prepare(
+        "SELECT id FROM scores WHERE checked = 2 AND run IS NOT NULL ORDER BY entry",
+      )
+      .bind()
+      .all<{ id: string }>();
+    assert.deepEqual(
+      results.map((r) => r.id),
+      ids.slice(1),
+    );
+    assert.equal((await post(ids[0])).status, 409);
+  },
+);
+
+test(
+  "the dry-run checker reports every page once without settling any score",
+  { skip: !sqlite },
+  async (t) => {
+    const call = checker(t);
+    const names = Array.from({ length: 11 }, (_, i) => "Player " + i);
+    for (const nickname of names) {
+      const body = JSON.stringify({
+        ...score,
+        id: crypto.randomUUID(),
+        nickname,
+      });
+      assert.equal((await call({ method: "POST", body })).status, 201);
+    }
+    const reported: string[] = [];
+    t.mock.method(console, "log", (label: string, name?: string) => {
+      if (name) reported.push(JSON.parse(name));
+    });
+    t.mock.method(
+      globalThis,
+      "fetch",
+      (url: string | URL, init: RequestInit) => {
+        assert.equal(init.method ?? "GET", "GET");
+        const token = new Headers(init.headers).get("Authorization");
+        assert.equal(token, "Bearer secret");
+        return call(init, new URL(url).search);
+      },
+    );
+    const argv = process.argv;
+    const token = process.env.VERIFY_TOKEN;
+    t.after(() => {
+      process.argv = argv;
+      if (token === undefined) delete process.env.VERIFY_TOKEN;
+      else process.env.VERIFY_TOKEN = token;
+    });
+    process.argv = ["node", "scripts/verifyScores.ts", "--dry"];
+    process.env.VERIFY_TOKEN = "secret";
+    await import("../scripts/verifyScores");
+    assert.deepEqual(reported, names);
+    const { scores } = await (await call()).json();
+    assert.equal(scores.length, names.length);
+    assert.ok(scores.every((s: { checked: number }) => s.checked === 0));
+  },
+);
 
 test(
   "shared scores accept losses, compute cents and never overwrite a submitted run",
@@ -157,6 +266,8 @@ test(
     await post(forged);
 
     assert.equal((await call({}, "?queue", "guess")).status, 403);
+    for (const cursor of ["-1", "1.5", "bad", "9007199254740992"])
+      assert.equal((await call({}, "?queue&after=" + cursor)).status, 400);
     assert.equal((await settle(score.id, 1, "guess")).status, 403);
     assert.equal((await settle(score.id, "1")).status, 400);
     assert.equal((await settle(crypto.randomUUID(), 1)).status, 404);

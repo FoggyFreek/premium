@@ -35,9 +35,14 @@ async function check(row: Pending): Promise<Verdict> {
   }
 }
 
-const seen = new Set<string>();
+// The entry number is stable whether a verdict removes the row from the
+// queue or a dry run leaves it there.
+let after = 0;
+let checked = 0;
 while (true) {
-  const { version, runs } = (await (await call(api + "?queue")).json()) as {
+  const { version, runs } = (await (
+    await call(api + "?queue&after=" + after)
+  ).json()) as {
     version: string;
     runs: Pending[];
   };
@@ -45,12 +50,13 @@ while (true) {
     throw Error(
       `The board runs ${version} but this checkout is ${balance.version}. Check out the matching release first.`,
     );
-  // A dry run changes nothing, so the same entries keep coming back.
-  const fresh = runs.filter((r) => !seen.has(r.id));
-  if (!fresh.length) break;
-  for (const row of fresh) {
-    seen.add(row.id);
+  if (!runs.length) break;
+  for (const row of runs) {
+    if (!Number.isSafeInteger(row.entry) || row.entry <= after)
+      throw Error("The score queue returned an invalid cursor.");
+    after = row.entry;
     const verdict = await check(row);
+    checked++;
     const money = (cents: number) => "€" + (cents / 100).toFixed(2);
     console.log(
       row.years + " years",
@@ -74,4 +80,4 @@ while (true) {
       });
   }
 }
-console.log(seen.size + (seen.size === 1 ? " run" : " runs") + " checked");
+console.log(checked + (checked === 1 ? " run" : " runs") + " checked");

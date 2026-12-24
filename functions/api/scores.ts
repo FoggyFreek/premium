@@ -36,6 +36,9 @@ const largestBody = 500_000;
 // Runs wait here until someone replays them. Refuse new ones rather than fill
 // the database when nobody does.
 const longestQueue = 500;
+const waiting = "version = ? AND checked = 0 AND run IS NOT NULL";
+// Keep a bounded sample for manual review. Hidden IDs always stay reserved.
+const retainedFailures = 50;
 
 function validate(data: unknown) {
   if (!data || typeof data !== "object") return;
@@ -111,20 +114,22 @@ async function submit(request: Request, db: Database) {
   if (typeof sent === "number") return json(null, sent);
   const values = validate(sent.data);
   if (!values) return json(null, 400);
-  const waiting = await db
-    .prepare(
-      "SELECT COUNT(*) AS n FROM scores WHERE run IS NOT NULL AND id <> ?",
-    )
-    .bind(values[0])
-    .all<{ n: number }>();
-  if (waiting.results[0].n >= longestQueue) return json(null, 503);
+  // Check capacity and reserve the slot in one statement, even for concurrent posts.
   const { results } = await db
     .prepare(
-      "INSERT INTO scores(id, version, years, nickname, company, cents, run) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING id",
+      `INSERT INTO scores(id, version, years, nickname, company, cents, run)
+       SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM scores WHERE ${waiting}) < ?
+       ON CONFLICT(id) DO NOTHING RETURNING id`,
     )
-    .bind(...values)
+    .bind(...values, balance.version, longestQueue)
     .all();
-  return json(null, results.length ? 201 : 409);
+  if (results.length) return json(null, 201);
+  // A retry is still a duplicate when the queue is full.
+  const existing = await db
+    .prepare("SELECT id FROM scores WHERE id = ?")
+    .bind(values[0])
+    .all();
+  return json(null, existing.results.length ? 409 : 503);
 }
 
 // The checker proves itself with a secret. Comparing digests takes the same
@@ -142,18 +147,21 @@ async function trusted(request: Request, token?: string) {
   return sent.reduce((n, byte, i) => n | (byte ^ expected[i]), 0) === 0;
 }
 
-async function queue(db: Database) {
+async function queue(db: Database, query: URLSearchParams) {
+  const after = Number(query.get("after") ?? 0);
+  if (!Number.isSafeInteger(after) || after < 0) return json(null, 400);
   const { results } = await db
     .prepare(
-      "SELECT id, years, nickname, cents, run FROM scores WHERE version = ? AND checked = 0 AND run IS NOT NULL ORDER BY entry LIMIT 5",
+      `SELECT entry, id, years, nickname, cents, run FROM scores
+       WHERE ${waiting} AND entry > ? ORDER BY entry LIMIT 5`,
     )
-    .bind(balance.version)
+    .bind(balance.version, after)
     .all<Pending>();
   return json({ version: balance.version, runs: results });
 }
 
 // A replayed run publishes the score its decisions earned and drops the log.
-// Anything else leaves the board but keeps its log for another look.
+// Failed runs leave the board. Keep only the most recent rejected submissions.
 async function decide(request: Request, db: Database) {
   const sent = await body(request, 2048);
   if (typeof sent === "number") return json(null, sent);
@@ -174,7 +182,18 @@ async function decide(request: Request, db: Database) {
           )
           .bind(cents as number, id)
   ).all();
-  return json(null, results.length ? 200 : 404);
+  if (!results.length) return json(null, 404);
+  if (cents === null)
+    await db
+      .prepare(
+        `UPDATE scores SET run = NULL WHERE entry IN (
+         SELECT entry FROM scores WHERE checked = 2 AND run IS NOT NULL
+         ORDER BY entry DESC LIMIT -1 OFFSET ?
+       )`,
+      )
+      .bind(retainedFailures)
+      .all();
+  return json(null);
 }
 
 export async function onRequest({
@@ -192,7 +211,7 @@ export async function onRequest({
     const checking = request.method === "GET" && query.has("queue");
     if (request.method === "PUT" || checking) {
       if (!(await trusted(request, env.VERIFY_TOKEN))) return json(null, 403);
-      return await (checking ? queue(db) : decide(request, db));
+      return await (checking ? queue(db, query) : decide(request, db));
     }
     if (request.method !== "GET") return json(null, 405);
     const years = Number(query.get("years"));

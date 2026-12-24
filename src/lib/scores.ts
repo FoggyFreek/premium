@@ -28,5 +28,5 @@ export type Score = Pick<Submission, "id" | "nickname" | "company"> & {
 };
 // A shared run waiting for its replay.
 export type Pending = Pick<Score, "id" | "nickname" | "cents"> &
-  Pick<Submission, "years" | "run">;
+  Pick<Submission, "years" | "run"> & { entry: number };
 export type Board = { scores: Score[]; versions: string[] };
