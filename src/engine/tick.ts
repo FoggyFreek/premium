@@ -1032,8 +1032,8 @@ export function tick(g: Game) {
   accruePremiums(g);
   advanceOffers(g);
 
-  stream(g, 8);
   generateClaims(g);
+  stream(g, 8);
   partnerSettlements(g);
   lapseOffers(g);
 

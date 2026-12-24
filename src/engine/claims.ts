@@ -21,10 +21,9 @@ import {
 import { perilProfile, riskCeiling, PERILS } from "./risk";
 import { claimSeason } from "./seasonality";
 import { stpLimit } from "./systems";
-import { batchSize } from "./underwriting";
 import { startInterview } from "./interviews";
 import { recordStp } from "./stp";
-import { clamp, random, normal, world } from "./core";
+import { clamp, random, normal, stream, world } from "./core";
 import {
   fraudFactors,
   fraudLevel,
@@ -143,86 +142,81 @@ export function generateClaims(g: Game) {
     rep.peak[t] *
     Math.max(...national) *
     riskCeiling(g.trends, g.day);
-  // Households stand for groups of different size: sample by policy count.
-  let top = Math.max(
-    batchSize(p),
-    ...g.offers.map((o) =>
-      o.state === "signed" || o.state === "ended" ? o.count : 0,
-    ),
-  );
-  // Earlier specialist offers may still have larger groups in force
-  // after expansion, retirement or a change in distribution settings.
-  for (const id of g.book) top = Math.max(top, g.agents[id].count);
-  const lambda = (ceiling * top * g.book.length) / 365;
-  for (let t = -Math.log(random(g)); t < lambda; t -= Math.log(random(g))) {
-    const a = g.agents[g.book[Math.floor(random(g) * g.book.length)]],
+  for (const id of g.book) {
+    // Each household has its own luck for the day. Winning, losing or
+    // repricing one customer cannot reroll anyone else's claims.
+    stream(g, 8, id + 1);
+    const a = g.agents[id],
       l = a.line,
-      x = g.contracts[a.id];
+      x = g.contracts[id];
     if (x.wait && g.day - a.joined < p.waiting) continue;
-    const { risk, local, hazards, damage, totalWeight } = localPerils(
-      g,
-      rep,
-      a,
-      season,
-    );
-    let weight = totalWeight;
-    // The local weights are relative to the national level. Apply the
-    // latter once to both sampled losses and counterfactual savings.
-    const exposure = (a.count * national[l]) / (ceiling * top);
-    const fraudShare =
-      p.fraud *
-      checks.deter *
-      fraudFactor(rep, a.site, g.day) *
-      fraudMultiplier(a, x.screening) *
-      (g.easy >= p.easyMonths ? p.easy : 1) *
-      (g.ring ? 1 + (p.ringBoost - 1) * checks.ring : 1);
-    if (x.measures?.length)
-      preventionEstimate(
+    const lambda = (ceiling * a.count) / 365;
+    for (let t = -Math.log(random(g)); t < lambda; t -= Math.log(random(g))) {
+      const { risk, local, hazards, damage, totalWeight } = localPerils(
+        g,
+        rep,
+        a,
+        season,
+      );
+      let weight = totalWeight;
+      // The local weights are relative to the national level. Apply the
+      // latter once to both sampled losses and counterfactual savings.
+      const exposure = national[l] / ceiling;
+      const fraudShare =
+        p.fraud *
+        checks.deter *
+        fraudFactor(rep, a.site, g.day) *
+        fraudMultiplier(a, x.screening) *
+        (g.easy >= p.easyMonths ? p.easy : 1) *
+        (g.ring ? 1 + (p.ringBoost - 1) * checks.ring : 1);
+      if (x.measures?.length)
+        preventionEstimate(
+          g,
+          a,
+          x,
+          risk,
+          exposure,
+          fraudShare,
+          local,
+          hazards,
+          damage,
+        );
+      if (g.prevention.length) {
+        weight = 0;
+        for (let k = 0; k < risk.weights.length; k++) {
+          const effect = protection(g, a, k, hazards[k] !== undefined, {
+            weight: risk.weights[k],
+            severity: risk.sev[k],
+            damage: damage[k] ?? 1,
+            fraud: fraudShare,
+            exposure,
+          });
+          risk.weights[k] *= effect.freq;
+          risk.sev[k] *= effect.sev;
+          weight += risk.weights[k];
+        }
+      }
+      const rate = baseFrequency(p, a, x) * weight * national[l];
+      if (random(g) * ceiling > rate) continue;
+      let pick = random(g) * weight,
+        peril = 0;
+      while (peril < risk.weights.length - 1 && pick >= risk.weights[peril])
+        pick -= risk.weights[peril++];
+      const fraud =
+        random(g) <
+        fraudShare *
+          (x.proof ? p.proofFraud : 1) *
+          (x.frame && l === 2 ? p.frameFraud : 1);
+      fileLoss(
         g,
         a,
-        x,
-        risk,
-        exposure,
-        fraudShare,
-        local,
-        hazards,
-        damage,
+        peril,
+        risk.sev[peril],
+        damage[peril] ?? 1,
+        fraud,
+        hazards[peril],
       );
-    if (g.prevention.length) {
-      weight = 0;
-      for (let k = 0; k < risk.weights.length; k++) {
-        const effect = protection(g, a, k, hazards[k] !== undefined, {
-          weight: risk.weights[k],
-          severity: risk.sev[k],
-          damage: damage[k] ?? 1,
-          fraud: fraudShare,
-          exposure,
-        });
-        risk.weights[k] *= effect.freq;
-        risk.sev[k] *= effect.sev;
-        weight += risk.weights[k];
-      }
     }
-    const rate = baseFrequency(p, a, x) * weight * national[l];
-    if (random(g) * ceiling * top > rate * a.count) continue;
-    let pick = random(g) * weight,
-      peril = 0;
-    while (peril < risk.weights.length - 1 && pick >= risk.weights[peril])
-      pick -= risk.weights[peril++];
-    const fraud =
-      random(g) <
-      fraudShare *
-        (x.proof ? p.proofFraud : 1) *
-        (x.frame && l === 2 ? p.frameFraud : 1);
-    fileLoss(
-      g,
-      a,
-      peril,
-      risk.sev[peril],
-      damage[peril] ?? 1,
-      fraud,
-      hazards[peril],
-    );
   }
 }
 
