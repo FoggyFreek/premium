@@ -6,7 +6,7 @@ PREMIUM is designed primarily for desktop browsers. Mobile layout is a lower pri
 
 The game opens in Dutch. Choose **English** in company setup or **Spelinstellingen** to switch languages. The browser remembers this preference separately from saved games. See the [localization guide](src/lib/locales/README.md) for the module catalogs and Dutch terminology.
 
-[Playing guide](docs/PLAYING.md) · [Run simulations](#run-simulations) · [Coding guide](AGENTS.md) · [Balance history](docs/BALANCE_CHANGELOG.md)
+[Playing guide](docs/PLAYING.md) · [Run simulations](#run-simulations) · [Simulation architecture](docs/SIMULATION.md) · [Coding guide](AGENTS.md) · [Balance history](docs/BALANCE_CHANGELOG.md)
 
 ## Run locally
 
@@ -69,7 +69,7 @@ The reports describe specific seeds and balance versions. Check [balance.json](b
 
 ## Saves and replay
 
-Save format 8 requires a new company. On first load, the game removes earlier active saves and decision logs from this browser. Finished-company history, achievements and preferences remain available. Replay uses the current simulation rules.
+The [current save format](src/stores/save.ts) is 14. Companies saved in this format can continue after the daily loop refactor. On load, the game removes active saves and decision logs from earlier formats. Finished-company history, achievements and preferences remain available. Replay uses the current simulation rules.
 
 The active company autosaves in this browser and reloads paused. Starting over after opening an office retires that company after confirmation. **Game settings → Company history** lets you review finished, failed and retired companies and export a read-only snapshot. An archived company cannot resume play.
 
@@ -108,7 +108,7 @@ Without an address the script uses the dev server, which reads the same variable
 
 ### Project layout
 
-[AGENTS.md](AGENTS.md) covers import boundaries, adding decisions and screens, save compatibility and tests by system.
+Start with [the daily loop](src/engine/tick.ts) to see what runs in a day. The [simulation guide](docs/SIMULATION.md) explains why the order matters, where to change state and how to check replays. [AGENTS.md](AGENTS.md) covers import boundaries, adding decisions and screens, save compatibility and tests by system.
 
 - [src/engine](src/engine) contains simulation state, actions and daily rules. [src/config](src/config) defines the world, risks, events and research projects. [balance.json](balance.json) holds tuning values and ranges.
 - [src/stores](src/stores) connects the simulation to the browser clock, React subscriptions, autosave and the company archive.
@@ -145,8 +145,8 @@ node scripts/bench.mjs --years 20
 | Challenge | Years | Strategies | Official seed | Target | Reference | Full timeline |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
 | The Founder (default) | 5 | 27 | 36489 | €1M | `bench-last.json` | `benchmark.html` |
-| The CEO | 10 | 4 | 91 | €7M | `bench10-last.json` | `benchmark10.html` |
-| The Tycoon | 20 | 4 | 501 | €14M | `bench20-last.json` | `benchmark20.html` |
+| The CEO | 10 | 6 | 91 | €7M | `bench10-last.json` | `benchmark10.html` |
+| The Tycoon | 20 | 6 | 501 | €14M | `bench20-last.json` | `benchmark20.html` |
 
 To refresh all five-year timelines on the official seed without changing the comparison reference, run `node scripts/bench.mjs --keep --seeds 1` and open `reports/benchmark.html`. The report works offline in English and Dutch. Each strategy pairs financial results with staffing. Hover over a month to compare it across charts, or select one strategy and expand its yearly figures and events.
 

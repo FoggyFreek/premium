@@ -53,9 +53,7 @@ Inside `src/`, a file may import from its own layer or any layer to its left. Fe
 
 Modules are `src/engine/*.ts`. Tests are `tests/*.test.ts`.
 
-[tick.ts](src/engine/tick.ts) lists the daily stages in execution order. [model.ts](src/engine/model.ts) combines fresh state from each system into one flat `Game` to preserve the save format.
-
-Each system handles related player decisions and daily updates. For example, `workforce` keeps hiring dates, onboarding and consultant experience aligned when someone leaves. It calculates payroll before resignations so `accounts` pays everyone who started the day. The claims queue uses the remaining staff.
+Read [the simulation guide](docs/SIMULATION.md) for daily stage order, state ownership and replay checks. [tick.ts](src/engine/tick.ts) orders the stages. [model.ts](src/engine/model.ts) combines fresh state from each system into one flat `Game` to preserve the save format.
 
 | System                    | Start here                                                                | Focused tests                                                      |
 | ------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -88,7 +86,7 @@ Each system handles related player decisions and daily updates. For example, `wo
 
 ## Balance benchmarks
 
-`node scripts/bench.mjs` plays 24 named strategies on the five-year ranked challenge. Use `--years 10` or `--years 20` for the separate six-strategy benchmarks. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
+`node scripts/bench.mjs` plays 27 named strategies on the five-year ranked challenge. Use `--years 10` or `--years 20` for the separate six-strategy benchmarks. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
 
 ### Configure strategies
 
