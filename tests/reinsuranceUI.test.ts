@@ -1,22 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
-import { JSDOM } from "jsdom";
+import { createTestWindow } from "./chartWindow";
 import { create, standard } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
 
 test("renewal screen schedules, clears, rolls forward and copies annual selections", async (t) => {
-  const { window } = new JSDOM("<!doctype html><body></body>", {
-    url: "http://localhost/",
-  });
-  Object.assign(globalThis, {
-    window,
-    document: window.document,
-    HTMLElement: window.HTMLElement,
-    localStorage: window.localStorage,
-    sessionStorage: window.sessionStorage,
-  });
+  const window = createTestWindow();
   t.after(() => window.close());
   const { render, fireEvent, cleanup, within } =
     await import("@testing-library/react");

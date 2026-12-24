@@ -1,7 +1,7 @@
 import test, { after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
-import { JSDOM } from "jsdom";
+import { createChartWindow } from "./chartWindow";
 import { schedule } from "../src/engine/coverage";
 import { market, world, balance } from "../src/engine/model";
 
@@ -9,41 +9,13 @@ import { opportunity } from "../src/engine/underwriting";
 import { costPressure } from "../src/engine/growth";
 import { operatingBudget } from "../src/engine/review";
 
-const dom = new JSDOM("<!doctype html><body></body>", {
-  url: "http://localhost/",
-  pretendToBeVisual: true,
-});
-const { window } = dom;
+const window = createChartWindow();
 window.HTMLDialogElement.prototype.showModal = function () {
   this.open = true;
 };
 window.HTMLDialogElement.prototype.close = function () {
   this.open = false;
 };
-Object.assign(globalThis, {
-  window,
-  document: window.document,
-  HTMLElement: window.HTMLElement,
-  SVGElement: window.SVGElement,
-  Element: window.Element,
-  localStorage: window.localStorage,
-  sessionStorage: window.sessionStorage,
-  getComputedStyle: window.getComputedStyle.bind(window),
-  requestAnimationFrame: window.requestAnimationFrame.bind(window),
-  cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
-  ResizeObserver: class {
-    observe() {}
-    disconnect() {}
-    unobserve() {}
-  },
-});
-// jsdom has no layout. Give the real Recharts container a measurable box.
-Object.defineProperties(window.HTMLElement.prototype, {
-  clientWidth: { value: 640 },
-  clientHeight: { value: 180 },
-  offsetWidth: { value: 640 },
-  offsetHeight: { value: 180 },
-});
 const { render, fireEvent, cleanup, within } =
   await import("@testing-library/react");
 const { Products } = await import("../src/features/products/Products");

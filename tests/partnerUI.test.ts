@@ -1,22 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
-import { JSDOM } from "jsdom";
+import { createTestWindow } from "./chartWindow";
 import { act } from "../src/engine/actions";
 import { create } from "../src/engine/model";
 import { tick } from "../src/engine/tick";
 
 test("the partner desk lets an insurer review and change future terms without a direct product", async (t) => {
-  const { window } = new JSDOM("<!doctype html><body></body>", {
-    url: "http://localhost/",
-  });
-  Object.assign(globalThis, {
-    window,
-    document: window.document,
-    HTMLElement: window.HTMLElement,
-    localStorage: window.localStorage,
-    sessionStorage: window.sessionStorage,
-  });
+  const window = createTestWindow();
   t.after(() => window.close());
   const { render, fireEvent, cleanup } = await import("@testing-library/react");
   t.after(cleanup);
