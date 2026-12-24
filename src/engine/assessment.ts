@@ -1,3 +1,4 @@
+import { sample01 } from "./random";
 import type { Claim, Game, Product } from "./model";
 import { capital, openInterview } from "./model";
 import {
@@ -13,15 +14,13 @@ import { invoice } from "./invoice";
 
 // Keyed by event and applicant, never advances a simulation stream.
 export function sample(g: Game, agent: number, k: number, salt: number) {
-  let n =
+  const n =
     g.seed ^
     Math.imul(g.day, 0x7654321) ^
     Math.imul(agent + 1, 0x1b873593) ^
     Math.imul(k + 1, 0x85ebca6b) ^
     Math.imul(salt + 1, 0x9e3779b9);
-  n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
-  n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  return sample01(n);
 }
 
 export type Finding = { option: number; source: string };

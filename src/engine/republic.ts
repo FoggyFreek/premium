@@ -1,3 +1,4 @@
+import { random as draw, type Rng } from "./random";
 // The Republic of Valdoria as data: settlements, roads and 30 years of seeded
 // history (1995–2024), continued for the years the game plays. Every statistic
 // comes from one latent process per settlement. The history the player can study
@@ -10,6 +11,7 @@ import world from "../config/world.json";
 import {
   type Point,
   province,
+  segmentDistance,
   elevation,
   forestCover,
   floodPlain,
@@ -189,15 +191,6 @@ const villageShare = [0.07, 0.12, 0.42, 0.36],
   capitalShare = [0.62, 0.55, 0.5, 0.45],
   villageCount = [7, 9, 12, 10];
 
-type Rng = { rng: number };
-function draw(g: Rng) {
-  let x = g.rng | 0;
-  x ^= x << 13;
-  x ^= x >>> 17;
-  x ^= x << 5;
-  g.rng = x >>> 0;
-  return g.rng / 4294967296;
-}
 function gauss(g: Rng) {
   return Math.sqrt(-2 * Math.log(draw(g) || 1e-12)) * Math.cos(2 * Math.PI * draw(g));
 }
@@ -888,14 +881,6 @@ function wiggle(a: Point, b: Point, g: Rng): Point[] {
   part(a, b, 3);
   return out;
 }
-function segmentDistance([x, y]: Point, [ax, ay]: Point, [bx, by]: Point) {
-  const dx = bx - ax,
-    dy = by - ay,
-    len = dx * dx + dy * dy;
-  const t = len ? clamp(((x - ax) * dx + (y - ay) * dy) / len, 0, 1) : 0;
-  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
-}
-
 // Year index of a game day: the history fills 0–29, the first game year is 30.
 export const yearOf = (day: number) =>
   Math.min(HORIZON - 1, HISTORY + Math.floor(Math.max(0, day - 1) / 365));
@@ -918,25 +903,22 @@ export function provinceDrift(rep: Republic, area: number, line: number, t: numb
   return priced ? truth / priced : 1;
 }
 export { hazardLines } from "./localRisk";
-// Statistic for a province: totals over its settlements, as a rate.
-export function provinceRate(rep: Republic, f: number, area: number, t: number) {
-  let n = 0,
-    units = 0;
-  rep.sites.forEach((s) => {
-    if (s.area !== area) return;
-    n += rep.counts[f][s.id][t];
-    units += unitsFor(rep, f, s.id, t);
-  });
-  return units ? (1000 * n) / units : 0;
-}
 export function unitsFor(rep: Republic, f: number, s: number, t: number) {
   const pop = rep.popAt(s, t);
   return unitsOf(f, pop, rep.economy[t][rep.sites[s].area].trips);
 }
+// Both views use the same exposure-weighted rate per thousand.
+export function provinceRate(rep: Republic, f: number, area: number, t: number) {
+  return observedRate(rep, f, t, area);
+}
 export function nationalRate(rep: Republic, f: number, t: number) {
+  return observedRate(rep, f, t);
+}
+function observedRate(rep: Republic, f: number, t: number, area?: number) {
   let n = 0,
     units = 0;
   rep.sites.forEach((s) => {
+    if (area !== undefined && s.area !== area) return;
     n += rep.counts[f][s.id][t];
     units += unitsFor(rep, f, s.id, t);
   });

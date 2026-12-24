@@ -1,3 +1,4 @@
+import { mix32, random } from "./random";
 import type { Family } from "./republic";
 
 // One reproducible stream per process. Changes in one province or catalogue
@@ -5,19 +6,12 @@ import type { Family } from "./republic";
 export function historySeed(seed: number, channel: string, year = 0) {
   let x = seed ^ Math.imul(year, 0x9e3779b1);
   for (const c of channel) x = Math.imul(x ^ c.charCodeAt(0), 16777619);
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
-  return (x ^ (x >>> 16)) >>> 0 || 1;
+  return mix32(x) >>> 0 || 1;
 }
 
 function stream(seed: number, channel: string) {
-  let x = historySeed(seed, channel);
-  return () => {
-    x ^= x << 13;
-    x ^= x >>> 17;
-    x ^= x << 5;
-    return (x >>> 0) / 4294967296;
-  };
+  const state = { rng: historySeed(seed, channel) };
+  return () => random(state);
 }
 
 const dimensions = [

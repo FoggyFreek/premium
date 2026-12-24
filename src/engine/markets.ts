@@ -1,3 +1,4 @@
+import { mix32 } from "./random";
 import {
   type Game,
   type Params,
@@ -43,14 +44,12 @@ const residualVariance = 0.25;
 function noise(g: Game, sector: number, day: number, salt: number) {
   // Mix before xorshift, otherwise sectors separated by a fixed XOR mask
   // retain spurious correlations across every day of the simulation.
-  let x =
+  const x =
     g.seed ^
     Math.imul(day + 1, 0x9e3779b1) ^
     Math.imul(sector + 1, 0x85ebca6b) ^
     salt;
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
-  return normal({ rng: x ^ (x >>> 16) || 1 });
+  return normal({ rng: mix32(x) || 1 });
 }
 
 function factors(g: Game, i: number, day: number) {

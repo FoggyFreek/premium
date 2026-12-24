@@ -1,3 +1,4 @@
+import { marketDraw as draw } from "./random";
 import world from "../config/world.json";
 import type { Game } from "./model";
 import { economicYear } from "./economy";
@@ -134,13 +135,6 @@ const stories: Record<Sector, [Story, Story, Story, Story]> = {
 
 const sectors = world.sectors as Sector[];
 // Independent stream so hiring, purchases and claims cannot reroll the news.
-function draw(state: { rng: number }) {
-  state.rng = (state.rng + 0x6d2b79f5) | 0;
-  let x = Math.imul(state.rng ^ (state.rng >>> 15), 1 | state.rng);
-  x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
-  return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-}
-
 export function createMarketNews(seed: number, day = 0) {
   const state = { rng: seed };
   const leader = Math.floor(draw(state) * sectors.length);

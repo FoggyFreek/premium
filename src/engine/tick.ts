@@ -1,3 +1,4 @@
+import { mix32 } from "./random";
 import { advancePrevention, closePrevention, shoppingChance } from "./prevention";
 import { logOpening } from "./journal";
 import { marketAccess, totalRent } from "./offices";
@@ -735,14 +736,12 @@ function stream(g: Game, channel: number, entity = 0) {
   g.rng = streamSeed(g, channel, entity);
 }
 function streamSeed(g: Game, channel: number, entity: number) {
-  let x =
+  const x =
     g.seed ^
     Math.imul(g.day, 0x9e3779b1) ^
     Math.imul(channel, 0x85ebca6b) ^
     Math.imul(entity, 0xc2b2ae35);
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
-  return x ^ (x >>> 16) || 1;
+  return mix32(x) || 1;
 }
 
 function beginDay(g: Game, dayOfYear: number) {

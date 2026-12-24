@@ -1,3 +1,4 @@
+import { sample01 } from "./random";
 import { incidents, type RecordEntry } from "../config/interviewScenes";
 import { makeStory, selectCase } from "./interviewStory";
 import {
@@ -76,14 +77,12 @@ export type Interview = {
 // Key every choice separately. Adding a line of dialogue cannot change the
 // adjudication, timing, or any of the tick's random streams.
 function roll(seed: number, q: Claim, key: number) {
-  let x =
+  const x =
     seed ^
     Math.imul(q.id, 0x1b873593) ^
     Math.imul(q.day, 0x85ebca6b) ^
     Math.imul(key, 0x9e3779b9);
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
-  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  return sample01(x);
 }
 
 export function startInterview(g: Game, q: Claim, loss: number) {

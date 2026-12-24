@@ -1,3 +1,4 @@
+import { random as draw } from "./random";
 import risks from "../config/risks.json";
 
 // Object types, perils, risk measures and emerging claim trends per product line.
@@ -79,15 +80,6 @@ export const incidentShares = profile.map((p, l) =>
   p.segF.map((f, i) => f * segmentShares[l][i]));
 export const lossShares = profile.map(p => p.share.map((w, k) => w * p.sev[k]));
 export const maxSegment = Math.max(...profile.flatMap((p) => p.segF));
-
-function draw(g: { rng: number }) {
-  let x = g.rng | 0;
-  x ^= x << 13;
-  x ^= x >>> 17;
-  x ^= x << 5;
-  g.rng = x >>> 0;
-  return g.rng / 4294967296;
-}
 
 // Independent stream: object types never shift the population or event sequences.
 export function segmentOf(seed: number, id: number, line: number) {

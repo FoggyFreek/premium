@@ -1,22 +1,14 @@
+import { marketDraw } from "./random";
 import type { Params } from "./model";
 
 // Each product moves between soft markets, where insurers compete on price,
 // and hard ones, where they restore margins. The path depends only on seed,
 // product and date. It uses no game state or random stream, so previews and
 // replays can read any day.
-function draws(seed: number, line: number) {
-  let x = seed ^ 0x51c7e3a9 ^ Math.imul(line + 1, 0x9e3779b1);
-  return () => {
-    x = (x + 0x6d2b79f5) | 0;
-    let y = Math.imul(x ^ (x >>> 15), x | 1);
-    y ^= y + Math.imul(y ^ (y >>> 7), y | 61);
-    return ((y ^ (y >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /** Market tightness from −1 (soft) to 1 (hard) on a game day. */
 export function tightness(seed: number, line: number, day: number): number {
-  const draw = draws(seed, line);
+  const state = { rng: seed ^ 0x51c7e3a9 ^ Math.imul(line + 1, 0x9e3779b1) };
+  const draw = () => marketDraw(state);
   const years = day / 365,
     length = 4.5 + 3 * draw(),
     phase = draw(),

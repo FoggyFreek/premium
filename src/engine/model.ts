@@ -1,3 +1,4 @@
+import { random } from "./random";
 import { claimFrequencyFactor } from "./applicationRisk";
 import type { Office } from "./offices";
 import type { CompanyLogo } from "../config/logos";
@@ -33,19 +34,7 @@ export const defaults: Params = Object.fromEntries(
   Object.entries(balance.values).map(([k, v]) => [k, v.start]),
 );
 export const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(n, b));
-export function random(g: { rng: number }) {
-  let x = g.rng | 0;
-  x ^= x << 13;
-  x ^= x >>> 17;
-  x ^= x << 5;
-  g.rng = x >>> 0;
-  return g.rng / 4294967296;
-}
-export function normal(g: { rng: number }) {
-  return (
-    Math.sqrt(-2 * Math.log(random(g))) * Math.cos(2 * Math.PI * random(g))
-  );
-}
+export { random, normal } from "./random";
 export type Product = {
   modules?: Module[];
   declined?: string[];

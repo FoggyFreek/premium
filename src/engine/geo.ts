@@ -1,17 +1,11 @@
+import { random } from "./random";
 // Fixed geography of Valdoria in the 1200 × 800 map projection. Coast, borders,
 // rivers, mountain ranges and forests are data: the atlas draws them and the
 // republic generator measures flood, storm and fire exposure against them.
 export type Point = [number, number];
 
 const rng = { rng: 82031 };
-function rnd() {
-  let x = rng.rng | 0;
-  x ^= x << 13;
-  x ^= x >>> 17;
-  x ^= x << 5;
-  rng.rng = x >>> 0;
-  return rng.rng / 4294967296;
-}
+const rnd = () => random(rng);
 export const chains: Record<string, Point[]> = {};
 function trace(key: string, points: Point[], rough = 0.13) {
   const out: Point[] = [];
@@ -236,7 +230,7 @@ export function inside([x, y]: Point, poly: Point[]) {
 export function province(p: Point) {
   return provinceRings.findIndex((r) => inside(p, r));
 }
-function segment([x, y]: Point, [ax, ay]: Point, [bx, by]: Point) {
+export function segmentDistance([x, y]: Point, [ax, ay]: Point, [bx, by]: Point) {
   const dx = bx - ax,
     dy = by - ay,
     len = dx * dx + dy * dy;
@@ -246,7 +240,7 @@ function segment([x, y]: Point, [ax, ay]: Point, [bx, by]: Point) {
 export function distance(p: Point, line: Point[]) {
   let best = Infinity;
   for (let i = 1; i < line.length; i++)
-    best = Math.min(best, segment(p, line[i - 1], line[i]));
+    best = Math.min(best, segmentDistance(p, line[i - 1], line[i]));
   return best;
 }
 export const coastDistance = (p: Point) =>
@@ -269,7 +263,7 @@ export function nearestRiver(p: Point) {
 export function elevation([x, y]: Point) {
   let e = 0.06;
   for (const [rx, ry, dx, dy, n] of ranges) {
-    const d = segment([x, y], [rx, ry + 27], [rx + dx, ry + dy + 27]);
+    const d = segmentDistance([x, y], [rx, ry + 27], [rx + dx, ry + dy + 27]);
     e = Math.max(e, (0.55 + Math.min(0.45, n / 80)) * Math.exp(-((d / 42) ** 2)));
   }
   return e;
