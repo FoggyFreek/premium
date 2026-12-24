@@ -14,7 +14,7 @@ import {
   deskDiscount,
   deskTerms,
   maxDiscount,
-  renewalDays,
+  offerExpiry,
   renewalOptions,
   reportedLoss,
 } from "../../engine/partnerDeals";
@@ -111,9 +111,7 @@ export function PartnerDeal({
   const preview = bidPreview(o, cuts);
   const remaining = bidLimit - bids.length;
   const canBid = response !== "accepted" && remaining > 0 && fields.length > 0;
-  const until = renewal
-    ? renewal.day + renewalDays - 1
-    : o.arrives + Math.round(g.p.offerValid) - 1;
+  const until = offerExpiry(g, o) - 1;
   const measure = renewal?.measure && measureById.get(renewal.measure);
   const options = renewal ? renewalOptions(g, id) : [];
   const [required, setRequired] = useState(() =>

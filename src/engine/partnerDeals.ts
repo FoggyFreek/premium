@@ -15,6 +15,15 @@ import { legalCapacity, legalWork } from "./legal";
 import { juristTeam } from "./systems";
 
 export const renewalDays = 30;
+// First day on which the offer can no longer be signed. The last day
+// displayed in the newspaper and on the deal desk is one day earlier.
+export function offerExpiry(g: Game, o: Offer) {
+  const renewal = o.deal.renewal;
+  return renewal
+    ? renewal.day + renewalDays
+    : o.arrives + Math.round(g.p.offerValid);
+}
+
 export const maxDiscount = 60;
 export const bidLimit = 2;
 export const bidFields = ["price", "distribution", "accept", "claims"] as const;
@@ -146,13 +155,8 @@ export function counterPartner(
   if (!o || !cuts || typeof cuts !== "object" || Array.isArray(cuts)) return;
   const d = o.deal;
   if (d.bids.length >= bidLimit || d.response === "accepted") return;
-  if (
-    d.renewal
-      ? !active(g, id) || g.day >= d.renewal.day + renewalDays
-      : o.state !== "pending" ||
-        o.arrives > g.day ||
-        g.day >= o.arrives + Math.round(g.p.offerValid)
-  )
+  if (g.day >= offerExpiry(g, o)) return;
+  if (d.renewal ? !active(g, id) : o.state !== "pending" || o.arrives > g.day)
     return;
   const info = world.partners[id];
   const services = d.renewal ? o.services : resolve(info, wanted);
@@ -231,7 +235,7 @@ export function renewPartner(g: Game, id: number, measures?: string[]) {
   if (
     !renewal ||
     !active(g, id) ||
-    g.day >= renewal.day + renewalDays ||
+    g.day >= offerExpiry(g, o) ||
     g.suspended > g.day
   )
     return;
@@ -260,7 +264,7 @@ export function advanceDeal(g: Game, id: number) {
   const o = g.offers[id],
     d = o.deal,
     info = world.partners[id];
-  if (d.renewal && g.day >= d.renewal.day + renewalDays) {
+  if (d.renewal && g.day >= offerExpiry(g, o)) {
     d.happiness = 0;
     d.response = "missed";
     terminate(g, id);

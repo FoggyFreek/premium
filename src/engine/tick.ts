@@ -32,7 +32,7 @@ import {
   biased,
   batchSize,
   newBusinessSize,
-  type Request,
+  request,
 } from "./underwriting";
 import { closeImpact, hazardImpact } from "./impact";
 import {
@@ -59,7 +59,6 @@ import {
   random,
   normal,
   clamp,
-  quote,
   effectiveBase,
   marketBase,
   skill,
@@ -87,7 +86,6 @@ import {
   diagnose,
   focusLabel,
   timeline,
-  trackLapse,
 } from "./analytics";
 import {
   republic,
@@ -133,6 +131,7 @@ import {
   act,
   resolveReview,
   adjustBook,
+  moveToRival,
   underwrite,
   respond,
   reput,
@@ -171,11 +170,8 @@ function renew(g: Game, a: Person) {
         expiring,
         !x ? "retired" : g.suspended > g.day ? "suspended" : "excluded",
       );
-      trackLapse(g, a, a.count, via);
       adjustBook(g, a, -1);
-      a.owner = competitor;
-      a.years = 0;
-      a.count = 0;
+      moveToRival(g, a, via, competitor);
     } else if (a.owner < 0) a.owner = competitor;
     return;
   }
@@ -195,22 +191,21 @@ function renew(g: Game, a: Person) {
   let issued = false;
   const roll = random(g);
   if (roll < chance) {
-    const q: Request = {
-      id: ++g.desk.serial,
-      agent: a.id,
-      day: g.day,
-      // New distribution changes prospect volume, never the number of
-      // existing direct customers renewing on a single anniversary.
-      count: !ours ? newBusinessSize(g, l) : via >= 0 ? batchSize(p) : a.count,
-      premium: quote(p, terms, a) * adjust,
-      terms: terms.modules ? structuredClone(terms) : { ...terms },
-      claims: a.prior + a.history,
-      verified: a.verified || a.caught > 0,
-      reason: "",
-      renewal: ours,
-      ...(condition && { condition }),
-      decision: "Pending",
-    };
+    // A migrating partner book switches to the direct batch size. Existing
+    // direct customers keep their group size, even if distribution changed.
+    const count = !ours
+      ? newBusinessSize(g, l)
+      : via >= 0
+        ? batchSize(p)
+        : a.count;
+    const q = request(
+      g,
+      a,
+      terms.modules ? structuredClone(terms) : { ...terms },
+      count,
+      ours,
+      { adjust, condition },
+    );
     if (g.rules.mislead) g.audit.evidence.misleading += q.count;
     if (g.rules.bias && a.age > 55) g.audit.evidence.surcharge += q.count;
     issued = underwrite(g, a, q, ours);
@@ -222,12 +217,7 @@ function renew(g: Game, a: Person) {
       expiring,
       roll < chance && !issued ? "declined" : review(roll, chance),
     );
-  if (!issued) {
-    if (ours) trackLapse(g, a, a.count, via);
-    a.owner = competitor;
-    a.years = 0;
-    a.count = 0;
-  }
+  if (!issued) moveToRival(g, a, via, competitor);
   a.service *= 0.5;
 }
 

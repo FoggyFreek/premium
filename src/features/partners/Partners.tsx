@@ -7,7 +7,7 @@ import {
 } from "../../components/Carrier";
 import { useState } from "react";
 import { acquisitionPreview } from "../../engine/review";
-import { reportedLoss } from "../../engine/partnerDeals";
+import { offerExpiry, reportedLoss } from "../../engine/partnerDeals";
 import {
   partnerAnalysisBlock,
   partnerAnalysisDays,
@@ -290,12 +290,11 @@ export function Partners() {
             </p>
             {open && (
               <p className="muted">
-                {tr("Offer open until")}{" "}
-                {date(o.arrives + Math.round(g.p.offerValid) - 1)}.
+                {tr("Offer open until")} {date(offerExpiry(g, o) - 1)}.
                 {!analysed &&
                   g.teams[3].count > 0 &&
                   g.day + (o.analysis || partnerAnalysisDays(g, id)) >=
-                    o.arrives + Math.round(g.p.offerValid) && (
+                    offerExpiry(g, o) && (
                     <strong className="bad">
                       {" "}
                       {tr("Analysis would finish too late for this offer.")}

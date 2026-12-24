@@ -24,7 +24,7 @@ import {
 import { emergencyKind } from "../../stores/messages";
 import { ResponseOptions } from "./Decisions";
 import { events, world } from "../../engine/model";
-import { renewalDays } from "../../engine/partnerDeals";
+import { offerExpiry } from "../../engine/partnerDeals";
 import {
   ARCHITECTURE,
   helpCost,
@@ -75,14 +75,7 @@ function Opportunity({ id }: { id: number }) {
         items={[
           !renewal && [tr("Policies"), grouped(offer.policies)],
           !renewal && [tr("Opening premium"), money(offer.premium)],
-          [
-            tr("Respond by"),
-            date(
-              renewal
-                ? renewal.day + renewalDays - 1
-                : offer.arrives + Math.round(g.p.offerValid) - 1,
-            ),
-          ],
+          [tr("Respond by"), date(offerExpiry(g, offer) - 1)],
         ]}
       />
       <MuteMessage kind="offer" />

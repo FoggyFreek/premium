@@ -22,7 +22,6 @@ import {
 } from "./model";
 import {
   expectation,
-  trackLapse,
   timeline,
   partnerVec,
   partnerCosts,
@@ -33,9 +32,10 @@ import {
 } from "./analytics";
 import { underwritingRatio } from "./performance";
 import { customerReason, recordReview } from "./renewalReviews";
-import { flags, record, type Request } from "./underwriting";
+import { expireRequests, flags, request } from "./underwriting";
 import {
   adjustBook,
+  moveToRival,
   issue,
   underwrite,
   settle,
@@ -45,9 +45,9 @@ import {
 } from "./actions";
 
 import { customerEffect } from "./prevention";
-import { advanceDeal, newDeal, signDeal } from "./partnerDeals";
+import { advanceDeal, newDeal, offerExpiry, signDeal } from "./partnerDeals";
 import { tightness } from "./marketCycle";
-import { demandFactor, excluded, flagMeasure } from "./risk";
+import { demandFactor, excluded, syncMeasureFlags } from "./risk";
 import { caseModifier } from "./interviewImpact";
 export type Partner = (typeof world.partners)[number];
 export type Terms = "none" | "offered" | "required";
@@ -387,10 +387,7 @@ export function agreementTerms(g: Game, i: number) {
     o.deal.fees,
   );
   terms.measures = [...o.deal.measures];
-  for (const flag of ["proof", "wait", "frame"] as const) {
-    const m = flagMeasure(o.line, flag);
-    terms[flag] = !!m && terms.measures.includes(m.id);
-  }
+  syncMeasureFlags(terms, o.line);
   return terms;
 }
 export const active = (g: Game, i: number) =>
@@ -444,29 +441,6 @@ export function completeReview(g: Game, i: number) {
   );
 }
 
-function request(
-  g: Game,
-  a: Person,
-  terms: Product,
-  count: number,
-  renewal: boolean,
-  reason: string,
-): Request {
-  return {
-    id: ++g.desk.serial,
-    agent: a.id,
-    day: g.day,
-    count,
-    premium: quote(g.p, terms, a),
-    terms,
-    claims: a.prior + a.history,
-    verified: a.verified || a.caught > 0,
-    reason,
-    renewal,
-    decision: "Pending",
-  };
-}
-
 // The partner binds on its own rules, or the request goes through your acceptance desk.
 function place(
   g: Game,
@@ -478,7 +452,7 @@ function place(
 ) {
   const info = world.partners[terms.partner!];
   if (!terms.bind) {
-    const q = request(g, a, terms, count, renewal, "");
+    const q = request(g, a, terms, count, renewal);
     if (condition) q.condition = true;
     return underwrite(g, a, q, renewal);
   }
@@ -492,7 +466,7 @@ function place(
   }
   issue(
     g,
-    request(g, a, terms, count, renewal, "Bound by " + info.name),
+    request(g, a, terms, count, renewal, { reason: "Bound by " + info.name }),
     g.day,
     false,
   );
@@ -505,7 +479,7 @@ export function sign(g: Game, i: number, wanted?: Partial<Services>) {
   if (
     o.state !== "pending" ||
     o.arrives > g.day ||
-    g.day >= o.arrives + Math.round(g.p.offerValid) ||
+    g.day >= offerExpiry(g, o) ||
     g.cash < o.price
   )
     return false;
@@ -536,7 +510,7 @@ export function transfer(g: Game, i: number) {
       // Signed between days: cover starts with the next day, like desk acceptances.
       issue(
         g,
-        request(g, a, terms, o.count, false, "Portfolio transfer"),
+        request(g, a, terms, o.count, false, { reason: "Portfolio transfer" }),
         g.day + 1,
         false,
       );
@@ -560,11 +534,7 @@ function release(g: Game, i: number) {
 export function lapseOffers(g: Game) {
   g.offers.forEach((o, i) => {
     if (active(g, i)) return advanceDeal(g, i);
-    if (
-      o.state !== "pending" ||
-      g.day !== o.arrives + Math.round(g.p.offerValid)
-    )
-      return;
+    if (o.state !== "pending" || g.day !== offerExpiry(g, o)) return;
     o.state = "lapsed";
     o.analysis = 0;
     release(g, i);
@@ -575,12 +545,9 @@ export function terminate(g: Game, i: number) {
   const o = g.offers[i];
   if (!o || !active(g, i)) return;
   o.analysis = 0;
-  g.desk.pending = g.desk.pending.filter((q) => {
-    if (q.terms.partner !== i) return true;
-    q.reason = "Partnership ended";
-    record(g, q, "Expired");
-    return false;
-  });
+  expireRequests(g, (q) =>
+    q.terms.partner === i ? "Partnership ended" : undefined,
+  );
   o.state = "ended";
   o.deal.renewal = null;
   o.ended = g.day;
@@ -635,7 +602,9 @@ export function partnerTurn(g: Game, a: Person): boolean {
   if (info.migration || o.state !== "signed") {
     if (ours && o.state === "ended") {
       recordReview(g, a.line, a.count, "partnerEnded");
-      leave(g, a, i);
+      adjustBook(g, a, -1);
+      moveToRival(g, a, i);
+      a.agency = 0;
       return true;
     }
     // The held contract still names the partner, so the direct renewal closes it correctly.
@@ -652,7 +621,7 @@ export function partnerTurn(g: Game, a: Person): boolean {
   adjustBook(g, a, -1);
   if (excluded(o.deal, a.line, a.segment)) {
     recordReview(g, a.line, a.count, "excluded");
-    drop(g, a, i, a.count);
+    moveToRival(g, a, i);
     return true;
   }
   const count = a.count;
@@ -671,22 +640,14 @@ export function partnerTurn(g: Game, a: Person): boolean {
         ? "declined"
         : customerReason(roll, chance, 0.5 * a.service, trust),
   );
-  if (!issued) drop(g, a, i, count);
+  if (!issued) moveToRival(g, a, i);
   a.service *= 0.5;
   return true;
 }
-function leave(g: Game, a: Person, i: number) {
-  adjustBook(g, a, -1);
-  drop(g, a, i, a.count);
-  a.agency = 0;
+function canProspect(g: Game, a: Person, i: number) {
+  return g.offers[i].reach && active(g, i) && fits(world.partners[i], a);
 }
-function drop(g: Game, a: Person, i: number, count: number) {
-  if (a.owner !== 0) return;
-  trackLapse(g, a, count, i);
-  a.owner = g.rivals[0][a.line] * 0.99 < g.rivals[1][a.line] ? 1 : 2;
-  a.years = 0;
-  a.count = 0;
-}
+
 // Probability that this household reaches the direct channel at renewal.
 // Partner acquisition is tried in order before any direct quote.
 export function directReach(g: Game, a: Person) {
@@ -703,9 +664,8 @@ export function directReach(g: Game, a: Person) {
   }
   if (a.owner === 0) return 1;
   let reach = marketAccess(g, a.area);
-  for (const [i, o] of g.offers.entries()) {
-    if (o.reach && active(g, i) && fits(world.partners[i], a))
-      reach *= 1 - salesChance(g, a, i);
+  for (let i = 0; i < g.offers.length; i++) {
+    if (canProspect(g, a, i)) reach *= 1 - salesChance(g, a, i);
   }
   return reach;
 }
@@ -714,12 +674,10 @@ export function directReach(g: Game, a: Person) {
 function prospect(g: Game, a: Person) {
   if (a.owner === 0) return false;
   for (let i = 0; i < g.offers.length; i++) {
-    const o = g.offers[i],
-      info = world.partners[i];
-    if (!o.reach || !active(g, i) || !fits(info, a)) continue;
+    if (!canProspect(g, a, i)) continue;
     if (random(g) >= salesChance(g, a, i)) continue;
     a.agency = i + 1;
-    place(g, a, agreementTerms(g, i), o.count, false);
+    place(g, a, agreementTerms(g, i), g.offers[i].count, false);
     return true;
   }
   return false;

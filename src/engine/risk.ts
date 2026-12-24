@@ -1,3 +1,4 @@
+import type { Product } from "./model";
 import { random as draw } from "./random";
 import risks from "../config/risks.json";
 
@@ -51,8 +52,14 @@ export const measures: Measure[] = [
   ),
   ...(risks.measures as Measure[]),
 ];
-export const flagMeasure = (line: number, flag: "proof" | "wait" | "frame") =>
-  measures.find((m) => m.line === line && m.flag === flag);
+// Both direct products and partner agreements derive these switches from
+// the selected measures. Only call this on newly constructed terms.
+export function syncMeasureFlags(terms: Product, line: number) {
+  for (const flag of ["proof", "wait", "frame"] as const) {
+    const m = measures.find((m) => m.line === line && m.flag === flag);
+    terms[flag] = !!m && !!terms.measures?.includes(m.id);
+  }
+}
 export const trendTemplates = risks.trends;
 export const SEGMENTS = 4,
   PERILS = 3;

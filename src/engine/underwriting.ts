@@ -61,6 +61,38 @@ export type Request = {
   renewal: boolean;
   decision: "Pending" | "Accepted" | "Declined" | "Expired";
 };
+export function request(
+  g: Game,
+  a: Person,
+  terms: Product,
+  count: number,
+  renewal: boolean,
+  {
+    reason = "",
+    adjust = 1,
+    condition,
+  }: {
+    reason?: string;
+    adjust?: number;
+    condition?: boolean;
+  } = {},
+): Request {
+  return {
+    id: ++g.desk.serial,
+    agent: a.id,
+    day: g.day,
+    count,
+    premium: quote(g.p, terms, a) * adjust,
+    terms,
+    claims: a.prior + a.history,
+    verified: a.verified || a.caught > 0,
+    reason,
+    renewal,
+    ...(condition && { condition }),
+    decision: "Pending",
+  };
+}
+
 export const desk = () => ({
   serial: 0,
   checks: undefined as { week: number; used: number } | undefined,
@@ -172,15 +204,25 @@ export function record(g: Game, q: Request, decision: Request["decision"]) {
   g.desk.recent.unshift(q);
   if (g.desk.recent.length > 40) g.desk.recent.pop();
 }
-export function expire(g: Game, retired?: number) {
+export function expireRequests(
+  g: Game,
+  reason: (q: Request) => string | undefined,
+) {
   if (!g.desk.pending.length) return;
   g.desk.pending = g.desk.pending.filter((q) => {
-    const closed =
-      g.agents[q.agent].line === retired && q.terms.partner === undefined;
-    if (!closed && g.day - reviewStart(q) < reviewDays) return true;
-    q.reason = closed ? "Product retired" : "Offer timed out";
+    const why = reason(q);
+    if (!why) return true;
+    q.reason = why;
     record(g, q, "Expired");
     return false;
+  });
+}
+
+export function expire(g: Game, retired?: number) {
+  expireRequests(g, (q) => {
+    if (g.agents[q.agent].line === retired && q.terms.partner === undefined)
+      return "Product retired";
+    if (g.day - reviewStart(q) >= reviewDays) return "Offer timed out";
   });
 }
 
@@ -197,10 +239,13 @@ const buying = [
   { propensity: 0.415, elasticity: 0.84, switch: 1.3 }, // liability
 ];
 
+export const preferredRival = (g: Game, line: number) =>
+  g.rivals[0][line] * 0.99 < g.rivals[1][line] ? 1 : 2;
+
 export function competition(g: Game, line: number) {
   const v = g.rivals[0][line],
     h = g.rivals[1][line];
-  const competitor = v * 0.99 < h ? 1 : 2;
+  const competitor = preferredRival(g, line);
   const rival = g.rivals[competitor - 1][line];
   return {
     competitor,

@@ -391,3 +391,28 @@ test("fixed-seed decision logs replay through two anniversaries", () => {
     assert.equal(copy.cash, g.cash);
   }
 });
+
+test("bids and signatures close on the same day for purchases and renewals", () => {
+  const g = company();
+  const o = g.offers[0];
+  const expiry = o.arrives + Math.round(g.p.offerValid);
+  g.day = expiry;
+  bid(g, 1);
+  buy(g);
+  assert.equal(o.deal.bids.length, 0);
+  assert.equal(o.state, "pending");
+
+  g.day = expiry - 1;
+  buy(g);
+  assert.equal(o.state, "signed");
+  advance(g, g.day + 365);
+  const renewal = o.deal.renewal!;
+  g.day = renewal.day + 30;
+  bid(g, 1);
+  renew(g);
+  assert.equal(o.deal.bids.length, 0);
+  assert.equal(o.deal.renewal, renewal);
+  g.day--;
+  renew(g);
+  assert.equal(o.deal.renewal, null);
+});

@@ -54,6 +54,7 @@ import { changeReserve, policyYear } from "./performance";
 import { elect, settleRecovery } from "./reinsurance";
 import {
   expire,
+  preferredRival,
   record,
   screen,
   checksLeft,
@@ -85,7 +86,7 @@ import {
   focusFilters,
   needsGroups,
 } from "./analytics";
-import { deviceCost, flagMeasure, measureById } from "./risk";
+import { deviceCost, syncMeasureFlags, measureById } from "./risk";
 import {
   setBacklog,
   stpCeiling,
@@ -193,6 +194,20 @@ export function adjustBook(
   if (a.channel && held?.partner === undefined)
     g.fees += n * a.premium * g.p.commission;
 }
+// A failed quote returns the household to a rival. Record a lapse only for
+// an expiring contract, using its original source even after migration.
+export function moveToRival(
+  g: Game,
+  a: Person,
+  partner: number,
+  rival = preferredRival(g, a.line),
+) {
+  if (a.owner === 0) trackLapse(g, a, a.count, partner);
+  a.owner = rival;
+  a.years = 0;
+  a.count = 0;
+}
+
 // Your acceptance rules decide: issue, refer to the desk or decline.
 export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
   if (!renewal && operationsPaused(g)) return false;
@@ -783,11 +798,8 @@ function retireProduct(g: Game, line: number) {
     const x = g.agents[i];
     // Partner books keep their own terms until renewal.
     if (x.line !== line || g.contracts[i]?.partner !== undefined) return true;
-    trackLapse(g, x, x.count);
     adjustBook(g, x, -1, g.day);
-    x.owner = 1;
-    x.count = 0;
-    x.years = 0;
+    moveToRival(g, x, x.agency - 1, 1);
     return false;
   });
 }
@@ -817,10 +829,7 @@ function updateProduct(g: Game, a: ActionOf<"product">) {
     const { regions, ...terms } = value;
     const priced = regionsOf(regions);
     value = { ...terms, measures: after, ...(priced && { regions: priced }) };
-    for (const flag of ["proof", "wait", "frame"] as const) {
-      const m = flagMeasure(line, flag);
-      value[flag] = !!m && after.includes(m.id);
-    }
+    syncMeasureFlags(value, line);
   }
   for (const id of new Set([...before, ...after]))
     if (before.includes(id) !== after.includes(id))
@@ -879,7 +888,6 @@ function startStudy(g: Game, a: ActionOf<"study">) {
 }
 
 function changeStaff(g: Game, a: ActionOf<"staff">) {
-  const { p } = g;
   const t = g.teams[a.team];
   if (a.delta > 0)
     t.skill =
@@ -1039,25 +1047,6 @@ export function partnerAnalysisBlock(g: Game, id: number) {
   return "";
 }
 
-function handleOffer(
-  g: Game,
-  a: ActionOf<"analyse" | "decline" | "terminate" | "accept">,
-) {
-  const { p } = g;
-  const o = g.offers[a.id],
-    info = world.partners[a.id];
-  if (!o || o.arrives > g.day || o.state !== "pending") return;
-  if (a.kind === "analyse") {
-    if (partnerAnalysisBlock(g, a.id)) return;
-    cost(g, p.analysisFee, "analysis");
-    o.analysis = partnerAnalysisDays(g, a.id);
-  } else if (a.kind === "accept") sign(g, a.id, a.services);
-  else {
-    decline(g, a.id);
-    news(g, info.name + " · Offer declined");
-  }
-}
-
 export function act(g: Game, a: Action) {
   if (g.ending) return;
   if (a.kind === "tune") {
@@ -1167,9 +1156,11 @@ export function act(g: Game, a: Action) {
     case "terminate":
       terminate(g, a.id);
       break;
+    case "analyse":
     case "reviewPartner": {
       const o = g.offers[a.id];
-      if (o?.state !== "signed" || partnerAnalysisBlock(g, a.id)) return;
+      const state = a.kind === "analyse" ? "pending" : "signed";
+      if (o?.state !== state || partnerAnalysisBlock(g, a.id)) return;
       cost(g, partnerAnalysisFee(g, a.id), "analysis");
       o.analysis = partnerAnalysisDays(g, a.id);
       return;
@@ -1187,10 +1178,17 @@ export function act(g: Game, a: Action) {
       );
       return;
     }
-    case "analyse":
     case "decline":
-    case "accept":
-      return handleOffer(g, a);
+    case "accept": {
+      const o = g.offers[a.id];
+      if (!o || o.arrives > g.day || o.state !== "pending") return;
+      if (a.kind === "accept") sign(g, a.id, a.services);
+      else {
+        decline(g, a.id);
+        news(g, world.partners[a.id].name + " · Offer declined");
+      }
+      return;
+    }
   }
 }
 export function finishAnalysis(g: Game, i: number) {
