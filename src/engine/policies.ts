@@ -1,11 +1,11 @@
 // Issuing policies and keeping the book totals in step with them.
-import { trackBook, trackNew } from "./analytics";
+import { trackBook, trackLapse, trackNew } from "./analytics";
 import {
+  applicationRisk,
+  conditionFee,
+  staffCheckFee,
   type Screening,
   unpaidRate,
-  applicationRisk,
-  staffCheckFee,
-  conditionFee,
 } from "./applicationRisk";
 import { clamp } from "./core";
 import { collectionFee } from "./formulas";
@@ -13,18 +13,44 @@ import { issueContract } from "./insuredValue";
 import type { Game, Person, Product } from "./model";
 import { moduleBook } from "./moduleBook";
 import { policyYear } from "./performance";
-import { complain, cost } from "./posting";
+import { complain, cost, reput } from "./posting";
 import { deviceCost } from "./risk";
 import { operationsPaused } from "./systemStatus";
 import {
-  type Request,
-  screen,
-  reviewBatch,
   autoConditions,
   checksLeft,
+  expire,
   manualThreshold,
   record,
+  reviewBatch,
+  screen,
+  type Request,
 } from "./underwriting";
+
+export function createPolicyBook() {
+  return {
+    book: [] as number[],
+    policies: 0,
+    annual: 0,
+    fees: 0,
+    // Parts of fees that are not broker commission.
+    feeSplit: { devices: 0, partners: 0 } as {
+      devices: number;
+      partners: number;
+      unpaid?: number;
+    },
+    // Liability policy counts delegated for binding and settlement, then legal work units.
+    legal: {
+      bound: 0,
+      delegated: 0,
+      credit: 0,
+      internal: 0,
+      external: 0,
+      partner: 0,
+    },
+    exposure: 0,
+  };
+}
 
 export function adjustBook(
   g: Game,
@@ -75,6 +101,7 @@ export function adjustBook(
   if (a.channel && held?.partner === undefined)
     g.fees += n * a.premium * g.p.commission;
 }
+
 // Your acceptance rules decide: issue, refer to the desk or decline.
 export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
   if (!renewal && operationsPaused(g)) return false;
@@ -109,6 +136,7 @@ export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
   }
   return false;
 }
+
 // Partner transfers and partner-bound policies skip the acceptance desk log.
 export function issue(g: Game, q: Request, start: number, log = true) {
   const a = g.agents[q.agent];
@@ -144,4 +172,36 @@ export function issue(g: Game, q: Request, start: number, log = true) {
   adjustBook(g, a, 1, g.day - 1, q.terms, screening);
   if (!q.renewal) trackNew(g, a);
   if (log) record(g, q, "Accepted");
+}
+
+// Renewals can remove a household in constant time. Its contract and totals
+// have already been released by adjustBook, including for partner renewals.
+export function removeBookSlot(g: Pick<Game, "book" | "agents">, a: Person) {
+  const last = g.book.pop()!;
+  if (last !== a.id) {
+    g.book[a.slot] = last;
+    g.agents[last].slot = a.slot;
+  }
+  a.slot = -1;
+}
+
+// A product retirement is a bulk removal. Preserve the order of survivors.
+export function retireProduct(g: Game, line: number) {
+  if (g.products[line]) {
+    const { p } = g;
+    expire(g, line);
+    reput(g, -p.retire);
+    g.book = g.book.filter((i) => {
+      const x = g.agents[i];
+      // Partner books keep their own terms until renewal.
+      if (x.line !== line || g.contracts[i]?.partner !== undefined) return true;
+      trackLapse(g, x, x.count);
+      adjustBook(g, x, -1, g.day);
+      x.owner = 1;
+      x.count = 0;
+      x.years = 0;
+      return false;
+    });
+  }
+  g.book.forEach((id, slot) => (g.agents[id].slot = slot));
 }

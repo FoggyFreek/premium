@@ -4,12 +4,16 @@ import { clamp } from "./core";
 import type { Game } from "./model";
 import { lastDay } from "./state";
 
-export function recordInside(g: Game) {
+export function recordInside(g: Pick<Game, "day" | "lastInsideDay" | "audit">) {
   if (g.lastInsideDay === g.day) return;
   g.lastInsideDay = g.day;
   g.audit.evidence.insider++;
 }
-export const news = (g: Game, message: string, interview?: number) => {
+export const news = (
+  g: Pick<Game, "day" | "ending" | "newsArchive" | "news">,
+  message: string,
+  interview?: number,
+) => {
   g.newsArchive.push({
     day: lastDay(g),
     headline: message,
@@ -18,7 +22,7 @@ export const news = (g: Game, message: string, interview?: number) => {
   g.news.unshift(message);
   g.news.length = Math.min(12, g.news.length);
 };
-export const reput = (g: Game, delta: number) => {
+export const reput = (g: Pick<Game, "rep" | "p">, delta: number) => {
   // Only gains taper. Good service at 90 earns a fifth of the credit at 50.
   if (delta > 0 && g.rep > 50)
     delta *= clamp(
@@ -28,7 +32,7 @@ export const reput = (g: Game, delta: number) => {
 };
 // Item is a cost category from engine/statement.ts, or a split across several.
 export const cost = (
-  g: Game,
+  g: Pick<Game, "y" | "cash" | "month">,
   n: number,
   item: string | Record<string, number>,
 ) => {
@@ -42,4 +46,32 @@ export const cost = (
 export function complain(g: Game, source: ComplaintSource) {
   recordComplaint(g, source);
   reput(g, g.p.complaint);
+}
+
+export function collectPremiums(g: Pick<Game, "annual" | "y" | "cash">) {
+  const revenue = g.annual / 365;
+  g.y.premium += revenue;
+  g.cash += revenue;
+}
+
+export function fadeReputation(
+  g: Pick<Game, "rep" | "p" | "prevention" | "impact">,
+) {
+  if (g.rep > 50) {
+    const before = g.rep;
+    // Campaign credit already decays on its own schedule.
+    const temporary = g.prevention.reduce((sum, r) => sum + r.credit, 0);
+    reput(g, -Math.max(0, g.rep - temporary - 50) * g.p.reputationFade);
+    g.impact.current.fading += before - g.rep;
+  }
+}
+
+// Only realised gains or losses move cash. A long holding's revaluation
+// is already reflected in the value of the stock.
+export function postInvestmentIncome(
+  g: Pick<Game, "cash" | "y">,
+  amount: number,
+) {
+  g.cash += amount;
+  g.y.investments += amount;
 }

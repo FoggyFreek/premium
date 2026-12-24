@@ -1,3 +1,4 @@
+import { postInvestmentIncome } from "./posting";
 import world from "../config/world.json";
 import type { Game } from "./model";
 import { economicYear } from "./economy";
@@ -181,8 +182,10 @@ export function paperDue(g: Game) {
     g.marketNews.readDay !== g.day &&
     (g.audit.complaintStats?.noticeDay === g.day ||
       cyberReport(g) !== null ||
-      g.marketNews.headlines.some((item) => item.day === g.day && item.article) ||
-      g.rd.history.some(item => item.day === g.day && !item.delay))
+      g.marketNews.headlines.some(
+        (item) => item.day === g.day && item.article,
+      ) ||
+      g.rd.history.some((item) => item.day === g.day && !item.delay))
   );
 }
 
@@ -196,8 +199,7 @@ export function movePrice(
   if (stock.short) {
     const pnl = -stock.price * stock.short.units * move;
     g.shortBook.gross += pnl;
-    g.cash += pnl;
-    g.y.investments += pnl;
+    postInvestmentIncome(g, pnl);
   }
   stock.price *= 1 + move;
 }
@@ -213,7 +215,7 @@ export function marketImpact(
   moves.forEach((move, i) => {
     if (!move) return;
     const stock = g.stocks[i];
-    movePrice(g,stock,move);
+    movePrice(g, stock, move);
     const cap = Math.min(0.22, g.p["vol" + i]);
     state.impulse[i] = Math.max(
       -cap,

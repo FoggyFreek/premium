@@ -1,37 +1,43 @@
-import type { Office } from "./offices";
 import type { CompanyLogo } from "../config/logos";
-import type { Contract } from "./insuredValue";
-import type { Module } from "./coverage";
-import { lineLedger, type LineYear } from "./performance";
-import { background, desk } from "./underwriting";
-import { segmentOf, createTrends } from "./risk";
+import { createAccounts } from "./accounts";
 import {
   newCube,
   newMonth,
-  type Month,
-  type Study,
   type Focus,
+  type Month,
   type StudyMetric,
 } from "./analytics";
-import { createOffers } from "./partners";
-import { republic, siteOf } from "./republic";
-import { createSystems } from "./systems";
-import { createMarketNews } from "./marketNews";
-import { createAudit } from "./audit";
-import { impactHistory } from "./impact";
-import { createReinsurance, type Election } from "./reinsurance";
-import { balance, world, events, type Params, random, defaults } from "./core";
-import type { Plan, Run, Loss } from "./prevention";
 import type { Ruling } from "./assessment";
-import type { BidCuts } from "./partnerDeals";
-import type { Services } from "./partnerAgreements";
-import type { PartnerPlan } from "./partnerReach";
-import type { Journal } from "./journal";
 import type { Awareness } from "./awareness";
+import { balance, defaults, random, world, type Params } from "./core";
+import type { Module } from "./coverage";
 import { marketBase } from "./formulas";
-import { newAllocation, newShortBook, ledger } from "./state";
-import type { CoverageTotal, ModuleRow } from "./moduleBook";
+import { impactHistory } from "./impact";
+import type { Contract } from "./insuredValue";
 import type { Interview } from "./interviews";
+import { createInvestments } from "./investments";
+import type { Journal } from "./journal";
+import type { CoverageTotal, ModuleRow } from "./moduleBook";
+import type { Office } from "./offices";
+import type { Services } from "./partnerAgreements";
+import type { BidCuts } from "./partnerDeals";
+import type { PartnerPlan } from "./partnerReach";
+import { createOffers } from "./partners";
+import { createPolicyBook } from "./policies";
+import type {
+  Plan,
+  Run as PreventionRun,
+  Loss as RecentLoss,
+} from "./prevention";
+import { createRegulation } from "./regulation";
+import { createReinsurance, type Election } from "./reinsurance";
+import { republic, siteOf } from "./republic";
+import { createTrends, segmentOf } from "./risk";
+import { createStudies } from "./studies";
+import { createSystems } from "./systems";
+import { background, desk } from "./underwriting";
+import { createWorkforce } from "./workforce";
+
 export * from "./core";
 export * from "./formulas";
 export * from "./state";
@@ -133,6 +139,7 @@ export function people(seed: number, p: Params) {
     }),
   );
 }
+
 export type Person = ReturnType<typeof people>[number];
 export type Active = {
   kind: string;
@@ -154,9 +161,15 @@ export type Claim = {
   instant?: boolean;
   investigated?: boolean;
   filed?: number;
-  valuation?: {eligible:number; share:number; limit:number; excess:number; due:number};
-  roof?: {limit:number;cover:number;excess:number;proof:boolean};
-  allocation?: {main:string;extra?:string;base:number};
+  valuation?: {
+    eligible: number;
+    share: number;
+    limit: number;
+    excess: number;
+    due: number;
+  };
+  roof?: { limit: number; cover: number; excess: number; proof: boolean };
+  allocation?: { main: string; extra?: string; base: number };
   coverageReason?: string;
   released?: number;
   treatyYear?: number;
@@ -207,7 +220,7 @@ export type Card = {
   due: number;
 };
 export type Action =
-  | { kind: "prevent"; plan: import("./prevention").Plan }
+  | { kind: "prevent"; plan: Plan }
   | { kind: "stopPrevention"; id: number }
   | { kind: "reinsurance"; year: number; choice: Election }
   | { kind: "office"; city: number }
@@ -228,24 +241,33 @@ export type Action =
   | { kind: "reinforce"; id: number }
   | { kind: "decide"; id: number; accept: boolean; condition?: boolean }
   | { kind: "claim"; id: number; choice: string }
-  | { kind: "assess"; id:number; ruling:import("./assessment").Ruling }
+  | { kind: "assess"; id: number; ruling: Ruling }
   | { kind: "askClaim"; id: number; question: string }
   | { kind: "extendClaim"; id: number }
-  | { kind: "decideClaim"; id: number; verdict: "grant" | "reject"; citation?: string }
+  | {
+      kind: "decideClaim";
+      id: number;
+      verdict: "grant" | "reject";
+      citation?: string;
+    }
   | { kind: "analyse" | "decline" | "terminate"; id: number }
   | { kind: "reviewPartner"; id: number }
   | {
       kind: "counterPartner";
       id: number;
-      cuts: import("./partnerDeals").BidCuts;
-      services?: import("./partners").Services;
+      cuts: BidCuts;
+      services?: Services;
     }
   | { kind: "renewPartner"; id: number; measures?: string[] }
-  | { kind: "adjustPartner"; id: number; plan: import("./partners").PartnerPlan }
+  | {
+      kind: "adjustPartner";
+      id: number;
+      plan: PartnerPlan;
+    }
   | {
       kind: "accept";
       id: number;
-      services?: { accept: boolean; claims: boolean };
+      services?: Services;
     }
   | {
       kind: "study";
@@ -257,6 +279,9 @@ export type Action =
     }
   | { kind: "readPaper" | "closeAudit" }
   | { kind: "tune"; key: string; value: number };
+
+export type ActionOf<K extends Action["kind"]> = Extract<Action, { kind: K }>;
+
 type Headline = { day: number; headline: string; interview?: number };
 export type Campaign = {
   id: string;
@@ -269,6 +294,8 @@ export type Campaign = {
   logo?: CompanyLogo;
 };
 
+// Domain factories create fresh state. Spreading them keeps the saved game
+// and the shared Game type flat, including the fields used by older saves.
 export function create(seed: number, params = defaults) {
   const p = { ...params },
     rng = { rng: seed ^ 0x7d162e39 || 1 };
@@ -281,14 +308,15 @@ export function create(seed: number, params = defaults) {
   ];
   return {
     seed,
-    journal: undefined as import("./journal").Journal | undefined,
+    journal: undefined as Journal | undefined,
     balanceVersion: String(balance.version),
     campaign: null as Campaign | null,
-    prevention: [] as import("./prevention").Run[],
-    awareness: undefined as import("./awareness").Awareness | undefined,
-    recentLosses: [] as import("./prevention").Loss[],
+    prevention: [] as PreventionRun[],
+    awareness: undefined as Awareness | undefined,
+    recentLosses: [] as RecentLoss[],
     reinsurance: createReinsurance(),
     impact: impactHistory(0, p.reputation),
+
     p,
     initial: { ...p },
     rng: rng.rng,
@@ -298,94 +326,37 @@ export function create(seed: number, params = defaults) {
     day: 0,
     cash: p.cash,
     rep: p.reputation,
-    ethics: p.ethics,
-    step: p.mood,
-    audit: createAudit(seed),
-    complaints: 0,
-    press: 0,
-    whistle: 0,
-    cooldown: 0,
-    suspended: 0,
-    weak: 0,
+    ...createRegulation(seed, p),
     streak: 0,
     ending: "",
     rules: { min: 18, max: 90, strict: 50, training: 0 } as Params,
     rd: createSystems(seed),
     easy: 0,
     ring: false,
+
     products: world.lines.map(() => null as Product | null),
     rivals: [1.03, 0.97].map((m) =>
       world.lines.map((_, i) => marketBase(p, seed, i, 0) * m),
     ),
     rivalRatios: [0.96, 0.98],
-    book: [] as number[],
-    policies: 0,
-    annual: 0,
-    fees: 0,
-    // Parts of fees that are not broker commission.
-    feeSplit: { devices: 0, partners: 0 } as {
-      devices: number;
-      partners: number;
-      unpaid?: number;
-    },
-    // Liability policy counts delegated for binding and settlement, then legal work units.
-    legal: {
-      bound: 0,
-      delegated: 0,
-      credit: 0,
-      internal: 0,
-      external: 0,
-      partner: 0,
-    },
-    exposure: 0,
-    teams: world.teams.map(() => ({
-      count: 0,
-      hired: [] as number[],
-      onboarding: [] as number[],
-      skill: 3,
-      load: 0,
-      sick: 0,
-      over: 0,
-    })),
-    resignations: [] as {
-      team: number;
-      day: number;
-      tenure: number;
-      workload: number;
-      satisfaction: number;
-      reason: string;
-      hrSkill: number;
-    }[],
-    allocation: newAllocation(),
-    shortBook: newShortBook(),
-    insideUsed: false,
-    lastInsideDay: -1,
-    consultantDays: [] as number[],
-    marketNews: createMarketNews(seed),
-    stocks: world.sectors.map(() => ({
-      price: 100,
-      units: 0,
-      short: undefined as { units: number; entry: number } | undefined,
-      history: [] as number[],
-      nextDraw: undefined as number | undefined,
-    })),
+    ...createPolicyBook(),
+    ...createWorkforce(),
+    ...createInvestments(seed),
     offers,
     trends: createTrends(seed, p),
-    flagged: [] as string[],
-    studies: [] as Study[],
-    unlocked: [] as string[],
-    insights: 0,
-    measureLog: [] as { day: number; line: number; id: string; on: boolean }[],
-    coverageTotals:{} as Record<number,import("./moduleBook").CoverageTotal>,
-    moduleRows:{} as Record<string,import("./moduleBook").ModuleRow>,
+
+    ...createStudies(),
+    coverageTotals: {} as Record<number, CoverageTotal>,
+    moduleRows: {} as Record<string, ModuleRow>,
     cube: newCube(),
     month: newMonth(0),
     months: [] as Month[],
+
     // Events in progress. Hazards from the republic's calendar name their settlements.
     active: [] as Active[],
     queue: [] as Claim[],
     // Newest first. Offline trials can disable interviews for their control run.
-    interviews: [] as import("./interviews").Interview[] | null,
+    interviews: [] as Interview[] | null,
     lastBacklogNotice: 0,
     // Claims settled by partners with delegated claims authority.
     partnerQueue: [] as Claim[],
@@ -394,26 +365,26 @@ export function create(seed: number, params = defaults) {
     // Annual commission run-rate per partner agreement.
     partnerFees: world.partners.map(() => 0),
     recent: [] as Claim[],
+
     serial: 0,
     cards: [] as Card[],
     standing: {} as Record<number, { choice: number; uses: number }>,
     nextCard: p.review,
     news,
-    newsArchive: news.slice().reverse().map((headline): Headline => ({
-      day: 0,
-      headline,
-    })),
+    newsArchive: news
+      .slice()
+      .reverse()
+      .map((headline): Headline => ({
+        day: 0,
+        headline,
+      })),
+
     period: 0,
     desk: desk(),
     contracts: {} as Record<number, Contract>,
-    lines: lineLedger(),
-    lineHistory: [] as LineYear[],
-    y: ledger(),
-    last: ledger(),
-    reports: [] as Report[],
-    totalProfit: 0,
-    buffered: true,
+    ...createAccounts(),
     shockYears: 0,
   };
 }
+
 export type Game = ReturnType<typeof create>;

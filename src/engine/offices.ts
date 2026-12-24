@@ -1,5 +1,9 @@
-import type { Game } from "./model";
-import world from "../config/world.json";
+import { world } from "./core";
+import { standard } from "./formulas";
+import { hireSkill } from "./growth";
+import { logDecision, logOpening } from "./journal";
+import type { ActionOf, Game } from "./model";
+import { cost, news } from "./posting";
 import { totals } from "./state";
 
 export type Office = { level: 0 | 1 | 2; opens: number };
@@ -61,4 +65,41 @@ export function officePreview(g: Game, area: number) {
     shortfall,
     canBuild: !g.ending && inTime && profit >= price && g.cash >= price,
   } as const;
+}
+
+export function openOffice(g: Game, a: ActionOf<"office">): boolean {
+  if (!Number.isInteger(a.city) || !world.cities[a.city]) return false;
+  const { p } = g;
+  const price = p["office" + a.city];
+  if (price > g.cash) return false;
+  g.office = a.city;
+  g.cash -= price;
+  g.teams.forEach((t, i) => (t.skill = hireSkill(g, i)));
+  for (let i = 0; i < p.products; i++) g.products[i] = standard(p, i);
+  news(
+    g,
+    "Headquarters established in " +
+      world.cities[a.city].name +
+      " · Launch a product to start selling",
+  );
+  return true;
+}
+
+export function orderOffice(g: Game, a: ActionOf<"branch">): boolean {
+  const plan = officePreview(g, a.area);
+  if (!plan?.canBuild || plan.level !== a.level) return false;
+  cost(g, plan.price, "construction");
+  g.offices[a.area].opens = g.day + plan.days;
+  logDecision(g, a);
+  return true;
+}
+
+// The clock now displays the next date. Access and rent change together.
+export function openCompletedOffices(g: Game) {
+  g.offices.forEach((office, area) => {
+    if (office.opens !== g.day) return;
+    office.level = office.level === 0 ? 1 : 2;
+    office.opens = 0;
+    news(g, logOpening(g, area));
+  });
 }

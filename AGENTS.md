@@ -43,7 +43,7 @@ Inside `src/`, a file may import from its own layer or any layer to its left. Fe
 `config ← engine ← lib ← stores ← components ← features ← app` (entry `main.tsx`)
 
 - **Engine modules:** runtime imports inside `engine/` never form a loop, and the same test enforces it. Import shared helpers from where they live: `core` (config, randomness), `formulas` (pricing and claims maths), `state` (read-only questions about a game), `systemStatus`, `posting` (news, money, reputation), `policies`, `settlement`, `partnerReach` and `partnerAgreements`. `model`, `actions`, `systems` and `partners` re-export them for code outside the engine. Use `import type` for types from `model`.
-- **New player action:** extend `Action` in `engine/model.ts`, validate and apply it in `act` (`engine/actions.ts`), describe it in `engine/journal.ts` and give it a shape in `engine/validAction.ts`. `act` returns whether it accepted the decision, and a refusal must leave the game untouched. Components read `useGame()` and call `dispatch` in `stores/game.ts`, which logs, acts, notifies and autosaves. Refused decisions stay out of the timeline and replay log.
+- **New player action:** extend `Action` in `engine/model.ts`, route it through `act` (`engine/actions.ts`) to the system that validates and applies it, describe it in `engine/journal.ts` and give it a shape in `engine/validAction.ts`. `act` returns whether it accepted the decision, and a refusal must leave the game untouched. Components read `useGame()` and call `dispatch` in `stores/game.ts`, which logs, acts, notifies and autosaves. Refused decisions stay out of the timeline and replay log.
 - **Browser day:** `stores/day.ts` plays one day and lists the reasons to stop, without a clock, storage or screen. The timer and the player's screen stay in `stores/game.ts`.
 - **Store tests:** set up jsdom before importing `stores/game.ts`. Importing it loads saves and starts the clock. Browser pauses and the unattended `tick` defaults are separate paths, so test each.
 - **New screen:** append a stable ID and label in `lib/screens.ts` (sessions and telemetry depend on them). Then update `app/panels.ts`, `app/Sidebar.tsx`, `features/learning/lessons.ts` and `tests/navigation.test.ts`. Load colocated CSS through `app/styles/index.css`, keeping its order.
@@ -53,22 +53,29 @@ Inside `src/`, a file may import from its own layer or any layer to its left. Fe
 
 Modules are `src/engine/*.ts`. Tests are `tests/*.test.ts`.
 
+[tick.ts](src/engine/tick.ts) lists the daily stages in execution order. [model.ts](src/engine/model.ts) combines fresh state from each system into one flat `Game` to preserve the save format.
+
+Each system handles related player decisions and daily updates. For example, `workforce` keeps hiring dates, onboarding and consultant experience aligned when someone leaves. It calculates payroll before resignations so `accounts` pays everyone who started the day. The claims queue uses the remaining staff.
+
 | System                    | Start here                                                                | Focused tests                                                      |
 | ------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Atlas and history         | `geo`, `republic`, `eras`, `eraResearch`, `eraContext`                    | `statistics`, `eras`, `eraResearch`, `eraContext`, `historyReplay` |
-| Perils and events         | `risk`, `localRisk`, `seasonality`, `regionalEvents`, `concentration`     | `localRisk`, `seasonality`, `concentration`                        |
-| Weather                   | `weather`, `temperature`                                                  | `weather`                                                          |
+| Perils                    | `risk`, `localRisk`, `seasonality`, `regionalEvents`, `concentration`     | `localRisk`, `seasonality`, `concentration`                        |
+| Weather and events        | `weather`, `temperature`, `events`                                        | `weather`, `decisions`                                             |
 | Shared engine helpers     | `core`, `formulas`, `state`, `posting`                                    | `architecture`, `engine`, `refusals`                               |
 | Products and pricing      | `productResearch`, `coverage`, `moduleBook`, `underwriting`               | `pricing`, `coverage`, `specialist`, `demand`                      |
-| Applications and partners | `partners`, `partnerDeals`, `issue` and `adjustBook` in `policies`        | `underwriting`, `partners`, `partnerUI`, `accounting`              |
+| Applications and partners | `policies`, `renewals`, `partners`, `partnerDeals`, `partnerAnalysis`     | `underwriting`, `partners`, `partnerUI`, `accounting`              |
 | Claims and disputes       | `claims`, `settlement`, `assessment`, `interviews`, `interviewImpact`     | `claimStreams`, `coverage`, `interviews`, `interviewUI`            |
-| Accounts and treaties     | `performance`, `statement`, `reinsurance`, `review`                       | `accounting`, `statement`, `reinsurance`, `performance`            |
-| Data room and studies     | `analytics`, `cohorts`, `triangle`, `recommendations`                     | `analytics`, `filters`, `triangle`, `dataRoom`                     |
+| Accounts and treaties     | `accounts`, `performance`, `statement`, `reinsurance`, `review`           | `accounting`, `statement`, `reinsurance`, `performance`            |
+| Data room and studies     | `studies`, `analytics`, `cohorts`, `triangle`, `recommendations`          | `analytics`, `filters`, `triangle`, `dataRoom`                     |
 | Prevention campaigns      | `initiatives`, `prevention`, `awareness`, `impact`                        | `prevention`, `awareness`, `impact`                                |
-| Staffing, R&D and outages | `hr`, `growth`, `systems`, `systemStatus`, `../config/systems.json`       | `hr`, `resignations`, `workforce`, `backlog`, `systems`            |
-| Trading, news and audits  | `markets`, `allocation`, `marketNews`, `audit`                            | `markets`, `shorts`, `allocation`, `paper`, `decisions`, `audit`   |
+| Staffing                  | `workforce`, `hr`, `growth`                                               | `hr`, `resignations`, `workforce`, `backlog`                       |
+| R&D and outages           | `systems`, `systemStatus`, `../config/systems.json`                       | `systems`                                                          |
+| Trading and news          | `investments`, `markets`, `allocation`, `marketNews`                      | `markets`, `shorts`, `allocation`, `paper`                         |
+| Conduct and audits        | `regulation`, `audit`, `posting`                                          | `audit`, `decisions`                                               |
 | Companies and rankings    | `campaign`, `validAction`, `../config/challenges.ts`, `../lib/runs.ts`    | `campaign`, `scores`, `sharedBoard`, `runs`                        |
-| Daily loop and saves      | `model` (`create`), `tick`, `replay`, `../stores/day.ts`, `save.ts`       | `engine`, `day`, `clock`, `save`, `saveReset`, `journal`           |
+| Daily loop                | `model` (`create`), `tick`, `calendar`, `replay`, `../stores/day.ts`      | `engine`, `dailyLoop`, `day`, `clock`, `journal`                   |
+| Saves and archives        | `../stores/save.ts`, `../stores/archive.ts`                               | `save`, `saveReset`                                                |
 
 ## Simulation invariants
 

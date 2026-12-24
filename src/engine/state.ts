@@ -19,7 +19,7 @@ export const ledger = () => ({
   // Cost categories (see engine/statement.ts); sums to costs.
   items: {} as Record<string, number>,
 });
-export function openInterview(g: Game) {
+export function openInterview(g: Pick<Game, "interviews">) {
   const c = g.interviews?.[0];
   return c && !c.result ? c : undefined;
 }
@@ -27,7 +27,7 @@ export function interviewDue(g: Game) {
   const c = openInterview(g);
   return !!c && !c.refusal && !g.ending && !operationsPaused(g);
 }
-export function inHouseReserve(g: Game) {
+export function inHouseReserve(g: Pick<Game, "interviews" | "queue">) {
   const c = openInterview(g);
   const remaining = (q: Claim) => q.amount - (q.released ?? 0);
   const pending = c
@@ -52,14 +52,16 @@ export function overdueClaims(g: Game, days = g.p.late) {
 // erase the company's entire reputation in a few days.
 export const dailyReputationLoss = (longWaits: number) =>
   Math.min(0.5, 0.025 * Math.sqrt(longWaits));
-export const invested = (g: Game) =>
+export const invested = (g: Pick<Game, "stocks">) =>
   g.stocks.reduce((v, s) => v + s.units * s.price, 0);
-export const capital = (g: Game) => g.cash + invested(g);
+export const capital = (g: Pick<Game, "cash" | "stocks">) =>
+  g.cash + invested(g);
 export const equityCap = 0.35;
 export const sectorCap = 0.15;
 export const bondCap = 0.4;
-export const bonds = (g: Game) => g.stocks[0].price * g.stocks[0].units;
-export const equities = (g: Game) =>
+export const bonds = (g: Pick<Game, "stocks">) =>
+  g.stocks[0].price * g.stocks[0].units;
+export const equities = (g: Pick<Game, "stocks">) =>
   g.stocks.reduce((sum, s, i) => (i ? sum + s.price * s.units : sum), 0);
 export const tradeFee = 0.004;
 export const shortCap = 0.15,
@@ -70,7 +72,7 @@ export const shortMargin = 0.6,
 export const newShortBook = () => ({ gross: 0, fees: 0, borrow: 0, calls: 0 });
 export const shortValue = (s: Game["stocks"][number]) =>
   (s.short?.units ?? 0) * s.price;
-export const shorts = (g: Game) =>
+export const shorts = (g: Pick<Game, "stocks">) =>
   g.stocks.reduce((n, s) => n + shortValue(s), 0);
 export const shortWatchActive = (g: Game) =>
   shorts(g) >= Math.max(1, capital(g) * shortWatch - 1e-6);
@@ -172,7 +174,7 @@ export const mood = (g: Game) =>
     : g.step || g.press > 1 || ratio(g) < g.p.warning || shortWatchActive(g)
       ? "Watching"
       : "Calm";
-export const skill = (g: Game, i: number) => {
+export const skill = (g: Pick<Game, "teams">, i: number) => {
   const t = g.teams[i];
   return t.count ? (t.skill * (1 - t.sick)) / Math.max(1, t.load) : 0;
 };
@@ -233,13 +235,13 @@ export function split(a: Person, d: string) {
     ],
   ][dimensions.indexOf(d)];
 }
-export function lastDay(g: Game) {
+export function lastDay(g: Pick<Game, "day" | "ending">) {
   return Math.max(0, g.day - Number(!!g.ending && g.ending !== "Retired"));
 }
 
 // Annual close resets the ledger. A mid-year failure reports the partial
 // ledger without closing it, so use only the closed years plus that ledger.
-export function totals(g: Game) {
+export function totals(g: Pick<Game, "period" | "reports" | "y">) {
   const t = {
     premium: g.y.premium,
     claims: incurred(g.y),

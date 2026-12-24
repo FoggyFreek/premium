@@ -1,66 +1,69 @@
-import { recordComplaint } from "./audit";
+import { tradeShort, tradeStock } from "./allocation";
 import { applicationRisk } from "./applicationRisk";
-import { counterPartner, renewPartner } from "./partnerDeals";
-import {attachRecords,defaultRuling,evaluate,validRuling,portion,solution,type Ruling} from "./assessment";
-import {validSchedule} from "./coverage";
-import { schedule, stop } from "./prevention";
-import { logDecision } from "./journal";
-import { officePreview } from "./offices";
-import { caseEffect, streakBonus } from "./interviewImpact";
-import { availableQuestions, boardFine, canExtend, extraTurnFee, refusalReasons, type Interview } from "./interviews";
-import { annualSalary, consultantTeam } from "./markets";
-import { hireSkill, introLine } from "./growth";
-import { type Game, type Action, create } from "./model";
-import { elect } from "./reinsurance";
-import { expire, record, reviewStart } from "./underwriting";
-import { sign, reviewDue, canAdjust } from "./partners";
 import {
-  trackLapse,
-  runningStudies,
-  monthOf,
-  LINES,
-  sameFocus,
-  jointFocus,
-  focusFilters,
-  needsGroups,
-} from "./analytics";
+  attachRecords,
+  defaultRuling,
+  evaluate,
+  portion,
+  solution,
+  type Ruling,
+  validRuling,
+} from "./assessment";
+import { recordComplaint } from "./audit";
+import { balance, clamp, world } from "./core";
+import { validSchedule } from "./coverage";
+import { forgetResponse, reinforceEvent, respondToCard } from "./events";
+import { snapRegion } from "./formulas";
+import { caseEffect, streakBonus } from "./interviewImpact";
+import {
+  availableQuestions,
+  boardFine,
+  canExtend,
+  extraTurnFee,
+  refusalReasons,
+  type Interview,
+} from "./interviews";
+import { create, type Action, type ActionOf, type Game } from "./model";
+import { openOffice, orderOffice } from "./offices";
+import { decline, terminate } from "./partnerAgreements";
+import { startPartnerAnalysis } from "./partnerAnalysis";
+import { counterPartner, renewPartner } from "./partnerDeals";
+import { partnerPlans } from "./partnerReach";
+import { canAdjust, sign } from "./partners";
+import { issue, retireProduct } from "./policies";
+import { complain, cost, news, recordInside, reput } from "./posting";
+import { schedule, stop } from "./prevention";
+import { elect } from "./reinsurance";
 import { flagMeasure, measureById } from "./risk";
 import {
+  payClaim,
+  recordSettlement,
+  recoverClaim,
+  releaseReserve,
+  settle,
+} from "./settlement";
+import { openInterview } from "./state";
+import { startStudy } from "./studies";
+import { operationsPaused } from "./systemStatus";
+import {
+  hotfix,
   setBacklog,
+  sprintLimits,
   stpCeiling,
   stpKeys,
   stpReady,
-  sprintLimits,
-  safeSprintCapacity,
-  focusReady,
-  hotfix,
-  studyDays,
-  studySlots,
-  partnerWork,
 } from "./systems";
-import {
-  releaseReserve,
-  payClaim,
-  recoverClaim,
-  recordSettlement,
-  settle,
-} from "./settlement";
-import { complain, cost, reput, news, recordInside } from "./posting";
-import {
-  openInterview,
-  shortValue,
-  tradeFee,
-  lockedDays,
-  shortLimit,
-  buyLimit,
-  skill,
-} from "./state";
-import { operationsPaused, dataDown, ictTeam } from "./systemStatus";
-import { events, clamp, world, balance, normal, stream } from "./core";
-import { snapRegion, standard } from "./formulas";
-import { adjustBook, issue } from "./policies";
-import { active, partnerPlans } from "./partnerReach";
-import { decline, terminate } from "./partnerAgreements";
+import { record, reviewStart } from "./underwriting";
+import { changeStaff, dismissResignation } from "./workforce";
+
+export { coverShort } from "./allocation";
+export { respond } from "./events";
+export {
+  finishAnalysis,
+  partnerAnalysisBlock,
+  partnerAnalysisDays,
+  partnerAnalysisFee,
+} from "./partnerAnalysis";
 export * from "./posting";
 export * from "./policies";
 export * from "./settlement";
@@ -93,7 +96,7 @@ function closeInterview(g: Game, c: Interview) {
   }
   const recovered = recoverClaim(g, q);
   c.result = { day: g.day, fine, recovered, reputation: g.rep - before };
-  if (c.conclusion) c.result.effect = caseEffect(g,c,fine);
+  if (c.conclusion) c.result.effect = caseEffect(g, c, fine);
   recordSettlement(g, q, false, c.result.reputation);
   if (c.refusal)
     news(
@@ -284,10 +287,14 @@ export function resolveReview(g: Game) {
 
 function interviewAction(
   g: Game,
-  a: Extract<Action, { kind: "askClaim" | "extendClaim" | "decideClaim" | "assess" }>,
+  a: Extract<
+    Action,
+    { kind: "askClaim" | "extendClaim" | "decideClaim" | "assess" }
+  >,
 ): boolean {
   const c = openInterview(g);
-  if (!c || c.claim.id !== a.id || c.refusal || operationsPaused(g)) return false;
+  if (!c || c.claim.id !== a.id || c.refusal || operationsPaused(g))
+    return false;
   if (a.kind === "askClaim") {
     if (!availableQuestions(c).some((q) => q.id === a.question)) return false;
     c.asked.push(a.question);
@@ -309,30 +316,11 @@ function interviewAction(
   return true;
 }
 
-export function respond(
-  g: Game,
-  id: number,
-  choice: number,
-  automatic = false,
-): boolean {
-  const index = g.cards.findIndex((c) => c.id === id);
-  if (index < 0 || !events.choices[choice]) return false;
-  const c = g.cards.splice(index, 1)[0],
-    card = events.cards[c.type],
-    effect = events.choices[choice];
-  cost(g, effect.cost * g.p.responseCost * card.impact, "responses");
-  reput(g, effect.rep * card.impact);
-  g.ethics = clamp(g.ethics + effect.ethics, 0, 100);
-  if (choice === 2) g.press += 0.2;
-  if (!automatic) news(g, c.title + " — " + card.options[choice]);
-  return true;
-}
 // Province price factors in 5% steps; none when every province is at 1.
 function regionsOf(regions?: number[]) {
   const r = world.cities.map((_, i) => snapRegion(regions?.[i] ?? 1));
   return r.some((v) => v !== 1) ? r : undefined;
 }
-type ActionOf<K extends Action["kind"]> = Extract<Action, { kind: K }>;
 
 function tuneBalance(g: Game, a: ActionOf<"tune">): boolean {
   const { p } = g;
@@ -349,51 +337,16 @@ function tuneBalance(g: Game, a: ActionOf<"tune">): boolean {
   return true;
 }
 
-function openOffice(g: Game, a: ActionOf<"office">): boolean {
-  if (!Number.isInteger(a.city) || !world.cities[a.city]) return false;
-  const { p } = g;
-  const price = p["office" + a.city];
-  if (price > g.cash) return false;
-  g.office = a.city;
-  g.cash -= price;
-  g.teams.forEach((t, i) => (t.skill = hireSkill(g, i)));
-  for (let i = 0; i < p.products; i++) g.products[i] = standard(p, i);
-  news(
-    g,
-    "Headquarters established in " +
-      world.cities[a.city].name +
-      " · Launch a product to start selling",
-  );
-  return true;
-}
-
-function retireProduct(g: Game, line: number) {
-  const { p } = g;
-  expire(g, line);
-  reput(g, -p.retire);
-  g.book = g.book.filter((i) => {
-    const x = g.agents[i];
-    // Partner books keep their own terms until renewal.
-    if (x.line !== line || g.contracts[i]?.partner !== undefined) return true;
-    trackLapse(g, x, x.count);
-    adjustBook(g, x, -1, g.day);
-    x.owner = 1;
-    x.count = 0;
-    x.years = 0;
-    return false;
-  });
-}
-
 function updateProduct(g: Game, a: ActionOf<"product">): boolean {
   const { line } = a;
   let { value } = a;
   if (!Number.isInteger(line) || !world.lines[line]) return false;
   if (value?.modules !== undefined) {
-    if (!validSchedule(line, value) || value.excess >= g.p["sev" + line]) return false;
+    if (!validSchedule(line, value) || value.excess >= g.p["sev" + line])
+      return false;
     value = structuredClone(value);
   }
-  if (!value && g.products[line]) retireProduct(g, line);
-  if (!value) g.book.forEach((id, slot) => (g.agents[id].slot = slot));
+  if (!value) retireProduct(g, line);
   let status = "Retired";
   if (value) status = g.products[line] ? "Terms updated" : "Now on sale";
   news(g, world.lines[line] + " · " + status);
@@ -433,162 +386,6 @@ function updateRegion(g: Game, a: ActionOf<"region">): boolean {
   return true;
 }
 
-function startStudy(g: Game, a: ActionOf<"study">): boolean {
-  const { p } = g;
-  const { focus, metric } = a;
-  const analysts = g.teams[3].count,
-    running = runningStudies(g);
-  if (
-    (a.intro && (focus.line < 0 || focus.line !== introLine(g))) ||
-    !analysts ||
-    dataDown(g) ||
-    !focusReady(g, focus) ||
-    (jointFocus(focus) &&
-      needsGroups(focusFilters(focus)) &&
-      [...g.months, g.month].some(
-        (m) => m.m >= a.from && m.m <= a.to && m.groups === undefined,
-      )) ||
-    running.length >= studySlots(g) ||
-    g.cash < p.studyFee ||
-    focus.line < -1 ||
-    focus.line >= LINES ||
-    a.from > a.to ||
-    a.to > monthOf(g.day) ||
-    running.some((s) => s.metric === metric && sameFocus(s.focus, focus))
-  )
-    return false;
-  if (p.studyFee) cost(g, p.studyFee, "studies");
-  g.studies.push({
-    id: ++g.serial,
-    intro: a.intro,
-    focus: structuredClone(focus),
-    metric,
-    from: a.from,
-    to: a.to,
-    day: g.day,
-    due: g.day + studyDays(g),
-    done: false,
-  });
-  news(g, "Data room · Analysts start a study");
-  return true;
-}
-
-function changeStaff(g: Game, a: ActionOf<"staff">): boolean {
-  const { p } = g;
-  const t = g.teams[a.team];
-  if (a.delta > 0)
-    t.skill =
-      (t.skill * t.count + hireSkill(g, a.team, a.delta) * a.delta) /
-      (t.count + a.delta);
-  const change = Math.max(-t.count, a.delta);
-  if (!change) return false;
-  cost(
-    g,
-    (Math.abs(change) * annualSalary(g, a.team) * (change > 0 ? 7 : 30)) / 365,
-    change > 0 ? "recruitment" : "severance",
-  );
-  t.count += change;
-  if (change > 0) {
-    t.hired.push(...Array(change).fill(g.day));
-    t.onboarding.push(...Array(change).fill(1));
-    if (a.team === ictTeam && g.rd.pendingSafeSprint) {
-      g.rd.sprintCapacity = safeSprintCapacity(g) ?? sprintLimits.min;
-      g.rd.pendingSafeSprint = false;
-    }
-    // Hiring through Workforce also fills outstanding vacancies, oldest first.
-    let remaining = change;
-    g.resignations = g.resignations.filter((notice) => {
-      if (notice.team !== a.team || !remaining) return true;
-      remaining--;
-      return false;
-    });
-  } else {
-    t.hired.length = t.count;
-    t.onboarding.length = t.count;
-  }
-  if (a.team === consultantTeam) {
-    if (change > 0) g.consultantDays.push(...Array(change).fill(0));
-    else g.consultantDays.length = t.count;
-  }
-  return true;
-}
-
-// Internal covers bypass the order lock without restarting it.
-export function coverShort(g: Game, sector: number, amount: number) {
-  const s = g.stocks[sector];
-  if (!s.short || amount <= 0) return;
-  const value = shortValue(s);
-  const fee = Math.min(value, amount) * tradeFee;
-  if (amount >= value - 1e-8) s.short = undefined;
-  else s.short.units -= amount / s.price;
-  cost(g, fee, "trading");
-  g.shortBook.fees += fee;
-}
-
-function tradeShort(g: Game, a: ActionOf<"short">): boolean {
-  const s = g.stocks[a.sector];
-  if (
-    lockedDays(g) ||
-    !s ||
-    !a.sector ||
-    !Number.isInteger(a.sector) ||
-    !Number.isFinite(a.amount)
-  )
-    return false;
-  if (a.amount < 0 && s.short) coverShort(g, a.sector, -a.amount);
-  else {
-    const amount = Math.min(a.amount, shortLimit(g, a.sector));
-    if (amount < 0.01) return false;
-    const old = s.short;
-    const units = (old?.units ?? 0) + amount / s.price;
-    s.short = {
-      units,
-      entry: ((old ? old.entry * old.units : 0) + amount) / units,
-    };
-    cost(g, amount * tradeFee, "trading");
-    g.shortBook.fees += amount * tradeFee;
-  }
-  if (g.campaign?.mode === "ranked") g.allocation.traded = g.day;
-  return true;
-}
-function tradeStock(g: Game, a: ActionOf<"trade">): boolean {
-  if (lockedDays(g) || !g.stocks[a.sector] || !Number.isFinite(a.amount))
-    return false;
-  const s = g.stocks[a.sector],
-    amount = clamp(a.amount, -s.units * s.price, buyLimit(g, a.sector));
-  if (!amount) return false;
-  s.units = amount <= -s.units * s.price ? 0 : s.units + amount / s.price;
-  g.cash -= amount;
-  cost(g, Math.abs(amount) * tradeFee, "trading");
-  if (g.campaign?.mode === "ranked") g.allocation.traded = g.day;
-  return true;
-}
-
-function respondToCard(g: Game, a: ActionOf<"respond">): boolean {
-  const card = g.cards.find((c) => c.id === a.id);
-  if (
-    card &&
-    a.remember &&
-    !events.cards[card.type].emergency &&
-    events.choices[a.choice]
-  )
-    g.standing[card.type] = { choice: a.choice, uses: 0 };
-  return respond(g, a.id, a.choice);
-}
-
-function reinforceEvent(g: Game, a: ActionOf<"reinforce">): boolean {
-  const { p } = g;
-  const card = g.cards.find((c) => c.id === a.id);
-  if (card?.hazard === undefined) return false;
-  const event = g.active.find((e) => e.hazard === card.hazard);
-  if (!event || event.reinforced || event.end <= g.day + 1) return false;
-  cost(g, p.responseCost * events.cards[card.type].impact, "responses");
-  event.reinforced = true;
-  g.cards.splice(g.cards.indexOf(card), 1);
-  news(g, card.title + " — Temporary claim handler assigned");
-  return true;
-}
-
 function decideRequest(g: Game, a: ActionOf<"decide">): boolean {
   const index = g.desk.pending.findIndex((q) => q.id === a.id);
   if (index < 0) return false;
@@ -610,51 +407,17 @@ function decideRequest(g: Game, a: ActionOf<"decide">): boolean {
   return true;
 }
 
-export function partnerAnalysisDays(g: Game, id: number) {
-  const effort = g.offers[id].state === "signed" ? 4.5 : 3;
-  return Math.ceil((g.p.analysisDays * effort) / Math.max(1, skill(g, 3)));
-}
-
-export function partnerAnalysisFee(g: Game, id: number) {
-  return g.offers[id]?.state === "signed"
-    ? Math.round((g.p.analysisFee * 2) / 3)
-    : g.p.analysisFee;
-}
-export function partnerAnalysisBlock(g: Game, id: number) {
-  const o = g.offers[id];
-  if (!o || o.arrives > g.day || (o.state !== "pending" && !active(g, id)))
-    return "No eligible book";
-  if (o.analysis) return "Analysis underway";
-  if (o.state === "pending" && o.estimate) return "Already analysed";
-  if (o.state === "signed" && g.day < reviewDue(o)) return "More time needed";
-  if (!g.teams[3].count) return "Hire an analyst";
-  if (dataDown(g)) return "Data warehouse offline";
-  if (
-    partnerWork(g) >= g.teams[3].count ||
-    runningStudies(g).length >= studySlots(g)
-  )
-    return "All analysts busy";
-  if (g.cash < partnerAnalysisFee(g, id)) return "Insufficient cash";
-  return "";
-}
-
 function handleOffer(
   g: Game,
   a: ActionOf<"analyse" | "decline" | "terminate" | "accept">,
 ): boolean {
-  const { p } = g;
   const o = g.offers[a.id],
     info = world.partners[a.id];
   if (!o || o.arrives > g.day || o.state !== "pending") return false;
-  if (a.kind === "analyse") {
-    if (partnerAnalysisBlock(g, a.id)) return false;
-    cost(g, p.analysisFee, "analysis");
-    o.analysis = partnerAnalysisDays(g, a.id);
-  } else if (a.kind === "accept") return sign(g, a.id, a.services);
-  else {
-    decline(g, a.id);
-    news(g, info.name + " · Offer declined");
-  }
+  if (a.kind === "analyse") return startPartnerAnalysis(g, a.id);
+  if (a.kind === "accept") return sign(g, a.id, a.services);
+  decline(g, a.id);
+  news(g, info.name + " · Offer declined");
   return true;
 }
 
@@ -670,14 +433,8 @@ export function act(g: Game, a: Action): boolean {
   }
   if (g.office < 0) return false;
   switch (a.kind) {
-    case "branch": {
-      const plan = officePreview(g, a.area);
-      if (!plan?.canBuild || plan.level !== a.level) return false;
-      cost(g, plan.price, "construction");
-      g.offices[a.area].opens = g.day + plan.days;
-      logDecision(g, a);
-      return true;
-    }
+    case "branch":
+      return orderOffice(g, a);
     case "prevent":
       return schedule(g, a.plan);
     case "stopPrevention":
@@ -709,13 +466,8 @@ export function act(g: Game, a: Action): boolean {
       return true;
     case "staff":
       return changeStaff(g, a);
-    case "dismissResignation": {
-      const before = g.resignations.length;
-      g.resignations = g.resignations.filter(
-        (n) => n.team !== a.team || n.day !== a.day,
-      );
-      return g.resignations.length < before;
-    }
+    case "dismissResignation":
+      return dismissResignation(g, a.team, a.day);
     case "sprintCapacity":
       if (
         !Number.isInteger(a.value) ||
@@ -733,11 +485,9 @@ export function act(g: Game, a: Action): boolean {
     case "trade":
       return tradeStock(g, a);
     case "short":
-      return tradeShort(g,a);
+      return tradeShort(g, a);
     case "forgetResponse":
-      if (!g.standing[a.type]) return false;
-      delete g.standing[a.type];
-      return true;
+      return forgetResponse(g, a.type);
     case "respond":
       return respondToCard(g, a);
     case "reinforce":
@@ -767,15 +517,13 @@ export function act(g: Game, a: Action): boolean {
       return renewPartner(g, a.id, a.measures);
     case "terminate":
       return terminate(g, a.id);
-    case "reviewPartner": {
-      const o = g.offers[a.id];
-      if (o?.state !== "signed" || partnerAnalysisBlock(g, a.id)) return false;
-      cost(g, partnerAnalysisFee(g, a.id), "analysis");
-      o.analysis = partnerAnalysisDays(g, a.id);
-      return true;
-    }
+    case "reviewPartner":
+      return (
+        g.offers[a.id]?.state === "signed" && startPartnerAnalysis(g, a.id)
+      );
     case "adjustPartner": {
-      if (!Object.hasOwn(partnerPlans, a.plan) || !canAdjust(g, a.id)) return false;
+      if (!Object.hasOwn(partnerPlans, a.plan) || !canAdjust(g, a.id))
+        return false;
       const o = g.offers[a.id];
       o.reviews.at(-1)!.decision = o.plan = a.plan;
       news(
@@ -801,14 +549,4 @@ export function act(g: Game, a: Action): boolean {
       return true;
   }
   return false;
-}
-export function finishAnalysis(g: Game, i: number) {
-  const o = g.offers[i];
-  stream(g, 14, i);
-  o.estimate = clamp(
-    o.loss + (normal(g) * g.p.diligence) / Math.max(1, skill(g, 3)),
-    0.1,
-    2,
-  );
-  news(g, world.partners[i].name + " · Analysis ready");
 }
