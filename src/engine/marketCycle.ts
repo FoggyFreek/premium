@@ -1,4 +1,4 @@
-import type { Params } from "./model";
+import type { Params } from "./core";
 
 // Each product moves between soft markets, where insurers compete on price,
 // and hard ones, where they restore margins. The path depends only on seed,

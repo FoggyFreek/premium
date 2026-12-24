@@ -1,7 +1,8 @@
-import { incurred, type Game } from "./model";
+import type { Game } from "./model";
 import { lineResults, type LineYear } from "./performance";
 import { partnerResults } from "./partners";
 import world from "../config/world.json";
+import { incurred } from "./state";
 
 // Cost categories recorded by cost() in engine/actions.ts, grouped for the statement.
 export const costGroups: { label: string; items: [string, string][] }[] = [

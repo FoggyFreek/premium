@@ -1,6 +1,6 @@
 import type { Game, Claim } from "./model";
-import { bonus, employeeCapacity, juristTeam } from "./systems";
 import { sample } from "./assessment";
+import { juristTeam, employeeCapacity, bonus } from "./systemStatus";
 
 export const legalModes = ["Outsourced", "Hybrid", "In-house"] as const;
 export type LegalMode = (typeof legalModes)[number];

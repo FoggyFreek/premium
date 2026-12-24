@@ -1,16 +1,12 @@
 import type { Contract } from "./insuredValue";
 import { claimValueFactor } from "./applicationRisk";
 import { expectedLoss } from "./coverage";
-import { costPressure } from "./growth";
-import {
-  baseFrequency,
-  overdueClaims,
-  inHouseReserve,
-  type Game,
-  type Person,
-} from "./model";
+import type { Game, Person } from "./model";
 import { activeMeasures, perilProfile } from "./risk";
 import type { salesOutlook } from "./underwriting";
+import { overdueClaims, inHouseReserve } from "./state";
+import { baseFrequency } from "./formulas";
+import { costPressure } from "./economy";
 
 export function hazardImpact(name: string) {
   return {

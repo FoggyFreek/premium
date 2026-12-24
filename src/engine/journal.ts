@@ -1,8 +1,11 @@
 import { initiative } from "./initiatives";
 import { monthStarts } from "./seasonality";
-import { capital, events, world, type Action, type Game } from "./model";
-import { totals } from "./campaign";
-import { systems, projectById, stpKeys } from "./systems";
+import type { Action, Game } from "./model";
+import { stpKeys } from "./systems";
+import { capital, totals, lastDay } from "./state";
+import { world, events } from "./core";
+import { projectById, systems } from "./systemStatus";
+export { lastDay } from "./state";
 
 // Daily observations follow the date shown in the header. Like the game
 // calendar, every year has 365 days. Keep samples compact for local saves.
@@ -225,22 +228,29 @@ function describe(a: Action, g?: Game): string {
           terminate: "End partnership",
         }[a.kind]
       );
+    // Closing a notice is not a company decision.
+    case "readPaper":
+    case "closeAudit":
+      return "";
     case "tune":
       return "Sandbox · " + words(a.key) + " → " + a.value;
   }
 }
+// Returns an undo for a decision the engine turns down. Entries go in before
+// the decision is applied, so its consequences follow it on the timeline.
 export function logDecision(g: Game, action: Action, restoredDay?: number) {
-  journal(g).entries.push({
-    day: restoredDay ?? g.day,
-    label: describe(action, restoredDay === undefined ? g : undefined),
-  });
+  const { entries } = journal(g);
+  const label = describe(action, restoredDay === undefined ? g : undefined);
+  if (!label) return () => {};
+  const entry = { day: restoredDay ?? g.day, label };
+  entries.push(entry);
+  return () => {
+    entries.splice(entries.indexOf(entry), 1);
+  };
 }
 
 export const calendarMonth = (day: number) =>
   Math.floor(day / 365) * 12 + monthStarts.findLastIndex((d) => d <= day % 365);
-export function lastDay(g: Game) {
-  return Math.max(0, g.day - Number(!!g.ending && g.ending !== "Retired"));
-}
 export type Scale = "year" | "month" | "day";
 export function buckets(g: Game, scale: Scale) {
   const end = lastDay(g);

@@ -15,17 +15,18 @@ export function needsRenewal(g: Game) {
   return g.annual > 0 && g.period + 1 < g.p.years && !xl && !stop;
 }
 
-export function elect(g: Game, year: number, choice: Election) {
-  if (year !== renewalYear(g.day) || year >= g.p.years || g.annual <= 0) return;
+export function elect(g: Game, year: number, choice: Election): boolean {
+  if (year !== renewalYear(g.day) || year >= g.p.years || g.annual <= 0) return false;
   for (const key of ["xl", "stop"] as const) {
     const value = choice[key];
     if (
       !Number.isFinite(value) ||
       (value !== 0 && !Object.hasOwn(prices[key], value))
     )
-      return;
+      return false;
   }
   g.reinsurance.next = { xl: choice.xl, stop: choice.stop };
+  return true;
 }
 // XL removes much of the aggregate tail. Discount the residual layer.
 export function priceRate(key: keyof Election, choice: Election) {

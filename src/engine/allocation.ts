@@ -1,21 +1,80 @@
+import { clamp, world } from "./core";
+import { shortBorrowRate } from "./economy";
+import type { ActionOf, Game } from "./model";
+import { cost, news } from "./posting";
 import {
-  type Game,
   allocationDays,
   bondCap,
+  buyLimit,
   capital,
   equityLimit,
-  sectorCap,
+  lockedDays,
   required,
+  sectorCap,
   shortCap,
+  shortLimit,
   shortSectorCap,
   shortStop,
-  shorts,
   shortValue,
-  world,
+  shorts,
   tradeFee,
-} from "./model";
-import { cost, news, coverShort } from "./actions";
-import { shortBorrowRate } from "./economy";
+} from "./state";
+
+// Internal covers bypass the order lock without restarting it.
+export function coverShort(
+  g: Pick<Game, "stocks" | "cash" | "shortBook" | "month" | "y">,
+  sector: number,
+  amount: number,
+) {
+  const s = g.stocks[sector];
+  if (!s.short || amount <= 0) return;
+  const value = shortValue(s);
+  const fee = Math.min(value, amount) * tradeFee;
+  if (amount >= value - 1e-8) s.short = undefined;
+  else s.short.units -= amount / s.price;
+  cost(g, fee, "trading");
+  g.shortBook.fees += fee;
+}
+
+export function tradeShort(g: Game, a: ActionOf<"short">): boolean {
+  const s = g.stocks[a.sector];
+  if (
+    lockedDays(g) ||
+    !s ||
+    !a.sector ||
+    !Number.isInteger(a.sector) ||
+    !Number.isFinite(a.amount)
+  )
+    return false;
+  if (a.amount < 0 && s.short) coverShort(g, a.sector, -a.amount);
+  else {
+    const amount = Math.min(a.amount, shortLimit(g, a.sector));
+    if (amount < 0.01) return false;
+    const old = s.short;
+    const units = (old?.units ?? 0) + amount / s.price;
+    s.short = {
+      units,
+      entry: ((old ? old.entry * old.units : 0) + amount) / units,
+    };
+    cost(g, amount * tradeFee, "trading");
+    g.shortBook.fees += amount * tradeFee;
+  }
+  if (g.campaign?.mode === "ranked") g.allocation.traded = g.day;
+  return true;
+}
+
+export function tradeStock(g: Game, a: ActionOf<"trade">): boolean {
+  if (lockedDays(g) || !g.stocks[a.sector] || !Number.isFinite(a.amount))
+    return false;
+  const s = g.stocks[a.sector],
+    amount = clamp(a.amount, -s.units * s.price, buyLimit(g, a.sector));
+  if (!amount) return false;
+  s.units = amount <= -s.units * s.price ? 0 : s.units + amount / s.price;
+  g.cash -= amount;
+  cost(g, Math.abs(amount) * tradeFee, "trading");
+  if (g.campaign?.mode === "ranked") g.allocation.traded = g.day;
+  return true;
+}
 
 export function settleShorts(g: Game) {
   const exposure = shorts(g);

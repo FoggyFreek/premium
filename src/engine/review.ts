@@ -1,4 +1,4 @@
-import { world, collectionFee, capital, required, type Game } from "./model";
+import type { Game } from "./model";
 import { annualSalary } from "./markets";
 import { overhead } from "./growth";
 import { access, marketAccess, officePreview, totalRent } from "./offices";
@@ -7,17 +7,20 @@ import { claimsWork } from "./stp";
 import { expectedLegalUnits, legalCapacity, legalFee, legalWork } from "./legal";
 import { ALL, M, timeline, vectors } from "./analytics";
 import { partnerCostFactor, trainingRate } from "./hr";
-import {
-  bonus,
-  employeeCapacity,
-  ictTeam,
-  isSprint,
-  projectById,
-  upkeep,
-} from "./systems";
-import { commissionOf, resolve, type Services } from "./partners";
+import { upkeep } from "./systems";
 
 import { measureById } from "./risk";
+import { capital, required } from "./state";
+import {
+  employeeCapacity,
+  projectById,
+  ictTeam,
+  isSprint,
+  bonus,
+} from "./systemStatus";
+import { world } from "./core";
+import { type Services, resolve, commissionOf } from "./partnerAgreements";
+import { collectionFee } from "./formulas";
 
 // Compare annual contribution with the cost of running today's company.
 // Keep one-off decisions, claims, devices and commissions out of this total.

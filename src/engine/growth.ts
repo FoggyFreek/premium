@@ -1,9 +1,9 @@
 import type { Game } from "./model";
-import { economicYear } from "./economy";
+import { economicYear, costPressure } from "./economy";
 export { costPressure } from "./economy";
 import { hrSupport, hrTeam } from "./hr";
-import { bonus } from "./systems";
 import world from "../config/world.json";
+import { bonus } from "./systemStatus";
 
 export const officeBenefits = [
   "Talent 4 across all teams, including analysts and developers.",

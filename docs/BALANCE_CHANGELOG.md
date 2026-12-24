@@ -1086,3 +1086,16 @@ Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` with the
 | Both alternating | €2,910,199 | €3,003,996 | +€93,797 | +€61,072 | 42/72 | 60 → 62 |
 
 With alternating campaigns the share of extra shoppers applying rose from 22.2% to 25.0% in the household sample. Mean spend was €250,552. The profit advantage over direct sales was −€5,728 on the original 24 seeds and +€94,472 on the additional 48. A few large changes matter. Removing the single largest improvement over the previous version reduces the mean improvement from €93,797 to €20,397. The results leave substantial uncertainty about the return in other worlds.
+
+## 0.68.0 · Household claims and ranked replays
+
+Each household now has its own daily stream of random draws for claims. Gaining or losing a customer leaves other households' draws intact. Partner settlements use a separate stream. The same seed can produce different losses from 0.67.0, so ranked results use a new balance version. Shared scores can now be checked by replaying the recorded decisions from the official start.
+
+Run `node scripts/bench.mjs --keep --seeds 2 --only "HQ only"` on 0.67.0 (`e11fb85`) and 0.68.0 (`a239782`). The five-year benchmark uses the same strategy on both versions. Net profit includes investments and is rounded to the nearest euro.
+
+| Seed | Net profit 0.67.0 → 0.68.0 | Final policies 0.67.0 → 0.68.0 | Last day 0.67.0 → 0.68.0 |
+| --- | ---: | ---: | ---: |
+| 36489 (official) | €6,135,714 → €5,117,589 | 25,362 → 24,648 | 1,825 → 1,825 |
+| 2654472250 | −€2,197,827 → −€2,417,501 | 19,988 → 20,296 | 809 → 808 |
+
+The company cleared the €1M target on the official seed in both versions and failed early on the second seed in both. Two seeds illustrate how individual runs can change. They give little evidence about average profitability.

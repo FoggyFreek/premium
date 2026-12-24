@@ -1,5 +1,4 @@
 import type { Claim, Game, Product } from "./model";
-import { capital, openInterview } from "./model";
 import {
   interviewSpacing,
   modularInterview,
@@ -10,6 +9,7 @@ import { catalogue, limitOf, settleLoss, itemName } from "./coverage";
 import { perils, activeMeasures } from "./risk";
 import { republic } from "./republic";
 import { invoice } from "./invoice";
+import { openInterview, capital } from "./state";
 
 // Keyed by event and applicant, never advances a simulation stream.
 export function sample(g: Game, agent: number, k: number, salt: number) {

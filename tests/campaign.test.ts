@@ -105,10 +105,10 @@ test("bankruptcy freezes the partial ledger exactly once and persists through du
   assert.ok(
     Math.abs(r.profit - g.reports.reduce((n, x) => n + x.profit, 0)) < 0.01,
   );
-  const first = archive(g);
+  const first = archive(g, []);
   g.cash = 999;
   await first;
-  await archive(g);
+  await archive(g, []);
   assert.equal((await historyRows()).filter((x) => x.id === r.id).length, 1);
   const frozen = await snapshot(r.id);
   assert.equal(frozen.cash, r.cash);

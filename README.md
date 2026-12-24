@@ -6,7 +6,7 @@ PREMIUM is designed primarily for desktop browsers. Mobile layout is a lower pri
 
 The game opens in Dutch. Choose **English** in company setup or **Spelinstellingen** to switch languages. The browser remembers this preference separately from saved games. See the [localization guide](src/lib/locales/README.md) for the module catalogs and Dutch terminology.
 
-[Playing guide](docs/PLAYING.md) · [Run simulations](#run-simulations) · [Coding guide](AGENTS.md) · [Balance history](docs/BALANCE_CHANGELOG.md)
+[Playing guide](docs/PLAYING.md) · [Run simulations](#run-simulations) · [Simulation architecture](docs/SIMULATION.md) · [Coding guide](AGENTS.md) · [Balance history](docs/BALANCE_CHANGELOG.md)
 
 ## Run locally
 
@@ -50,7 +50,9 @@ To practise The Founder, select its ranked card, switch to **Sandbox** and click
 
 Choose **Share score** after a qualifying finish or open **Leaderboards → Global** to submit an archived result from the current balance version. Enter a nickname once per browser. Anyone with the game link can see the top 100 runs for each term and version. Click **Refresh** to see new scores. The earliest submission wins a tie. **Local** still works offline.
 
-Sharing is optional. The server checks the ranked challenge and aggregate financial figures, then stores the run ID, nickname, company name, term, version and net profit. Each run can be posted once. Saves and telemetry stay on your device. Nicknames are unverified and the server trusts the game's eligibility report, so use the board for friendly competition.
+Sharing is optional. It sends the run ID, nickname, company name, term, version, financial totals and the list of decisions you made. Each run can be posted once. Saves and telemetry stay on your device. Nicknames are unverified.
+
+A new score says **Not checked yet**. The owner of the site then [replays the decisions](#checking-shared-scores) from the official start. A replayed score is the profit those decisions really earn, whatever the browser reported, and ranks above scores that are still waiting. Runs that can't be reproduced leave the board. The decisions are deleted once a replay succeeds.
 
 ## Playing guide and experiments
 
@@ -67,7 +69,7 @@ The reports describe specific seeds and balance versions. Check [balance.json](b
 
 ## Saves and replay
 
-Save format 8 requires a new company. On first load, the game removes earlier active saves and decision logs from this browser. Finished-company history, achievements and preferences remain available. Replay uses the current simulation rules.
+The [current save format](src/stores/save.ts) is 14. Companies saved in this format can continue after the daily loop refactor. On load, the game removes active saves and decision logs from earlier formats. Finished-company history, achievements and preferences remain available. Replay uses the current simulation rules.
 
 The active company autosaves in this browser and reloads paused. Starting over after opening an office retires that company after confirmation. **Game settings → Company history** lets you review finished, failed and retired companies and export a read-only snapshot. An archived company cannot resume play.
 
@@ -89,9 +91,24 @@ On Node 24 or 22.13+, `npm run dev` serves the score API using SQLite in `report
 
 For Cloudflare Pages, create a D1 database once with `cf d1 create --name premium-scores`, then run `cf d1 migrations apply <database-id>` from the repository root. Bind that database as **SCORES** in the production configuration of **premium-inc** before deploying. Leave previews unbound or use a separate test database. The [Pages Function](functions/api/scores.ts) handles only `/api/scores`. Without a binding the global board reports that it is unavailable.
 
+Apply new files in [migrations](migrations) before deploying the code that needs them. Version 0.68.0 needs `0002_runs.sql`. Until it is applied the global board is unavailable. The local board migrates itself.
+
+### Checking shared scores
+
+Set a long random secret named **VERIFY_TOKEN** in the production configuration of **premium-inc**. Then replay the waiting runs from a checkout of the release that is live:
+
+```sh
+VERIFY_TOKEN=... node --import tsx scripts/verifyScores.ts https://premium-inc.pages.dev --dry   # report only
+VERIFY_TOKEN=... node --import tsx scripts/verifyScores.ts https://premium-inc.pages.dev
+```
+
+Without an address the script uses the dev server, which reads the same variable. Both modes check the full queue in batches of five. Only pending runs for the current balance version count toward the 500-run limit. Sharing stops when the queue is full, so check scores regularly.
+
+[Invalid settings](src/engine/validAction.ts) fail before the replay starts. A decision the engine refuses during replay also disqualifies the run. Browsers may round `Math.log` and similar functions differently in the last digit, so the replayed profit counts even if the submitted total differs. Rejected scores stay hidden and their IDs remain reserved. The database keeps the decisions of the 50 most recently submitted rejected runs for manual review.
+
 ### Project layout
 
-[AGENTS.md](AGENTS.md) covers import boundaries, adding decisions and screens, save compatibility and tests by system.
+Start with [the daily loop](src/engine/tick.ts) to see what runs in a day. The [simulation guide](docs/SIMULATION.md) explains why the order matters, where to change state and how to check replays. [AGENTS.md](AGENTS.md) covers import boundaries, adding decisions and screens, save compatibility and tests by system.
 
 - [src/engine](src/engine) contains simulation state, actions and daily rules. [src/config](src/config) defines the world, risks, events and research projects. [balance.json](balance.json) holds tuning values and ranges.
 - [src/stores](src/stores) connects the simulation to the browser clock, React subscriptions, autosave and the company archive.
@@ -128,8 +145,8 @@ node scripts/bench.mjs --years 20
 | Challenge | Years | Strategies | Official seed | Target | Reference | Full timeline |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
 | The Founder (default) | 5 | 27 | 36489 | €1M | `bench-last.json` | `benchmark.html` |
-| The CEO | 10 | 4 | 91 | €7M | `bench10-last.json` | `benchmark10.html` |
-| The Tycoon | 20 | 4 | 501 | €14M | `bench20-last.json` | `benchmark20.html` |
+| The CEO | 10 | 6 | 91 | €7M | `bench10-last.json` | `benchmark10.html` |
+| The Tycoon | 20 | 6 | 501 | €14M | `bench20-last.json` | `benchmark20.html` |
 
 To refresh all five-year timelines on the official seed without changing the comparison reference, run `node scripts/bench.mjs --keep --seeds 1` and open `reports/benchmark.html`. The report works offline in English and Dutch. Each strategy pairs financial results with staffing. Hover over a month to compare it across charts, or select one strategy and expand its yearly figures and events.
 

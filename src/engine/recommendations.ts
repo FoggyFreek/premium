@@ -1,4 +1,4 @@
-import { type Game, world } from "./model";
+import type { Game } from "./model";
 import {
   alerts,
   blank,
@@ -12,8 +12,10 @@ import {
 } from "./analytics";
 import { initiatives } from "./initiatives";
 import { defaultPlan, quotePlan, type Plan } from "./prevention";
-import { bonus, dataDown, hasFeature } from "./systems";
+import { hasFeature } from "./systems";
 import { trendTemplates } from "./risk";
+import { dataDown, bonus } from "./systemStatus";
+import { world } from "./core";
 
 export function suggest(g: Game, focus: Focus, metric: StudyMetric) {
   const l = focus.line,

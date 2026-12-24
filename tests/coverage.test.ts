@@ -367,7 +367,7 @@ test("the archive preserves issued modules, historical claims and premium alloca
     totals.reduce((n, r) => n + r.paid, 0),
   );
   g.ending = "The quiet survivor";
-  await archive(g);
+  await archive(g, []);
   const copy = await snapshot("terms");
   assert.deepEqual(copy.moduleRows, g.moduleRows);
   assert.deepEqual(copy.coverageTotals, g.coverageTotals);

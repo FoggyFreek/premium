@@ -41,7 +41,12 @@ import { operatingBudget } from "../../engine/review";
 import { costPressure, economicYear } from "../../engine/economy";
 import { Inflation } from "../../components/Inflation";
 import { opportunity } from "../../engine/underwriting";
-import { lineMeasures, lossShares, perilShares } from "../../engine/risk";
+import { lineMeasures } from "../../engine/risk";
+import {
+  moduleLimitRange,
+  modulePriceMax,
+  productLimits,
+} from "../../engine/productLimits";
 import {
   useGame,
   dispatch,
@@ -53,7 +58,6 @@ import { money, pct, rounded, grouped, decimal } from "../../lib/format";
 import {
   type Product,
   world,
-  balance,
   clamp,
   regionFactor,
   snapRegion,
@@ -169,35 +173,14 @@ function moduleDefaultLimit(spec: ModuleSpec, parent?: Module) {
     : spec.limit;
 }
 
-function limitRange(
-  line: number,
-  spec: ModuleSpec,
-  severity: number,
-  sigma: number,
-  ...limits: number[]
-) {
-  // Loss share divided by incident share gives the peril's relative mean.
-  // Use roughly P10–P99 of gross damage, with room above high catalogue limits.
-  const mean =
-    (severity * lossShares[line][spec.peril]) / perilShares[line][spec.peril];
-  const damage = (z: number) => mean * Math.exp(z * sigma - sigma ** 2 / 2);
-  const upper = Math.max(damage(2.33), spec.limit * 1.5);
-  const round = 10 ** (Math.floor(Math.log10(upper)) - 1);
-  const tick = Math.max(1, round / 10);
-  const lower = Math.min(damage(-1.28), spec.limit / 2);
-  return {
-    min: Math.min(...limits, Math.max(tick, Math.floor(lower / tick) * tick)),
-    max: Math.max(...limits, Math.ceil(upper / round) * round),
-    step: limits.every((limit) => limit % tick === 0) ? tick : 1,
-  };
-}
-
 export function Editor({ line, visible }: { line: number; visible: boolean }) {
   const g = useGame(),
     product = g.products[line],
     avg = market(g, line);
-  const specs: Record<string, { min: number; max: number }> = balance.values;
-  const { min, max } = specs["rate" + line];
+  const {
+    rate: { min, max },
+    excess: deductible,
+  } = productLimits(line);
   const start = schedule(g.p, line);
   const baseline = product ?? start;
   const [x, set] = useState(() => ({
@@ -502,8 +485,8 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
               />
               <Slider
                 title={tr("Deductible")}
-                min={0}
-                max={specs["excess" + line].max}
+                min={deductible.min}
+                max={deductible.max}
                 value={x.excess}
                 set={(excess) => update({ excess })}
                 unit="€"
@@ -605,13 +588,8 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
               const parent = x.modules.find((v) => v.id === "p" + s.peril);
               const saved = product?.modules?.find((v) => v.id === m.id);
               const defaultLimit = moduleDefaultLimit(s, parent);
-              // Riders cover only part of a peril, so use their own tariff.
-              const annualLoss =
-                s.kind === "main"
-                  ? g.p["freq" + line] * severity * lossShares[line][s.peril]
-                  : 0;
               const priceMax = Math.max(
-                10 * Math.ceil((3 * Math.max(s.price, annualLoss)) / 10),
+                modulePriceMax(g.p, line, s),
                 saved?.price ?? 0,
               );
               const Icon =
@@ -655,11 +633,10 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                   </select>
                   <Slider
                     title={tr("{0} limit", tr(s.name))}
-                    {...limitRange(
+                    {...moduleLimitRange(
+                      g.p,
                       line,
                       s,
-                      severity,
-                      g.p.sigma,
                       saved?.limit ?? s.limit,
                       defaultLimit,
                       m.limit,

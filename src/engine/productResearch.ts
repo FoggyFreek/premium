@@ -1,4 +1,4 @@
-import { type Game, world, market } from "./model";
+import type { Game } from "./model";
 import { countryStatistics } from "./awareness";
 import { historySeries, comparison } from "./eraResearch";
 import {
@@ -10,7 +10,9 @@ import {
 } from "./republic";
 import { M, period, vectors } from "./analytics";
 import { perils } from "./risk";
-import { dataDown } from "./systems";
+import { dataDown } from "./systemStatus";
+import { world } from "./core";
+import { market } from "./state";
 
 // This projection is also the entire statistical input to the pricing trial.
 // Never pass a Republic, Game, future dates or individual customers to a strategy.

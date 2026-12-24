@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createChartWindow } from "./chartWindow";
 import { defaultRuling } from "../src/engine/assessment";
 import { schedule } from "../src/engine/coverage";
+import type { Interview } from "../src/engine/interviews";
 import { tick } from "../src/engine/tick";
 
 test("claim decisions and later findings resume their own clock speed only on close", async (t) => {
@@ -23,6 +24,19 @@ test("claim decisions and later findings resume their own clock speed only on cl
   for (let line = 0; line < 8; line++)
     store.dispatch({ kind: "product", line, value: schedule(g.p, line) });
 
+  // Play a copy ahead to find the day a wanted case arrives. Unattended play
+  // settles the cases in between, just as arrive does.
+  function caseDay(wanted: (c: Interview) => boolean) {
+    const ahead = structuredClone(g);
+    const known = new Set(ahead.interviews!.map((c) => c.claim.id));
+    while (!ahead.ending) {
+      tick(ahead);
+      const c = ahead.interviews![0];
+      if (c && !c.result && !known.has(c.claim.id) && wanted(c))
+        return ahead.day;
+    }
+    throw Error("No such case");
+  }
   // Skip quiet days, then let the browser clock encounter each interruption.
   function arrive(day: number, speed: number) {
     while (g.day < day - 1 && !g.ending) tick(g);
@@ -38,7 +52,10 @@ test("claim decisions and later findings resume their own clock speed only on cl
     return file;
   }
 
-  const coverage = arrive(17, 4);
+  const coverage = arrive(
+    caseDay((c) => !!c.assessment),
+    4,
+  );
   assert.ok(coverage.assessment);
   const id = coverage.claim.id;
   store.closeInterviewFile();
@@ -55,14 +72,17 @@ test("claim decisions and later findings resume their own clock speed only on cl
   assert.equal(store.speed, 4);
   now += 411;
   advance();
-  assert.equal(g.day, 18);
+  assert.equal(g.day, coverage.claim.day + 1);
 
   assert.equal(arrive(coverage.reviewDay, 2), coverage);
   assert.ok(coverage.result);
   store.closeInterviewFile();
   assert.equal(store.speed, 2);
 
-  const fraud = arrive(207, 4);
+  const fraud = arrive(
+    caseDay((c) => !c.assessment),
+    4,
+  );
   assert.equal(fraud.assessment, undefined);
   store.dispatch({ kind: "decideClaim", id: fraud.claim.id, verdict: "grant" });
   assert.ok(fraud.result);

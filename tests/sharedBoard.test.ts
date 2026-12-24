@@ -33,7 +33,7 @@ test(
       premium: 20,
     }));
     g.policies = 1;
-    await archive(g);
+    await archive(g, [[0, { kind: "office", city: 0 }]]);
     const db = localScores(":memory:");
     t.after(() => db.close());
     let offline = false;
@@ -61,6 +61,7 @@ test(
     fireEvent.click(share);
     await ui.findByText("You");
     assert.ok(ui.getByText("Sam"));
+    assert.ok(ui.getByText("Not checked yet"));
     assert.equal(writes, 1);
     ui.unmount();
     const finish = render(createElement(ShareScore, { row: result(g) }));
@@ -72,6 +73,13 @@ test(
       }),
     );
     assert.ok(next.getByDisplayValue("Sam"));
+    // Without its decisions a result cannot be checked, so nothing is sent.
+    fireEvent.click(next.getByRole("button", { name: "Share score" }));
+    assert.match(
+      (await next.findByRole("alert")).textContent!,
+      /without its decisions/,
+    );
+    assert.equal(writes, 1);
     next.unmount();
     const other = render(createElement(Results, { history: false }));
     await other.findByText("Sam");

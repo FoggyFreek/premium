@@ -1,13 +1,17 @@
 import { result, type Result } from "../engine/campaign";
 import type { Game } from "../engine/model";
+import { packRun, type Run } from "../lib/runs";
 
 // Keep the small leaderboard index separate from the complete, immutable file.
 function database() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open("premium:companies", 1);
+    const req = indexedDB.open("premium:companies", 2);
     req.onupgradeneeded = () => {
-      req.result.createObjectStore("scores", { keyPath: "id" });
-      req.result.createObjectStore("snapshots");
+      const stores = req.result.objectStoreNames;
+      if (!stores.contains("scores"))
+        req.result.createObjectStore("scores", { keyPath: "id" });
+      for (const name of ["snapshots", "runs"])
+        if (!stores.contains(name)) req.result.createObjectStore(name);
     };
     req.onerror = () => reject(req.error);
     req.onsuccess = () => resolve(req.result);
@@ -38,7 +42,10 @@ export async function snapshot(id: string): Promise<Game> {
       : file;
   return JSON.parse(await content.text());
 }
-export async function archive(g: Game) {
+// The packed decisions behind a result, needed to share its score.
+export const packedRun = (id: string) =>
+  read<string | undefined>("runs", (s) => s.get(id));
+export async function archive(g: Game, run: Run) {
   if (!g.campaign || !g.ending)
     throw Error("Only finished companies can be archived");
   const row = result(g);
@@ -55,10 +62,12 @@ export async function archive(g: Game) {
           ],
           { type: "application/gzip" },
         );
+  const packed =
+    typeof CompressionStream === "undefined" ? undefined : await packRun(run);
   const db = await database();
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(["scores", "snapshots"], "readwrite");
+      const tx = db.transaction(["scores", "snapshots", "runs"], "readwrite");
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
       const scores = tx.objectStore("scores");
@@ -67,6 +76,7 @@ export async function archive(g: Game) {
         if (q.result !== undefined) return;
         scores.add(row);
         tx.objectStore("snapshots").add(file, row.id);
+        if (packed) tx.objectStore("runs").add(packed, row.id);
       };
     });
   } finally {

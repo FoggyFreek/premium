@@ -21,13 +21,17 @@ export default defineConfig({
               method: req.method,
               headers: new Headers({
                 "content-type": req.headers["content-type"] ?? "",
+                authorization: req.headers.authorization ?? "",
               }),
-              ...(req.method === "POST" && {
+              ...((req.method === "POST" || req.method === "PUT") && {
                 body: Readable.toWeb(req) as ReadableStream<Uint8Array>,
                 duplex: "half",
               }),
             });
-            const response = await onRequest({ request, env: { SCORES } });
+            const response = await onRequest({
+              request,
+              env: { SCORES, VERIFY_TOKEN: process.env.VERIFY_TOKEN },
+            });
             res.writeHead(
               response.status,
               Object.fromEntries(response.headers),
