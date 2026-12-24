@@ -8,6 +8,12 @@ export const money = (n: number, compact = false) =>
     maximumFractionDigits: compact ? 2 : 0,
     notation: compact ? "compact" : "standard",
   }).format(n);
+// Three significant digits without a unit, for dense tables that name it in a heading.
+export const short = (n: number) =>
+  new Intl.NumberFormat(numberLocale(), {
+    maximumSignificantDigits: 3,
+    notation: "compact",
+  }).format(n);
 export const pct = (n: number) => decimal(n, 1) + "%";
 export function decimal(n: number, precision: number) {
   return n.toLocaleString(numberLocale(), {

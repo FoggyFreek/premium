@@ -1,6 +1,6 @@
 import { Metrics } from "../../components/Metrics";
-import { useId, useState } from "react";
-import { AnalystReports } from "./AnalystReports";
+import { useEffect, useId, useState } from "react";
+import { AnalystReports, type OpenStudy } from "./AnalystReports";
 import { Advice } from "./Advice";
 import { regionalAdvice } from "../../engine/analystAdvice";
 import { CarrierText } from "../../components/Carrier";
@@ -32,8 +32,6 @@ import {
   test,
   type Focus,
   type Study,
-  type StudyMetric,
-  type Dim,
   type Month,
 } from "../../engine/analytics";
 import { studyDays, studySlots, partnerWork } from "../../engine/systems";
@@ -47,17 +45,22 @@ export type DeskProps = {
   g: Game;
   months: Month[];
   focus: Focus | null;
+  // The triangle and follow-up studies can specify their own report months.
+  reported?: Pick<Study, "from" | "to"> | null;
   clear?: () => void;
-  open: (f: Focus, dim: Dim | undefined, metric: StudyMetric) => void;
+  open: OpenStudy;
 };
 
 const tabs = ["Research", "Reports", "Advice"] as const;
 type DeskTab = (typeof tabs)[number];
 
 export function Analysts(props: DeskProps) {
-  const { g, open } = props;
+  const { g, open, reported } = props;
   const id = useId();
   const [active, setActive] = useState<DeskTab>("Research");
+  useEffect(() => {
+    if (reported) setActive("Research");
+  }, [reported]);
   const running = runningStudies(g);
   const regions = regionalAdvice(g);
   const slots = studySlots(g);
@@ -190,10 +193,7 @@ export function Analysts(props: DeskProps) {
                 g={g}
                 running={running}
                 slots={slots}
-                open={(focus, dim, metric) => {
-                  open(focus, dim, metric);
-                  if (dim) setActive("Research");
-                }}
+                open={open}
               />
             ))}
         </div>

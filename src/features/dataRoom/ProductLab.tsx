@@ -23,6 +23,7 @@ import { perils } from "../../engine/risk";
 import { markers } from "./changes";
 import { Box } from "./Box";
 import { Measures } from "./Measures";
+import { ClaimTriangle, type Investigate } from "./ClaimTriangle";
 import { Legend, TrendChart } from "./charts";
 import { translator } from "../../lib/i18n";
 
@@ -35,6 +36,7 @@ export function ProductLab({
   months,
   focus,
   pick,
+  investigate,
 }: {
   g: Game;
   line: number;
@@ -42,6 +44,7 @@ export function ProductLab({
   months: Month[];
   focus: Focus | null;
   pick: (f: Focus) => void;
+  investigate: Investigate;
 }) {
   const freq = metricById("frequency"),
     sev = metricById("severity");
@@ -72,6 +75,15 @@ export function ProductLab({
   });
   const isPicked = (f: Focus) => !!focus && sameFocus(f, focus);
   const lineTotalV = period(months, (m) => lineTotal(m, line));
+  const development = (
+    <ClaimTriangle
+      g={g}
+      line={line}
+      all={all}
+      count={months.length}
+      investigate={investigate}
+    />
+  );
   if (!hasFeature(g, "mart"))
     return (
       <>
@@ -115,6 +127,7 @@ export function ProductLab({
             </button>
           </div>
         </Box>
+        {development}
         <Measures g={g} line={line} all={all} />
       </>
     );
@@ -266,6 +279,7 @@ export function ProductLab({
           {lineTotalV[M.exposure].toFixed(0)} {tr("policy-years.")}
         </p>
       </Box>
+      {development}
       <Measures g={g} line={line} all={all} />
     </>
   );

@@ -75,6 +75,7 @@ import {
 import {
   trackBook,
   trackLapse,
+  trackSettlement,
   trackNew,
   runningStudies,
   monthOf,
@@ -303,6 +304,12 @@ function recordService(g: Game, q: Claim, flag: boolean) {
   }
 }
 
+// Every reserve released on a claim passes through here, paid or refused.
+function releaseReserve(g: Game, q: Claim, amount: number) {
+  changeReserve(g, g.agents[q.agent], -amount);
+  trackSettlement(g, q, 0, amount);
+}
+
 function payClaim(
   g: Game,
   q: Claim,
@@ -326,6 +333,7 @@ function payClaim(
   g.y.claims += paid;
   g.cash -= paid;
   a.paid += paid;
+  trackSettlement(g, q, paid, 0);
   q.status = !fraction
     ? "No liability"
     : fraction < 1
@@ -402,7 +410,7 @@ function closeInterview(g: Game, c: Interview) {
     a = g.agents[q.agent],
     before = g.rep;
   if (q.fraud) a.frauds++;
-  changeReserve(g, a, -q.amount);
+  releaseReserve(g, q, q.amount);
   q.paid = 0;
   let fine = 0;
   if (!c.refusal) payClaim(g, q, false, null, "grant");
@@ -449,7 +457,7 @@ function signAssessment(g: Game, c: Interview, draft: Ruling) {
   for (const [i, loss] of [q, ...(d.linked ?? [])].entries()) {
     const paid = d.linked ? portion(c.terms, d, r, i) : d.initial!;
     loss.released = paid;
-    changeReserve(g, g.agents[loss.agent], -paid);
+    releaseReserve(g, loss, paid);
     if (paid) payClaim(g, { ...loss, amount: paid }, false, null, "overturned");
     loss.paid = paid;
     loss.status = "Under review";
@@ -489,7 +497,7 @@ function reviewAssessment(g: Game, c: Interview) {
     const sent = loss.released!,
       correction = Math.max(0, owed - sent);
     short += correction;
-    changeReserve(g, g.agents[loss.agent], -(loss.amount - sent));
+    releaseReserve(g, loss, loss.amount - sent);
     if (correction)
       payClaim(g, { ...loss, amount: correction }, false, null, "overturned");
     loss.paid = sent + correction;
@@ -648,7 +656,7 @@ function finishLegal(g: Game, q: Claim, external: boolean) {
     g.legal.credit -= file.units;
   }
   const before = g.rep;
-  changeReserve(g, g.agents[q.agent], -q.amount);
+  releaseReserve(g, q, q.amount);
   payClaim(g, q, file.flag, null);
   recoverClaim(g, q);
   recordSettlement(g, q, file.flag, g.rep - before);
@@ -697,7 +705,7 @@ export function settle(g: Game, q: Claim, choice = "Auto") {
       return;
     }
   }
-  changeReserve(g, a, -q.amount);
+  releaseReserve(g, q, q.amount);
   q.paid = 0;
   if ((flag && fraud) || abuse) {
     if (!abuse) a.caught++;
