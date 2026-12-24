@@ -180,12 +180,6 @@
   background: #0a1023bb;
   border-radius: 50%;
 }
-.impactHeadline {
-  display: block;
-  margin-top: 5px;
-  color: var(--gold);
-  font-size: 12px;
-}
 .impactReview {
   container-type: inline-size;
   margin-top: var(--card-gap);

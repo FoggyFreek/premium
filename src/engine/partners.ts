@@ -72,7 +72,6 @@ export type PartnerReview = {
   decision?: PartnerPlan;
 };
 
-export const partnerInfo = (i: number) => world.partners[i];
 export const serviceTerms = (info: Partner) => ({
   accept: info.accept.terms as Terms,
   claims: info.claims.terms as Terms,

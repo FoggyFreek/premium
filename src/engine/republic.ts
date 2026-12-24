@@ -904,9 +904,6 @@ export const yearLabel = (t: number) => START_YEAR + t;
 export const hazardDay = (h: Hazard) => (h.t - HISTORY) * 365 + h.doy + 1;
 // Years whose statistics are published: the history plus each completed game year.
 export const published = (period: number) => Math.min(HORIZON, HISTORY + period);
-// How far the true location risk has moved from the tariff basis.
-export const drift = (rep: Republic, site: number, line: number, day: number) =>
-  rep.factor[yearOf(day)][site][line] / rep.basis[site][line];
 export const fraudFactor = (rep: Republic, site: number, day: number) =>
   0.5 + 0.5 * rep.rel[F.fraud][site][yearOf(day)];
 // Province view of the same ratio, weighted by population.

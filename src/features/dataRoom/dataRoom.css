@@ -413,10 +413,6 @@ button.small {
   font-size: 12px;
   color: var(--muted);
 }
-.alertList li.addressed button {
-  border-left-color: var(--teal);
-  opacity: 0.85;
-}
 .signals .signalTitle {
   display: flex;
   align-items: center;
@@ -610,14 +606,6 @@ button.small {
 .totalRow td {
   border-top: 1px solid #536078;
   font-weight: 600;
-}
-.measureToggles summary {
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 13px;
-}
-.measureToggles > * + * {
-  margin-top: 10px;
 }
 button.link {
   color: var(--gold);

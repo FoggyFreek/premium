@@ -16,28 +16,6 @@ function signed(n: number, precision = 0) {
   return (value > 0 ? "+" : "") + decimal(value, precision);
 }
 
-export function ImpactHeadline({ review: r }: { review: Review }) {
-  const event = Object.values(r.hazards).sort((a, b) => b.gross - a.gross)[0];
-  return (
-    <small className="impactHeadline">
-      {tr(
-        event
-          ? event.name + " · " + money(event.gross, true) + " reported"
-          : r.prevented > 0
-            ? money(r.prevented, true) + " estimated losses avoided"
-            : rounded(r.settled) + " claims settled",
-      )}
-      {tr(
-        " · All claims this quarter " +
-          signed(r.claimRep, 1) +
-          " reputation → " +
-          signed(r.sales.claimRep) +
-          " projected policies",
-      )}
-    </small>
-  );
-}
-
 type ReviewMode = "claims" | "measures" | "campaigns";
 
 export function ImpactReview({ mode = "claims" }: { mode?: ReviewMode }) {
