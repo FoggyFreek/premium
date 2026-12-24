@@ -48,7 +48,7 @@ export const triangleSize = (months: number) =>
   months <= 12 ? 1 : months <= 36 ? 3 : 12;
 
 // Follow the claims reported in the last `count` months. A longer window widens the
-// periods and starts at a whole quarter or year.
+// periods but includes only the selected months of the first quarter or year.
 export function triangle(
   all: Month[],
   line: number,
@@ -59,7 +59,7 @@ export function triangle(
   const size = triangleSize(count),
     last = all.at(-1)!.m,
     at = (m: number) => Math.floor(m / size);
-  const wanted = Math.max(0, at(last - count + 1) * size),
+  const wanted = Math.max(0, last - count + 1),
     begin = Math.max(all[0].m, wanted, start);
   const first = at(begin);
   const rows = Array.from({ length: at(last) - first + 1 }, (_, i): Report => {

@@ -297,6 +297,8 @@ test("the claim triangle unlocks with the archive and sends selected fields to t
   act(game, { kind: "staff", team: 3, delta: 1 });
   act(game, { kind: "product", line: 2, value: standard(game.p, 2) });
   game.rd.done.mart = 0;
+  game.p.rdIncident = -1;
+  game.p.turnover = 0;
   game.months = Array.from({ length: 12 }, (_, i) => {
     const m = newMonth(i),
       l = m.l[2]!,
@@ -308,7 +310,8 @@ test("the claim triangle unlocks with the archive and sends selected fields to t
     l[M.expCost][0] = 2000;
     k[0][0] = 4;
     k[1][0] = 8000;
-    k[2][0] = 1;
+    // Only the selected span has a significant frequency excess.
+    k[2][0] = i >= 4 && i <= 7 ? 1 : 7;
     k[3][0] = 2000;
     m.settled![settledKey(2, 0, 0)] = [8000, 8000];
     return m;
@@ -333,7 +336,7 @@ test("the claim triangle unlocks with the archive and sends selected fields to t
   assert.match(risks.textContent!, /Need 8 claims/);
   for (const name of ["Jun 25", "Jul 25", "Aug 25"])
     fireEvent.click(ui.getByRole("button", { name }));
-  assert.match(risks.textContent!, /Theft.*4\.00×.*Study to find measures/);
+  assert.match(risks.textContent!, /Theft.*4\.00×.*No known measures/);
   // The handover also brings the desk back from another tab.
   fireEvent.click(ui.getByRole("tab", { name: "Reports" }));
   fireEvent.click(ui.getByRole("button", { name: "Investigate · Theft" }));
@@ -356,4 +359,19 @@ test("the claim triangle unlocks with the archive and sends selected fields to t
   // Another period returns the desk to the room's own window.
   fireEvent.click(ui.getByRole("button", { name: "24 months" }));
   assert.match(area.textContent!, /Jan 25 – Jan 26/);
+
+  // The report must restore its own dates even after the room range changes.
+  for (let days = study.due - game.day; days > 0; days--) tick(game);
+  assert.equal(study.result?.kind, "deeper");
+  ui.rerender(createElement(DataRoom));
+  fireEvent.click(ui.getByRole("tab", { name: "Reports 1" }));
+  fireEvent.click(ui.getByRole("button", { name: "Follow the lead" }));
+  const followUp = ui.getByRole("region", { name: "Selected area" });
+  assert.match(followUp.textContent!, /City bike › Theft.*May 25 – Aug 25/);
+  fireEvent.click(
+    ui.getByRole("button", { name: /Find out why claim frequency/ }),
+  );
+  const next = game.studies[1];
+  assert.deepEqual(next.focus, study.result?.next);
+  assert.deepEqual([next.from, next.to], [4, 7]);
 });

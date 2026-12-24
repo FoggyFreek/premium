@@ -36,6 +36,7 @@ const span = (from: number, to: number) =>
 
 function reportLabel(row: Report, size: number) {
   if (size === 1) return tr(monthLabel(row.from));
+  if (row.from > row.period * size) return span(row.from, row.to);
   const year = 2025 + Math.floor((row.period * size) / 12);
   return size === 12
     ? String(year)
@@ -362,9 +363,7 @@ function Development({
                           </small>
                         )}
                         {!lead.used.length && !lead.ready.length && (
-                          <small>
-                            {hot ? tr("Study to find measures") : "—"}
-                          </small>
+                          <small>{hot ? tr("No known measures") : "—"}</small>
                         )}
                       </td>
                       <td>

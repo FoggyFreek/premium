@@ -72,7 +72,7 @@ export function Room() {
     [hidden, setHidden] = useState<string[]>([]),
     [table, showTable] = useState(false),
     [pickedFocus, pickFocus] = useState<Focus | null>(null),
-    // Report months chosen in the claim triangle, until the focus changes.
+    // Preserve report months for triangle selections and follow-up studies.
     [reported, setReported] = useState<{ from: number; to: number } | null>(
       null,
     );
@@ -514,10 +514,10 @@ export function Room() {
             reported={reported}
             focus={focus}
             clear={pickedFocus ? () => setFocus(null) : undefined}
-            open={(f, d, m) => {
+            open={(f, d, m, reportMonths) => {
               setFilters(focusFilters(f));
               setHidden([]);
-              setFocus(f.segment >= 0 || f.peril >= 0 ? f : null);
+              setFocus(f.segment >= 0 || f.peril >= 0 ? f : null, reportMonths);
               if (d) setDim(d);
               setMetric(m);
               // The product's measures mount after the report changes the filters.

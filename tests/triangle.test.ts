@@ -125,6 +125,31 @@ test("cells accumulate by report month, and longer windows use quarters and year
   assert.equal(triangle(history(60), 2, 60)!.rows.length, 5);
 });
 
+test("partial quarters and years exclude reports before the selected window", () => {
+  for (const [length, count] of [
+    [26, 24],
+    [71, 60],
+  ]) {
+    const all = history(length);
+    const { rows, clipped } = triangle(all, 2, count)!;
+    const first = rows[0];
+    assert.equal(clipped, false);
+    assert.equal(first.from, length - count);
+    assert.equal(first.to, first.from);
+    assert.equal(first.claims, 5);
+    // The late payment from the preceding month is outside this report cohort.
+    assert.equal(first.cells[0].paid, 4000);
+    assert.equal(first.cells[1].paid, 8000);
+    const column = new Set(
+      rows.map((r) => fieldKey({ period: r.period, dev: 0 })),
+    );
+    const selection = analyseFields(all, 2, rows, column, [])!;
+    assert.equal(selection.from, length - count);
+    assert.equal(selection.to, length - 1);
+    assert.equal(selection.leads[0].claims, 4 * count);
+  }
+});
+
 test("older saves only show claims whose whole settlement was recorded", () => {
   const all = history(12);
   for (const m of all.slice(0, 5)) delete m.settled;

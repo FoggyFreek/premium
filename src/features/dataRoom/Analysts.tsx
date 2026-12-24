@@ -1,6 +1,6 @@
 import { Metrics } from "../../components/Metrics";
 import { useEffect, useId, useState } from "react";
-import { AnalystReports } from "./AnalystReports";
+import { AnalystReports, type OpenStudy } from "./AnalystReports";
 import { Advice } from "./Advice";
 import { regionalAdvice } from "../../engine/analystAdvice";
 import { CarrierText } from "../../components/Carrier";
@@ -32,8 +32,6 @@ import {
   test,
   type Focus,
   type Study,
-  type StudyMetric,
-  type Dim,
   type Month,
 } from "../../engine/analytics";
 import { studyDays, studySlots, partnerWork } from "../../engine/systems";
@@ -47,10 +45,10 @@ export type DeskProps = {
   g: Game;
   months: Month[];
   focus: Focus | null;
-  // Set when the claim triangle hands over a selection.
-  reported?: { from: number; to: number } | null;
+  // The triangle and follow-up studies can specify their own report months.
+  reported?: Pick<Study, "from" | "to"> | null;
   clear?: () => void;
-  open: (f: Focus, dim: Dim | undefined, metric: StudyMetric) => void;
+  open: OpenStudy;
 };
 
 const tabs = ["Research", "Reports", "Advice"] as const;
@@ -195,10 +193,7 @@ export function Analysts(props: DeskProps) {
                 g={g}
                 running={running}
                 slots={slots}
-                open={(focus, dim, metric) => {
-                  open(focus, dim, metric);
-                  if (dim) setActive("Research");
-                }}
+                open={open}
               />
             ))}
         </div>

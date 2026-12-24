@@ -48,10 +48,11 @@ const findings = {
   selection: { label: "Selection reviewed", icon: ScanSearch },
 } satisfies Record<Finding["kind"], { label: string; icon: typeof Search }>;
 
-type OpenStudy = (
+export type OpenStudy = (
   focus: Focus,
   dim: Dim | undefined,
   metric: StudyMetric,
+  reported?: Pick<Study, "from" | "to">,
 ) => void;
 
 export function AnalystReports({
@@ -191,7 +192,12 @@ function Report({
         <button
           type="button"
           disabled={!ready}
-          onClick={() => open(result.next!, result.dim, study.metric)}
+          onClick={() =>
+            open(result.next!, result.dim, study.metric, {
+              from: study.from,
+              to: study.to,
+            })
+          }
         >
           {ready
             ? tr("Follow the lead")
