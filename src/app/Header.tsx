@@ -15,6 +15,7 @@ import { incurred, combined, ratio, mood } from "../engine/model";
 import type { Section } from "../features/finance/Statement";
 import { lastDay } from "../engine/journal";
 import { translator } from "../lib/i18n";
+import { CompanyLogo } from "../components/CompanyLogo";
 
 const tr = translator("app");
 
@@ -32,8 +33,12 @@ export function Header({
     state = mood(g);
   return (
     <header>
-      <div className="brand">
-        <img src="/shield.svg" />
+      <div className="brand" title={g.campaign?.name}>
+        {g.campaign?.logo ? (
+          <CompanyLogo logo={g.campaign.logo} />
+        ) : (
+          <img src="/shield.svg" alt="" />
+        )}
         {tr("PREMIUM")}
       </div>
       <div className="date">

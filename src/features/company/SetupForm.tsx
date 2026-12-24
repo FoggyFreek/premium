@@ -19,6 +19,8 @@ import {
 import { archiveStatus, launch, useGame } from "../../stores/game";
 import { money } from "../../lib/format";
 import { translator } from "../../lib/i18n";
+import { logos, type CompanyLogo } from "../../config/logos";
+import { LogoPicker } from "./LogoPicker";
 
 const tr = translator("company");
 
@@ -71,6 +73,7 @@ function Skyline({ level }: { level: number }) {
 export function SetupForm({ close }: { close: () => void }) {
   const g = useGame();
   const [name, setName] = useState(""),
+    [logo, setLogo] = useState<CompanyLogo>(logos[0]),
     [years, setYears] = useState(5),
     [custom, setCustom] = useState(false),
     [seed, setSeed] = useState(g.seed),
@@ -97,6 +100,7 @@ export function SetupForm({ close }: { close: () => void }) {
           await launch(
             {
               name,
+              logo: { id: logo.id, colors: logo.colors },
               years: length,
               mode: custom ? "sandbox" : "ranked",
               settings,
@@ -156,6 +160,7 @@ export function SetupForm({ close }: { close: () => void }) {
           </div>
         </div>
       </div>
+      <LogoPicker value={logo} onChange={setLogo} />
       {!custom ? (
         <>
           <div className="mandates">

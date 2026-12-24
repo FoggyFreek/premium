@@ -86,7 +86,7 @@
     gap: 4px;
     padding-left: 9px;
   }
-  .brand img {
+  .brand :is(img, svg) {
     width: 23px;
   }
   nav button {

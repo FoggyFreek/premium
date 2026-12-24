@@ -148,5 +148,21 @@
   "Finish a qualifying {0}-year ranked campaign to share your score.": "Voltooi een geldige competitie van {0} jaar om je score te delen.",
   "Complete a {0}-year ranked campaign with profitable underwriting and active policies to set the first score.": "Voltooi een competitie van {0} jaar met verzekeringstechnische winst en actieve polissen voor de eerste score.",
   "Score shared": "Score gedeeld",
-  "Enter a company name.": "Vul een bedrijfsnaam in."
+  "Enter a company name.": "Vul een bedrijfsnaam in.",
+  "Company logo": "Bedrijfslogo",
+  "Primary color": "Hoofdkleur",
+  "Secondary color": "Tweede kleur",
+  "Use preset colors": "Standaardkleuren gebruiken",
+  "Shield": "Schild",
+  "Umbrella": "Paraplu",
+  "Mountains": "Bergen",
+  "Oak": "Eik",
+  "Hands": "Handen",
+  "House": "Huis",
+  "Lion": "Leeuw",
+  "Stag": "Hert",
+  "Phoenix": "Feniks",
+  "Sun": "Zon",
+  "Eagle": "Adelaar",
+  "Anchor": "Anker"
 }

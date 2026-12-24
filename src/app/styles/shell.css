@@ -21,7 +21,7 @@ header {
   padding-left: 23px;
   flex-shrink: 0;
 }
-.brand img {
+.brand :is(img, svg) {
   width: 32px;
 }
 .date {

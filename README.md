@@ -30,6 +30,10 @@ Open the local URL printed by Vite. The simulation runs entirely in the browser.
 
 On compact screens, open **More** for the full menu. The in-game **Field guide** explains the controls.
 
+## Company logo
+
+Pick one of 12 two-color logos when you found a company. Each starts with its own preset colors, and you can change both. Your logo appears in the header, **Company history** and local leaderboards. It has no effect on play, and shared scores leave it out.
+
 ## Ranked challenges
 
 | Challenge | Term | World seed | Net profit target |

@@ -17,6 +17,7 @@ import { snapshot } from "../../stores/archive";
 import { CompanyTimeline } from "./CompanyTimeline";
 import { GlobalBoard } from "./SharedScores";
 import { translator } from "../../lib/i18n";
+import { CompanyLogo } from "../../components/CompanyLogo";
 
 const tr = translator("company");
 
@@ -82,7 +83,10 @@ function Details({
         <ArrowLeft size={16} />
         {tr("Back to results")}
       </button>
-      <h2>{r.name}</h2>
+      <h2>
+        {r.logo && <CompanyLogo logo={r.logo} size={34} />}
+        {r.name}
+      </h2>
       <p>
         {tr(r.ending)} · {tr(r.mode)} · {r.years} {tr("years · Day")} {r.day} ·{" "}
         {world.cities[r.office]?.name} {tr("· Seed")} {r.seed} {tr("· v")}
@@ -285,6 +289,7 @@ export function Results({ history }: { history: boolean }) {
             }}
           >
             {!history && <b>#{i + 1}</b>}
+            {r.logo && <CompanyLogo logo={r.logo} size={32} />}
             <span>
               <strong>{r.name}</strong>
               <em>
