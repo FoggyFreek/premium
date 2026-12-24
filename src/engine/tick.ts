@@ -2,7 +2,6 @@ import { advancePrevention, closePrevention, shoppingChance } from "./prevention
 import { logOpening } from "./journal";
 import { marketAccess, totalRent } from "./offices";
 import { administration, legalLoad } from "./legal";
-import { juristTeam } from "./systems";
 import { claimsWork } from "./stp";
 import {
   hrSupport,
@@ -52,29 +51,7 @@ import { rolloverLines } from "./performance";
 import { recordReview } from "./renewalReviews";
 import { consultantTeam, regularMove, reportDays, annualSalary } from "./markets";
 import { marketImpact, marketBulletin, impulseDecay, movePrice } from "./marketNews";
-import {
-  type Game,
-  type Person,
-  random,
-  normal,
-  clamp,
-  quote,
-  effectiveBase,
-  marketBase,
-  skill,
-  world,
-  events,
-  ledger,
-  combined,
-  incurred,
-  capital,
-  ratio,
-  required,
-  invested,
-  nextStep,
-  detection,
-  openInterview,
-} from "./model";
+import type { Game, Person } from "./model";
 import { excluded, trendTemplates } from "./risk";
 import { hazardDuration } from "./seasonality";
 import { weatherPower } from "./temperature";
@@ -110,36 +87,56 @@ import {
   completeReview,
 } from "./partners";
 import {
-  attrition,
-  analysisPaused,
-  satisfaction,
-  dataDown,
   develop,
-  employeeCapacity,
-  fraudDown,
-  fraudLevel,
   hasFeature,
   ictWork,
   quarterOf,
-  intakeDown,
-  networkDown,
   studySlots,
   partnerWork,
   upkeep,
 } from "./systems";
+import { act, resolveReview, respond, finishAnalysis } from "./actions";
 import {
-  recordInside,
-  act,
-  resolveReview,
-  adjustBook,
-  underwrite,
-  respond,
-  reput,
-  complain,
-  cost,
-  news,
-  finishAnalysis,
-} from "./actions";
+  random,
+  clamp,
+  streamSeed,
+  world,
+  events,
+  stream,
+  normal,
+} from "./core";
+import { adjustBook, underwrite } from "./policies";
+import {
+  intakeDown,
+  networkDown,
+  attrition,
+  employeeCapacity,
+  juristTeam,
+  satisfaction,
+  dataDown,
+  analysisPaused,
+  fraudLevel,
+  fraudDown,
+} from "./systemStatus";
+import {
+  quote,
+  detection,
+  nextStep,
+  marketBase,
+  effectiveBase,
+} from "./formulas";
+import { news, cost, reput, complain, recordInside } from "./posting";
+import {
+  skill,
+  capital,
+  ratio,
+  incurred,
+  combined,
+  ledger,
+  invested,
+  openInterview,
+  required,
+} from "./state";
 
 export { damageFactor };
 
@@ -729,20 +726,6 @@ function endYear(g: Game) {
     !g.reinsurance.next.stop
   )
     news(g, "Reinsurance expired · Review cover before advancing");
-}
-// Restart independent streams so changes in book size cannot reroll external events.
-function stream(g: Game, channel: number, entity = 0) {
-  g.rng = streamSeed(g, channel, entity);
-}
-function streamSeed(g: Game, channel: number, entity: number) {
-  let x =
-    g.seed ^
-    Math.imul(g.day, 0x9e3779b1) ^
-    Math.imul(channel, 0x85ebca6b) ^
-    Math.imul(entity, 0xc2b2ae35);
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
-  return x ^ (x >>> 16) || 1;
 }
 
 function beginDay(g: Game, dayOfYear: number) {

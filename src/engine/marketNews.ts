@@ -1,7 +1,7 @@
 import world from "../config/world.json";
 import type { Game } from "./model";
 import { economicYear } from "./economy";
-import { cyberOutage } from "./systems";
+import { cyberOutage } from "./systemStatus";
 
 // Immediate moves in percentage points. The first pair is good news for
 // the featured sector, the second pair bad. Secondary moves can diverge.

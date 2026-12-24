@@ -1,13 +1,8 @@
-import {
-  baseFrequency,
-  type Product,
-  type Person,
-  type Params,
-  standard,
-  expectedPayout,
-  exceed,
-} from "./model";
+import type { Product, Person } from "./model";
 import { perils, perilProfile } from "./risk";
+import type { Params } from "./core";
+import { standard, exceed, expectedPayout, baseFrequency } from "./formulas";
+export { extraPrice } from "./formulas";
 
 export type Module = {
   id: string;
@@ -252,9 +247,6 @@ export function validSchedule(line: number, x: Product) {
           m.limit > defaultItem(line, s.peril);
   });
 }
-export const extraPrice = (x: Product) =>
-  x.modules?.reduce((n, m) => n + (m.mode === "optional" ? m.price : 0), 0) ??
-  0;
 const defaultItem = (l: number, k: number) =>
   l === 3 && k === 2 ? 500 : l === 6 && k === 0 ? 1000 : 0;
 export const itemName = (line: number, k: number) =>

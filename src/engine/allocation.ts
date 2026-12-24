@@ -1,21 +1,22 @@
-import {
-  type Game,
-  allocationDays,
-  bondCap,
-  capital,
-  equityLimit,
-  sectorCap,
-  required,
-  shortCap,
-  shortSectorCap,
-  shortStop,
-  shorts,
-  shortValue,
-  world,
-  tradeFee,
-} from "./model";
-import { cost, news, coverShort } from "./actions";
+import type { Game } from "./model";
+import { coverShort } from "./actions";
 import { shortBorrowRate } from "./economy";
+import {
+  shorts,
+  shortStop,
+  required,
+  shortValue,
+  allocationDays,
+  capital,
+  shortSectorCap,
+  shortCap,
+  sectorCap,
+  bondCap,
+  equityLimit,
+  tradeFee,
+} from "./state";
+import { cost, news } from "./posting";
+import { world } from "./core";
 
 export function settleShorts(g: Game) {
   const exposure = shorts(g);

@@ -1,13 +1,5 @@
 import { expectedLoss, limitOf } from "./coverage";
-import {
-  type Game,
-  type Person,
-  baseFrequency,
-  marketFrequency,
-  clamp,
-  world,
-  random,
-} from "./model";
+import type { Game, Person } from "./model";
 import {
   initiative,
   publicCampaign,
@@ -17,14 +9,16 @@ import {
   budgets,
   type Initiative,
 } from "./initiatives";
-import { cost, news, reput } from "./actions";
 import { cellsOf, expectation } from "./analytics";
 import { groupKey, unpackKey } from "./cohorts";
-import { bonus } from "./systems";
-import { costPressure } from "./growth";
 import { activeMeasures, perilProfile, segmentShares, PERILS } from "./risk";
 import { seasonOn } from "./seasonality";
 import { alertDays, weatherForecast, type Watch } from "./weather";
+import { bonus } from "./systemStatus";
+import { world, clamp, random } from "./core";
+import { marketFrequency, baseFrequency } from "./formulas";
+import { costPressure } from "./economy";
+import { news, reput, cost } from "./posting";
 
 // Source matches the Data Room. -1 = any, 0 = direct, positive = partner + 1.
 export type Plan = {

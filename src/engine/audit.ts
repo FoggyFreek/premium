@@ -1,5 +1,7 @@
-import { clamp, mood, random, skill, type Game } from "./model";
+import type { Game } from "./model";
 import { caseModifier } from "./interviewImpact";
+import { clamp, random } from "./core";
+import { mood, skill } from "./state";
 
 export const evidenceLabels = {
   misleading: "Applications from misleading sales",

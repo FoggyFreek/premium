@@ -1,25 +1,11 @@
 import { partnerCostFactor, partnerOversight } from "./hr";
 import { economicYear } from "./economy";
-import { marketAccess } from "./offices";
 // Partner portfolios. Each offer is a real book of households on one product line.
 // Signing buys the book: its policies join the company register with the partner's
 // terms, and claims, renewals, fraud and analytics run through the normal engine.
 // Partners can also bind policies (acceptance) and settle claims for you, which makes
 // them an authorised agent or managing general agent; every service adds commission.
-import {
-  type Game,
-  type Person,
-  type Product,
-  type Params,
-  type Claim,
-  world,
-  random,
-  normal,
-  clamp,
-  quote,
-  marketFrequency,
-  marketDemand,
-} from "./model";
+import type { Game, Person, Product, Claim } from "./model";
 import {
   expectation,
   trackLapse,
@@ -33,32 +19,36 @@ import {
 } from "./analytics";
 import { underwritingRatio } from "./performance";
 import { customerReason, recordReview } from "./renewalReviews";
-import { flags, record, type Request } from "./underwriting";
-import {
-  adjustBook,
-  issue,
-  underwrite,
-  settle,
-  cost,
-  news,
-  complain,
-} from "./actions";
+import { flags, type Request } from "./underwriting";
 
 import { customerEffect } from "./prevention";
 import { advanceDeal, newDeal, signDeal } from "./partnerDeals";
 import { tightness } from "./marketCycle";
 import { demandFactor, excluded, flagMeasure } from "./risk";
 import { caseModifier } from "./interviewImpact";
-export type Partner = (typeof world.partners)[number];
-export type Terms = "none" | "offered" | "required";
-export type Services = { accept: boolean; claims: boolean };
-export type Offer = ReturnType<typeof createOffers>[number];
-export const partnerPlans = {
-  standard: { name: "Standard", rate: 1, keep: 0, sales: 1 },
-  repair: { name: "Restore margin", rate: 1.18, keep: -0.07, sales: 0.7 },
-  expand: { name: "Grow the book", rate: 0.94, keep: 0.04, sales: 1.35 },
-};
-export type PartnerPlan = keyof typeof partnerPlans;
+import {
+  type PartnerPlan,
+  fits,
+  active,
+  partnerPlans,
+  type Offer,
+  salesChance,
+} from "./partnerReach";
+import {
+  type Services,
+  standardFees,
+  commissionOf,
+  resolve,
+  roleOf,
+  release,
+} from "./partnerAgreements";
+import { world, random, type Params, clamp, normal } from "./core";
+import { marketFrequency, quote } from "./formulas";
+import { news, complain, cost } from "./posting";
+import { underwrite, issue, adjustBook } from "./policies";
+import { settle } from "./settlement";
+export * from "./partnerReach";
+export * from "./partnerAgreements";
 export type PartnerReview = {
   day: number;
   from: number;
@@ -71,47 +61,6 @@ export type PartnerReview = {
   plan: PartnerPlan;
   decision?: PartnerPlan;
 };
-
-export const partnerInfo = (i: number) => world.partners[i];
-export const serviceTerms = (info: Partner) => ({
-  accept: info.accept.terms as Terms,
-  claims: info.claims.terms as Terms,
-});
-// Required services are part of the deal; offered ones are the player's choice.
-export function resolve(info: Partner, wanted?: Partial<Services>): Services {
-  const t = serviceTerms(info);
-  return {
-    accept:
-      t.accept === "required" || (t.accept === "offered" && !!wanted?.accept),
-    claims:
-      t.claims === "required" || (t.claims === "offered" && !!wanted?.claims),
-  };
-}
-export const standardFees = (info: Partner) => ({
-  distribution: info.commission,
-  accept: info.accept.fee,
-  claims: info.claims.fee,
-});
-export type PartnerFees = ReturnType<typeof standardFees>;
-export const commissionOf = (info: Partner, s: Services, fees = standardFees(info)) =>
-  fees.distribution +
-  (s.accept ? fees.accept : 0) +
-  (s.claims ? fees.claims : 0);
-export const roleOf = (info: Partner, s: Services) =>
-  info.migration
-    ? "Portfolio sale"
-    : s.accept && s.claims
-      ? "Managing general agent"
-      : s.accept || s.claims
-        ? "Authorised agent"
-        : "Intermediary";
-
-export const fits = (info: Partner, a: Person) =>
-  a.line === info.line &&
-  a.owns[info.line] &&
-  (info.area < 0 || a.area === info.area) &&
-  (!info.ageMax || (a.age >= info.ageMin && a.age <= info.ageMax)) &&
-  (info.segment < 0 || a.segment === info.segment);
 // Careful households with a clean record score high; the partner's selection leans on it.
 const quality = (a: Person) =>
   (a.care - 1) / 0.2 -
@@ -394,8 +343,6 @@ export function agreementTerms(g: Game, i: number) {
   }
   return terms;
 }
-export const active = (g: Game, i: number) =>
-  g.offers[i].state === "signed" && !world.partners[i].migration;
 
 export function reviewDue(o: Offer) {
   const last = o.reviews.at(-1);
@@ -547,16 +494,6 @@ export function transfer(g: Game, i: number) {
     ? clamp((info.growth * Math.max(1, members)) / Math.max(1, prospects), 0, 1)
     : 0;
 }
-export function decline(g: Game, i: number) {
-  g.offers[i].state = "declined";
-  g.offers[i].analysis = 0;
-  release(g, i);
-}
-// Households the partner no longer holds return to the open market.
-function release(g: Game, i: number) {
-  for (const a of g.agents)
-    if (a.agency === i + 1 && a.owner !== 0) a.agency = 0;
-}
 // Unanswered offers lapse; the partner takes its book elsewhere.
 export function lapseOffers(g: Game) {
   g.offers.forEach((o, i) => {
@@ -571,25 +508,6 @@ export function lapseOffers(g: Game) {
     release(g, i);
     news(g, world.partners[i].name + " · Offer lapsed");
   });
-}
-export function terminate(g: Game, i: number) {
-  const o = g.offers[i];
-  if (!o || !active(g, i)) return;
-  o.analysis = 0;
-  g.desk.pending = g.desk.pending.filter((q) => {
-    if (q.terms.partner !== i) return true;
-    q.reason = "Partnership ended";
-    record(g, q, "Expired");
-    return false;
-  });
-  o.state = "ended";
-  o.deal.renewal = null;
-  o.ended = g.day;
-  release(g, i);
-  news(
-    g,
-    world.partners[i].name + " · Agreement ended · Policies leave at renewal",
-  );
 }
 
 export function partnerRenewal(g: Game, a: Person, i: number) {
@@ -609,18 +527,6 @@ export function partnerRenewal(g: Game, a: Person, i: number) {
         (1 + customerEffect(g, a, i, "retention")),
     ) + renewal;
   return { chance, renewal };
-}
-
-export function salesChance(g: Game, a: Person, i: number) {
-  const o = g.offers[i];
-  if (excluded(o.deal, a.line, a.segment)) return 0;
-  return clamp(
-    o.reach *
-      partnerPlans[o.plan].sales *
-      demandFactor(o.deal, a.line, a.segment) *
-      marketDemand(g, a) *
-      (1 + customerEffect(g, a, i, "acquisition")),
-  );
 }
 
 // Anniversary turn for a household a partner holds or could sell to.
@@ -687,28 +593,6 @@ function drop(g: Game, a: Person, i: number, count: number) {
   a.owner = g.rivals[0][a.line] * 0.99 < g.rivals[1][a.line] ? 1 : 2;
   a.years = 0;
   a.count = 0;
-}
-// Probability that this household reaches the direct channel at renewal.
-// Partner acquisition is tried in order before any direct quote.
-export function directReach(g: Game, a: Person) {
-  if (a.agency) {
-    const i = a.agency - 1,
-      state = g.offers[i].state;
-    if (
-      state === "pending" ||
-      active(g, i) ||
-      (state === "ended" && a.owner === 0)
-    )
-      return 0;
-    return a.owner === 0 ? 1 : marketAccess(g, a.area);
-  }
-  if (a.owner === 0) return 1;
-  let reach = marketAccess(g, a.area);
-  for (const [i, o] of g.offers.entries()) {
-    if (o.reach && active(g, i) && fits(world.partners[i], a))
-      reach *= 1 - salesChance(g, a, i);
-  }
-  return reach;
 }
 
 // Households outside every partner book can be sold a policy by an active partner.

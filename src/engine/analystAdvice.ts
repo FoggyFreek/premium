@@ -9,9 +9,12 @@ import {
   type Month,
 } from "./analytics";
 import { unpackKey, visitGroups } from "./cohorts";
-import { regionFactor, world, type Game } from "./model";
-import { dataDown, hasFeature, discoveriesNeeded, projects } from "./systems";
+import type { Game } from "./model";
+import { hasFeature, discoveriesNeeded } from "./systems";
 import { lineMeasures, perils } from "./risk";
+import { dataDown, projects } from "./systemStatus";
+import { world } from "./core";
+import { regionFactor } from "./formulas";
 
 const staffed = (g: Game) => g.teams[3].count > 0 && !dataDown(g);
 

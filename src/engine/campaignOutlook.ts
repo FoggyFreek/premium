@@ -1,14 +1,6 @@
-import { reput } from "./actions";
 import { initiative } from "./initiatives";
-import { clamp, quote, world, type Game } from "./model";
-import {
-  active,
-  agreementTerms,
-  directReach,
-  fits,
-  partnerRenewal,
-  salesChance,
-} from "./partners";
+import type { Game } from "./model";
+import { agreementTerms, partnerRenewal } from "./partners";
 import {
   forecastStrength,
   matchesPlan,
@@ -19,6 +11,10 @@ import {
 } from "./prevention";
 import { excluded } from "./risk";
 import { buyer, competition, newBusinessSize, screen } from "./underwriting";
+import { world, clamp } from "./core";
+import { active, fits, salesChance, directReach } from "./partnerReach";
+import { reput } from "./posting";
+import { quote } from "./formulas";
 
 // Compare the same book and current prices with and without a single draft.
 // Only the draft changes over time. Do not simulate future events or draw a

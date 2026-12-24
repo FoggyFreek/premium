@@ -1,15 +1,18 @@
-import { skill, world, type Game } from "./model";
+import type { Game } from "./model";
 import {
   families,
   familyIndex,
-  lineWeights,
   nationalRate,
   provinceRate,
   published,
   type Family,
   type Republic,
 } from "./republic";
-import { dataDown, hasFeature } from "./systems";
+import { hasFeature } from "./systems";
+import { lineWeights } from "./localRisk";
+import { world } from "./core";
+import { skill } from "./state";
+import { dataDown } from "./systemStatus";
 
 type Statistic = Family | "population";
 

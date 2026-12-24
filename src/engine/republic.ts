@@ -2,7 +2,12 @@
 // history (1995–2024), continued for the years the game plays. Every statistic
 // comes from one latent process per settlement. The history the player can study
 // prices the tariffs; the same process, run forward, sets the claims in play.
-import { localModel, localFrequency, lineWeights } from "./localRisk";
+import {
+  localModel,
+  localFrequency,
+  lineWeights,
+  hazardLines,
+} from "./localRisk";
 import { perilShares } from "./risk";
 import { historySeed, nationalHistory } from "./eras";
 import { regionalCalendar } from "./regionalEvents";

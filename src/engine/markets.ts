@@ -1,18 +1,16 @@
-import {
-  type Game,
-  type Params,
-  normal,
-  world,
-  required,
-  buyLimit,
-  lockedDays,
-  allocationDays as reportDays,
-  shortLimit,
-  tradeFee,
-} from "./model";
-import { ictTeam } from "./systems";
+import type { Game } from "./model";
 import { impulseDecay, openingTrend } from "./marketNews";
 import { economicYear, shortBorrowRate } from "./economy";
+import { type Params, normal, world } from "./core";
+import { ictTeam } from "./systemStatus";
+import {
+  allocationDays as reportDays,
+  lockedDays,
+  required,
+  tradeFee,
+  shortLimit,
+  buyLimit,
+} from "./state";
 
 export const consultantTeam = 7;
 export const consultantTrainingDays = 30;

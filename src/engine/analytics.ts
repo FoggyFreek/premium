@@ -4,14 +4,7 @@ import type { Contract } from "./insuredValue";
 import { moduleSnapshot } from "./moduleBook";
 import {expectedLoss} from "./coverage";
 import { filterDims, groupKey, matches, packGroups, unpackKey, visitGroups, type Filters, type Groups } from "./cohorts";
-import {
-  baseFrequency,
-  marketFrequency,
-  type Claim,
-  type Game,
-  type Person,
-  type Params,
-} from "./model";
+import type { Claim, Game, Person } from "./model";
 import world from "../config/world.json";
 import { hazardLines } from "./localRisk";
 import { seasonOn } from "./seasonality";
@@ -26,6 +19,8 @@ import {
   perilProfile,
   type Measure,
 } from "./risk";
+import type { Params } from "./core";
+import { baseFrequency, marketFrequency } from "./formulas";
 
 // Monthly data cube for the data room.
 // Per line and month: metrics × cells for 4 provinces, 3 channels, 4 age groups, 4 object

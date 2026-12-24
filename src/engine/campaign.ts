@@ -1,17 +1,9 @@
-import {
-  balance,
-  capital,
-  create,
-  defaults,
-  incurred,
-  invested,
-  ratio,
-  required,
-  type Game,
-  type Params,
-} from "./model";
+import { create, type Game } from "./model";
 import { horizons, rankedSeed } from "../config/challenges";
 import type { CompanyLogo } from "../config/logos";
+import { type Params, defaults, balance } from "./core";
+import { totals, capital, invested, required, ratio } from "./state";
+export { totals } from "./state";
 export { challenges, horizons, rankedSeed } from "../config/challenges";
 
 export const sandboxFields = [
@@ -103,29 +95,6 @@ export function startCompany(setup: Setup, seed: number, id: string) {
     ...(setup.logo && { logo: setup.logo }),
   };
   return game;
-}
-
-// Annual close resets the ledger. A mid-year failure reports the partial
-// ledger without closing it, so use only the closed years plus that ledger.
-export function totals(g: Game) {
-  const t = {
-    premium: g.y.premium,
-    claims: incurred(g.y),
-    costs: g.y.costs,
-    investments: g.y.investments,
-  };
-  for (const r of g.reports.slice(0, g.period)) {
-    t.premium += r.premium;
-    t.claims += r.claims;
-    t.costs += r.costs;
-    t.investments += r.investments;
-  }
-  return {
-    ...t,
-    underwriting: Math.round((t.premium - t.claims - t.costs) * 100) / 100,
-    profit:
-      Math.round((t.premium - t.claims - t.costs + t.investments) * 100) / 100,
-  };
 }
 export function result(g: Game) {
   const c = g.campaign;

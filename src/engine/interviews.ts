@@ -1,14 +1,11 @@
 import { incidents, type RecordEntry } from "../config/interviewScenes";
 import { makeStory, selectCase } from "./interviewStory";
-import {
-  openInterview,
-  skill,
-  type Game,
-  type Claim,
-  type Product,
-} from "./model";
-import { fraudDown } from "./systems";
+import type { Game, Claim, Product } from "./model";
 import { republic } from "./republic";
+import type { Assessment } from "./assessment";
+import type { CaseEffect } from "./interviewImpact";
+import { openInterview, skill } from "./state";
+import { fraudDown } from "./systemStatus";
 
 export const questionLimit = 3;
 export const interviewSpacing = 183;

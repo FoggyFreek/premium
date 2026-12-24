@@ -8,42 +8,36 @@ import {
   fraudMultiplier,
   unpaidRate,
 } from "./applicationRisk";
-import {
-  expectedLoss,
-  extraPrice,
-  protectionShare,
-  selectTerms,
-} from "./coverage";
+import { expectedLoss, protectionShare, selectTerms } from "./coverage";
 import { customerEffect, shoppingChance } from "./prevention";
 import { customerReason } from "./renewalReviews";
 import { caseModifier } from "./interviewImpact";
 import { awarenessForecast } from "./awareness";
-import { catalogueSize, costPressure, specialist } from "./growth";
-import { economicYear } from "./economy";
-import {
-  type Game,
-  type Person,
-  type Product,
-  type Params,
-  baseFrequency,
-  collectionFee,
-  marketFrequency,
-  marketDemand,
-  clamp,
-  skill,
-  baseDemand,
-  comparePrice,
-  protection,
-  regionFactor,
-  claimDetection,
-  quote,
-  world,
-  random,
-} from "./model";
-import { directReach } from "./partners";
+import { catalogueSize, specialist } from "./growth";
+import { economicYear, costPressure } from "./economy";
+import type { Game, Person, Product } from "./model";
 import { legalReach } from "./legal";
 import { deviceCost, excluded, perilProfile, demandFactor } from "./risk";
-import { employeeCapacity, bonus as research, fraudFactors } from "./systems";
+import { type Params, random, world, clamp } from "./core";
+import {
+  employeeCapacity,
+  bonus as research,
+  fraudFactors,
+} from "./systemStatus";
+import {
+  extraPrice,
+  protection,
+  regionFactor,
+  marketDemand,
+  comparePrice,
+  baseDemand,
+  marketFrequency,
+  baseFrequency,
+  quote,
+  collectionFee,
+} from "./formulas";
+import { skill, claimDetection } from "./state";
+import { directReach } from "./partnerReach";
 
 export type Request = {
   id: number;

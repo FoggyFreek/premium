@@ -1,16 +1,11 @@
-import {
-  baseFrequency,
-  clamp,
-  random,
-  world,
-  type Game,
-  type Person,
-} from "./model";
+import type { Game, Person } from "./model";
 import { hazardPeril } from "./localRisk";
 import { perilProfile, perilShares } from "./risk";
 import { protection } from "./prevention";
 import { preventionEstimate } from "./impact";
 import { yearOf, type Republic } from "./republic";
+import { random, world, clamp } from "./core";
+import { baseFrequency } from "./formulas";
 
 const kinds = ["pileup", "spree", "epidemic"] as const;
 type Kind = (typeof kinds)[number];

@@ -1,6 +1,7 @@
-import { create, type Action, type Params } from "./model";
+import { create, type Action } from "./model";
 import { tick } from "./tick";
 import { act } from "./actions";
+import type { Params } from "./core";
 
 export interface Playtest {
   seed: number;

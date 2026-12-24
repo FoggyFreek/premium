@@ -1,6 +1,6 @@
 import type { Game } from "./model";
-import { totals } from "./campaign";
 import world from "../config/world.json";
+import { totals } from "./state";
 
 export type Office = { level: 0 | 1 | 2; opens: number };
 export const officeNames = [

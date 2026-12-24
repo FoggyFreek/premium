@@ -1,6 +1,9 @@
 import { costPressure, economicYear } from "./economy";
 import { marketLevel } from "./marketCycle";
-import { type Game, marketBase, normal, skill, world } from "./model";
+import type { Game } from "./model";
+import { marketBase } from "./formulas";
+import { skill } from "./state";
+import { normal, world } from "./core";
 
 // Benchmark rates before the rivals' own reaction to the player. Both the
 // opening market and every published year are public, so anyone can see them.

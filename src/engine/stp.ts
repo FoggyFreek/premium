@@ -1,7 +1,8 @@
 import type { Game } from "./model";
 import { ownLiability } from "./legal";
 import { annualSalary } from "./markets";
-import { bonus, projectById, projectChain, stpReady } from "./systems";
+import { projectChain, stpReady } from "./systems";
+import { bonus, projectById } from "./systemStatus";
 
 export type StpDay = { day: number; reported: number; automated: number };
 export const stpDays = 90;

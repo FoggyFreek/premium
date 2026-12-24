@@ -1,7 +1,8 @@
-import { quote, type Game } from "./model";
-import { directReach } from "./partners";
+import type { Game } from "./model";
 import { monthStarts } from "./seasonality";
 import { buyer, competition } from "./underwriting";
+import { directReach } from "./partnerReach";
+import { quote } from "./formulas";
 
 // Simulation days start at 1 and every year has the same 365 days.
 function monthOf(day: number) {

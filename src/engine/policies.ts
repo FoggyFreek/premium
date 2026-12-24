@@ -1,0 +1,147 @@
+// Issuing policies and keeping the book totals in step with them.
+import { trackBook, trackNew } from "./analytics";
+import {
+  type Screening,
+  unpaidRate,
+  applicationRisk,
+  staffCheckFee,
+  conditionFee,
+} from "./applicationRisk";
+import { clamp } from "./core";
+import { collectionFee } from "./formulas";
+import { issueContract } from "./insuredValue";
+import type { Game, Person, Product } from "./model";
+import { moduleBook } from "./moduleBook";
+import { policyYear } from "./performance";
+import { complain, cost } from "./posting";
+import { deviceCost } from "./risk";
+import { operationsPaused } from "./systemStatus";
+import {
+  type Request,
+  screen,
+  reviewBatch,
+  autoConditions,
+  checksLeft,
+  manualThreshold,
+  record,
+} from "./underwriting";
+
+export function adjustBook(
+  g: Game,
+  a: Person,
+  sign: number,
+  through = g.day - 1,
+  terms?: Product,
+  screening?: Screening,
+) {
+  if (sign > 0) {
+    g.contracts[a.id] = issueContract(a, terms ?? g.products[a.line]!);
+    if (screening) g.contracts[a.id].screening = screening;
+  }
+  const held = g.contracts[a.id],
+    devices = deviceCost(held, a.line, a.segment);
+  if (sign < 0) {
+    const term = policyYear(g, a, through);
+    a.priorEarned = term.earned;
+    a.priorDays = term.policyDays;
+    delete g.contracts[a.id];
+  }
+  const n = sign * a.count;
+  if (held?.modules) moduleBook(g, a, held, n);
+  trackBook(g, a, n, held);
+  const unpaid = n * a.premium * unpaidRate(held.screening);
+  if (unpaid) g.feeSplit.unpaid = (g.feeSplit.unpaid ?? 0) + unpaid;
+  g.fees += n * devices + unpaid;
+  g.feeSplit.devices += n * devices;
+  // Partner policies pay the agreement's commission; delegated work leaves your teams.
+  if (held?.partner !== undefined) {
+    const fee = n * a.premium * (held.commission ?? 0);
+    g.fees += fee;
+    g.feeSplit.partners += fee;
+    g.partnerFees[held.partner] = (g.partnerFees[held.partner] ?? 0) + fee;
+    if (a.line === 7) {
+      if (held.bind) g.legal.bound += n;
+      if (held.settles) g.legal.delegated += n;
+    }
+    if (held.bind) g.delegated[0] += n;
+    if (held.settles) g.delegated[1] += n * g.p["freq" + a.line];
+  }
+  g.annual += a.premium * n;
+  g.policies += n;
+  const line = g.lines[a.line];
+  line.active += n;
+  line.annual = line.active ? line.annual + n * a.premium : 0;
+  g.exposure += n * g.p["freq" + a.line];
+  if (a.channel && held?.partner === undefined)
+    g.fees += n * a.premium * g.p.commission;
+}
+// Your acceptance rules decide: issue, refer to the desk or decline.
+export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
+  if (!renewal && operationsPaused(g)) return false;
+  const result = screen(a, g.rules, renewal);
+  q.reason = result.reason;
+  if (!renewal && result.mode === 0 && applicationRisk(a, false)) {
+    const week = reviewBatch(g.day);
+    if (autoConditions(g)) {
+      if (q.count <= checksLeft(g)) {
+        q.condition = true;
+        q.automated = true;
+        if (g.desk.checks?.week !== week) g.desk.checks = { week, used: 0 };
+        g.desk.checks.used += q.count;
+      } else q.reviewDay = week;
+    } else if (!g.teams[0].count && g.policies >= manualThreshold)
+      q.reviewDay = week;
+  }
+  if (result.mode === 0 && q.reviewDay === undefined) {
+    issue(g, q, g.day);
+    return true;
+  }
+  if (result.mode !== 2) g.desk.pending.push(q);
+  else {
+    record(g, q, "Declined");
+    if (result.bias) {
+      g.desk.discrimination = true;
+      g.desk.biased += q.count;
+      g.audit.evidence.excluded += q.count;
+      complain(g, "conduct");
+      g.ethics = clamp(g.ethics - 0.2, 0, 100);
+    }
+  }
+  return false;
+}
+// Partner transfers and partner-bound policies skip the acceptance desk log.
+export function issue(g: Game, q: Request, start: number, log = true) {
+  const a = g.agents[q.agent];
+  // Delegated binding and acquired portfolios keep the partner’s own screening.
+  const screening = log
+    ? applicationRisk(
+        a,
+        !!q.condition,
+        q.renewal ? autoConditions(g) : q.automated,
+      )
+    : undefined;
+  const review = g.impact.history[0];
+  if (
+    review &&
+    q.terms.partner === undefined &&
+    g.day < review.forecastStart + 90
+  )
+    review.issued += q.count;
+  if (!q.renewal) {
+    a.slot = g.book.length;
+    g.book.push(a.id);
+    a.joined = start;
+    if (screening?.condition)
+      cost(g, (q.automated ? staffCheckFee : conditionFee) * q.count, "checks");
+    const fee = screening?.condition ? 0 : collectionFee(a, q.count);
+    if (fee) cost(g, fee, "arrears");
+  } else g.lines[a.line].renewals += a.count;
+  a.renewed = start;
+  a.owner = 0;
+  a.years++;
+  a.count = q.count;
+  a.premium = q.premium;
+  adjustBook(g, a, 1, g.day - 1, q.terms, screening);
+  if (!q.renewal) trackNew(g, a);
+  if (log) record(g, q, "Accepted");
+}

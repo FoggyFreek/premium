@@ -1,18 +1,18 @@
-import { clamp, type Game, world } from "./model";
-import {
-  active,
-  commissionOf,
-  decline,
-  type Offer,
-  type PartnerFees,
-  resolve,
-  type Services,
-  terminate,
-} from "./partners";
-import { news } from "./actions";
+import type { Game } from "./model";
 import { covers, lineMeasures } from "./risk";
 import { legalCapacity, legalWork } from "./legal";
-import { juristTeam } from "./systems";
+import {
+  type PartnerFees,
+  type Services,
+  resolve,
+  terminate,
+  decline,
+  commissionOf,
+} from "./partnerAgreements";
+import { type Offer, active } from "./partnerReach";
+import { juristTeam } from "./systemStatus";
+import { world, clamp } from "./core";
+import { news } from "./posting";
 
 export const renewalDays = 30;
 export const maxDiscount = 60;

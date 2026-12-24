@@ -3,24 +3,10 @@ import {modulePayment,moduleReport} from "./moduleBook";
 import {assessment,canAssess,lossDetail,sample} from "./assessment";
 import {limitOf} from "./coverage";
 import {activeMeasures,perils} from "./risk";
-import { cost, news, reput, settle, processLegal } from "./actions";
 import { trackClaim } from "./analytics";
-import { costPressure } from "./growth";
 import { preventionEstimate } from "./impact";
 import { hazardPeril, localFrequency } from "./localRisk";
-import {
-  type Game,
-  type Person,
-  type Claim,
-  random,
-  normal,
-  clamp,
-  baseFrequency,
-  overdueClaims,
-  dailyReputationLoss,
-  longWaitDays,
-  world,
-} from "./model";
+import type { Game, Person, Claim } from "./model";
 import { partnerClaim, partnerSeverity } from "./partners";
 import { changeReserve } from "./performance";
 import { protection, recordLoss } from "./prevention";
@@ -34,18 +20,24 @@ import {
 } from "./republic";
 import { perilProfile, riskCeiling, PERILS } from "./risk";
 import { claimSeason } from "./seasonality";
-import {
-  stpLimit,
-  efficiency,
-  employeeCapacity,
-  fraudDown,
-  fraudFactors,
-  fraudLevel,
-  operationsPaused,
-} from "./systems";
+import { stpLimit } from "./systems";
 import { batchSize } from "./underwriting";
 import { startInterview } from "./interviews";
 import { recordStp } from "./stp";
+import { clamp, random, normal, world } from "./core";
+import {
+  fraudFactors,
+  fraudLevel,
+  operationsPaused,
+  fraudDown,
+  employeeCapacity,
+  efficiency,
+} from "./systemStatus";
+import { baseFrequency } from "./formulas";
+import { costPressure } from "./economy";
+import { news, cost, reput } from "./posting";
+import { settle, processLegal } from "./settlement";
+import { overdueClaims, longWaitDays, dailyReputationLoss } from "./state";
 
 // Claim multiplier of a hazard at one settlement.
 function lift(

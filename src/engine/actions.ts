@@ -1,82 +1,21 @@
-import { recordComplaint, type ComplaintSource } from "./audit";
-import {
-  applicationRisk,
-  conditionFee,
-  staffCheckFee,
-  unpaidRate,
-  type Screening,
-} from "./applicationRisk";
-import {
-  adviceWork,
-  legalCapacity,
-  legalFee,
-  referral,
-  settlementShare,
-} from "./legal";
-import { issueContract } from "./insuredValue";
+import { recordComplaint } from "./audit";
+import { applicationRisk } from "./applicationRisk";
 import { counterPartner, renewPartner } from "./partnerDeals";
-import {moduleBook,modulePayment} from "./moduleBook";
 import {attachRecords,defaultRuling,evaluate,validRuling,portion,solution,type Ruling} from "./assessment";
 import {validSchedule} from "./coverage";
-import { schedule, stop, customerEffect } from "./prevention";
-import { lastDay, logDecision } from "./journal";
+import { schedule, stop } from "./prevention";
+import { logDecision } from "./journal";
 import { officePreview } from "./offices";
 import { caseEffect, streakBonus } from "./interviewImpact";
 import { availableQuestions, boardFine, canExtend, extraTurnFee, refusalReasons, type Interview } from "./interviews";
 import { annualSalary, consultantTeam } from "./markets";
 import { hireSkill, introLine } from "./growth";
+import { type Game, type Action, create } from "./model";
+import { elect } from "./reinsurance";
+import { expire, record, reviewStart } from "./underwriting";
+import { sign, reviewDue, canAdjust } from "./partners";
 import {
-  type Game,
-  type Person,
-  collectionFee,
-  type Claim,
-  openInterview,
-  type Action,
-  type Product,
-  world,
-  events,
-  standard,
-  snapRegion,
-  random,
-  normal,
-  clamp,
-  skill,
-  claimDetection,
-  balance,
-  buyLimit,
-  shortLimit,
-  shortValue,
-  tradeFee,
-  lockedDays,
-  create,
-} from "./model";
-import { changeReserve, policyYear } from "./performance";
-import { elect, settleRecovery } from "./reinsurance";
-import {
-  expire,
-  record,
-  screen,
-  checksLeft,
-  autoConditions,
-  reviewBatch,
-  reviewStart,
-  manualThreshold,
-  type Request,
-} from "./underwriting";
-import {
-  sign,
-  decline,
-  terminate,
-  active,
-  reviewDue,
-  canAdjust,
-  partnerPlans,
-} from "./partners";
-import {
-  trackBook,
   trackLapse,
-  trackSettlement,
-  trackNew,
   runningStudies,
   monthOf,
   LINES,
@@ -85,323 +24,46 @@ import {
   focusFilters,
   needsGroups,
 } from "./analytics";
-import { deviceCost, flagMeasure, measureById } from "./risk";
+import { flagMeasure, measureById } from "./risk";
 import {
   setBacklog,
   stpCeiling,
   stpKeys,
   stpReady,
   sprintLimits,
-  ictTeam,
   safeSprintCapacity,
-  dataDown,
   focusReady,
-  fraudFactors,
-  operationsPaused,
-  cyberOutage,
   hotfix,
-  quarterOf,
   studyDays,
   studySlots,
   partnerWork,
 } from "./systems";
-export function recordInside(g: Game) {
-  if (g.lastInsideDay === g.day) return;
-  g.lastInsideDay = g.day;
-  g.audit.evidence.insider++;
-}
-export const news = (g: Game, message: string, interview?: number) => {
-  g.newsArchive.push({
-    day: lastDay(g),
-    headline: message,
-    ...(interview !== undefined && {interview}),
-  });
-  g.news.unshift(message);
-  g.news.length = Math.min(12, g.news.length);
-};
-export const reput = (g: Game, delta: number) => {
-  // Only gains taper. Good service at 90 earns a fifth of the credit at 50.
-  if (delta > 0 && g.rep > 50)
-    delta *= clamp(
-      (g.p.reputationMax - g.rep) / Math.max(1, g.p.reputationMax - 50),
-    );
-  g.rep = clamp(g.rep + delta, g.p.reputationMin, g.p.reputationMax);
-};
-// Item is a cost category from engine/statement.ts, or a split across several.
-export const cost = (
-  g: Game,
-  n: number,
-  item: string | Record<string, number>,
-) => {
-  g.y.costs += n;
-  g.cash -= n;
-  if (g.month) g.month.c += n;
-  const items = (g.y.items ??= {});
-  if (typeof item === "string") items[item] = (items[item] ?? 0) + n;
-  else for (const k in item) items[k] = (items[k] ?? 0) + item[k];
-};
-export function complain(g: Game, source: ComplaintSource) {
-  recordComplaint(g, source);
-  reput(g, g.p.complaint);
-}
-export function adjustBook(
-  g: Game,
-  a: Person,
-  sign: number,
-  through = g.day - 1,
-  terms?: Product,
-  screening?: Screening,
-) {
-  if (sign > 0) {
-    g.contracts[a.id] = issueContract(a, terms ?? g.products[a.line]!);
-    if (screening) g.contracts[a.id].screening = screening;
-  }
-  const held = g.contracts[a.id],
-    devices = deviceCost(held, a.line, a.segment);
-  if (sign < 0) {
-    const term = policyYear(g, a, through);
-    a.priorEarned = term.earned;
-    a.priorDays = term.policyDays;
-    delete g.contracts[a.id];
-  }
-  const n = sign * a.count;
-  if (held?.modules) moduleBook(g, a, held, n);
-  trackBook(g, a, n, held);
-  const unpaid = n * a.premium * unpaidRate(held.screening);
-  if (unpaid) g.feeSplit.unpaid = (g.feeSplit.unpaid ?? 0) + unpaid;
-  g.fees += n * devices + unpaid;
-  g.feeSplit.devices += n * devices;
-  // Partner policies pay the agreement's commission; delegated work leaves your teams.
-  if (held?.partner !== undefined) {
-    const fee = n * a.premium * (held.commission ?? 0);
-    g.fees += fee;
-    g.feeSplit.partners += fee;
-    g.partnerFees[held.partner] = (g.partnerFees[held.partner] ?? 0) + fee;
-    if (a.line === 7) {
-      if (held.bind) g.legal.bound += n;
-      if (held.settles) g.legal.delegated += n;
-    }
-    if (held.bind) g.delegated[0] += n;
-    if (held.settles) g.delegated[1] += n * g.p["freq" + a.line];
-  }
-  g.annual += a.premium * n;
-  g.policies += n;
-  const line = g.lines[a.line];
-  line.active += n;
-  line.annual = line.active ? line.annual + n * a.premium : 0;
-  g.exposure += n * g.p["freq" + a.line];
-  if (a.channel && held?.partner === undefined)
-    g.fees += n * a.premium * g.p.commission;
-}
-// Your acceptance rules decide: issue, refer to the desk or decline.
-export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
-  if (!renewal && operationsPaused(g)) return false;
-  const result = screen(a, g.rules, renewal);
-  q.reason = result.reason;
-  if (!renewal && result.mode === 0 && applicationRisk(a, false)) {
-    const week = reviewBatch(g.day);
-    if (autoConditions(g)) {
-      if (q.count <= checksLeft(g)) {
-        q.condition = true;
-        q.automated = true;
-        if (g.desk.checks?.week !== week) g.desk.checks = { week, used: 0 };
-        g.desk.checks.used += q.count;
-      } else q.reviewDay = week;
-    } else if (!g.teams[0].count && g.policies >= manualThreshold)
-      q.reviewDay = week;
-  }
-  if (result.mode === 0 && q.reviewDay === undefined) {
-    issue(g, q, g.day);
-    return true;
-  }
-  if (result.mode !== 2) g.desk.pending.push(q);
-  else {
-    record(g, q, "Declined");
-    if (result.bias) {
-      g.desk.discrimination = true;
-      g.desk.biased += q.count;
-      g.audit.evidence.excluded += q.count;
-      complain(g, "conduct");
-      g.ethics = clamp(g.ethics - 0.2, 0, 100);
-    }
-  }
-  return false;
-}
-// Partner transfers and partner-bound policies skip the acceptance desk log.
-export function issue(g: Game, q: Request, start: number, log = true) {
-  const a = g.agents[q.agent];
-  // Delegated binding and acquired portfolios keep the partner’s own screening.
-  const screening = log
-    ? applicationRisk(
-        a,
-        !!q.condition,
-        q.renewal ? autoConditions(g) : q.automated,
-      )
-    : undefined;
-  const review = g.impact.history[0];
-  if (
-    review &&
-    q.terms.partner === undefined &&
-    g.day < review.forecastStart + 90
-  )
-    review.issued += q.count;
-  if (!q.renewal) {
-    a.slot = g.book.length;
-    g.book.push(a.id);
-    a.joined = start;
-    if (screening?.condition)
-      cost(g, (q.automated ? staffCheckFee : conditionFee) * q.count, "checks");
-    const fee = screening?.condition ? 0 : collectionFee(a, q.count);
-    if (fee) cost(g, fee, "arrears");
-  } else g.lines[a.line].renewals += a.count;
-  a.renewed = start;
-  a.owner = 0;
-  a.years++;
-  a.count = q.count;
-  a.premium = q.premium;
-  adjustBook(g, a, 1, g.day - 1, q.terms, screening);
-  if (!q.renewal) trackNew(g, a);
-  if (log) record(g, q, "Accepted");
-}
-type ClaimsPartner = (typeof world.partners)[number] | null;
-
-function flagClaim(
-  g: Game,
-  line: number,
-  choice: string,
-  agent: ClaimsPartner,
-  fraud: boolean,
-) {
-  if (choice === "Investigate") return true;
-  if (choice !== "Auto" && !agent) return false;
-  if (!agent && cyberOutage(g)) {
-    random(g); // Preserve the automatic screening draw during an outage.
-    return false;
-  }
-  const chance = agent ? agent.claims.detect : claimDetection(g, line);
-  if (fraud) return random(g) < chance;
-  const strict = (g.rules.strict - 50) / 100;
-  const multiplier = agent ? 0.5 : (1 + strict * 1.9) * fraudFactors(g).flags;
-  return random(g) < g.p.falseFlag * multiplier;
-}
-
-function recordService(g: Game, q: Claim, flag: boolean) {
-  const { p } = g,
-    age = g.day - q.day,
-    a = g.agents[q.agent];
-  if (age <= p.rush && !flag) {
-    reput(g, p.fast);
-    a.service = p.serviceFast;
-  }
-  if (age > p.late) {
-    reput(g, p.slow);
-    a.service = p.serviceLate;
-    if (
-      random(g) <
-      0.12 * (1 - customerEffect(g, a, q.partner ?? -1, "complaints"))
-    )
-      complain(g, "claims");
-  }
-}
-
-// Every reserve released on a claim passes through here, paid or refused.
-function releaseReserve(g: Game, q: Claim, amount: number) {
-  changeReserve(g, g.agents[q.agent], -amount);
-  trackSettlement(g, q, 0, amount);
-}
-
-function payClaim(
-  g: Game,
-  q: Claim,
-  flag: boolean,
-  agent: ClaimsPartner,
-  verdict?: "grant" | "overturned",
-) {
-  const a = g.agents[q.agent];
-  if (flag) {
-    reput(g, g.p.falseLoss);
-    a.service = -0.1;
-  }
-  const share = verdict
-    ? 1
-    : (agent?.claims.leakage ?? (g.rules.hide ? 1 - g.p.exclusion : 1));
-  const fraction = q.legal ? settlementShare(g, q) : 1;
-  const paid = Math.round(q.amount * share * fraction * 100) / 100;
-  q.paid = paid;
-  a.ytdPaid += paid;
-  g.lines[q.line].paid += paid;
-  g.y.claims += paid;
-  g.cash -= paid;
-  a.paid += paid;
-  trackSettlement(g, q, paid, 0);
-  q.status = !fraction
-    ? "No liability"
-    : fraction < 1
-      ? "Partial liability"
-      : flag
-        ? "Cleared & paid"
-        : "Paid";
-
-  if (!q.fraud && verdict !== "overturned") recordService(g, q, flag);
-}
-
-function recoverClaim(g: Game, q: Claim) {
-  const recovery = settleRecovery(g, q);
-  if (recovery?.xl) {
-    if (!g.y.items.xlRecovery)
-      news(g, "Event XL · First reimbursement this year");
-    cost(g, -recovery.xl, "xlRecovery");
-  }
-  if (recovery?.stop) {
-    if (!g.y.items.stopRecovery)
-      news(g, "Stop-loss · First reimbursement this year");
-    cost(g, -recovery.stop, "stopRecovery");
-  }
-  return recovery ? recovery.stop + recovery.xl : 0;
-}
-
-function recordEventSettlement(
-  g: Game,
-  q: Claim,
-  paid: number,
-  repChange: number,
-) {
-  // Follow each event's claims past the reporting boundary. The quarterly
-  // totals above always belong to the quarter in which settlement happened.
-  if (q.hazard === undefined) return;
-  const impact = g.impact.current;
-  const origin = quarterOf(q.day);
-  const report =
-    origin === impact.quarter
-      ? impact
-      : g.impact.history.find((r) => r.quarter === origin);
-  const event = report?.hazards[q.hazard];
-  if (event) {
-    event.settled++;
-    event.paid += paid;
-    event.days += g.day - q.day;
-    event.rep += repChange;
-  }
-}
-
-function recordSettlement(g: Game, q: Claim, flag: boolean, repChange: number) {
-  modulePayment(g,q);
-  const impact = g.impact.current,
-    age = g.day - q.day,
-    paid = q.paid ?? 0;
-  impact.settled++;
-  impact.paid += paid;
-  impact.claimRep += repChange;
-  recordEventSettlement(g, q, paid, repChange);
-  if (q.status === "Fraud caught") impact.fraud += q.amount;
-  if (!q.fraud && q.status !== "Refused" && q.status !== "Refusal overturned") {
-    if (flag) impact.falseFlags++;
-    if (age <= g.p.rush && !flag) impact.fast++;
-    if (age > g.p.late) impact.late++;
-  }
-  g.recent.unshift(q);
-  if (g.recent.length > 80) g.recent.pop();
-}
+import {
+  releaseReserve,
+  payClaim,
+  recoverClaim,
+  recordSettlement,
+  settle,
+} from "./settlement";
+import { complain, cost, reput, news, recordInside } from "./posting";
+import {
+  openInterview,
+  shortValue,
+  tradeFee,
+  lockedDays,
+  shortLimit,
+  buyLimit,
+  skill,
+} from "./state";
+import { operationsPaused, dataDown, ictTeam } from "./systemStatus";
+import { events, clamp, world, balance, normal } from "./core";
+import { snapRegion, standard } from "./formulas";
+import { adjustBook, issue } from "./policies";
+import { active, partnerPlans } from "./partnerReach";
+import { decline, terminate } from "./partnerAgreements";
+export * from "./posting";
+export * from "./policies";
+export * from "./settlement";
 
 // A refusal remains reserved until review. Only this final step moves money,
 // credits the original treaty and publishes the finding to recent decisions.
@@ -642,82 +304,6 @@ function interviewAction(
     const reason = refusalReasons(c).find((r) => r.id === a.citation);
     if (reason) c.refusal = { citation: reason.id, reason: reason.label };
   }
-}
-
-// Release the original reserve and credit the original treaty only on completion.
-function finishLegal(g: Game, q: Claim, external: boolean) {
-  const file = q.legal!;
-  file.route = external ? "External" : "Internal";
-  if (external) {
-    cost(g, file.units * legalFee, "legal");
-    g.legal.external += file.units;
-  } else {
-    g.legal.internal += file.units;
-    g.legal.credit -= file.units;
-  }
-  const before = g.rep;
-  releaseReserve(g, q, q.amount);
-  payClaim(g, q, file.flag, null);
-  recoverClaim(g, q);
-  recordSettlement(g, q, file.flag, g.rep - before);
-}
-export function processLegal(g: Game) {
-  // Bank at most a week of capacity, with enough room for one complex case.
-  const daily = g.rules.legal ? (legalCapacity(g) - adviceWork(g)) / 365 : 0;
-  g.legal.credit = daily
-    ? Math.min(Math.max(4, daily * 7), g.legal.credit + daily)
-    : 0;
-  for (let i = 0; i < g.queue.length; i++) {
-    const q = g.queue[i];
-    if (!q.legal) continue;
-    const external = g.legal.credit < q.legal.units;
-    if (external && g.rules.legal === 2) break;
-    g.queue.splice(i--, 1);
-    finishLegal(g, q, external);
-  }
-}
-export function settle(g: Game, q: Claim, choice = "Auto") {
-  const before = g.rep,
-    { p, rules: r } = g,
-    a = g.agents[q.agent],
-    fraud = !!q.fraud;
-  // A partner with claims authority settles on its own standards.
-  const agent = choice === "Partner" ? world.partners[q.partner!] : null;
-  const flag = flagClaim(g, q.line, choice, agent, fraud);
-  if (choice === "Investigate") cost(g, p.audit, "investigations");
-  const abuse =
-    choice === "Auto" &&
-    ((r.deny && random(g) < p.denial) || (r.accuse && random(g) < p.mislabel));
-  if (q.line === 7 && q.amount > 0 && !(flag && fraud) && !abuse) {
-    q.legal = referral(g, q, flag);
-    if (agent) {
-      q.legal.route = "Delegated";
-      g.legal.partner += q.legal.units;
-    } else {
-      if (!g.rules.legal) return finishLegal(g, q, true);
-      q.status = "Legal review";
-      // Preserve arrival order for the overdue-claims binary search.
-      const index = g.queue.findIndex(
-        (other) =>
-          other.day > q.day || (other.day === q.day && other.id > q.id),
-      );
-      g.queue.splice(index < 0 ? g.queue.length : index, 0, q);
-      return;
-    }
-  }
-  releaseReserve(g, q, q.amount);
-  q.paid = 0;
-  if ((flag && fraud) || abuse) {
-    if (!abuse) a.caught++;
-    q.status = abuse ? "Refused" : "Fraud caught";
-    if (!fraud) {
-      g.audit.evidence.refused++;
-      complain(g, "conduct");
-      a.service = -0.5;
-    }
-  } else payClaim(g, q, flag, agent);
-  recoverClaim(g, q);
-  recordSettlement(g, q, flag, g.rep - before);
 }
 
 export function respond(

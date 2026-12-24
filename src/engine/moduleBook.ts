@@ -1,11 +1,6 @@
 import type { Game, Person, Product, Claim } from "./model";
-import {
-  catalogue,
-  extraPrice,
-  settleLoss,
-  moduleEstimate,
-  limitOf,
-} from "./coverage";
+import { catalogue, settleLoss, moduleEstimate, limitOf } from "./coverage";
+import { extraPrice } from "./formulas";
 
 export type ModuleRow = {
   line: number;
