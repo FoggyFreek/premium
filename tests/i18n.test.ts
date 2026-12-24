@@ -140,6 +140,7 @@ test("Dutch uses local insurance vocabulary, units and nested saved text", (t) =
   assert.equal(company("  Test BV  "), "  Test BV  ");
   assert.equal(company(undefined), undefined);
   assert.equal(money(25000), "€ 25.000");
+  assert.equal(money(0, true), "€ 0");
   assert.equal(scoreMoney(1010.25), "€ 1.010,25");
   assert.equal(pct(93.7), "93,7%");
   assert.equal(grouped(7654), "7.654");
@@ -150,6 +151,8 @@ test("Dutch uses local insurance vocabulary, units and nested saved text", (t) =
     "Matching stock. Repair for €1,300.",
   );
   assert.equal(pct(93.7), "93.7%");
+  assert.equal(money(100000, true), "€100K");
+  assert.equal(money(479810, true), "€479.81K");
 });
 
 test("company setup remembers the language without changing player input or the save", async (t) => {

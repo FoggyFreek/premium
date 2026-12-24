@@ -11,6 +11,7 @@ import {
   type Params,
 } from "./model";
 import { horizons, rankedSeed } from "../config/challenges";
+import type { CompanyLogo } from "../config/logos";
 export { challenges, horizons, rankedSeed } from "../config/challenges";
 
 export const sandboxFields = [
@@ -64,6 +65,7 @@ export type Setup = {
   name: string;
   years: number;
   mode: "ranked" | "sandbox";
+  logo?: CompanyLogo;
   settings?: Params;
 };
 export function startCompany(setup: Setup, seed: number, id: string) {
@@ -98,6 +100,7 @@ export function startCompany(setup: Setup, seed: number, id: string) {
     years,
     name: setup.name.trim().slice(0, 40) || "Valdoria Mutual",
     started: Date.now(),
+    ...(setup.logo && { logo: setup.logo }),
   };
   return game;
 }

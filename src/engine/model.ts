@@ -1,5 +1,6 @@
 import { claimFrequencyFactor } from "./applicationRisk";
 import type { Office } from "./offices";
+import type { CompanyLogo } from "../config/logos";
 import type { Contract } from "./insuredValue";
 import {extraPrice, type Module} from "./coverage";
 import { underwritingRatio, lineLedger, type LineYear } from "./performance";
@@ -491,6 +492,8 @@ export type Campaign = {
   years: number;
   started: number;
   finished?: number;
+  // Missing from companies founded before logos were added.
+  logo?: CompanyLogo;
 };
 
 export function create(seed: number, params = defaults) {

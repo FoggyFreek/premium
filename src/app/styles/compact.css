@@ -21,7 +21,7 @@
   .brand {
     font-size: 13px;
   }
-  .brand img {
+  .brand :is(img, svg) {
     width: 20px;
   }
   .date {
