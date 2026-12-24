@@ -2,7 +2,8 @@ import LZ from "lz-string";
 import { useSyncExternalStore } from "react";
 import { Screen, type ScreenId } from "../lib/screens";
 import type { Plan } from "../engine/prevention";
-import { archive, historyRows } from "./archive";
+import { archive, historyRows, packedRun } from "./archive";
+import type { Run } from "../lib/runs";
 import { logDecision } from "../engine/journal";
 import { rankedSeed, startCompany, type Setup } from "../engine/campaign";
 import {
@@ -124,26 +125,33 @@ export function telemetry() {
     ending: game.ending,
   });
 }
+const decisions = () =>
+  logs
+    .filter((entry) => entry.kind === "decision")
+    .map(({ day, action }) => [day, action]) as Run;
 let writing = Promise.resolve();
 // Long campaigns can exceed localStorage's
 // quota. Compress off the UI thread, flushing synchronously on page exit.
 let compressor: Worker | undefined;
 let saveRevision = 0;
-function writeSave(value: string) {
+function writeSave(value: string, log: string) {
   localStorage.setItem(saveKey, value);
-  localStorage.setItem(logKey, JSON.stringify(logs));
+  localStorage.setItem(logKey, log);
   storageWarning = "";
 }
 function save(flush = false) {
   const revision = ++saveRevision;
   try {
     const raw = serializeGame(game);
+    // Taken with the game. Decisions made while a worker compresses the save
+    // must not end up in the log of an older day.
+    const log = JSON.stringify(logs);
     try {
-      writeSave(raw);
+      writeSave(raw, log);
     } catch (error) {
       if ((error as Error).name !== "QuotaExceededError") throw error;
       if (flush || typeof Worker === "undefined") {
-        writeSave("lz:" + LZ.compressToUTF16(raw));
+        writeSave("lz:" + LZ.compressToUTF16(raw), log);
       } else {
         compressor ??= new Worker(new URL("./saveWorker.ts", import.meta.url), {
           type: "module",
@@ -151,7 +159,7 @@ function save(flush = false) {
         compressor.onmessage = ({ data }) => {
           if (data.revision !== saveRevision) return;
           try {
-            writeSave("lz:" + data.compressed);
+            writeSave("lz:" + data.compressed, log);
           } catch {
             storageWarning = "Autosave failed · Check browser storage";
           }
@@ -458,7 +466,7 @@ function finish() {
   clearTimeout(timer);
   save(true);
   archiveStatus = "saving";
-  pending = archive(game).then(
+  pending = archive(game, decisions()).then(
     () => {
       archiveStatus = "saved";
       update();
@@ -475,6 +483,10 @@ function finish() {
 export function retryArchive() {
   void finish()?.catch(() => {});
   update();
+}
+export async function archivedRun(id: string) {
+  await pending;
+  return packedRun(id);
 }
 export async function archivedRows() {
   await pending;

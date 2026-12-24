@@ -1,11 +1,11 @@
 import balance from "../../balance.json";
 import { challenges } from "../../src/config/challenges";
-import type { Submission, Score } from "../../src/lib/scores";
+import type { Pending, Submission, Score } from "../../src/lib/scores";
 
 // Only the D1 operations needed here. Local development uses the same SQL.
 type Database = {
   prepare(sql: string): {
-    bind(...args: (string | number)[]): {
+    bind(...args: (string | number | null)[]): {
       all<T>(): Promise<{ results: T[] }>;
     };
   };
@@ -31,6 +31,12 @@ function amount(n: unknown): n is number {
   return typeof n === "number" && Math.abs(n) <= 1e12;
 }
 
+// Room for the decisions of a 20-year company, well below D1's 2 MB row limit.
+const largestBody = 500_000;
+// Runs wait here until someone replays them. Refuse new ones rather than fill
+// the database when nobody does.
+const longestQueue = 500;
+
 function validate(data: unknown) {
   if (!data || typeof data !== "object") return;
   const s = data as Partial<Submission>;
@@ -52,11 +58,13 @@ function validate(data: unknown) {
     s.eligible !== true ||
     !s.policies ||
     !Number.isSafeInteger(s.policies) ||
-    s.policies < 1
+    s.policies < 1 ||
+    typeof s.run !== "string" ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(s.run)
   )
     return;
 
-  // Aggregate checks only. Annual eligibility is attested by the game.
+  // Quick checks only. scripts/verifyScores.ts replays the decisions later.
   const { premium, claims, costs, investments } = s;
   if (
     !amount(premium) ||
@@ -70,41 +78,103 @@ function validate(data: unknown) {
   const underwriting = premium - claims - costs;
   if (Math.round(underwriting * 100) <= 0) return;
   const cents = Math.round((underwriting + investments) * 100);
-  return [s.id, s.version, challenge.years, nickname, company, cents];
+  return [s.id, s.version, challenge.years, nickname, company, cents, s.run];
 }
 
-async function submit(request: Request, db: Database) {
+async function body(request: Request, limit: number) {
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
-    return json(null, 415);
-  if (!request.body) return json(null, 400);
+    return 415;
+  if (!request.body) return 400;
   const reader = request.body.getReader();
-  const buffer = new Uint8Array(2048);
-  let length = 0;
+  const decoder = new TextDecoder();
+  let length = 0,
+    text = "";
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    if (length + value.length > buffer.length) {
-      void reader.cancel();
-      return json(null, 413);
-    }
-    buffer.set(value, length);
     length += value.length;
+    if (length > limit) {
+      void reader.cancel();
+      return 413;
+    }
+    text += decoder.decode(value, { stream: true });
   }
-  let data;
   try {
-    data = JSON.parse(new TextDecoder().decode(buffer.subarray(0, length)));
+    return { data: JSON.parse(text + decoder.decode()) as unknown };
   } catch {
-    return json(null, 400);
+    return 400;
   }
-  const values = validate(data);
+}
+
+async function submit(request: Request, db: Database) {
+  const sent = await body(request, largestBody);
+  if (typeof sent === "number") return json(null, sent);
+  const values = validate(sent.data);
   if (!values) return json(null, 400);
+  const waiting = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM scores WHERE run IS NOT NULL AND id <> ?",
+    )
+    .bind(values[0])
+    .all<{ n: number }>();
+  if (waiting.results[0].n >= longestQueue) return json(null, 503);
   const { results } = await db
     .prepare(
-      "INSERT INTO scores(id, version, years, nickname, company, cents) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING id",
+      "INSERT INTO scores(id, version, years, nickname, company, cents, run) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING id",
     )
     .bind(...values)
     .all();
   return json(null, results.length ? 201 : 409);
+}
+
+// The checker proves itself with a secret. Comparing digests takes the same
+// time whatever was sent.
+async function trusted(request: Request, token?: string) {
+  if (!token) return false;
+  const digest = async (value: string) =>
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
+    );
+  const [sent, expected] = await Promise.all([
+    digest(request.headers.get("authorization") ?? ""),
+    digest("Bearer " + token),
+  ]);
+  return sent.reduce((n, byte, i) => n | (byte ^ expected[i]), 0) === 0;
+}
+
+async function queue(db: Database) {
+  const { results } = await db
+    .prepare(
+      "SELECT id, years, nickname, cents, run FROM scores WHERE version = ? AND checked = 0 AND run IS NOT NULL ORDER BY entry LIMIT 5",
+    )
+    .bind(balance.version)
+    .all<Pending>();
+  return json({ version: balance.version, runs: results });
+}
+
+// A replayed run publishes the score its decisions earned and drops the log.
+// Anything else leaves the board but keeps its log for another look.
+async function decide(request: Request, db: Database) {
+  const sent = await body(request, 2048);
+  if (typeof sent === "number") return json(null, sent);
+  const { id, cents } = (sent.data ?? {}) as { id?: unknown; cents?: unknown };
+  if (
+    typeof id !== "string" ||
+    (cents !== null && !Number.isSafeInteger(cents))
+  )
+    return json(null, 400);
+  const { results } = await (
+    cents === null
+      ? db
+          .prepare("UPDATE scores SET checked = 2 WHERE id = ? RETURNING id")
+          .bind(id)
+      : db
+          .prepare(
+            "UPDATE scores SET checked = 1, cents = ?, run = NULL WHERE id = ? RETURNING id",
+          )
+          .bind(cents as number, id)
+  ).all();
+  return json(null, results.length ? 200 : 404);
 }
 
 export async function onRequest({
@@ -112,14 +182,19 @@ export async function onRequest({
   env,
 }: {
   request: Request;
-  env: { SCORES?: Database };
+  env: { SCORES?: Database; VERIFY_TOKEN?: string };
 }) {
   const db = env.SCORES;
   if (!db) return json(null, 503);
   try {
     if (request.method === "POST") return await submit(request, db);
-    if (request.method !== "GET") return json(null, 405);
     const query = new URL(request.url).searchParams;
+    const checking = request.method === "GET" && query.has("queue");
+    if (request.method === "PUT" || checking) {
+      if (!(await trusted(request, env.VERIFY_TOKEN))) return json(null, 403);
+      return await (checking ? queue(db) : decide(request, db));
+    }
+    if (request.method !== "GET") return json(null, 405);
     const years = Number(query.get("years"));
     const version = query.get("version") ?? balance.version;
     if (
@@ -127,9 +202,10 @@ export async function onRequest({
       !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version)
     )
       return json(null, 400);
+    // Replayed scores come first, so an invented one can never top the board.
     const { results: scores } = await db
       .prepare(
-        "SELECT id, nickname, company, cents FROM scores WHERE version = ? AND years = ? ORDER BY cents DESC, entry LIMIT 100",
+        "SELECT id, nickname, company, cents, checked FROM scores WHERE version = ? AND years = ? AND checked <> 2 ORDER BY checked DESC, cents DESC, entry LIMIT 100",
       )
       .bind(version, years)
       .all<Score>();

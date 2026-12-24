@@ -27,7 +27,7 @@ test("a logo stays cosmetic, reaches local results and is left out of shared sco
   assert.ok(!("logo" in plain.campaign!));
   assert.deepEqual(result(branded).logo, logo);
   assert.ok(
-    !JSON.stringify(submission(result(branded), "Me")).includes("eagle"),
+    !JSON.stringify(submission(result(branded), "Me", "")).includes("eagle"),
   );
   assert.deepEqual(
     { ...branded, campaign: null },

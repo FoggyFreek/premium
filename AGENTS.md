@@ -42,7 +42,9 @@ Inside `src/`, a file may import from its own layer or any layer to its left. Fe
 
 `config ← engine ← lib ← stores ← components ← features ← app` (entry `main.tsx`)
 
-- **New player action:** extend `Action` in `engine/model.ts`, validate and apply it in `act` (`engine/actions.ts`) and describe it in `engine/journal.ts`. Components read `useGame()` and call `dispatch` in `stores/game.ts`, which logs, acts, notifies and autosaves.
+- **Engine modules:** runtime imports inside `engine/` never form a loop, and the same test enforces it. Import shared helpers from where they live: `core` (config, randomness), `formulas` (pricing and claims maths), `state` (read-only questions about a game), `systemStatus`, `posting` (news, money, reputation), `policies`, `settlement`, `partnerReach` and `partnerAgreements`. `model`, `actions`, `systems` and `partners` re-export them for code outside the engine. Use `import type` for types from `model`.
+- **New player action:** extend `Action` in `engine/model.ts`, validate and apply it in `act` (`engine/actions.ts`), describe it in `engine/journal.ts` and give it a shape in `engine/validAction.ts`. `act` returns whether it accepted the decision, and a refusal must leave the game untouched. Components read `useGame()` and call `dispatch` in `stores/game.ts`, which logs, acts, notifies and autosaves. Refused decisions stay out of the timeline and replay log.
+- **Browser day:** `stores/day.ts` plays one day and lists the reasons to stop, without a clock, storage or screen. The timer and the player's screen stay in `stores/game.ts`.
 - **Store tests:** set up jsdom before importing `stores/game.ts`. Importing it loads saves and starts the clock. Browser pauses and the unattended `tick` defaults are separate paths, so test each.
 - **New screen:** append a stable ID and label in `lib/screens.ts` (sessions and telemetry depend on them). Then update `app/panels.ts`, `app/Sidebar.tsx`, `features/learning/lessons.ts` and `tests/navigation.test.ts`. Load colocated CSS through `app/styles/index.css`, keeping its order.
 - **Map rendering:** when the fixed geography or artwork through the rivers changes, regenerate `src/features/map/terrain.webp` from the reference page's terrain export using the encoder settings in [its source](tests/atlas-reference.html). Check the displayed grain seed against `grainSeed` in `atlas.ts`. Roads, translated labels and paper grain are drawn at runtime. Run `atlas`, `labelLayout`, `mapSelection` and `demographics` tests.
@@ -56,24 +58,25 @@ Modules are `src/engine/*.ts`. Tests are `tests/*.test.ts`.
 | Atlas and history         | `geo`, `republic`, `eras`, `eraResearch`, `eraContext`                    | `statistics`, `eras`, `eraResearch`, `eraContext`, `historyReplay` |
 | Perils and events         | `risk`, `localRisk`, `seasonality`, `regionalEvents`, `concentration`     | `localRisk`, `seasonality`, `concentration`                        |
 | Weather                   | `weather`, `temperature`                                                  | `weather`                                                          |
+| Shared engine helpers     | `core`, `formulas`, `state`, `posting`                                    | `architecture`, `engine`, `refusals`                               |
 | Products and pricing      | `productResearch`, `coverage`, `moduleBook`, `underwriting`               | `pricing`, `coverage`, `specialist`, `demand`                      |
-| Applications and partners | `partners`, `issue` and `adjustBook` in `actions`                         | `underwriting`, `partners`, `partnerUI`, `accounting`              |
-| Claims and disputes       | `claims`, `assessment`, `interviews`, `interviewStory`, `interviewImpact` | `coverage`, `interviews`, `interviewUI`                            |
+| Applications and partners | `partners`, `partnerDeals`, `issue` and `adjustBook` in `policies`        | `underwriting`, `partners`, `partnerUI`, `accounting`              |
+| Claims and disputes       | `claims`, `settlement`, `assessment`, `interviews`, `interviewImpact`     | `claimStreams`, `coverage`, `interviews`, `interviewUI`            |
 | Accounts and treaties     | `performance`, `statement`, `reinsurance`, `review`                       | `accounting`, `statement`, `reinsurance`, `performance`            |
 | Data room and studies     | `analytics`, `cohorts`, `triangle`, `recommendations`                     | `analytics`, `filters`, `triangle`, `dataRoom`                     |
 | Prevention campaigns      | `initiatives`, `prevention`, `awareness`, `impact`                        | `prevention`, `awareness`, `impact`                                |
-| Staffing, R&D and outages | `hr`, `growth`, `systems`, `../config/systems.json`                       | `hr`, `resignations`, `workforce`, `backlog`, `systems`            |
+| Staffing, R&D and outages | `hr`, `growth`, `systems`, `systemStatus`, `../config/systems.json`       | `hr`, `resignations`, `workforce`, `backlog`, `systems`            |
 | Trading, news and audits  | `markets`, `allocation`, `marketNews`, `audit`                            | `markets`, `shorts`, `allocation`, `paper`, `decisions`, `audit`   |
-| Companies and rankings    | `campaign`, `../config/challenges.ts`, `../lib/scores.ts`                 | `campaign`, `scores`, `sharedBoard`                                |
-| Daily loop and saves      | `model` (`create`), `tick`, `replay`, `../stores/save.ts`                 | `engine`, `clock`, `save`, `saveReset`, `journal`                  |
+| Companies and rankings    | `campaign`, `validAction`, `../config/challenges.ts`, `../lib/runs.ts`    | `campaign`, `scores`, `sharedBoard`, `runs`                        |
+| Daily loop and saves      | `model` (`create`), `tick`, `replay`, `../stores/day.ts`, `save.ts`       | `engine`, `day`, `clock`, `save`, `saveReset`, `journal`           |
 
 ## Simulation invariants
 
-- **Determinism:** `create` (`model.ts`) builds a `Game` and `tick` (`tick.ts`) advances one day. Keep the stage order, random stream IDs and draw order. Previews must leave state and the RNG untouched. After touching any of these, replay fixed seeds and action logs across the affected boundary.
+- **Determinism:** `create` (`model.ts`) builds a `Game` and `tick` (`tick.ts`) advances one day. Keep the stage order, random stream IDs and draw order. Previews must leave state and the RNG untouched. `stream` (`core.ts`) restarts the generator from the seed, day, channel and entity. Claims use one stream per household, so a change to one customer cannot reroll the others. Give a new source of chance its own channel. After touching any of these, replay fixed seeds and action logs across the affected boundary.
 - **History:** `republic(seed)` caches future years, so never mutate its output. Read history with `countryStatistics(g)` and the `published(g.period)` cutoff. Base player-facing estimates on published data only.
 - **Policies:** each household stands for `count` policies. Product edits leave pending quotes and issued terms unchanged. Specialist reach affects new direct sales only. Direct renewals keep group size. Keep book slots, module totals, exposure, fees and delegated work in step.
 - **Claims:** reserve both claim queues at report and release each amount exactly once. Disputed balances stay reserved through review. Late settlements use the original treaty.
-- **Money:** the Data room uses reported losses and statements use incurred losses. Only the claim triangle follows settlement in the Data room. Release reserves through `releaseReserve` (`actions.ts`) so it stays reconciled with the ledger. Route every expense through `cost` (`actions.ts`) and give it a category in `statement.ts`. Totals count closed years plus the open ledger once, even when the run fails.
+- **Money:** the Data room uses reported losses and statements use incurred losses. Only the claim triangle follows settlement in the Data room. Release reserves through `releaseReserve` (`settlement.ts`) so it stays reconciled with the ledger. Route every expense through `cost` (`posting.ts`) and give it a category in `statement.ts`. Totals count closed years plus the open ledger once, even when the run fails.
 - **Balance:** for ranked challenge or simulation changes, bump `version` in [balance.json](balance.json) and record reproducible comparisons (same seeds and settings) in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
 
 ## Balance benchmarks
@@ -128,7 +131,7 @@ When keeping a change, bump `version` in `balance.json` and record the table and
 - `stores/save.ts` regenerates households from seed and initial parameters and stores only the positional `mutable` rows, which must have exact lengths. Changing rows, config indices, persistent IDs or packed cohort keys/scales breaks existing saves.
 - Don't write migration or legacy-restore code. When the format changes, raise `saveVersion` in `stores/save.ts`. **This deletes older active saves and logs on load.**
 - After save changes, run `save`, `saveReset` and the replay tests, covering plain and compressed round trips.
-- Keep IndexedDB archives (`stores/archive.ts`), career awards (`stores/career.ts`) and telemetry separate. [Score sharing](functions/api/scores.ts) is opt-in: Vite dev uses SQLite and Pages uses the D1 binding `SCORES`.
+- Keep IndexedDB archives (`stores/archive.ts`), career awards (`stores/career.ts`) and telemetry separate. [Score sharing](functions/api/scores.ts) is opt-in: Vite dev uses SQLite and Pages uses the D1 binding `SCORES`. A finished company's decisions are archived with it and sent along, so `scripts/verifyScores.ts` can [replay the score](README.md#checking-shared-scores).
 
 ## Dutch and English
 

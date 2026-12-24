@@ -1,6 +1,6 @@
 import type { Result } from "../engine/campaign";
 
-export function submission(r: Result, nickname: string) {
+export function submission(r: Result, nickname: string, run: string) {
   return {
     id: r.id,
     nickname,
@@ -16,11 +16,17 @@ export function submission(r: Result, nickname: string) {
     claims: r.claims,
     costs: r.costs,
     investments: r.investments,
+    run,
   };
 }
 
 export type Submission = ReturnType<typeof submission>;
 export type Score = Pick<Submission, "id" | "nickname" | "company"> & {
   cents: number;
+  // 1 once a replay of the decisions has produced this score.
+  checked: number;
 };
+// A shared run waiting for its replay.
+export type Pending = Pick<Score, "id" | "nickname" | "cents"> &
+  Pick<Submission, "years" | "run">;
 export type Board = { scores: Score[]; versions: string[] };

@@ -50,7 +50,9 @@ To practise The Founder, select its ranked card, switch to **Sandbox** and click
 
 Choose **Share score** after a qualifying finish or open **Leaderboards → Global** to submit an archived result from the current balance version. Enter a nickname once per browser. Anyone with the game link can see the top 100 runs for each term and version. Click **Refresh** to see new scores. The earliest submission wins a tie. **Local** still works offline.
 
-Sharing is optional. The server checks the ranked challenge and aggregate financial figures, then stores the run ID, nickname, company name, term, version and net profit. Each run can be posted once. Saves and telemetry stay on your device. Nicknames are unverified and the server trusts the game's eligibility report, so use the board for friendly competition.
+Sharing is optional. It sends the run ID, nickname, company name, term, version, financial totals and the list of decisions you made. Each run can be posted once. Saves and telemetry stay on your device. Nicknames are unverified.
+
+A new score says **Not checked yet**. The owner of the site then [replays the decisions](#checking-shared-scores) from the official start. A replayed score is the profit those decisions really earn, whatever the browser reported, and ranks above scores that are still waiting. Runs that can't be reproduced leave the board. The decisions are deleted once a replay succeeds.
 
 ## Playing guide and experiments
 
@@ -88,6 +90,21 @@ Replay applies decisions in order and reports screen time, responses, studies, p
 On Node 24 or 22.13+, `npm run dev` serves the score API using SQLite in `reports/scores.sqlite`. Two browser profiles on the same dev server share this test board. Node 22.12 requires the experimental SQLite flag for the board. The static preview has no API.
 
 For Cloudflare Pages, create a D1 database once with `cf d1 create --name premium-scores`, then run `cf d1 migrations apply <database-id>` from the repository root. Bind that database as **SCORES** in the production configuration of **premium-inc** before deploying. Leave previews unbound or use a separate test database. The [Pages Function](functions/api/scores.ts) handles only `/api/scores`. Without a binding the global board reports that it is unavailable.
+
+Apply new files in [migrations](migrations) before deploying the code that needs them. Version 0.68.0 needs `0002_runs.sql`. Until it is applied the global board is unavailable. The local board migrates itself.
+
+### Checking shared scores
+
+Set a long random secret named **VERIFY_TOKEN** in the production configuration of **premium-inc**. Then replay the waiting runs from a checkout of the release that is live:
+
+```sh
+VERIFY_TOKEN=... node --import tsx scripts/verifyScores.ts https://premium-inc.pages.dev --dry   # report only
+VERIFY_TOKEN=... node --import tsx scripts/verifyScores.ts https://premium-inc.pages.dev
+```
+
+Without an address the script uses the dev server, which reads the same variable. [Impossible decisions](src/engine/validAction.ts) fail before the replay starts. The queue holds 500 runs. Sharing stops when it is full, so check scores regularly.
+
+Browsers may round `Math.log` and similar functions differently in the last digit, which can change a run. That is why the replayed profit counts instead of requiring an exact match. A run that fails keeps its decisions in the database, hidden from the board.
 
 ### Project layout
 

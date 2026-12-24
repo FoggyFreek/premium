@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, Trophy } from "lucide-react";
 import type { Result } from "../../engine/campaign";
+import { Help } from "../../components/Help";
 import { scoreMoney } from "../../lib/format";
 import { submission, type Board } from "../../lib/scores";
 import { translator } from "../../lib/i18n";
+import { archivedRun } from "../../stores/game";
 
 const tr = translator("company");
 
@@ -35,11 +37,18 @@ export function ShareScore({
     setBusy(true);
     setError("");
     try {
+      const run = await archivedRun(row.id);
+      if (!run) {
+        setError(
+          "This result was saved without its decisions, so its score can’t be shared.",
+        );
+        return;
+      }
       const response = await fetch("/api/scores", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(submission(row, name.trim())),
-        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify(submission(row, name.trim(), run)),
+        signal: AbortSignal.timeout(30000),
       });
       if (response.status === 400) {
         setError(
@@ -82,6 +91,9 @@ export function ShareScore({
       <p>
         {tr(
           "Anyone with the game link can see your nickname, company and profit. Each run can be shared once.",
+        )}{" "}
+        {tr(
+          "Your decisions are sent along so the run can be replayed to check the score.",
         )}
       </p>
       <input
@@ -162,7 +174,14 @@ export function GlobalBoard({
   return (
     <>
       <div className="globalCaption">
-        <strong>{tr("Top 100 · Net profit")}</strong>
+        <strong>
+          {tr("Top 100 · Net profit")}
+          <Help label={tr("checked scores")}>
+            {tr(
+              "Shared runs are replayed decision by decision. A replayed score is the profit those decisions really earn, and it ranks above scores that are still waiting. Runs that can’t be reproduced leave the board.",
+            )}
+          </Help>
+        </strong>
         <button className="secondary" disabled={loading} onClick={reload}>
           <RefreshCw size={14} />
           {tr(loading ? "Loading…" : "Refresh")}
@@ -235,6 +254,7 @@ export function GlobalBoard({
           </span>
           <span>
             <bdi>{s.company}</bdi>
+            <em>{tr(s.checked ? "Replayed" : "Not checked yet")}</em>
           </span>
           <strong className={s.cents < 0 ? "bad" : "good"}>
             {scoreMoney(s.cents / 100)}
