@@ -66,6 +66,13 @@ export const strategies = [
     pricing: "research",
     campaigns: "targeted",
   },
+  {
+    name: "History four, further research",
+    ...four,
+    pricing: "research",
+    campaigns: "targeted",
+    furtherResearch: true,
+  },
   { ...integrated, name: "Managed, history four", lines: "historyFour" },
   {
     ...integrated,

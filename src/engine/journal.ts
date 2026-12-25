@@ -1,4 +1,5 @@
 import { initiative } from "./initiatives";
+import { measureById } from "./risk";
 import { monthStarts } from "./seasonality";
 import type { Action, Game } from "./model";
 import { stpKeys } from "./systems";
@@ -144,7 +145,7 @@ function describe(a: Action, g?: Game): string {
         "Study · " +
         (world.lines[a.focus.line] ?? "All products") +
         " · " +
-        words(a.metric)
+        (a.topic ? measureById.get(a.topic)?.name ?? a.topic : words(a.metric))
       );
     case "reinsurance":
       return (

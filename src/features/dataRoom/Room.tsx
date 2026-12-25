@@ -28,6 +28,7 @@ import {
   focusFilters,
   needsGroups,
   period,
+  focusVec,
   timeline,
   blank,
   sameFocus,
@@ -37,6 +38,7 @@ import {
   type Month,
 } from "../../engine/analytics";
 import { dimFeature, dimReady, hasFeature } from "../../engine/systems";
+import { studyPlan } from "../../engine/analystAdvice";
 import { dimLabels, format } from "./format";
 import { FilterPicker, lockedTitle } from "./FilterPicker";
 import { KeyFigures } from "./Portfolio";
@@ -515,7 +517,19 @@ export function Room() {
               setFocus(f.segment >= 0 || f.peril >= 0 ? f : null, reportMonths);
               if (d) setDim(d);
               setView("trend");
-              setId(d ? m : "measures");
+              if (d && reportMonths) {
+                const evidence = raw.filter(
+                  (month) =>
+                    month.m >= reportMonths.from && month.m <= reportMonths.to,
+                );
+                const { best } = studyPlan(
+                  g,
+                  f,
+                  period(evidence, (month) => focusVec(month, f)),
+                  evidence,
+                );
+                setId(best?.metric ?? m);
+              } else setId(d ? m : "measures");
               resetScroll();
             }}
           />

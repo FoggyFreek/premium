@@ -16,6 +16,7 @@ import {
   settledKey,
 } from "../src/engine/analytics";
 import { tick } from "../src/engine/tick";
+import { advanceStudies } from "../src/engine/studies";
 
 const window = createChartWindow();
 const { render, fireEvent, cleanup } = await import("@testing-library/react");
@@ -250,6 +251,109 @@ test("reports show the retained history by completion date and a lead opens Scan
     ui.container.querySelector(".focusLabel")!.textContent!,
     /Car › SUV/,
   );
+});
+
+test("a loss lead recommends frequency, resolves once and offers individual follow-up questions", () => {
+  Object.assign(game, create(211));
+  act(game, { kind: "office", city: 0 });
+  game.teams[3].count = 1;
+  game.products[2] = standard(game.p, 2);
+  game.rd.done.mart = 0;
+  game.day = 370;
+  game.month = newMonth(12);
+  game.months = Array.from({ length: 12 }, (_, i) => {
+    const m = newMonth(i),
+      l = m.l[2]!,
+      k = m.k[2]!;
+    for (let a = 0; a < 4; a++) {
+      const n = a === 1 ? 10 : 2;
+      for (const cell of [a, 11 + a]) {
+        l[M.exposure][cell] = 50;
+        l[M.earned][cell] = 10000;
+        l[M.claims][cell] = n;
+        l[M.claimed][cell] = n * 1500;
+        l[M.expClaims][cell] = 2;
+        l[M.expCost][cell] = 3000;
+      }
+      [n, n * 1500, 2, 3000].forEach((v, j) => (k[j][a * 3] = v));
+    }
+    return m;
+  });
+  act(game, {
+    kind: "study",
+    focus: { ...blank(2), peril: 0 },
+    metric: "loss",
+    from: 0,
+    to: 11,
+  });
+  const ui = render(createElement(DataRoom));
+  const finish = () => {
+    game.day = game.studies.at(-1)!.due;
+    advanceStudies(game);
+    ui.rerender(createElement(DataRoom));
+  };
+  finish();
+  fireEvent.click(ui.getByRole("tab", { name: "Studies 1" }));
+  assert.ok(
+    ui.getByText("E-bike accounts for 100% of claim costs above expectations."),
+  );
+  assert.deepEqual(game.unlocked, ["bike-frame"]);
+  const cash = game.cash;
+  fireEvent.click(ui.getByText("Follow the lead"));
+  assert.equal(game.cash, cash);
+  assert.ok(ui.getByText(/Claims occur 5.00× as often/));
+  assert.equal(ui.getAllByRole("button", { name: /^Find out why/ }).length, 1);
+  fireEvent.click(
+    ui.getByRole("button", { name: /Find out why claim frequency/ }),
+  );
+  finish();
+  assert.ok(ui.getByText("Unlocked · Require an approved lock"));
+  fireEvent.click(ui.getByText("View findings and next steps"));
+  assert.deepEqual(game.unlocked, ["bike-frame", "bike-lock"]);
+  assert.ok(ui.getByText("Lead investigated · View report"));
+  assert.equal(ui.queryByText("Follow the lead"), null);
+  fireEvent.click(ui.getByRole("button", { name: /secure overnight storage/ }));
+  assert.equal(game.cash, cash - 2 * game.p.studyFee);
+  assert.equal(game.studies.at(-1)?.topic, "bike-unlocked");
+  finish();
+  assert.deepEqual(game.unlocked, ["bike-frame", "bike-lock", "bike-unlocked"]);
+  assert.ok(ui.getByRole("button", { name: /GPS recovery/ }));
+  assert.equal(
+    ui.queryByRole("button", { name: /secure overnight storage/ }),
+    null,
+  );
+  assert.deepEqual(game.products[2]?.measures, []);
+  // A lead for the same object and peril can cover different months. The
+  // existing report still offers GPS, so do not sell another diagnosis.
+  const first = game.studies[0];
+  game.studies.push({
+    ...first,
+    id: ++game.serial,
+    from: 1,
+    due: game.day + 1,
+  });
+  ui.rerender(createElement(DataRoom));
+  fireEvent.click(ui.getByText("Follow the lead"));
+  assert.ok(ui.getByText(/This risk is confirmed/));
+  assert.equal(ui.queryByRole("button", { name: /^Find out why/ }), null);
+  fireEvent.click(ui.getByText("View findings and next steps"));
+  fireEvent.click(ui.getByRole("button", { name: /GPS recovery/ }));
+  finish();
+  assert.equal(ui.queryByText("Follow the lead"), null);
+  fireEvent.click(ui.getByRole("tab", { name: "Scan" }));
+  assert.ok(ui.getByText("All measures discovered"));
+  assert.ok(ui.getByText("Unlocked · GPS tracker on e-bikes"));
+  assert.ok(ui.getByText("0 of 4 in your policy terms."));
+  game.products[2]!.measures = [...game.unlocked];
+  game.studies = [];
+  ui.rerender(createElement(DataRoom));
+  assert.ok(ui.getByText("4 of 4 in your policy terms."));
+  assert.ok(ui.getByText(/Check adoption at renewal/));
+  assert.equal(ui.queryByRole("button", { name: /^Find out why/ }), null);
+  const after = game.cash;
+  fireEvent.click(ui.getByRole("button", { name: "Review measures" }));
+  assert.equal(game.cash, after);
+  assert.ok(ui.getByRole("button", { name: /Require an approved lock/ }));
 });
 
 test("Risk measures separate values and expand without changing terms", async () => {

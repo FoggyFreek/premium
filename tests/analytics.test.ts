@@ -193,9 +193,15 @@ test("analysts trace an e-bike theft wave to its root cause, which unlocks the l
   assert.equal(finding!.kind, "cause");
   assert.equal(segments[2][focus.segment], "E-bike");
   assert.equal(focus.peril, 0);
-  assert.ok(g.unlocked.includes("bike-lock") && g.unlocked.includes("bike-tracker"));
+  assert.deepEqual(finding!.measures, ["bike-lock"]);
+  assert.ok(g.unlocked.includes("bike-frame") && !g.unlocked.includes("bike-tracker"));
   assert.ok(!g.unlocked.includes("proof-2"), "a targeted cause does not unlock line-wide terms");
-  assert.equal(g.insights, 1);
+  assert.equal(g.insights, 2);
+  const { from, to } = g.studies.at(-1)!;
+  assert.ok(act(g, { kind: "study", focus, metric: "frequency", from, to, topic: "bike-tracker" }));
+  advance(g, studyLength(g.p, skill(g, 3)) + 1);
+  assert.deepEqual(g.studies.at(-1)!.result!.measures, ["bike-tracker"]);
+  assert.equal(g.insights, 3);
   const estimate = impact(timeline(g), measureById.get("bike-lock")!);
   assert.ok(estimate.saved > 0 && estimate.cost === 0);
   const fees = g.fees;

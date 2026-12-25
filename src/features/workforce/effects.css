@@ -1,8 +1,34 @@
 .workforceViews {
   margin-bottom: var(--card-gap);
 }
+/* Leave the department name the remaining space. */
+table:has(.teamRow) {
+  table-layout: fixed;
+  min-width: 1030px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  th:nth-child(2) {
+    width: 116px;
+  }
+  th:nth-child(3) {
+    width: 200px;
+  }
+  th:nth-child(4),
+  th:nth-child(6) {
+    width: 82px;
+  }
+  th:nth-child(5),
+  th:nth-child(7) {
+    width: 132px;
+  }
+  th:last-child {
+    width: 110px;
+  }
+}
 .departmentEffects {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 .departmentEffects .good {

@@ -2,9 +2,9 @@ import { useState, useEffect, useId, useRef } from "react";
 import { Help } from "../../components/Help";
 import { AnalystReports, type OpenStudy } from "./AnalystReports";
 import { Advice } from "./Advice";
-import { regionalAdvice } from "../../engine/analystAdvice";
+import { studyPlan, regionalAdvice } from "../../engine/analystAdvice";
 import { costWatch } from "../../engine/bookRisk";
-import { perils } from "../../engine/risk";
+import { measureById, perils } from "../../engine/risk";
 import { CarrierText } from "../../components/Carrier";
 import {
   Activity,
@@ -26,7 +26,7 @@ import {
 import { Screen } from "../../lib/screens";
 import { initiative } from "../../engine/initiatives";
 import { suggest } from "../../engine/recommendations";
-import { openPrevention, dispatch, go } from "../../stores/game";
+import { openPrevention, dispatch, go, reviewProduct } from "../../stores/game";
 import { introLine } from "../../engine/growth";
 import { money, date, decimal, rounded } from "../../lib/format";
 import { world, type Game } from "../../engine/model";
@@ -48,7 +48,12 @@ import {
   type Study,
   type Month,
 } from "../../engine/analytics";
-import { studyDays, studySlots, partnerWork } from "../../engine/systems";
+import {
+  hasFeature,
+  studyDays,
+  studySlots,
+  partnerWork,
+} from "../../engine/systems";
 import { format, selectionLabel } from "./format";
 import { translator } from "../../lib/i18n";
 
@@ -78,6 +83,11 @@ const labels = {
 const times = (n: number) => decimal(n, 2) + "×";
 const days = (n: number) => tr("{0} days", n);
 const stamp = (m: Month) => tr(monthLabel(m.m));
+const studyActions = {
+  frequency: "Investigate frequency",
+  severity: "Investigate claim size",
+  loss: "Investigate losses",
+};
 
 function StudyTerms({ g }: { g: Game }) {
   return (
@@ -99,6 +109,15 @@ export function Analysts(props: DeskProps) {
   const [tab, setTab] = useState(0);
   const id = useId();
   const body = useRef<HTMLDivElement>(null);
+  const showReport = useRef<number | null>(null);
+  useEffect(() => {
+    if (tab === 1 && showReport.current !== null) {
+      document
+        .getElementById("study-" + showReport.current)
+        ?.scrollIntoView?.({ block: "nearest" });
+      showReport.current = null;
+    }
+  }, [tab]);
   const running = runningStudies(g),
     slots = studySlots(g),
     regions = regionalAdvice(g);
@@ -118,7 +137,7 @@ export function Analysts(props: DeskProps) {
     ) +
     " " +
     tr(
-      "The white mark is the level assumed in pricing. Open a row for expected values. Amber flags a study opportunity. Portfolio alerts cover all products.",
+      "The white mark is the level assumed in pricing. Open a row for expected values. Amber means claims are above expectations. Portfolio alerts cover all products.",
     );
   return (
     <div className="analysts compactDesk">
@@ -176,7 +195,16 @@ export function Analysts(props: DeskProps) {
         aria-labelledby={id + sections[tab][0]}
       >
         {tab === 0 ? (
-          <Scan {...props} open={open} running={running} slots={slots} />
+          <Scan
+            {...props}
+            open={open}
+            running={running}
+            slots={slots}
+            viewReport={(id) => {
+              showReport.current = id;
+              setTab(1);
+            }}
+          />
         ) : tab === 1 ? (
           <>
             <div className="paneLabel">
@@ -209,12 +237,18 @@ export function Analysts(props: DeskProps) {
 function Scan({
   g,
   months,
+  reported,
   focus,
   clear,
   open,
   running,
   slots,
-}: DeskProps & { running: Study[]; slots: number }) {
+  viewReport,
+}: DeskProps & {
+  running: Study[];
+  slots: number;
+  viewReport: (id: number) => void;
+}) {
   const [detail, setDetail] = useState<StudyMetric | null>(null);
   const [more, setMore] = useState(false);
   if (!g.teams[3].count)
@@ -250,6 +284,91 @@ function Scan({
   const limit = focus.line >= 0 ? 2 : 3;
   const count = v[M.claims];
   const subject = selectionLabel(focus);
+  const matching = g.studies.filter(
+    (s) =>
+      !s.intro &&
+      s.from === months[0]?.m &&
+      s.to === months.at(-1)?.m &&
+      sameFocus(s.focus, focus) &&
+      !(s.result?.kind === "deeper" && !s.result.next && hasFeature(g, "mart")),
+  );
+  const lead =
+    reported &&
+    g.studies.findLast(
+      (s) =>
+        s.result?.next &&
+        sameFocus(s.result.next, focus) &&
+        s.from === reported.from &&
+        s.to === reported.to,
+    );
+  const { best, paid, risk, followUp, inProgress, regional } = studyPlan(
+    g,
+    focus,
+    v,
+    months,
+  );
+  const current = inProgress ?? followUp ?? matching.at(-1);
+  const discovery = risk?.complete
+    ? g.studies.findLast(
+        (s) => s.result?.measures.length && sameFocus(s.focus, focus),
+      )
+    : current;
+  const unlocked = discovery?.result?.measures.map((id) => (
+    <span key={id}>{tr("Unlocked · {0}", tr(measureById.get(id)!.name))}</span>
+  ));
+  const closed =
+    risk &&
+    !best &&
+    !current &&
+    (lead || studyMetrics.some(({ id }) => test(v, id)?.significant));
+  const goal =
+    focus.line < 0
+      ? tr("Find the product driving the increase.")
+      : focus.peril < 0
+        ? tr("Find which peril accounts for the increase.")
+        : focus.segment < 0 && hasFeature(g, "mart")
+          ? tr("Check whether one object type drives the increase.")
+          : tr("Confirm the cause and look for a risk measure.");
+  function studyButton(id: StudyMetric, recommended: boolean) {
+    const { label, question } = studyMetrics.find((m) => m.id === id)!;
+    const busy = running.some(
+      (s) => s.metric === id && sameFocus(focus, s.focus),
+    );
+    return (
+      <button
+        className={"deskAction" + (recommended ? "" : " alternativeStudy")}
+        aria-label={tr(question) + " · " + money(g.p.studyFee)}
+        disabled={busy || busyDesk || broke}
+        title={
+          busyDesk
+            ? tr("Analysts have no time for another study")
+            : broke
+              ? tr("Not enough cash")
+              : tr(label) +
+                " · " +
+                money(g.p.studyFee) +
+                " · " +
+                days(studyDays(g))
+        }
+        onClick={() =>
+          dispatch({
+            kind: "study",
+            focus,
+            metric: id,
+            from: months[0].m,
+            to: months.at(-1)!.m,
+          })
+        }
+      >
+        <FlaskConical size={14} />
+        {busy || busyDesk
+          ? tr("Analysts busy")
+          : broke
+            ? tr("Insufficient cash")
+            : tr(studyActions[id]) + " · " + money(g.p.studyFee, true)}
+      </button>
+    );
+  }
   const watch = costWatch(g);
   const inHouse = new Set<number>();
   const delegated = new Set<number>();
@@ -258,7 +377,7 @@ function Scan({
       (g.contracts[id].settles ? delegated : inHouse).add(g.agents[id].line);
   return (
     <>
-      {watch.length > 0 && (
+      {!lead && watch.length > 0 && (
         <section>
           <div className="paneLabel">
             {tr("Rising claim costs")}
@@ -359,6 +478,148 @@ function Scan({
               {stamp(months[0])}
               {months.length > 1 && " – " + stamp(months.at(-1)!)}
             </div>
+            {(current || best || lead || closed || risk?.complete) && (
+              <div className="scanGuide" aria-live="polite">
+                {risk?.complete ? (
+                  <>
+                    <strong>{tr("All measures discovered")}</strong>
+                    {unlocked}
+                    <span>
+                      {tr(
+                        "{0} of {1} in your policy terms.",
+                        rounded(risk.applied.length),
+                        rounded(risk.known.length),
+                      )}
+                    </span>
+                    <span>
+                      {risk.applied.length === risk.known.length
+                        ? tr(
+                            "Another study won’t unlock anything. Check adoption at renewal and review pricing if losses stay high.",
+                          )
+                        : tr(
+                            "Another study won’t unlock anything. Compare the available measures and decide which to apply.",
+                          )}
+                    </span>
+                    <button
+                      className="link"
+                      onClick={() => open(blank(focus.line), undefined, "loss")}
+                    >
+                      {tr("Review measures")} <ChevronRight size={14} />
+                    </button>
+                    {risk.applied.length === risk.known.length && (
+                      <button
+                        className="link"
+                        onClick={() => reviewProduct(focus.line)}
+                      >
+                        {tr("Review pricing")} <ChevronRight size={14} />
+                      </button>
+                    )}
+                  </>
+                ) : current ? (
+                  <>
+                    <strong>
+                      {current.done
+                        ? tr("Study complete · {0}", date(current.due))
+                        : tr("Due {0}", date(current.due))}
+                    </strong>
+                    {current.result &&
+                      (unlocked?.length ? (
+                        unlocked
+                      ) : (
+                        <span>{tr(current.result.text)}</span>
+                      ))}
+                    {current.done && current === followUp && (
+                      <span>
+                        {tr(
+                          "This risk is confirmed. Choose a follow-up question in the report instead of repeating the study.",
+                        )}
+                      </span>
+                    )}
+                    <button
+                      className="link"
+                      onClick={() => viewReport(current.id)}
+                    >
+                      {current.done
+                        ? tr("View findings and next steps")
+                        : tr("Track study")}
+                      <ChevronRight size={14} />
+                    </button>
+                  </>
+                ) : closed ? (
+                  <>
+                    <strong>{tr("No new measure from this study")}</strong>
+                    {regional ? (
+                      <span>
+                        {tr(
+                          "Losses are concentrated in one province. Check at least four complete months. The risk must stand out in both halves.",
+                        )}
+                      </span>
+                    ) : (
+                      <span>
+                        {tr(
+                          "The current figures don’t support another measure. Review your terms or pricing.",
+                        )}
+                      </span>
+                    )}
+                    {!!risk.known.length && (
+                      <button
+                        className="link"
+                        onClick={() =>
+                          open(blank(focus.line), undefined, "loss")
+                        }
+                      >
+                        {tr("Review measures")} <ChevronRight size={14} />
+                      </button>
+                    )}
+                    {g.products[focus.line] && (
+                      <button
+                        className="link"
+                        onClick={() => reviewProduct(focus.line)}
+                      >
+                        {tr("Review pricing")} <ChevronRight size={14} />
+                      </button>
+                    )}
+                  </>
+                ) : best ? (
+                  <>
+                    {lead && (
+                      <span>
+                        {tr("Lead from {0}", selectionLabel(lead.focus))}
+                      </span>
+                    )}
+                    <strong>{goal}</strong>
+                    <span>
+                      {best.metric === "frequency"
+                        ? tr(
+                            "Claims occur {0} as often as expected. Investigate frequency first.",
+                            times(best.ratio),
+                          )
+                        : best.metric === "severity"
+                          ? tr(
+                              "Claims cost {0} the expected amount on average. Investigate claim size first.",
+                              times(best.ratio),
+                            )
+                          : tr(
+                              "Losses are {0} the expected amount. Investigate the loss ratio first.",
+                              times(best.ratio),
+                            )}
+                    </span>
+                    {lead && studyButton(best.metric, true)}
+                    <small>
+                      {tr(
+                        "One study can unlock one measure. Check Studies for the result.",
+                      )}
+                    </small>
+                  </>
+                ) : (
+                  <span>
+                    {tr(
+                      "The signal has faded. Check a longer period or another selection.",
+                    )}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="scanStats">
               <div>
                 <span>{tr("Claims")}</span>
@@ -379,12 +640,14 @@ function Scan({
               <span>{tr("Vs expected")}</span>
               <span className="targetKey">1×</span>
             </div>
-            {studyMetrics.map(({ id, label, question }) => {
+            {studyMetrics.map(({ id, label }) => {
               const metric = metricById(id);
               const result = test(v, id);
               const Icon = glyphs[id];
               const active = detail === id;
               const hot = result?.significant;
+              const prior = matching.findLast((s) => s.done && s.metric === id);
+              const recommended = !current && best?.metric === id;
               const busy = running.find(
                 (s) => s.metric === id && sameFocus(focus, s.focus),
               );
@@ -448,7 +711,7 @@ function Scan({
                         )}
                         {status}
                       </span>
-                      {hot && !busy && <StudyTerms g={g} />}
+                      {paid.has(id) && !busy && !prior && <StudyTerms g={g} />}
                     </div>
                   )}
                   {busy ? (
@@ -456,43 +719,17 @@ function Scan({
                       <Clock3 size={13} />
                       {tr("Due {0}", date(busy.due))}
                     </div>
+                  ) : prior ? (
+                    <button
+                      className="link"
+                      onClick={() => viewReport(prior.id)}
+                    >
+                      {tr("View findings")} <ChevronRight size={14} />
+                    </button>
                   ) : (
-                    hot && (
-                      <button
-                        className="deskAction"
-                        aria-label={tr(question)}
-                        disabled={busyDesk || broke}
-                        title={
-                          busyDesk
-                            ? tr("Analysts have no time for another study")
-                            : broke
-                              ? tr("Not enough cash")
-                              : tr(label) +
-                                " · " +
-                                money(g.p.studyFee) +
-                                " · " +
-                                days(studyDays(g))
-                        }
-                        onClick={() =>
-                          dispatch({
-                            kind: "study",
-                            focus,
-                            metric: id,
-                            from: months[0].m,
-                            to: months.at(-1)!.m,
-                          })
-                        }
-                      >
-                        <FlaskConical size={14} />
-                        {busyDesk
-                          ? tr("Analysts busy")
-                          : broke
-                            ? tr("Insufficient cash")
-                            : tr("Start study") +
-                              " · " +
-                              money(g.p.studyFee, true)}
-                      </button>
-                    )
+                    paid.has(id) &&
+                    (!lead || (!recommended && active)) &&
+                    studyButton(id, recommended)
                   )}
                 </div>
               );

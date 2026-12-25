@@ -2,6 +2,7 @@ import { defaults, world } from "./core";
 import { catalogue, validSchedule } from "./coverage";
 import { snapRegion } from "./formulas";
 import { maxTraining, trainingStep } from "./hr";
+import { measureById } from "./risk";
 import type { Action, Product } from "./model";
 import {
   moduleLimitRange,
@@ -213,6 +214,7 @@ const shapes: Record<Action["kind"], Shape | null> = {
   accept: { id, services: optional(services) },
   study: {
     intro: optional(flag),
+    topic: optional(text),
     focus: shape({
       line: filter,
       segment: filter,
@@ -247,6 +249,15 @@ export function validAction(value: unknown): value is Action {
   const expected =
     typeof kind === "string" && Object.hasOwn(shapes, kind) && shapes[kind];
   if (!expected || !shape(expected)(fields)) return false;
+  if (action.kind === "study" && action.topic !== undefined) {
+    const option = measureById.get(action.topic);
+    return (
+      !!option &&
+      !option.project &&
+      !action.intro &&
+      option.line === action.focus.line
+    );
+  }
   if (action.kind === "product")
     return action.value === null || editorTerms(action.line, action.value);
   if (action.kind === "rule")

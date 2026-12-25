@@ -87,6 +87,59 @@
   background: #111a2b;
   padding: 9px 0;
 }
+.scanGuide,
+.researchOptions {
+  display: grid;
+  gap: 6px;
+  line-height: 1.45;
+  color: #c4cfe0;
+}
+.scanGuide {
+  background: #111a2b;
+  border-left: 3px solid var(--gold);
+  padding: 9px 10px;
+  margin-bottom: 10px;
+}
+.scanGuide small,
+.scanGuide > span:first-child {
+  font-size: 11px;
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: normal;
+  color: var(--faint);
+}
+.scanGuide strong,
+.researchOptions strong {
+  color: var(--text);
+  font-size: 13px;
+}
+.scanGuide button,
+.scanMetric > .link {
+  justify-self: start;
+  text-align: left;
+}
+.scanMetric > .link {
+  margin-bottom: 8px;
+}
+.researchOptions {
+  border-top: 1px solid var(--line);
+  margin-top: 3px;
+  padding-top: 9px;
+}
+.researchOptions button {
+  justify-content: space-between;
+  text-align: left;
+  background: #202e45;
+  padding: 9px;
+  border-radius: 5px;
+}
+.researchOptions button b {
+  display: flex;
+  color: var(--gold);
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
 .scanStats > div {
   padding-inline: 9px;
   min-width: 0;
@@ -248,6 +301,14 @@
 }
 .scanMetric > .deskAction {
   margin-bottom: 10px;
+}
+.compactDesk .deskAction.alternativeStudy {
+  background: #29374e;
+  color: var(--text);
+}
+.compactDesk .deskAction.alternativeStudy:hover:enabled,
+.compactDesk .researchOptions button:hover:enabled {
+  background: #354660;
 }
 .compactDesk .deskMore {
   color: #b0c9e6;
@@ -553,7 +614,11 @@
   justify-content: start;
 }
 .reportMeasures span {
-  font-size: 11px;
+  font-size: 12px;
+  color: #66dbbf;
+}
+.reportMeasures svg {
+  flex-shrink: 0;
 }
 .report > button {
   justify-content: space-between;

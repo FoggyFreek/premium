@@ -252,7 +252,7 @@ export function Measures({
           {hidden > (service ? 1 : 0) && (
             <p>
               {tr(
-                "Use analyst reviews and root-cause studies to discover measures.",
+                "Follow leads in Studies to narrow down the risk. Once the cause is confirmed, each follow-up question can unlock one more measure.",
               )}
             </p>
           )}{" "}

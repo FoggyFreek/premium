@@ -272,6 +272,7 @@ export type Action =
   | {
       kind: "study";
       intro?: boolean;
+      topic?: string;
       focus: Focus;
       metric: StudyMetric;
       from: number;

@@ -1283,3 +1283,20 @@ The Integrated control still negotiates, reviews partners, prices from research 
 The last strategy also stops reviews and plan changes from year 12, keeping negotiations and renewals. Continuing reviews instead reduced net by a median €166,939 and underwriting by €144,894 across the six matched pairs. One company without reviews lost its licence on the final day. This is a reason to compare the cost of each review against its likely value. The fee estimate uses current annualised premium and compliance staffing. It excludes retention changes and does not guarantee acceptance. None of these trials estimates a human win rate.
 
 Run `node --import tsx --test tests/bookRisk.test.ts` for deterministic replay, save restores, review leverage, regional accumulation, recovery limits and the automatic spending guard.
+
+## 0.74.0 · One risk measure per study
+
+Across all eight products, an investigation can now reveal one general precaution on a peril lead and one measure per subsequent study. After confirmation, players can investigate individual measures at the usual fee and duration. Frequency and severity studies prioritise the strongest reduction for that metric. Each new discovery still counts once for reputation and research reach. The provider network retains its three project rewards.
+
+Run `node scripts/bench.mjs --keep --seeds 6 --only "History four"` on 0.73.0 and 0.74.0. These are three-year median profits in millions of euros and target hits across the same six seeds. The research bot keeps the original report months when following leads and applies discoveries from intermediate reports. The additional `furtherResearch` strategy also funds eligible follow-up questions, skipping measures that decline entire groups.
+
+| Strategy | Net | Underwriting | Hits |
+| --- | ---: | ---: | ---: |
+| HQ only | 0.39 → 0.56 | 0.04 → 0.06 | 1 → 1 |
+| History four, idle | −0.73 → −0.73 | −0.73 → −0.73 | 0 → 0 |
+| History four, fixed | −0.85 → −0.85 | −1.35 → −1.35 | 0 → 0 |
+| History four, research | 2.36 → 2.36 | 1.44 → 1.51 | 5 → 4 |
+| History four, further research (new) | 2.61 | 1.63 | 5 |
+| Managed, history four | 3.28 → 3.33 | 2.18 → 2.23 | 6 → 6 |
+
+This small comparison includes both the discovery rules and the bot changes. The two strategies without studies serve as controls.

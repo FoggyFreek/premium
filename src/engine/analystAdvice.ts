@@ -1,12 +1,21 @@
 import {
   M,
   blank,
+  causeMeasures,
   costs,
+  diagnoseMonths,
   focusVec,
   lineTotal,
+  needsMart,
   period,
+  sameFocus,
+  studyMetrics,
   test,
+  type Focus,
   type Month,
+  type Study,
+  type StudyMetric,
+  type Vec,
 } from "./analytics";
 import { unpackKey, visitGroups } from "./cohorts";
 import type { Game } from "./model";
@@ -15,8 +24,89 @@ import { lineMeasures, perils } from "./risk";
 import { dataDown, projects } from "./systemStatus";
 import { world } from "./core";
 import { regionFactor } from "./formulas";
+import { researchOptions } from "./studies";
 
 const staffed = (g: Game) => g.teams[3].count > 0 && !dataDown(g);
+
+// Only an object × peril is a terminal selection. Broader studies can still
+// uncover another group, even when all their general terms are known.
+export function riskProgress(g: Game, focus: Focus) {
+  const { line, segment, peril } = focus;
+  if (line < 0 || segment < 0 || peril < 0) return;
+  const options = causeMeasures(line, segment, peril, "loss");
+  const known = options.filter((m) => g.unlocked.includes(m.id));
+  const applied = known.filter((m) =>
+    g.products[line]?.measures?.includes(m.id),
+  );
+  return {
+    known,
+    applied,
+    complete: options.length > 0 && known.length === options.length,
+  };
+}
+
+// Keep the chart, highlighted recommendation and individual paid buttons in
+// sync. A moving report window doesn't invalidate an existing discovery.
+export function studyPlan(g: Game, focus: Focus, v: Vec, months: Month[]) {
+  const mart = hasFeature(g, "mart");
+  const risk = riskProgress(g, focus);
+  const pending = g.studies.filter((s) => !s.done);
+  const inProgress = risk && pending.find((s) => sameFocus(s.focus, focus));
+  const covered = new Set<string>();
+  let followUp: Study | undefined;
+  if (risk && !risk.complete) {
+    for (const study of g.studies) {
+      if (!sameFocus(study.focus, focus)) continue;
+      const options = researchOptions(g, study);
+      if (options.length) followUp = study;
+      for (const m of options) covered.add(m.id);
+    }
+  }
+  const paid = new Set<StudyMetric>();
+  let regional = false;
+  const signals = studyMetrics
+    .flatMap(({ id }) => {
+      const signal = test(v, id);
+      if (!signal?.significant) return [];
+      const options = causeMeasures(focus.line, focus.segment, focus.peril, id);
+      const actionable = options.some(
+        (m) =>
+          !g.unlocked.includes(m.id) &&
+          (mart || !needsMart(m)) &&
+          !covered.has(m.id) &&
+          !pending.some((s) => s.topic === m.id),
+      );
+      if (risk) {
+        if (!actionable || !months.length) return [];
+        // A regional spike can pass the raw ratio test but fail the
+        // independent evidence check. Never charge for repeating that result.
+        const order = {
+          focus,
+          metric: id,
+          from: months[0].m,
+          to: months.at(-1)!.m,
+        };
+        const preview = diagnoseMonths(
+          g,
+          months,
+          order,
+          hasFeature(g, "segments"),
+          mart,
+        );
+        if (preview.kind === "event") regional = true;
+        if (!preview.measures.length) return [];
+      }
+      paid.add(id);
+      return [{ ...signal, actionable }];
+    })
+    .sort(
+      (a, b) =>
+        Number(b.actionable) - Number(a.actionable) ||
+        Number(a.metric === "loss") - Number(b.metric === "loss") ||
+        b.ratio - a.ratio,
+    );
+  return { best: signals[0], paid, risk, followUp, inProgress, regional };
+}
 
 // One pass over published company months. The player's tariffs never apply
 // to partner books. Keep the two halves separate to reject isolated spikes.
@@ -100,7 +190,7 @@ export function studyLeads(g: Game, months: Month[], selected: number) {
           !m.project &&
           !m.exclude &&
           !g.unlocked.includes(m.id) &&
-          (mart || (!m.segments.length && m.kind !== "Device")),
+          (mart || !needsMart(m)),
       );
       return perils[line].flatMap((name, peril) => {
         if (!remaining.some((m) => m.peril === name)) return [];

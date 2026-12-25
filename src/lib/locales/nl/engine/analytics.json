@@ -1,4 +1,9 @@
 {
+  "{0} accounts for {1} of claim costs above expectations.": "{0} verklaart {1} van de schadelast boven verwachting.",
+  "{0} accounts for {1} of claims above the expected count.": "{0} verklaart {1} van de extra claims boven het verwachte aantal.",
+  "{0} accounts for {1} of extra costs from larger claims.": "{0} verklaart {1} van de extra kosten door hogere claimbedragen.",
+  "Compare the new measure’s benefits and costs before adding it to your terms.": "Vergelijk de opbrengsten en kosten van de nieuwe maatregel voordat je die aan de polisvoorwaarden toevoegt.",
+  "This risk is already known. Review your options before funding more research.": "Dit risico is al bekend. Bekijk je opties voordat je meer onderzoek betaalt.",
   "The same product also shows a persistent excess across the country.": "Ook landelijk laat dit product een aanhoudende overschrijding zien.",
   "Repeat this study after unlocking the claims data mart to investigate targeted measures.": "Herhaal dit onderzoek zodra je de datamart voor claims hebt vrijgespeeld om gerichte maatregelen te onderzoeken.",
   "Jan": "jan",

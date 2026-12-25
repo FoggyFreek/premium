@@ -455,7 +455,7 @@ function play(job) {
             )
               decisions.costStudies++;
         }
-        research(g);
+        research(g, has("furtherResearch"));
       }
       if (job.roadmap) {
         // Finish the advice desk before general upgrades, then retain one developer.
@@ -735,6 +735,7 @@ for (const challenge of challenges) {
               ...(negotiate ? ["negotiate"] : []),
               ...(reviewExpansion ? ["reviewExpansion"] : []),
               ...(annualPricing ? ["annualPricing"] : []),
+              ...(strategy.furtherResearch ? ["furtherResearch"] : []),
               ...(!studies ? ["noStudies"] : []),
               "dev",
               "response",

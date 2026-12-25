@@ -15,7 +15,7 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
   for (const benchmark of benchmarks) {
     const challenge = challenges.find((c) => c.years === benchmark.years)!;
     const runs = challenges.flatMap((c) => [...benchmarkRuns(benchmark, c, 2)]);
-    const count = challenge.years === 3 ? 36 : challenge.years === 7 ? 11 : 13;
+    const count = challenge.years === 3 ? 37 : challenge.years === 7 ? 11 : 13;
     assert.equal(runs.length, count * 2);
     const names = runs.slice(0, count).map((r) => r.strategy.name);
     const variants = runs.slice(count - 4, count).map((r) => r.strategy);

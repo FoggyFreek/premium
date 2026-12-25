@@ -1,14 +1,17 @@
 import {
   LINES,
   alerts,
+  causeMeasures,
   diagnose,
   focusFilters,
   focusLabel,
   jointFocus,
   monthOf,
+  needsMart,
   needsGroups,
   runningStudies,
   sameFocus,
+  sameStudy,
   timeline,
   type Study,
 } from "./analytics";
@@ -16,6 +19,7 @@ import { world } from "./core";
 import { benchmarkUntil, costCycle } from "./bookRisk";
 import { introLine } from "./growth";
 import type { ActionOf, Game } from "./model";
+import { measureById } from "./risk";
 import { cost, news, reput } from "./posting";
 import { analysisPaused, dataDown } from "./systemStatus";
 import { focusReady, hasFeature, studyDays, studySlots } from "./systems";
@@ -30,6 +34,23 @@ export function createStudies() {
   };
 }
 
+// A confirmed finding supplies the evidence. Further studies compare specific
+// ways to address it, using the original metric, population and report months.
+export function researchOptions(g: Game, study: Study) {
+  if (!study.done || study.result?.kind !== "cause") return [];
+  const { line, segment, peril } = study.focus;
+  return causeMeasures(line, segment, peril, study.metric).filter(
+    (m) =>
+      !g.unlocked.includes(m.id) &&
+      !g.studies.some((s) => !s.done && s.topic === m.id),
+  );
+}
+
+export function researchOrder(s: Study, topic: string): ActionOf<"study"> {
+  const { focus, metric, from, to } = s;
+  return { kind: "study", focus, metric, from, to, topic };
+}
+
 export function startStudy(g: Game, a: ActionOf<"study">): boolean {
   const { p } = g;
   const { focus, metric } = a;
@@ -37,6 +58,16 @@ export function startStudy(g: Game, a: ActionOf<"study">): boolean {
     running = runningStudies(g);
   if (
     (a.intro && (focus.line < 0 || focus.line !== introLine(g))) ||
+    (a.topic !== undefined &&
+      (a.intro ||
+        !g.studies.some(
+          (s) =>
+            sameStudy(a, s) &&
+            researchOptions(g, s).some(
+              (m) =>
+                m.id === a.topic && (!needsMart(m) || hasFeature(g, "mart")),
+            ),
+        ))) ||
     !analysts ||
     dataDown(g) ||
     !focusReady(g, focus) ||
@@ -58,6 +89,7 @@ export function startStudy(g: Game, a: ActionOf<"study">): boolean {
   g.studies.push({
     id: ++g.serial,
     intro: a.intro,
+    topic: a.topic,
     focus: structuredClone(focus),
     metric,
     from: a.from,
@@ -110,7 +142,7 @@ export function flagLossTrends(g: Game) {
   g.flagged = open.map((x) => x.line + ":" + x.metric);
 }
 
-// Finished studies report back; a root cause unlocks its risk measures.
+// Each investigation can contribute at most one discovery.
 export function advanceStudies(g: Game) {
   let slots = analysisPaused(g) ? 0 : studySlots(g);
   for (const s of g.studies) {
@@ -127,7 +159,14 @@ export function advanceStudies(g: Game) {
           measures: ["proof-" + s.focus.line],
           text: "The desk reviewed your application process. Require proof of purchase on new and renewed policies to deter inflated claims. Future studies use your claims history to identify specific risks.",
         }
-      : diagnose(g, s, hasFeature(g, "segments"), hasFeature(g, "mart"));
+      : s.topic
+        ? {
+            kind: "cause",
+            ratio: null,
+            measures: [s.topic],
+            text: "Compare the new measure’s benefits and costs before adding it to your terms.",
+          }
+        : diagnose(g, s, hasFeature(g, "segments"), hasFeature(g, "mart"));
     // Only a new discovery counts as insight; repeat findings unlock nothing.
     const found = s.result.measures.filter((id) => !g.unlocked.includes(id));
     if (found.length) {
@@ -138,13 +177,15 @@ export function advanceStudies(g: Game) {
     news(
       g,
       "Data room · " +
-        (s.result.kind === "intro"
-          ? "First review complete · Proof of purchase available for "
-          : s.result.kind === "cause"
-            ? "Root cause found: "
-            : s.result.kind === "deeper"
-              ? "Analysts suggest a closer look: "
-              : "Study closed: ") +
+        (s.topic
+          ? "Measure discovered · " + measureById.get(s.topic)!.name + " · "
+          : s.result.kind === "intro"
+            ? "First review complete · Proof of purchase available for "
+            : s.result.kind === "cause"
+              ? "Root cause found: "
+              : s.result.kind === "deeper"
+                ? "Analysts suggest a closer look: "
+                : "Study closed: ") +
         focusLabel(s.focus),
     );
   }

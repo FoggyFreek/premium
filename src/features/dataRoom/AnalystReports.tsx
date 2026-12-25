@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   CloudLightning,
   Files,
+  FlaskConical,
   Handshake,
   Layers,
   LockKeyhole,
@@ -17,6 +18,10 @@ import {
 import { CarrierText } from "../../components/Carrier";
 import {
   blank,
+  causeMeasures,
+  needsMart,
+  sameFocus,
+  sameStudy,
   studyMetrics,
   type Dim,
   type Finding,
@@ -25,15 +30,21 @@ import {
   type StudyMetric,
 } from "../../engine/analytics";
 import type { Game } from "../../engine/model";
+import { riskProgress } from "../../engine/analystAdvice";
 import { measureById } from "../../engine/risk";
 import {
   analysisPaused,
   featureProject,
   focusReady,
+  hasFeature,
+  studyDays,
 } from "../../engine/systems";
-import { date, decimal } from "../../lib/format";
+import { researchOptions, researchOrder } from "../../engine/studies";
+import { dispatch, reviewProject, reviewProduct } from "../../stores/game";
+import { date, decimal, money } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 import { selectionLabel } from "./format";
+import { researchQuestion } from "./researchQuestions";
 
 const tr = translator("dataRoom");
 
@@ -88,7 +99,11 @@ export function AnalystReports({
         const Icon = paused ? Pause : Timer;
         const subject = selectionLabel(study.focus);
         return (
-          <li key={study.id} className="report running">
+          <li
+            key={study.id}
+            id={"study-" + study.id}
+            className="report running"
+          >
             <div className="reportHeading">
               <span>
                 <Icon size={16} />
@@ -100,11 +115,13 @@ export function AnalystReports({
               <CarrierText>{subject}</CarrierText>
             </strong>
             <span>
-              {tr(
-                study.intro
-                  ? "First review"
-                  : studyMetrics.find((m) => m.id === study.metric)!.label,
-              )}
+              {study.topic
+                ? researchQuestion(measureById.get(study.topic)!)
+                : tr(
+                    study.intro
+                      ? "First review"
+                      : studyMetrics.find((m) => m.id === study.metric)!.label,
+                  )}
             </span>
             <progress
               aria-label={subject}
@@ -117,9 +134,16 @@ export function AnalystReports({
       {completed.map((study) => (
         <Report
           key={study.id}
+          g={g}
           study={study}
           open={open}
-          ready={!study.result?.next || focusReady(g, study.result.next)}
+          busy={
+            running.length >= slots ||
+            running.some(
+              (s) =>
+                s.metric === study.metric && sameFocus(s.focus, study.focus),
+            )
+          }
         />
       ))}
     </ul>
@@ -127,32 +151,66 @@ export function AnalystReports({
 }
 
 function Report({
+  g,
   study,
   open,
-  ready,
+  busy,
 }: {
+  g: Game;
   study: Study;
   open: OpenStudy;
-  ready: boolean;
+  busy: boolean;
 }) {
   const result = study.result!;
+  const { focus, metric, from, to } = study;
+  const { line, segment, peril } = focus;
+  const next = result.next;
+  const complete = riskProgress(g, next ?? focus)?.complete;
+  const followed =
+    next &&
+    g.studies.findLast(
+      (s) =>
+        !s.intro && s.from === from && s.to === to && sameFocus(s.focus, next),
+    );
+  const mart = hasFeature(g, "mart");
+  const options =
+    result.kind === "cause" ? causeMeasures(line, segment, peril, metric) : [];
+  const reprice =
+    result.kind === "cause" && !options.length && !result.measures.length;
+  const latest = !g.studies.some(
+    (s) => s.id > study.id && s.result?.kind === "cause" && sameStudy(study, s),
+  );
+  const remaining = latest ? researchOptions(g, study) : [];
+  const available = remaining.filter((m) => mart || !needsMart(m));
+  const needsProject =
+    remaining.length > available.length ||
+    (result.kind === "deeper" && !next && !mart);
+  const reason = !g.teams[3].count
+    ? tr("Hire an analyst to unlock studies and risk measures.")
+    : busy
+      ? tr("Analysts busy")
+      : g.cash < g.p.studyFee
+        ? tr("Insufficient cash")
+        : null;
   const { label, icon: Icon } =
-    result.kind === "cause" && !result.measures.length
-      ? { label: "Cause found · reprice", icon: ChartNoAxesCombined }
-      : findings[result.kind];
+    complete && next
+      ? { label: "Lead investigated", icon: ShieldCheck }
+      : reprice
+        ? { label: "Cause found · reprice", icon: ChartNoAxesCombined }
+        : findings[result.kind];
   return (
-    <li className={"report " + result.kind}>
+    <li id={"study-" + study.id} className={"report " + result.kind}>
       <div className="reportHeading">
         <span>
           <Icon size={16} />
-          {tr(label)}
+          {study.topic ? tr("Measure discovered") : tr(label)}
         </span>
         <time>{date(study.due)}</time>
       </div>
       <strong>
         <CarrierText>{selectionLabel(study.focus)}</CarrierText>
       </strong>
-      {!study.intro && (
+      {!study.intro && !study.topic && (
         <div className="reportMetric">
           {tr(studyMetrics.find((m) => m.id === study.metric)!.label)}
           {result.ratio !== null && (
@@ -160,53 +218,126 @@ function Report({
           )}
         </div>
       )}
-      <details>
-        <summary>{tr("Findings")}</summary>
+      {study.topic && <b>{researchQuestion(measureById.get(study.topic)!)}</b>}
+      {result.kind !== "cause" || !result.measures.length ? (
         <p>{tr(result.text)}</p>
-        {result.kind === "event" && (
-          <p>
-            {tr(
-              "If losses stay high, study the product over at least four complete months. Analysts check whether the same risk stands out in both halves.",
-            )}
-          </p>
-        )}
-        {result.measures.length > 0 && (
-          <div className="reportMeasures">
-            {result.measures.map((id) => (
-              <span key={id}>
-                <ShieldCheck size={13} />
-                {tr(measureById.get(id)?.name)}
-              </span>
-            ))}
-          </div>
-        )}{" "}
-      </details>
+      ) : null}
+      {result.kind === "event" && (
+        <p>
+          {tr(
+            "If losses stay high, study the product over at least four complete months. Analysts check whether the same risk stands out in both halves.",
+          )}
+        </p>
+      )}
       {result.measures.length > 0 && (
+        <div className="reportMeasures">
+          {result.measures.map((id) => (
+            <span key={id}>
+              <ShieldCheck size={13} />
+              {tr("Unlocked · {0}", tr(measureById.get(id)!.name))}
+            </span>
+          ))}
+        </div>
+      )}
+      {complete && (
+        <b>
+          {tr("All measures discovered · {0}", selectionLabel(next ?? focus))}
+        </b>
+      )}
+      {(complete ||
+        result.measures.length > 0 ||
+        options.some((m) => g.unlocked.includes(m.id))) && (
         <button
           type="button"
-          onClick={() => open(blank(study.focus.line), undefined, study.metric)}
+          onClick={() =>
+            open(blank(next?.line ?? focus.line), undefined, study.metric)
+          }
         >
           {tr("Review measures")} <ArrowRight size={15} />
         </button>
       )}
-      {result.kind === "deeper" && result.next && (
+      {reprice && g.products[line] && (
+        <button type="button" onClick={() => reviewProduct(line)}>
+          {tr("Review pricing")} <ArrowRight size={15} />
+        </button>
+      )}
+      {complete ? null : followed ? (
         <button
           type="button"
-          disabled={!ready}
           onClick={() =>
-            open(result.next!, result.dim, study.metric, {
-              from: study.from,
-              to: study.to,
-            })
+            document
+              .getElementById("study-" + followed.id)
+              ?.scrollIntoView?.({ block: "nearest" })
           }
         >
-          {ready
-            ? tr("Follow the lead")
-            : tr(
-                "Needs the {0}",
-                tr(featureProject("mart").name).toLowerCase(),
-              )}
-          {ready ? <ArrowRight size={15} /> : <LockKeyhole size={14} />}
+          {tr(
+            followed.done
+              ? "Lead investigated · View report"
+              : "Investigation in progress",
+          )}
+          <ArrowRight size={15} />
+        </button>
+      ) : (
+        next && (
+          <>
+            <b>{tr("Next · {0}", selectionLabel(next))}</b>
+            <button
+              type="button"
+              disabled={!focusReady(g, next)}
+              onClick={() => open(next, result.dim, metric, { from, to })}
+            >
+              {focusReady(g, next)
+                ? tr("Follow the lead")
+                : tr(
+                    "Needs the {0}",
+                    tr(featureProject("mart").name).toLowerCase(),
+                  )}
+              <ArrowRight size={15} />
+            </button>
+          </>
+        )
+      )}
+      {!!available.length && (
+        <div className="researchOptions">
+          <strong>{tr("Further research")}</strong>
+          <span>
+            {tr(
+              "Each question unlocks one more option in {0} days.",
+              studyDays(g),
+            )}
+          </span>
+          {available.map((m) => (
+            <button
+              type="button"
+              key={m.id}
+              disabled={!!reason}
+              onClick={() => dispatch(researchOrder(study, m.id))}
+            >
+              {researchQuestion(m)}
+              <b>
+                <FlaskConical size={13} />
+                {money(g.p.studyFee, true)}
+              </b>
+            </button>
+          ))}
+          {reason && <span className="amber">{reason}</span>}
+        </div>
+      )}
+      {needsProject && (
+        <button
+          type="button"
+          onClick={() => reviewProject(featureProject("mart").id)}
+        >
+          <LockKeyhole size={14} />
+          {tr("Research the claims data mart for more options")}
+        </button>
+      )}
+      {result.kind === "deeper" && !next && mart && (
+        <button
+          type="button"
+          onClick={() => open(focus, "peril", metric, { from, to })}
+        >
+          {tr("Revisit with the claims data mart")} <ArrowRight size={15} />
         </button>
       )}
     </li>

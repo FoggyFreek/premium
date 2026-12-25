@@ -445,6 +445,12 @@ td[data-label]:before {
 }
 
 /* Keep hire, dismiss and office actions beside their own figures. */
+.page :is(.table:has(.teamRow), .claimsDesk) table {
+  min-width: 0;
+}
+.page .claimsDesk > .table {
+  scrollbar-gutter: auto;
+}
 .page
   :is(.networkTable, .table:has(.teamRow), .claimsDesk)
   :is(table, thead, tbody) {
@@ -460,6 +466,7 @@ td[data-label]:before {
   display: none;
 }
 .page .table:has(.teamRow) th {
+  width: auto;
   padding: 0;
   font-size: 12px;
   border: 0;

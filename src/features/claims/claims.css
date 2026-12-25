@@ -24,6 +24,40 @@
 .claimsDesk > .table {
   flex: 1;
   min-height: 120px;
+  scrollbar-gutter: stable;
+}
+.claimsDesk table {
+  table-layout: fixed;
+  min-width: 1000px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  th:first-child {
+    width: 105px;
+  }
+  th:nth-child(2),
+  th:nth-child(3) {
+    width: 130px;
+  }
+  th:nth-child(4) {
+    width: 100px;
+  }
+  th:nth-child(5) {
+    width: 125px;
+  }
+  /* History inserts Paid before Risk and replaces Action with Finding. */
+  th:nth-child(6):nth-last-child(4) {
+    width: 110px;
+  }
+  th:nth-last-child(3) {
+    width: 80px;
+  }
+  th:nth-last-child(2) {
+    width: 130px;
+  }
+}
+.claimsDesk table:has(th:nth-child(9)) {
+  min-width: 1060px;
 }
 .claimsDesk thead {
   position: sticky;

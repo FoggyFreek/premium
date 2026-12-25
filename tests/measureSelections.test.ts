@@ -13,7 +13,11 @@ import {
   type Focus,
 } from "../src/engine/analytics";
 import { measures, covers, perils, segments } from "../src/engine/risk";
-import { advanceStudies } from "../src/engine/studies";
+import {
+  advanceStudies,
+  researchOptions,
+  researchOrder,
+} from "../src/engine/studies";
 import { develop } from "../src/engine/systems";
 import { ictTeam } from "../src/engine/systemStatus";
 
@@ -58,7 +62,7 @@ function company() {
   }
 }
 
-test("every product, object and peril selection sends all three studies and exposes every unlocked measure in terms", () => {
+test("the matrix only offers studies with remaining measures and exposes every discovery in terms", () => {
   company();
   game.rd.done.mart = 0;
   const ui = render(createElement(DataRoom));
@@ -73,26 +77,8 @@ test("every product, object and peril selection sends all three studies and expo
   const found = new Set<string>();
   const study = (focus: Focus) => {
     const { line, segment, peril } = focus;
-    const buttons = ui.container.querySelectorAll<HTMLButtonElement>(
-      ".scanMetric .deskAction",
-    );
-    assert.equal(buttons.length, studyMetrics.length, JSON.stringify(focus));
-    for (const [i, { id, question }] of studyMetrics.entries()) {
-      assert.equal(buttons[i].getAttribute("aria-label"), question);
-      fireEvent.click(buttons[i]);
-      const current = game.studies.at(-1)!;
-      assert.deepEqual(current.focus, focus);
-      assert.deepEqual([current.from, current.to, current.metric], [0, 4, id]);
-    }
-    // Complete the three dispatched studies at their due date. Each case
-    // uses the same fixed history, so a prior test cannot move the window.
-    const pending = game.studies.slice(-studyMetrics.length);
-    game.day = pending[0].due;
-    advanceStudies(game);
-    game.day = 130;
-    for (const { metric, result } of pending) {
-      assert.ok(result);
-      const expected = measures
+    const expectedFor = (metric: (typeof studyMetrics)[number]["id"]) =>
+      measures
         .filter((m) => {
           if (m.line !== line || m.project) return false;
           if (m.exclude)
@@ -112,13 +98,54 @@ test("every product, object and peril selection sends all three studies and expo
           );
         })
         .map((m) => m.id);
+    const pending = [];
+    for (const [i, { id, question }] of studyMetrics.entries()) {
+      const button = ui.container
+        .querySelectorAll(".scanMetric")
+        [i].querySelector(".deskAction");
+      const useful =
+        segment < 0 ||
+        peril < 0 ||
+        expectedFor(id).some((key) => !game.unlocked.includes(key));
+      assert.equal(!!button, useful, JSON.stringify({ focus, id }));
+      if (!button) continue;
+      assert.ok(button.getAttribute("aria-label")?.startsWith(question));
+      fireEvent.click(button);
+      const current = game.studies.at(-1)!;
+      assert.deepEqual(current.focus, focus);
+      assert.deepEqual([current.from, current.to, current.metric], [0, 4, id]);
+      pending.push(current);
+    }
+    if (!pending.length) return;
+    game.day = pending[0].due;
+    advanceStudies(game);
+    game.day = 130;
+    for (const report of pending) {
+      const { metric, result } = report;
+      assert.ok(result);
+      const expected = expectedFor(metric);
+      assert.ok(result.measures.length <= 1);
+      for (const id of result.measures) {
+        assert.ok(expected.includes(id));
+        assert.ok(game.unlocked.includes(id));
+        assert.ok(!found.has(id));
+        found.add(id);
+      }
+      const remaining = researchOptions(game, report);
       assert.deepEqual(
-        result.measures,
-        expected,
+        new Set(remaining.map((m) => m.id)),
+        new Set(expected.filter((id) => !game.unlocked.includes(id))),
         JSON.stringify({ focus, metric }),
       );
-      for (const id of expected) {
-        assert.ok(game.unlocked.includes(id));
+      for (const { id } of remaining) {
+        const order = researchOrder(report, id);
+        assert.ok(act(game, order));
+        const follow = game.studies.at(-1)!;
+        game.day = follow.due;
+        advanceStudies(game);
+        game.day = 130;
+        assert.deepEqual(follow.result?.measures, [id]);
+        assert.ok(!act(game, order));
         found.add(id);
       }
     }
@@ -212,7 +239,8 @@ test("before the claims data mart, every product can follow a lead and study all
     }
     for (const [peril] of perils[line].entries()) {
       click(".mainReport .chips button:nth-child(" + (peril + 1) + ")");
-      for (const { metric, result } of study({ ...blank(line), peril })) {
+      for (const report of study({ ...blank(line), peril })) {
+        const { metric, result } = report;
         const allowed = measures.filter(
           (m) =>
             m.line === line &&
@@ -223,24 +251,31 @@ test("before the claims data mart, every product can follow a lead and study all
             ((metric !== "severity" && m.freq < 1) ||
               (metric !== "frequency" && m.sev < 1)),
         );
-        assert.deepEqual(
-          result?.measures,
-          allowed.map((m) => m.id),
+        assert.ok(result && result.measures.length <= 1);
+        assert.ok(
+          result.measures.every((id) => allowed.some((m) => m.id === id)),
+        );
+        assert.ok(
+          allowed.every(
+            (m) =>
+              game.unlocked.includes(m.id) ||
+              researchOptions(game, report).some(
+                (option) => option.id === m.id,
+              ),
+          ),
         );
       }
     }
   }
   click(".paneTabs button:nth-child(2)");
-  const lead = game.studies
-    .filter((s) => s.result?.next)
-    .sort((a, b) => b.due - a.due || b.id - a.id)[0];
-  click(".report.deeper > button:enabled");
-  assert.equal(
-    (ui.getByLabelText("Split by") as HTMLSelectElement).value,
-    "peril",
+  assert.ok(ui.getAllByText("Lead investigated · View report").length);
+  assert.ok(
+    game.unlocked.every((id) =>
+      measures.some(
+        (m) => m.id === id && !m.segments.length && m.kind !== "Device",
+      ),
+    ),
   );
-  click(".scanMetric .deskAction");
-  assert.deepEqual(game.studies.at(-1)?.focus, lead.result!.next);
 });
 
 // A picker can be unrestricted, single-select or multi-select. Exercise the
@@ -301,7 +336,7 @@ test("every filter combination keeps the product-wide SUV theft study available"
     );
     // The matrix follows whole-product history regardless of demographic filters.
     const previous = game.studies.at(-1);
-    fireEvent.click(actions[0]);
+    fireEvent.click(actions[1]);
     const study = game.studies.at(-1)!;
     assert.notEqual(study, previous, context);
     assert.deepEqual(
@@ -312,6 +347,9 @@ test("every filter combination keeps the product-wide SUV theft study available"
     game.day = study.due;
     advanceStudies(game);
     game.day = 130;
-    assert.ok(study.result?.measures.includes("car-tracker"), context);
+    assert.deepEqual(study.result?.measures, ["car-tracker"], context);
+    // Each filter combination starts before the first discovery.
+    game.studies = [];
+    game.unlocked = [];
   }
 });

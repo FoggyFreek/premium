@@ -880,6 +880,8 @@ export type Study = {
   due: number;
   done: boolean;
   intro?: boolean;
+  // A specific policy question backed by a completed finding.
+  topic?: string;
   result?: Finding;
   handled?: boolean;
 };
@@ -891,10 +893,10 @@ const pctText = (n: number) => Math.round(100 * n) + "%";
 const metricWord = (m: StudyMetric) =>
   m === "frequency" ? "claim frequency" : m === "severity" ? "average claim" : "loss ratio";
 
-function causeMeasures(line: number, segment: number, peril: number, metric: StudyMetric) {
+export function causeMeasures(line: number, segment: number, peril: number, metric: StudyMetric, rank = true) {
   const fits = (f: number, s: number) =>
     metric === "frequency" ? f < 1 : metric === "severity" ? s < 1 : f < 1 || s < 1;
-  return lineMeasures(line).filter((m) => {
+  const options = lineMeasures(line).filter((m) => {
     if (m.project) return false;
     if (m.exclude) return segment >= 0 && metric !== "severity" && covers(m, line, segment);
     // Line-wide terms (proof of purchase, waiting period) answer a broad excess only.
@@ -903,7 +905,19 @@ function causeMeasures(line: number, segment: number, peril: number, metric: Stu
     if (segment >= 0 && !covers(m, line, segment)) return false;
     return fits(m.freq, m.sev);
   });
+  if (!rank) return options;
+  return options.sort((a, b) => {
+    // Prefer prevention to declining a whole group. When the signal is
+    // specific, investigate the strongest lever for that metric first.
+    const priority = (m: Measure) => m.exclude ? 2 :
+      metric === "frequency" ? m.freq : metric === "severity" ? m.sev : 0;
+    return priority(a) - priority(b);
+  });
 }
+
+export const needsMart = (m: Measure) => !!m.segments.length || m.kind === "Device";
+export const sameStudy = (a: Pick<Study, "focus" | "metric" | "from" | "to">, b: Study) =>
+  a.metric === b.metric && a.from === b.from && a.to === b.to && sameFocus(a.focus, b.focus);
 
 // A regional excess is either a passing event or a lasting shift the tariff has not caught up with.
 function regionalCause(g: Game, area: number, line: number) {
@@ -930,7 +944,7 @@ function regionalCause(g: Game, area: number, line: number) {
 }
 // Search only inside the chosen population. A large book can account for
 // most excess simply through its size, so also compare its expected share.
-function diagnoseSelection(months: Month[], s: Study, head: Test, segmentsReady: boolean): Finding {
+function diagnoseSelection(months: Month[], s: Pick<Study, "focus" | "metric">, head: Test, segmentsReady: boolean): Finding {
   const filters = focusFilters(s.focus);
   const view = months.map(m => filteredMonth(m, filters)).filter((m): m is Month => !!m);
   let best: Finding | undefined, strongest = 0;
@@ -982,6 +996,17 @@ function diagnoseSelection(months: Month[], s: Study, head: Test, segmentsReady:
 
 export function diagnose(g: Game, s: Study, segmentsReady: boolean, martReady: boolean): Finding {
   const months = timeline(g).filter((m) => m.m >= s.from && m.m <= s.to);
+  return diagnoseMonths(g, months, s, segmentsReady, martReady);
+}
+
+// Scan can check the same evidence with the months already on screen.
+export function diagnoseMonths(
+  g: Game,
+  months: Month[],
+  s: Pick<Study, "focus" | "metric" | "from" | "to">,
+  segmentsReady: boolean,
+  martReady: boolean,
+): Finding {
   const F = s.focus,
     metric = s.metric,
     word = metricWord(metric);
@@ -1004,6 +1029,11 @@ export function diagnose(g: Game, s: Study, segmentsReady: boolean, martReady: b
       top = ex.indexOf(Math.max(...ex));
     return { top, share: sum > 0 ? ex[top] / sum : 0 };
   };
+  function contribution(subject: string, part: number) {
+    const what = metric === "frequency" ? "claims above the expected count."
+      : metric === "severity" ? "extra costs from larger claims." : "claim costs above expectations.";
+    return subject + " accounts for " + pctText(part) + " of " + what;
+  }
   // Whole portfolio: point at the product that carries the excess.
   if (F.line < 0) {
     const parts = range(LINES).map((l) => vec({ ...F, line: l }));
@@ -1015,9 +1045,7 @@ export function diagnose(g: Game, s: Study, segmentsReady: boolean, martReady: b
         measures: [],
         next: blank(top),
         dim: "object",
-        text:
-          world.lines[top] + " carries " + pctText(part) + " of the excess " + word +
-          ". Open the " + world.lines[top].toLowerCase() + " portfolio and look again.",
+        text: contribution(world.lines[top], part),
       };
     return {
       kind: "spread",
@@ -1112,72 +1140,75 @@ export function diagnose(g: Game, s: Study, segmentsReady: boolean, martReady: b
           " book. " + regionalCause(g, where.top, line),
       };
   }
-  const cause = (segment: number, peril: number, label: string): Finding => {
+  const cause = (segment: number, peril: number): Finding => {
     const available = causeMeasures(line, segment, peril, metric);
-    const list = available
-      .filter(m => martReady || (!m.segments.length && m.kind !== "Device"))
-      .map((m) => m.id);
-    if (available.length && !list.length)
+    const options = available.filter(m => martReady || !needsMart(m));
+    if (available.length && !options.length)
       return {
         kind: "deeper", ratio: head.ratio, measures: [],
         text: "Repeat this study after unlocking the claims data mart to investigate targeted measures.",
       };
+    // Repeating the same observation cannot farm discoveries. After confirmation,
+    // the player chooses a different policy question from the completed report.
+    const previous = g.studies.find(old => old.done && !old.topic && old.result?.kind === "cause" && sameStudy(s, old));
+    const choice = previous ? undefined : options.find(m =>
+      !g.unlocked.includes(m.id) && !g.studies.some(t => !t.done && t.topic === m.id));
     return {
       kind: "cause",
       ratio: head.ratio,
-      measures: list,
-      text:
-        "Root cause: " + label + " runs at " + head.ratio.toFixed(1) + "× the pricing basis for " + word + ". " +
-        (list.length
-          ? "Risk measures for this cause are now available."
-          : "No policy measure targets this; adjust the price instead."),
+      measures: choice ? [choice.id] : [],
+      text: !available.length
+        ? "No policy measure targets this; adjust the price instead."
+        : choice
+          ? "Compare the new measure’s benefits and costs before adding it to your terms."
+          : "This risk is already known. Review your options before funding more research.",
     };
   };
   // Before the data mart, follow perils without revealing individual object types.
   if (!martReady && cell < 0) {
-    if (F.peril >= 0) return cause(-1, F.peril, perils[line][F.peril].toLowerCase() + " across all object types");
+    if (F.peril >= 0) return cause(-1, F.peril);
     const parts = range(PERILS).map(peril => vec({ ...blank(line), peril }));
     const top = share(parts);
     if (top.share >= 0.3 && test(parts[top.top], metric)?.significant)
-      return deeper(line, { ...blank(line), peril: top.top }, "peril", top.share,
-        perils[line][top.top] + " accounts for " + pctText(top.share) + " of the excess " + word + ".");
-    return cause(-1, -1, focusLabel(F) + " as a whole (no single object type or peril)");
+      return deeper(line, { ...blank(line), peril: top.top }, "peril", top.share);
+    return cause(-1, -1);
   }
-  if (!driverTest?.significant || lead.share < 0.3) {
-    // Broad excess with no single hotspot: line-wide terms such as proof of purchase.
-    return cause(F.segment, F.peril, focusLabel(F) + " as a whole (no single object type or peril)");
-  }
-  if (F.segment === driver.sg && F.peril === driver.k) return cause(driver.sg, driver.k, name);
+  if (!driverTest?.significant || lead.share < 0.3)
+    return cause(F.segment, F.peril);
+  if (F.segment === driver.sg && F.peril === driver.k) return cause(driver.sg, driver.k);
   if (F.peril === driver.k && F.segment < 0) {
     const within = share(range(SEGMENTS).map((sg) => vec({ ...blank(line), segment: sg, peril: driver.k })));
-    if (within.share < 0.55)
-      return cause(-1, driver.k, perils[line][driver.k].toLowerCase() + " across all object types");
-    return deeper(line, { ...F, segment: driver.sg }, "object", within.share,
-      segments[line][driver.sg] + " accounts for " + pctText(within.share) + " of the excess " + perils[line][driver.k].toLowerCase() + " " + word + ".");
+    if (within.share < 0.55) return cause(-1, driver.k);
+    return deeper(line, { ...F, segment: driver.sg }, "object", within.share);
   }
   if (F.segment === driver.sg && F.peril < 0) {
     const within = share(range(PERILS).map((k) => vec({ ...blank(line), segment: driver.sg, peril: k })));
-    if (within.share < 0.55 && metric !== "severity")
-      return cause(driver.sg, -1, segments[line][driver.sg] + " across all perils");
-    return deeper(line, { ...F, peril: driver.k }, "peril", within.share,
-      perils[line][driver.k] + " accounts for " + pctText(within.share) + " of the excess " + word + " on " + segments[line][driver.sg].toLowerCase() + "s.");
+    if (within.share < 0.55 && metric !== "severity") return cause(driver.sg, -1);
+    return deeper(line, { ...F, peril: driver.k }, "peril", within.share);
   }
   // Neither chosen yet: suggest the more concentrated dimension.
   const bySeg = share(range(SEGMENTS).map((sg) => vec({ ...blank(line), segment: sg }))),
     byPeril = share(range(PERILS).map((k) => vec({ ...blank(line), peril: k })));
   return bySeg.share >= byPeril.share
-    ? deeper(line, { ...blank(line), segment: bySeg.top }, "object", bySeg.share,
-        segments[line][bySeg.top] + " accounts for " + pctText(bySeg.share) + " of the excess " + word + ".")
-    : deeper(line, { ...blank(line), peril: byPeril.top }, "peril", byPeril.share,
-        perils[line][byPeril.top] + " accounts for " + pctText(byPeril.share) + " of the excess " + word + ".");
-  function deeper(l: number, next: Focus, dim: Dim, _share: number, text: string): Finding {
+    ? deeper(line, { ...blank(line), segment: bySeg.top }, "object", bySeg.share)
+    : deeper(line, { ...blank(line), peril: byPeril.top }, "peril", byPeril.share);
+
+  function deeper(l: number, next: Focus, dim: Dim, part: number, explanation?: string): Finding {
+    const subject = dim === "object" ? segments[l][next.segment] : perils[l][next.peril];
+    // A significant peril can support one general precaution on the way to
+    // a more specific diagnosis. Reserve the last option for confirmation.
+    const options = next.peril < 0 || explanation ? [] :
+      causeMeasures(l, next.segment, next.peril, metric, false)
+        .filter(m => !m.exclude && (martReady || !needsMart(m)));
+    const first = options.length > 1 ? options.find(m => !needsMart(m)) : undefined;
     return {
       kind: "deeper",
       ratio: head!.ratio,
-      measures: [],
-      next: { ...next, line: l },
+      measures: first && !g.unlocked.includes(first.id) &&
+        !g.studies.some(t => !t.done && t.topic === first.id) ? [first.id] : [],
+      next,
       dim,
-      text: text + " Point the analysts at " + focusLabel(next) + " to dig deeper.",
+      text: explanation ?? contribution(subject, part),
     };
   }
 }

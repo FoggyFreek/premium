@@ -1,17 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { act } from "../src/engine/actions";
+import { studyPlan } from "../src/engine/analystAdvice";
 import {
   blank,
   cellsOf,
   diagnose,
+  focusVec,
   impact,
   newMonth,
+  period,
   type Study,
 } from "../src/engine/analytics";
 import { create, defaults } from "../src/engine/model";
 import { measureById } from "../src/engine/risk";
 import { tick } from "../src/engine/tick";
+import { researchOrder } from "../src/engine/studies";
+import { validAction } from "../src/engine/validAction";
+import { serializeGame, deserializeGame } from "../src/stores/save";
+import { replay, type Playtest } from "../src/engine/replay";
+import { steady } from "../src/engine/republic";
+import { monthOf } from "../src/engine/analytics";
+import { standard, type Action } from "../src/engine/model";
+import LZ from "lz-string";
 import { setLanguage, translator } from "../src/lib/i18n";
 import { groupKey, packGroups } from "../src/engine/cohorts";
 
@@ -63,15 +74,37 @@ test("one-off regional losses stay events but persistent evidence unlocks peril 
   const early = find(peril);
   assert.ok(early.measures.includes("bike-lock"));
   assert.ok(!early.measures.includes("bike-tracker"));
-  assert.ok(
-    find({ ...peril, segment: 1 }, true).measures.includes("bike-tracker"),
-  );
+  assert.deepEqual(find({ ...peril, segment: 1 }, true).measures, [
+    "bike-lock",
+  ]);
+  assert.deepEqual(find().measures, ["bike-frame"]);
   assert.deepEqual(g.unlocked, []);
   t.after(() => setLanguage("en"));
   setLanguage("nl");
   const tr = translator("dataRoom");
   assert.match(tr(province.text), /aanhoudende overschrijding/);
-  assert.match(tr(early.text), /hoofdoorzaak/);
+  assert.match(tr(early.text), /nieuwe maatregel/);
+  assert.match(tr(find().text), /Diefstal verklaart 100% van de extra claims/);
+});
+
+test("Scan explains a regional spike without selling a fruitless object and peril study", () => {
+  const g = create(537);
+  g.rd.done.mart = 0;
+  const focus = { ...blank(2), segment: 1, peril: 0 };
+  const plan = (extra: number[]) => {
+    const months = extra.map((n, i) => sample(i, n));
+    const v = period(months, (m) => focusVec(m, focus));
+    return studyPlan(g, focus, v, months);
+  };
+  const before = serializeGame(g);
+  const spike = plan([0, 0, 0, 80]);
+  assert.equal(spike.regional, true);
+  assert.equal(spike.best, undefined);
+  assert.equal(spike.paid.size, 0);
+  const steady = plan([20, 20, 20, 20]);
+  assert.equal(steady.regional, false);
+  assert.equal(steady.best?.metric, "frequency");
+  assert.deepEqual(serializeGame(g), before);
 });
 
 test("the desk charges per study and rewards a discovery once", () => {
@@ -108,6 +141,95 @@ test("the desk charges per study and rewards a discovery once", () => {
   assert.equal(g.rep, control.rep + 1);
   assert.equal(g.insights, 1);
   assert.equal(g.unlocked.filter((id) => id === "bike-lock").length, 1);
+});
+
+test("follow-up questions require matching evidence, survive saves and replay one discovery at a time", (t) => {
+  const seed = 77;
+  steady(seed);
+  const g = create(seed, {
+    ...defaults,
+    turnover: 0,
+    rdIncident: -1,
+    specialistReach: 0,
+    reach: 15,
+    trendFirst: 120,
+    trendRamp: 60,
+    trendStrength: 1.5,
+    cash: 3 * defaults.cash,
+  });
+  const logs: Playtest["logs"] = [];
+  function send(action: Action) {
+    assert.ok(act(g, action));
+    logs.push({ kind: "decision", day: g.day, action });
+  }
+  send({ kind: "office", city: 0 });
+  send({ kind: "staff", team: 0, delta: 1 });
+  send({ kind: "product", line: 2, value: standard(g.p, 2) });
+  send({ kind: "staff", team: 1, delta: 2 });
+  send({ kind: "staff", team: 3, delta: 1 });
+  while (g.day < 700 && !g.ending) tick(g);
+  const to = monthOf(g.day);
+  const order = {
+    kind: "study",
+    focus: { ...blank(2), peril: 0 },
+    from: to - 5,
+    to,
+    metric: "frequency",
+  } as const;
+  assert.ok(!act(g, { ...order, topic: "bike-frame" }));
+  send(order);
+  const first = g.studies[0];
+  while (!first.done && !g.ending) tick(g);
+  assert.deepEqual(g.unlocked, ["bike-lock"]);
+  const question = researchOrder(first, "bike-frame");
+  assert.ok(validAction(question));
+  const before = serializeGame(g);
+  for (const a of [
+    { ...question, from: to - 4 },
+    { ...question, metric: "loss" as const },
+    { ...question, focus: blank(2) },
+    { ...question, topic: "bike-lock" },
+    { ...question, topic: "bike-tracker" },
+    { ...question, topic: "bike-wear" },
+    { ...question, topic: "car-repairs" },
+    { ...question, intro: true },
+  ])
+    assert.equal(act(g, a), false);
+  assert.equal(serializeGame(g), before);
+  assert.ok(!validAction({ ...question, topic: "car-repairs" }));
+  assert.ok(!validAction({ ...question, intro: true }));
+  const cash = g.cash;
+  send(question);
+  assert.equal(g.cash, cash - g.p.studyFee);
+  assert.ok(!act(g, question));
+  const save = serializeGame(g);
+  for (const company of [
+    g,
+    deserializeGame(save),
+    deserializeGame("lz:" + LZ.compressToUTF16(save)),
+  ]) {
+    while (!company.studies.at(-1)!.done && !company.ending) tick(company);
+    assert.deepEqual(company.unlocked, ["bike-lock", "bike-frame"]);
+    assert.equal(company.insights, 2);
+    assert.ok(!act(company, question));
+  }
+  const copy = replay(
+    { seed, logs, initial: g.initial, day: g.day },
+    { strict: true },
+  );
+  assert.deepEqual(copy.studies, g.studies);
+  assert.deepEqual(copy.unlocked, g.unlocked);
+  assert.equal(copy.cash, g.cash);
+  t.after(() => setLanguage("en"));
+  setLanguage("nl");
+  const tr = translator("dataRoom");
+  const headline = g.newsArchive.find((n) =>
+    n.headline.includes("Measure discovered"),
+  )!.headline;
+  assert.match(
+    tr(headline),
+    /Maatregel ontdekt · Framenummers registreren · Fiets .*Diefstal/,
+  );
 });
 
 test("projections use reported losses and matched complete months outside adoption", () => {
