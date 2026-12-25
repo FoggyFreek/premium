@@ -21,7 +21,8 @@ test("renewal screen schedules, clears, rolls forward and copies annual selectio
   const { render, fireEvent, cleanup, within } =
     await import("@testing-library/react");
   t.after(cleanup);
-  const { Reinsurance } = await import("../src/features/reinsurance/Reinsurance");
+  const { Reinsurance } =
+    await import("../src/features/reinsurance/Reinsurance");
   const { game } = await import("../src/stores/game");
   Object.assign(game, create(70));
   act(game, { kind: "office", city: 1 });
@@ -42,8 +43,17 @@ test("renewal screen schedules, clears, rolls forward and copies annual selectio
   ui.rerender(createElement(Reinsurance));
   assert.ok(ui.getByText("2026 · Event XL + Stop-loss"));
   assert.ok(ui.getByRole("columnheader", { name: /Effects on solvency/ }));
+  assert.equal(ui.getAllByText("-10%").length, 2);
+  assert.ok(xl.getByText("2.52%"));
+  assert.ok(ui.getByText("0.855%"));
+  game.reinsurance.years[1].incurred.xl = 100;
+  ui.rerender(createElement(Reinsurance));
+  assert.ok(ui.getByText("+20%"));
+  assert.ok(xl.getByText("3.36%"));
+  assert.ok(ui.getByText("-10%"));
   fireEvent.click(ui.getByText("Use current terms"));
   assert.deepEqual(game.reinsurance.next, both);
+  assert.ok(ui.getByText("0.4275%"));
   fireEvent.click(ui.getByText("Clear selection"));
   assert.deepEqual(game.reinsurance.next, { xl: 0, stop: 0 });
   assert.equal(game.reinsurance.years[1].xl, 6);

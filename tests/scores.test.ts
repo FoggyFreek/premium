@@ -12,11 +12,11 @@ const score = {
   id: crypto.randomUUID(),
   nickname: "  Sam  ",
   company: "Atlas",
-  years: 5,
-  seed: rankedSeed(5),
+  years: 3,
+  seed: rankedSeed(3),
   version: balance.version,
   mode: "ranked",
-  day: 1825,
+  day: 1095,
   eligible: true,
   policies: 1,
   premium: 100,
@@ -29,7 +29,7 @@ const score = {
 function api(t: test.TestContext) {
   const db = localScores(":memory:");
   t.after(() => db.close());
-  return (data?: unknown, query = "?years=5&version=" + balance.version) =>
+  return (data?: unknown, query = "?years=3&version=" + balance.version) =>
     onRequest({
       request: new Request(
         "https://example.org/api/scores" + query,
@@ -48,7 +48,7 @@ function api(t: test.TestContext) {
 // The checker's side of the API, with the secret it was started with.
 function checker(t: test.TestContext, db = localScores(":memory:")) {
   t.after(() => db.close());
-  return (init: RequestInit = {}, query = "?years=5", sent = "secret") =>
+  return (init: RequestInit = {}, query = "?years=3", sent = "secret") =>
     onRequest({
       request: new Request("https://example.org/api/scores" + query, {
         ...init,
@@ -73,7 +73,7 @@ test(
       db
         .prepare(
           `INSERT INTO scores(id, version, years, nickname, company, cents, checked, run)
-                  VALUES(?, ?, 5, 'Sam', 'Atlas', 100, ?, NULLIF(?, ''))`,
+                  VALUES(?, ?, 3, 'Sam', 'Atlas', 100, ?, NULLIF(?, ''))`,
         )
         .bind(crypto.randomUUID(), version, checked, run)
         .all();
@@ -187,9 +187,9 @@ test(
     await call({
       ...best,
       id: crypto.randomUUID(),
-      years: 10,
-      seed: rankedSeed(10),
-      day: 3650,
+      years: 7,
+      seed: rankedSeed(7),
+      day: 2555,
     });
     const { scores } = await (await call()).json();
     assert.deepEqual(
@@ -215,12 +215,12 @@ test(
       { nickname: "a".repeat(25) },
       { company: "x\ny" },
       { id: "invalid" },
-      { years: 7 },
+      { years: 5 },
       { version: "old" },
       { seed: 1 },
       { mode: "sandbox" },
       { eligible: false },
-      { day: 1824 },
+      { day: 1094 },
       { policies: 0 },
       { costs: 52 },
       { investments: "1" },
@@ -236,9 +236,9 @@ test(
       );
     assert.equal((await call(null)).status, 400);
     assert.equal((await call({ junk: "a".repeat(600_000) })).status, 413);
-    assert.equal((await call(undefined, "?years=7")).status, 400);
+    assert.equal((await call(undefined, "?years=5")).status, 400);
     await call(score);
-    const old = await call(undefined, "?years=5&version=0.1.0");
+    const old = await call(undefined, "?years=3&version=0.1.0");
     assert.deepEqual((await old.json()).scores, []);
   },
 );

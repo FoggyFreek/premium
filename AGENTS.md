@@ -86,7 +86,7 @@ Read [the simulation guide](docs/SIMULATION.md) for daily stage order, state own
 
 ## Balance benchmarks
 
-`node scripts/bench.mjs` plays 27 named strategies on the five-year ranked challenge. Use `--years 10` or `--years 20` for the separate six-strategy benchmarks. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
+`node scripts/bench.mjs` plays 31 named strategies on the three-year ranked challenge. Use `--years 7` or `--years 15` for the separate ten-strategy benchmarks. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
 
 ### Configure strategies
 
@@ -108,6 +108,7 @@ Edit [scripts/benchStrategies.mjs](scripts/benchStrategies.mjs). Each term has i
 | `annualPricing` | Adjust direct base prices each January using general inflation since launch. Use with a fixed tariff. Research already follows market rates | `false` |
 | `studies` | Commission studies, including analyst leads with research pricing | `true` |
 | `campaigns` | `"standard"`, `"none"`, `"targeted"` by reported peril and payback, or `"community"` with sponsorship, training and selective investigations | `"standard"` |
+| `reinsurance` | Annual elections from year two, e.g. `{ xl: 6, stop: 95 }`. Set either retention to zero to skip it | uninsured |
 | `negotiate` | Counter on price or fees when buying and renewing partner books | `false` |
 
 The shared bot lives in [scripts/rankedLab.mjs](scripts/rankedLab.mjs). [Decision helpers](scripts/benchDecisions.ts) use published history, reported losses and player previews. A new player lever needs bot behaviour, a field in the `bench` batch and a strategy that uses it. Keep the existing controls for paired comparisons.
@@ -115,19 +116,19 @@ The shared bot lives in [scripts/rankedLab.mjs](scripts/rankedLab.mjs). [Decisio
 ### Run and read
 
 ```sh
-node scripts/bench.mjs                      # five years, compared with the last five-year run
-node scripts/bench.mjs --years 10           # The CEO
-node scripts/bench.mjs --years 20           # The Tycoon
+node scripts/bench.mjs                      # three years, compared with the last three-year run
+node scripts/bench.mjs --years 7           # The CEO
+node scripts/bench.mjs --years 15           # The Tycoon
 node scripts/bench.mjs --only branches      # baseline plus names containing the text
 node scripts/bench.mjs --keep --only liability  # liability specialists, including LexAid and direct controls
 node scripts/bench.mjs --seeds 8            # quicker and rougher
 node scripts/bench.mjs --keep --set rate7=70 --set rent=0.12   # trial values, reference unchanged
 ```
 
-- **Reference:** `vs last run` compares each strategy seed by seed with `reports/bench-last.json`, `reports/bench10-last.json` or `reports/bench20-last.json`. Every run without `--keep` updates the relevant reference, so run once before a change and use `--keep` while trying alternatives. Delete the file to start over.
+- **Reference:** `vs last run` compares each strategy seed by seed with `reports/bench3-last.json`, `reports/bench7-last.json` or `reports/bench15-last.json`. Every run without `--keep` updates the relevant reference, so run once before a change and use `--keep` while trying alternatives. Delete the file to start over.
 - **Overrides:** `--set` takes numeric keys from `balance.json`. Office prices and access (`engine/offices.ts`), legal fee and jurist capacity (`engine/legal.ts`) and specialist salaries (`engine/markets.ts`) are code: edit them and rerun.
-- **Columns:** judge on median net and underwriting profit, mean change, share of seeds better and target hits (€1M, €7M or €14M). Hits require completion, premiums every year, policies at finish and positive underwriting. For expansion, compare median final policies, the number of builders and their median first order day. The official seed alone is mostly noise, because one early change sends partner deals and claims down another path.
-- **Timeline:** each run writes `reports/timeline.html`, `reports/timeline10.html` or `reports/timeline20.html` for the official seed. Runs without `--only` or `--set` also update that term's `benchmark*.html`. The batches are `bench`, `bench10` and `bench20`. To draw another batch, add `--timeline` to `node --import tsx scripts/rankedLab.mjs <batch>` and pass its `reports/rank-<batch>.jsonl` to [scripts/timeline.ts](scripts/timeline.ts).
+- **Columns:** judge on median net and underwriting profit, mean change, share of seeds better and target hits (€1M, €12M or €90M). Hits require completion, premiums every year, policies at finish and positive underwriting. For expansion, compare median final policies, the number of builders and their median first order day. The official seed alone is mostly noise, because one early change sends partner deals and claims down another path.
+- **Timeline:** each run writes `reports/timeline3.html`, `reports/timeline7.html` or `reports/timeline15.html` for the official seed. Runs without `--only` or `--set` also update that term's `benchmark*.html`. The batches are `bench3`, `bench7` and `bench15`. To draw another batch, add `--timeline` to `node --import tsx scripts/rankedLab.mjs <batch>` and pass its `reports/rank-<batch>.jsonl` to [scripts/timeline.ts](scripts/timeline.ts).
 
 When keeping a change, bump `version` in `balance.json` and record the table and command in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
 

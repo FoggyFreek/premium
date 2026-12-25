@@ -334,6 +334,8 @@ After issuing policies, choose next January's cover in **Reinsurance**. Revise i
 - **Event XL** pools losses from one event, such as a motorway pile-up, coordinated thefts or a storm. The treaty covers losses above the retention up to its limit.
 - **Annual stop-loss** covers 90% above the annual retention after Event XL, subject to its own limit. You can take either contract, both or neither.
 
+Each cover starts at its base rate. At renewal, a year with no recovery cuts the rate by 10% of the base rate. A paid or pending recovery raises it by 20% of the base rate, once per year. The adjustment accumulates between −50% and +50%. Changing retention keeps the adjustment. Skipping a year resets that cover. The euro premium still depends on the size of your book in January.
+
 Rapid growth after inception can lower the covered share of new claims. The statement records daily premiums and recoveries in **Operating costs → Reinsurance**. Expected outstanding recoveries reduce required capital. See [contract terms and balance tests](research/REINSURANCE.md).
 
 ## Investments

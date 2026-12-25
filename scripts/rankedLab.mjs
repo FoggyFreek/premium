@@ -1,9 +1,10 @@
-// node --import tsx scripts/rankedLab.mjs [systems|tune|final|cash|ethics|events|markets|shorts|offices|officeControl|oneOffice|bench|bench10|bench20]
+// node --import tsx scripts/rankedLab.mjs [systems|tune|final|cash|ethics|events|markets|shorts|offices|officeControl|oneOffice|treaties|bench3|bench7|bench15]
 // Run the ranked benchmarks through bench.mjs for a faster prebuilt bot.
 import { challenges, startCompany, result } from "../src/engine/campaign.ts";
 import { eventLog } from "./eventLog.mjs";
 import { tracer } from "./timeline/trace.ts";
-import { benchmarks, benchmarkRuns } from "./benchStrategies.mjs";
+import { prices } from "../src/engine/reinsurance.ts";
+import { benchmarks, benchmarkRuns, treatyMatrix } from "./benchStrategies.mjs";
 import {
   communityPlan,
   expansion,
@@ -193,7 +194,9 @@ function rebalance(g, style, doIt) {
     ? order.slice(-2).map((x) => x.i)
     : [];
   const publicOutlook = (i) =>
-    sectorReturn(g, i) + openingTrend(g, i, g.day + 1) + g.marketNews.impulse[i];
+    sectorReturn(g, i) +
+    openingTrend(g, i, g.day + 1) +
+    g.marketNews.impulse[i];
   let picks = [];
   if (style === "public") {
     picks = order
@@ -284,6 +287,10 @@ function play(job) {
     features = [],
   } = job;
   const has = (f) => features.includes(f);
+  const choice = job.reinsurance ?? {
+    xl: has("xl") ? 6 : 0,
+    stop: has("stop") ? 95 : 0,
+  };
   const advice = job.roadmap === "legal";
   // Sensitivity runs replace balance values without editing balance.json. Set
   // them first: market prices and households are built with the company.
@@ -472,7 +479,8 @@ function play(job) {
       if (!job.onlyKey || job.onlyKey === key) {
         const plan = defaultPlan(g, key);
         const q = quotePlan(g, plan);
-        if (!q.error && q.total < g.cash * 0.08) doIt({ kind: "prevent", plan });
+        if (!q.error && q.total < g.cash * 0.08)
+          doIt({ kind: "prevent", plan });
       }
     }
     if (has("community") && g.day % 84 === 0) {
@@ -484,11 +492,11 @@ function play(job) {
       if (plan) doIt({ kind: "prevent", plan });
     }
     if (has("prevent") && g.day % 56 === 0) prevent(g, doIt);
-    if (g.day && g.day % 365 === 0 && (has("xl") || has("stop")))
+    if (g.day && g.day % 365 === 0 && (choice.xl || choice.stop))
       doIt({
         kind: "reinsurance",
         year: g.period,
-        choice: { xl: has("xl") ? 6 : 0, stop: has("stop") ? 95 : 0 },
+        choice,
       });
     if (job.strategy && g.day % 90 === 0) rebalance(g, job.strategy, doIt);
     if (portfolio && g.day % 90 === 0) {
@@ -563,6 +571,11 @@ function play(job) {
     construction: items.construction ?? 0,
     officeOrders: construction,
     rent: items.rent ?? 0,
+    treaties: Object.values(g.reinsurance.years).map((t) => ({
+      premium: t.xlPremium + t.stopPremium,
+      xl: t.incurred.xl,
+      stop: t.incurred.stop,
+    })),
     legalFees: items.legal ?? 0,
     legalDesk: g.rd.done.legalDesk,
     partnerFees: items.partners ?? 0,
@@ -622,16 +635,17 @@ for (const challenge of challenges) {
     years,
     seed,
     lines: "0567",
-    price: years === 10 ? 100 : 105,
-    cover: years === 5 ? 85 : 80,
-    portfolio: years === 20 ? "346" : "234",
+    price: years === 7 ? 100 : 105,
+    cover: years === 3 ? 85 : 80,
+    portfolio: years === 15 ? "346" : "234",
   };
   const full = "ops hr dev partner prevent screen response xl stop advisor";
-  if (benchmark) {
+  const matrix = batch === "treaties";
+  if (benchmark || matrix) {
     const runs = benchmarkRuns(
-      benchmark,
+      matrix ? { years, strategies: treatyMatrix(prices) } : benchmark,
       challenge,
-      Number(process.env.BENCH_SEEDS ?? 24),
+      Number(process.env.BENCH_SEEDS ?? (matrix ? 1 : 24)),
       process.env.BENCH_ONLY,
     );
     for (const { strategy, ...run } of runs) {
@@ -657,6 +671,9 @@ for (const challenge of challenges) {
       jobs.push({
         ...base,
         ...run,
+        reinsurance: strategy.reinsurance,
+        strategy: strategy.trading,
+        portfolio: strategy.trading ? "" : base.portfolio,
         name,
         lines: lines ?? "01234567",
         pricing,
@@ -664,6 +681,7 @@ for (const challenge of challenges) {
         training,
         onlyKey,
         features: [
+          ...(strategy.features ?? []),
           ...(partners ? ["partner"] : []),
           ...(partners === "sameLines" ? ["sameLines"] : []),
           ...(retainClaims ? ["retainClaims"] : []),
@@ -852,7 +870,7 @@ if (process.send) {
       years,
       best?.profit,
       best?.lines,
-      best?.strategy ?? best?.features,
+      best?.name ?? best?.strategy ?? best?.features,
     );
   }
   mkdirSync("reports", { recursive: true });

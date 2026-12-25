@@ -16,7 +16,8 @@ export function needsRenewal(g: Game) {
 }
 
 export function elect(g: Game, year: number, choice: Election): boolean {
-  if (year !== renewalYear(g.day) || year >= g.p.years || g.annual <= 0) return false;
+  if (year !== renewalYear(g.day) || year >= g.p.years || g.annual <= 0)
+    return false;
   for (const key of ["xl", "stop"] as const) {
     const value = choice[key];
     if (
@@ -29,16 +30,40 @@ export function elect(g: Game, year: number, choice: Election): boolean {
   return true;
 }
 // XL removes much of the aggregate tail. Discount the residual layer.
-export function priceRate(key: keyof Election, choice: Election) {
+export function priceRate(
+  key: keyof Election,
+  choice: Election,
+  adjustment = 0,
+) {
   const rate = (prices[key] as Record<number, number>)[choice[key]] ?? 0;
-  return key === "stop" && choice.xl ? rate * 0.5 : rate;
+  const standard = key === "stop" && choice.xl ? rate * 0.5 : rate;
+  return standard * ((100 + adjustment) / 100);
 }
-export function quoteTreaty(base: number, choice: Election) {
+// Read the locked premium rather than recalculating earlier claim years.
+// Later settlements cannot change the starting point for the next renewal.
+export function renewalAdjustments(r: Game["reinsurance"], year: number) {
+  const prior = r.years[year - 1];
+  function adjustment(key: keyof Election) {
+    if (!prior?.[key]) return 0;
+    const standard = (prior.base * priceRate(key, prior)) / 100;
+    const premium = key === "xl" ? prior.xlPremium : prior.stopPremium;
+    const previous = Math.round((100 * premium) / standard) - 100;
+    const step = prior.incurred[key] > 0 ? 20 : -10;
+    return Math.max(-50, Math.min(50, previous + step));
+  }
+  return { xl: adjustment("xl"), stop: adjustment("stop") };
+}
+
+export function quoteTreaty(
+  base: number,
+  choice: Election,
+  adjustments = { xl: 0, stop: 0 },
+) {
   return {
     ...choice,
     base,
-    xlPremium: (base * priceRate("xl", choice)) / 100,
-    stopPremium: (base * priceRate("stop", choice)) / 100,
+    xlPremium: (base * priceRate("xl", choice, adjustments.xl)) / 100,
+    stopPremium: (base * priceRate("stop", choice, adjustments.stop)) / 100,
     xlRetention: (base * choice.xl) / 100,
     stopRetention: (base * choice.stop) / 100,
     xlLimit: base * 0.3,
@@ -48,8 +73,16 @@ export function quoteTreaty(base: number, choice: Election) {
 function losses() {
   return { total: 0, events: {} as Record<number, number>, xl: 0, stop: 0 };
 }
-function treaty(base: number, choice: Election) {
-  return { ...quoteTreaty(base, choice), incurred: losses(), paid: losses() };
+function treaty(
+  base: number,
+  choice: Election,
+  adjustments: Record<keyof Election, number>,
+) {
+  return {
+    ...quoteTreaty(base, choice, adjustments),
+    incurred: losses(),
+    paid: losses(),
+  };
 }
 type Treaty = ReturnType<typeof treaty>;
 export function createReinsurance() {
@@ -58,7 +91,11 @@ export function createReinsurance() {
 export function bind(g: Game) {
   const r = g.reinsurance;
   if (g.annual > 0 && (r.next.xl || r.next.stop))
-    r.years[g.period] = treaty(g.annual, r.next);
+    r.years[g.period] = treaty(
+      g.annual,
+      r.next,
+      renewalAdjustments(r, g.period),
+    );
   r.next = uninsured();
 }
 

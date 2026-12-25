@@ -27,8 +27,8 @@ test("investment orders preview Max, support cancellation, partial cover, exit a
   Object.assign(
     game,
     startCompany(
-      { mode: "ranked", years: 5, name: "Desk" },
-      rankedSeed(5),
+      { mode: "ranked", years: 3, name: "Desk" },
+      rankedSeed(3),
       "test",
     ),
   );

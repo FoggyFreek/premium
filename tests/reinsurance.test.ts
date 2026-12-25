@@ -9,7 +9,12 @@ import {
 } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { damageFactor, tick } from "../src/engine/tick";
-import { bind, notifyClaim, quoteTreaty } from "../src/engine/reinsurance";
+import {
+  bind,
+  notifyClaim,
+  quoteTreaty,
+  renewalAdjustments,
+} from "../src/engine/reinsurance";
 import { changeReserve } from "../src/engine/performance";
 import { statement } from "../src/engine/statement";
 
@@ -135,4 +140,62 @@ test("weather tail and retention pricing are bounded", () => {
   const a = quoteTreaty(1e6, { xl: 3, stop: 85 }),
     b = quoteTreaty(1e6, { xl: 12, stop: 105 });
   assert.ok(a.xlPremium > b.xlPremium && a.stopPremium > b.stopPremium);
+});
+
+function renew(g: Game, xl = 6, stop = 95) {
+  g.period++;
+  g.day = g.period * 365;
+  assert.ok(
+    act(g, { kind: "reinsurance", year: g.period, choice: { xl, stop } }),
+  );
+  bind(g);
+  return g.reinsurance.years[g.period];
+}
+
+test("only recoverable losses change the affected cover, including outstanding credit", () => {
+  const g = covered();
+  file(g, 5000, 0);
+  assert.deepEqual(renewalAdjustments(g.reinsurance, 1), {
+    xl: -10,
+    stop: -10,
+  });
+  const pending = file(g, 4000, 0);
+  const before = JSON.stringify(g);
+  const adjustments = renewalAdjustments(g.reinsurance, 1);
+  assert.deepEqual(adjustments, { xl: 20, stop: -10 });
+  const quote = quoteTreaty(g.annual, { xl: 12, stop: 95 }, adjustments);
+  assert.equal(JSON.stringify(g), before);
+  const t = renew(g, 12);
+  near(t.xlPremium, 1800);
+  near(t.stopPremium, 427.5);
+  near(t.xlPremium, quote.xlPremium);
+  near(t.stopPremium, quote.stopPremium);
+  near(t.xlRetention, 12000);
+  pay(g, pending);
+  near(t.xlPremium, 1800);
+  pay(g, file(g, 100000));
+  assert.deepEqual(renewalAdjustments(g.reinsurance, 2), { xl: 10, stop: 10 });
+  const next = renew(g, 0);
+  near(next.stopPremium, 1045);
+  near(next.xlPremium, 0);
+  assert.deepEqual(renewalAdjustments(g.reinsurance, 3), { xl: 0, stop: 0 });
+});
+
+test("renewal steps accumulate within the caps and a coverage gap resets the rate", () => {
+  const g = covered();
+  for (let i = 1; i <= 6; i++) {
+    const t = renew(g);
+    near(t.xlPremium, 2800 * (1 - Math.min(i, 5) / 10));
+    near(t.stopPremium, 475 * (1 - Math.min(i, 5) / 10));
+  }
+  for (let i = 1; i <= 6; i++) {
+    pay(g, file(g, 10000, i));
+    const t = renew(g);
+    near(t.xlPremium, 2800 * Math.min(1.5, 0.5 + 0.2 * i));
+    near(t.stopPremium, 237.5);
+  }
+  renew(g, 0, 0);
+  const t = renew(g);
+  near(t.xlPremium, 2800);
+  near(t.stopPremium, 475);
 });

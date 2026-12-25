@@ -206,7 +206,7 @@ function run(index: number, mode: string) {
     if (fixed) {
       if (awareness && g.day === 56) {
         const value = standard(g.p, 0);
-        value.base = Math.round(g.p.rate0 * (years === 20 ? 1.05 : 1.1));
+        value.base = Math.round(g.p.rate0 * (years === 15 ? 1.05 : 1.1));
         act(g, { kind: "product", line: 0, value });
       }
       if (!g.day)
@@ -219,12 +219,12 @@ function run(index: number, mode: string) {
                 ...v,
                 base: Math.round(
                   g.p["rate" + line] *
-                    (price ? Number(price) / 100 : years === 20 ? 1.05 : 1.1),
+                    (price ? Number(price) / 100 : years === 15 ? 1.05 : 1.1),
                 ),
               },
             });
         });
-      if (g.day % 90 === 0 && g.day >= (years === 10 ? 3 * 365 : 0)) {
+      if (g.day % 90 === 0 && g.day >= (years === 7 ? 3 * 365 : 0)) {
         for (const sector of [4, 2, 1, 6, 3])
           act(g, { kind: "trade", sector, amount: 1e12 });
       }

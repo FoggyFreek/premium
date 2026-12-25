@@ -24,7 +24,9 @@ const ranked = (years: number, id: string) =>
   );
 
 test("official starts lock rules, seeds and three horizons", () => {
-  assert.throws(() => ranked(7, "invalid"));
+  assert.deepEqual(horizons, [3, 7, 15]);
+  for (const years of [5, 10, 20])
+    assert.throws(() => ranked(years, "invalid"));
   for (const years of horizons) {
     const g = ranked(years, "seed" + years);
     assert.equal(g.p.years, years);
@@ -37,12 +39,15 @@ test("official starts lock rules, seeds and three horizons", () => {
 });
 
 test("negative scores qualify, empty insurers, modified rules and non-official seeds do not", () => {
-  const g = ranked(5, "five");
-  g.day = 1825;
+  const g = ranked(3, "three");
+  g.day = 1095;
   g.ending = "The quiet survivor";
   assert.equal(result(g).eligible, false);
-  g.period = 5;
-  g.reports = Array.from({length: 5}, () => ({ ...report(g), premium: 20 }));
+  g.period = 3;
+  g.reports = Array.from({ length: 3 }, (_, i) => ({
+    ...report(g),
+    premium: i === 0 ? 60 : 20,
+  }));
   g.policies = 1;
   g.y.costs = 140;
   g.y.claims = 28;
@@ -68,13 +73,13 @@ test("negative scores qualify, empty insurers, modified rules and non-official s
   const rows = [
     r,
     { ...r, id: "best", profit: 102 },
-    { ...r, id: "ten", years: 10 },
+    { ...r, id: "seven", years: 7 },
     { ...r, id: "old", version: "old" },
     { ...r, id: "failed", eligible: false },
   ];
   assert.deepEqual(
-    leaderboard(rows, 5, balance.version).map((x) => x.id),
-    ["best", "five"],
+    leaderboard(rows, 3, balance.version).map((x) => x.id),
+    ["best", "three"],
   );
   g.p.salary++;
   assert.equal(result(g).eligible, false);
@@ -119,15 +124,20 @@ test("bankruptcy freezes the partial ledger exactly once and persists through du
 });
 
 test("a full campaign uses the closed ledger, and failures include the following partial period", () => {
-  const g = ranked(5, "closed");
+  const g = ranked(3, "closed");
   while (!g.ending) {
     bot(g, "balanced", { holdPrice: true });
     tick(g);
   }
-  assert.equal(g.day, 1825);
-  assert.equal(result(g).eligible, totals(g).underwriting > 0 && g.policies > 0 && g.reports.every(r => r.premium > 0));
+  assert.equal(g.day, 1095);
+  assert.equal(
+    result(g).eligible,
+    totals(g).underwriting > 0 &&
+      g.policies > 0 &&
+      g.reports.every((r) => r.premium > 0),
+  );
   assert.ok(Math.abs(g.totalProfit - totals(g).profit) < 0.01);
-  g.campaign!.years = 10;
+  g.campaign!.years = 7;
   g.day++;
   g.ending = "Licence revoked";
   g.y.costs = 1000;

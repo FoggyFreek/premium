@@ -178,7 +178,7 @@ test("partner tariffs move with their market and keep the quoted loss in step", 
 });
 
 test("every ranked world opens with a choice of workable products", () => {
-  for (const years of [5, 10, 20]) {
+  for (const years of [3, 7, 15]) {
     const g = create(rankedSeed(years));
     act(g, { kind: "office", city: 2 });
     const workable = world.lines.filter((_, line) => {

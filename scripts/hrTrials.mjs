@@ -10,7 +10,7 @@ for (const row of JSON.parse(fs.readFileSync("scripts/leanFinalists.json"))) {
       jobs.push(job);
     }
 }
-for (const years of [5, 10, 20])
+for (const years of [3, 7, 15])
   for (const city of [0, 1, 2, 3])
     for (const price of [105, 110])
       for (const hr of [0, 1, 2, 3])
@@ -22,13 +22,13 @@ for (const years of [5, 10, 20])
           "111111" + hr + "02",
           city,
           1.65,
-          years === 20 ? 346 : 234,
+          years === 15 ? 346 : 234,
           price,
           100,
           14,
           true,
         ]);
-for (const years of [5, 10, 20])
+for (const years of [3, 7, 15])
   for (const city of [0, 1, 2, 3])
     for (const price of [105, 110])
       for (const hr of [0, 1, 2, 3])
@@ -40,7 +40,7 @@ for (const years of [5, 10, 20])
           "111111" + hr + "02",
           city,
           0,
-          years === 20 ? 346 : 234,
+          years === 15 ? 346 : 234,
           price,
           100,
           14,

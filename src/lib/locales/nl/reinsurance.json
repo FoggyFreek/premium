@@ -1,4 +1,7 @@
 {
+  "Projected renewal adjustment": "Verwachte premieaanpassing",
+  "Each cover renews separately. A year without a recovery cuts the rate by 10% of the base rate. A paid or pending recovery adds 20% instead.": "Elke dekking wordt apart beoordeeld. Een jaar zonder vergoeding verlaagt het tarief met 10% van het basistarief. Bij een ontvangen of nog te ontvangen vergoeding stijgt het met 20% van het basistarief.",
+  "The adjustment is capped at ±50% and resets after a year without cover.": "De aanpassing is maximaal ±50% en vervalt na een jaar zonder dekking.",
   "Stop-loss": "Stop-loss",
   "Above retention / event": "Boven eigen behoud / gebeurtenis",
   "Above annual retention after XL": "Boven jaarlijks eigen behoud na XL",

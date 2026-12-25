@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prices } from "../src/engine/reinsurance";
 import { challenges } from "../src/config/challenges";
 import { create, standard } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { economicYear } from "../src/engine/economy";
 import { indexPrices } from "../scripts/benchDecisions";
 
-const { benchmarks, benchmarkRuns, targetHit } = await import(
+const { benchmarks, benchmarkRuns, targetHit, treatyMatrix } = await import(
   new URL("../scripts/benchStrategies.mjs", import.meta.url).href
 );
 
@@ -14,9 +15,28 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
   for (const benchmark of benchmarks) {
     const challenge = challenges.find((c) => c.years === benchmark.years)!;
     const runs = challenges.flatMap((c) => [...benchmarkRuns(benchmark, c, 2)]);
-    const count = challenge.years === 5 ? 27 : 6;
+    const count = challenge.years === 3 ? 31 : 10;
     assert.equal(runs.length, count * 2);
     const names = runs.slice(0, count).map((r) => r.strategy.name);
+    const variants = runs.slice(count - 4, count).map((r) => r.strategy);
+    assert.deepEqual(
+      variants.map((s) => s.reinsurance),
+      [
+        { xl: 0, stop: 0 },
+        { xl: 6, stop: 0 },
+        { xl: 0, stop: 95 },
+        { xl: 6, stop: 95 },
+      ],
+    );
+    for (const { name, reinsurance, ...rest } of variants)
+      assert.deepEqual(
+        {
+          ...rest,
+          name: variants[0].name,
+          reinsurance: variants[0].reinsurance,
+        },
+        variants[0],
+      );
     assert.equal(names[0], "HQ only");
     assert.equal(new Set(names).size, count);
     assert.deepEqual(
@@ -31,7 +51,7 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
         (challenge.seed + (i < count ? 0 : 0x9e3779b1)) >>> 0,
       );
     }
-    if (challenge.years === 5) {
+    if (challenge.years === 3) {
       const awareness = runs
         .slice(0, count)
         .map((r) => r.strategy)
@@ -46,7 +66,7 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
           awareness[0],
         );
     }
-    if (challenge.years !== 5) {
+    if (challenge.years !== 3) {
       for (const i of [0, 1]) {
         const { name, annualPricing, ...strategy } = runs[i + 4].strategy;
         assert.equal(annualPricing, true);
@@ -59,6 +79,22 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
       );
     }
   }
+});
+
+test("the treaty matrix pairs every available retention with every stop-loss choice", () => {
+  const variants = treatyMatrix(prices);
+  const choices = variants.map(
+    (s: { reinsurance: { xl: number; stop: number } }) => s.reinsurance,
+  );
+  assert.equal(choices.length, 16);
+  for (const xl of [0, 3, 6, 12])
+    for (const stop of [0, 85, 95, 105])
+      assert.equal(
+        choices.filter(
+          (c: { xl: number; stop: number }) => c.xl === xl && c.stop === stop,
+        ).length,
+        1,
+      );
 });
 
 test("annual pricing uses launch prices once and leaves partner tariffs alone", () => {
@@ -88,16 +124,16 @@ test("annual pricing uses launch prices once and leaves partner tariffs alone", 
   assert.equal(g.products[1].base, opening[1]);
 });
 
-test("each term owns its reports and keeps the original five-year paths", () => {
+test("each term owns its reports without overwriting five-year references", () => {
   assert.deepEqual(
     benchmarks.map((b: { years: number }) => b.years),
-    [5, 10, 20],
+    [3, 7, 15],
   );
   const [founder] = benchmarks;
-  assert.equal(founder.batch, "bench");
-  assert.equal(founder.lastFile, "reports/bench-last.json");
-  assert.equal(founder.timeline, "reports/timeline.html");
-  assert.equal(founder.fullTimeline, "reports/benchmark.html");
+  assert.equal(founder.batch, "bench3");
+  assert.equal(founder.lastFile, "reports/bench3-last.json");
+  assert.equal(founder.timeline, "reports/timeline3.html");
+  assert.equal(founder.fullTimeline, "reports/benchmark3.html");
   const paths = new Set<string>();
   for (const b of benchmarks) {
     for (const file of [

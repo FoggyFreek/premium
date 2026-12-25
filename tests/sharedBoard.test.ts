@@ -21,14 +21,14 @@ test(
     const { Results } = await import("../src/features/company/Results");
     const { ShareScore } = await import("../src/features/company/SharedScores");
     const g = startCompany(
-      { name: "Atlas", years: 5, mode: "ranked" },
-      rankedSeed(5),
+      { name: "Atlas", years: 3, mode: "ranked" },
+      rankedSeed(3),
       crypto.randomUUID(),
     );
-    g.day = 1825;
+    g.day = 1095;
     g.ending = "The quiet survivor";
-    g.period = 5;
-    g.reports = Array.from({ length: 5 }, () => ({
+    g.period = 3;
+    g.reports = Array.from({ length: 3 }, () => ({
       ...report(g),
       premium: 20,
     }));

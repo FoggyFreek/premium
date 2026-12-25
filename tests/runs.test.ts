@@ -9,11 +9,11 @@ import { tick } from "../src/engine/tick";
 import { validAction } from "../src/engine/validAction";
 import { packRun, unpackRun, verifyRun, type Run } from "../src/lib/runs";
 
-// A small liability company that qualifies for the five-year board.
+// A small liability company that qualifies for the three-year board.
 function played() {
   const g = startCompany(
-    { name: "Atlas", years: 5, mode: "ranked" },
-    rankedSeed(5),
+    { name: "Atlas", years: 3, mode: "ranked" },
+    rankedSeed(3),
     "run",
   );
   const run: Run = [];
@@ -32,23 +32,30 @@ function played() {
   while (!g.ending) {
     for (const c of [...g.cards])
       play({ kind: "respond", id: c.id, choice: 0 });
+    if (g.day && g.day % 365 === 0)
+      play({
+        kind: "reinsurance",
+        year: g.period,
+        choice: { xl: 6, stop: 95 },
+      });
     if (g.day === 100) play({ kind: "readPaper" });
     tick(g);
   }
+  assert.deepEqual(Object.keys(g.reinsurance.years), ["1", "2"]);
   return { run, row: result(g) };
 }
 const { run, row } = played();
 const problem = (changed: unknown) => {
-  const verdict = verifyRun(changed, 5);
+  const verdict = verifyRun(changed, 3);
   assert.ok("problem" in verdict, JSON.stringify(verdict));
   return verdict.problem;
 };
 
-test("a shared run survives packing and earns its own score again", async () => {
+test("a shared run with both reinsurance covers survives packing and earns its own score again", async () => {
   assert.equal(row.eligible, true);
   const packed = await packRun(run);
   assert.match(packed, /^[A-Za-z0-9+/]+={0,2}$/);
-  assert.deepEqual(verifyRun(await unpackRun(packed), 5), {
+  assert.deepEqual(verifyRun(await unpackRun(packed), 3), {
     cents: Math.round(row.profit * 100),
   });
 });
@@ -62,7 +69,7 @@ test("ranked replays reject a refused decision even when the remaining run quali
   );
   // Old playtests can include attempts that the engine ignored.
   const game = replay({
-    seed: rankedSeed(5),
+    seed: rankedSeed(3),
     day: 0,
     logs: [run[0][1], secondOffice].map((action) => ({
       day: 0,
@@ -133,7 +140,7 @@ test("a replay ignores the claimed score and refuses impossible decisions", () =
   // Dropping a decision still replays, but to what the rest really earned.
   const fewer = verifyRun(
     run.filter(([, a]) => a.kind !== "respond"),
-    5,
+    3,
   );
   assert.notDeepEqual(fewer, { cents: Math.round(row.profit * 100) });
   const slip = (day: number, action: unknown) => {

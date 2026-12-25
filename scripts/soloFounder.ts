@@ -373,13 +373,13 @@ export type Strategy = "solo" | "managed" | "direct";
 export function founder(
   line: number,
   strategy: Strategy = "solo",
-  seed: number = rankedSeed(5),
+  seed: number = rankedSeed(3),
   legal: LegalMode = "Outsourced",
   verify = true,
 ) {
   const managed = strategy !== "solo";
   const g = startCompany(
-    { mode: "ranked", years: 5, name: world.lines[line] },
+    { mode: "ranked", years: 3, name: world.lines[line] },
     seed,
     strategy + "-" + line,
   );
@@ -458,7 +458,7 @@ export function founder(
     for (const q of readyRequests(g))
       send({ kind: "decide", id: q.id, accept: true, condition: true });
     if (g.day % 7 === 0 || introLine(g) === line) investigate(g, line, send);
-    if (g.day % 182 === 0 && g.day + 56 <= 1825) campaign(g, line, send);
+    if (g.day % 182 === 0 && g.day + 56 <= g.p.years * 365) campaign(g, line, send);
     const headcount = g.teams.reduce((s, t) => s + t.count, 0);
     peak = Math.max(peak, headcount);
     days += headcount;
@@ -529,7 +529,7 @@ export function founder(
 
 type Run = ReturnType<typeof founder>;
 export function writeResults(dir: string, runs: Run[]) {
-  const board = challenges.find((c) => c.years === 5)!;
+  const board = challenges.find((c) => c.years === 3)!;
   const strategy = runs[0].strategy;
   const team =
     strategy === "solo"
@@ -545,7 +545,7 @@ export function writeResults(dir: string, runs: Run[]) {
       board.seed +
       " · v" +
       runs[0].final.version +
-      " · Saltmere · five years · no trades. " +
+      " · Saltmere · three years · no trades. " +
       team +
       " Claims staffing follows workload. The bot compares 12 offers before launch and at quarterly reviews when the data room is available. It schedules an eight-week campaign every 182 days and adopts all unlocked measures, including exclusions.",
     "",

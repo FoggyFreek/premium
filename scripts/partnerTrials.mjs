@@ -45,7 +45,8 @@ function run({ years, seed, target }, strategy, mode, sandbox) {
   act(g, { kind: "office", city: 2 });
   const focus = strategy === "coast" || strategy === "lean";
   // Keep Velora and vary when Coast Guild stops writing new business.
-  const exitDay = { early: 1460, mid: 1643, rotate: 1713, late: 1825 }[strategy];
+  const end = years * 365;
+  const exitDay = { early: end - 365, mid: end - 182, rotate: end - 112, late: end }[strategy];
   const duo = strategy === "duo" || !!exitDay;
   const managed = duo || ["managed", "hold", "carrier"].includes(strategy);
   const all = strategy === "all",
@@ -104,7 +105,7 @@ function run({ years, seed, target }, strategy, mode, sandbox) {
       if (
         (focus && id !== 2) ||
         (duo && ![2, 5].includes(id)) ||
-        (exitDay && id === 2 && g.day >= exitDay && g.day < 6 * 365) ||
+        (exitDay && id === 2 && g.day >= exitDay) ||
         (!all && info.migration) ||
         (strategy === "carrier" &&
           (!services.claims || (info.line === 2 && g.day < 730)))
@@ -263,7 +264,7 @@ for (const c of seeds
       .split(",")
       .map(Number)
       .map((seed) => ({ ...challenges[0], seed }))
-  : challenges.filter((c) => !ceo || c.years === 10))
+  : challenges.filter((c) => !ceo || c.years === 7))
   for (const strategy of strategies.split(","))
     for (const mode of modes.split(",")) {
       const data = run(c, strategy, mode, !!seeds);

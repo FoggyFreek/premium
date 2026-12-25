@@ -1,15 +1,17 @@
 # Reinsurance in Premium Inc.
 
-## Implemented rules · 0.12.0
+## Implemented rules · 0.70.0
 
 New campaigns use the expanded catastrophe model. Older saves can buy reinsurance and keep their original hazard settings so decision replays remain reproducible. Event XL and annual stop-loss can be bought separately or together. The first available term begins after the first trading year. Choose in advance and review the selection every December. The engine locks annualized premium B at the start of the term and charges 1/365 of the annual price each day.
 
-| Treaty | Retentions as % of B | Annual prices as % of B, in the same order | Maximum annual recovery |
+| Treaty | Retentions as % of B | Base annual prices as % of B, in the same order | Maximum annual recovery |
 |---|---|---|---|
 | Event XL | 3%, 6%, 12% per incident | 4%, 2.8%, 1.5% | 30% of B |
 | Stop-loss | 85%, 95%, 105% in aggregate | 2.7%, 0.95%, 0.4% | 31.5% of B |
 
 XL pays the entire eligible excess until its annual limit runs out. Stop-loss pays 90% above the threshold on the residual losses. Its price halves with XL because XL absorbs part of that risk. On a €4m book, 6% XL costs €112,000 and retains €240,000 per event. A €1m covered crash would return €760,000 with a fresh limit.
+
+Each layer has its own renewal adjustment. Start at 100% of the applicable base price, including the stop-loss discount when XL is selected. Subtract 10 percentage points for each covered year without a recovery or add 20 points for a year with a positive incurred recovery, between 50% and 150%. For example, a 2.8% XL rate falls to 2.52% after one claim-free year. A recovery in the next year raises it to 3.08%. Paid and outstanding recoveries count at renewal. A later settlement cannot reprice a bound year. Changing retention preserves the adjustment, while a year without that layer resets it.
 
 The covered share of each claim is the smaller of 100% and B divided by annualized premium at notification. Doubling a book midyear therefore covers half of each subsequent claim. An event spanning New Year stays with its original treaty. Pending recoveries reduce required capital. Cash arrives on settlement, with no reimbursement for a rejected claim. The statement shows gross claims and records cash recoveries as negative costs. Old contracts can continue settling. Reported net costs therefore reflect the payment year.
 

@@ -1099,3 +1099,73 @@ Run `node scripts/bench.mjs --keep --seeds 2 --only "HQ only"` on 0.67.0 (`e11fb
 | 2654472250 | −€2,197,827 → −€2,417,501 | 19,988 → 20,296 | 809 → 808 |
 
 The company cleared the €1M target on the official seed in both versions and failed early on the second seed in both. Two seeds illustrate how individual runs can change. They give little evidence about average profitability.
+
+## 0.69.0 · Three, seven and fifteen years
+
+The Founder, CEO and Tycoon keep seeds 36489, 91 and 501. Ranked terms change from 5, 10 and 20 years to 3, 7 and 15. The targets are €1M, €12M and €90M. The eligibility tests and simulation economics are unchanged. Sandbox still allows 1–25 years.
+
+Run each command from the repository root. The first three batches compare strategies on eight matched seeds per term, including the official seed. The last batch repeats all 16 combinations of catastrophe and aggregate cover on each official seed. This gives 408 benchmark games and 48 treaty trials, including 12 repeat checks. All 12 reproduced both net profit and the treaty records exactly.
+
+```sh
+node scripts/bench.mjs --years 3 --seeds 8 --keep
+node scripts/bench.mjs --years 7 --seeds 8 --keep
+node scripts/bench.mjs --years 15 --seeds 8 --keep
+node --import tsx scripts/rankedLab.mjs treaties
+```
+
+All amounts below are millions of euros. The integrated company uses all lines, research pricing, negotiated books, screening, hybrid legal services, training, development, campaigns, event response, reviewed expansion and advised trading. Only the annual treaty decision differs between its four variants. XL retains 6% and stop-loss attaches at 95% from year two. Each hit requires a qualifying insurance business and net profit at or above the final target. Targets were applied to the completed results after calibration.
+
+| Years | Strategy | Median net | Median underwriting | Official net | Hits |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 3 | HQ only | 0.32 | 0.24 | 1.71 | 1/8 |
+| 3 | Integrated, uninsured | 1.49 | 1.19 | 2.63 | 6/8 |
+| 3 | Integrated, XL | 1.16 | 0.90 | 2.36 | 6/8 |
+| 3 | Integrated, stop-loss | 1.41 | 1.13 | 2.54 | 6/8 |
+| 3 | Integrated, both | 1.07 | 0.82 | 2.31 | 5/8 |
+| 7 | HQ only | 8.53 | 8.23 | 6.60 | 2/8 |
+| 7 | Integrated, uninsured | 21.19 | 17.58 | 16.52 | 8/8 |
+| 7 | Integrated, XL | 19.44 | 16.42 | 15.58 | 8/8 |
+| 7 | Integrated, stop-loss | 22.08 | 18.72 | 15.78 | 8/8 |
+| 7 | Integrated, both | 18.87 | 16.00 | 15.31 | 8/8 |
+| 15 | HQ only | 21.31 | 13.78 | 26.10 | 0/8 |
+| 15 | Integrated, uninsured | 98.59 | 69.40 | 120.43 | 4/8 |
+| 15 | Integrated, XL | 99.91 | 66.02 | 107.72 | 4/8 |
+| 15 | Integrated, stop-loss | 106.73 | 68.75 | 108.48 | 4/8 |
+| 15 | Integrated, both | 91.26 | 63.39 | 106.47 | 4/8 |
+
+The three-year target sits near the median with both covers. HQ earned €1.71M on that official seed but lost €20,212 on underwriting, so it did not qualify. At seven years all ten official strategies cleared €4M. Raising the target to €12M left four winners and kept every integrated cover choice viable. At fifteen years €90M split each integrated group evenly. Across all strategies the final targets produced 49/248, 41/80 and 16/80 hits respectively. The strategy mix differs by term.
+
+Every treaty choice cleared the target on each official seed. Uninsured earned the most on all three. Across the eight seeds the combined variant bound 16, 48 and 109 annual treaties respectively. XL recoveries totaled €1.61M, €1.51M and €0.96M. Stop-loss at 95% never paid in these paired runs. Later decisions can diverge as available cash changes. Eight worlds give limited evidence about rare disasters or player difficulty.
+
+## 0.70.0 · Reinsurance renewal pricing
+
+Event XL and stop-loss earn separate adjustments. Each covered year subtracts 10% of the base rate without a recovery or adds 20% with a paid or pending recovery. Each adjustment is bounded at ±50% and resets after a gap in that cover. January locks the price. Retentions, limits, the stop-loss bundle discount and ranked targets are unchanged.
+
+Run these commands on 0.69.0 and 0.70.0 for 35 paired comparisons. The first three seeds per short and medium term and the official long-term seed use identical strategy settings across versions. The table shows all four integrated variants on the official seeds and both covers together on the additional seeds. Premiums sum annual prices at binding. Net profit includes investments. Both uninsured controls matched exactly on all seven worlds.
+
+```sh
+node scripts/bench.mjs --keep --only Integrated --years 3 --seeds 3
+node scripts/bench.mjs --keep --only Integrated --years 7 --seeds 3
+node scripts/bench.mjs --keep --only Integrated --years 15 --seeds 1
+```
+
+| Years | Seed | Cover | Treaty premiums 0.69 → 0.70 | Net profit 0.69 → 0.70 |
+| ---: | ---: | --- | ---: | ---: |
+| 3 | 36489 | none | €0 → €0 | €2,630,180 → €2,630,180 |
+| 3 | 36489 | xl | €260,740 → €244,895 | €2,359,467 → €2,375,468 |
+| 3 | 36489 | stop | €88,465 → €83,089 | €2,538,331 → €2,543,760 |
+| 3 | 36489 | both | €304,973 → €286,440 | €2,312,149 → €2,331,272 |
+| 3 | 2654472250 | both | €348,792 → €327,825 | €933,402 → €955,450 |
+| 3 | 1013940715 | both | €374,137 → €411,014 | €1,143,763 → €1,111,119 |
+| 7 | 91 | none | €0 → €0 | €16,524,146 → €16,524,146 |
+| 7 | 91 | xl | €1,282,797 → €1,540,935 | €15,582,337 → €15,299,225 |
+| 7 | 91 | stop | €435,234 → €301,900 | €15,777,306 → €15,929,348 |
+| 7 | 91 | both | €1,500,414 → €1,691,885 | €15,307,809 → €15,100,955 |
+| 7 | 2654435852 | both | €1,822,695 → €1,278,718 | €21,855,934 → €22,343,953 |
+| 7 | 1013904317 | both | €1,828,382 → €1,237,846 | €22,444,221 → €22,306,603 |
+| 15 | 501 | none | €0 → €0 | €120,432,138 → €120,432,138 |
+| 15 | 501 | xl | €4,949,640 → €2,734,835 | €107,720,085 → €110,993,794 |
+| 15 | 501 | stop | €1,650,732 → €914,456 | €108,483,193 → €109,558,121 |
+| 15 | 501 | both | €5,789,309 → €3,198,780 | €106,468,055 → €110,245,529 |
+
+Seed 91 illustrates why the two covers renew separately. With XL alone, three treaty years recorded recoveries and total premiums rose. With stop-loss alone, there were no recoveries and premiums fell. Later cash and business decisions can also diverge. These runs test renewal behavior on selected worlds and provide limited evidence about rare events.

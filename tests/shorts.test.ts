@@ -24,8 +24,8 @@ import { serializeGame, deserializeGame } from "../src/stores/save";
 
 function company(mode: "sandbox" | "ranked" = "ranked") {
   const g = startCompany(
-    { years: 5, mode, name: "Short test" },
-    rankedSeed(5),
+    { years: 3, mode, name: "Short test" },
+    rankedSeed(3),
     "test",
   );
   act(g, { kind: "office", city: 2 });
@@ -138,7 +138,7 @@ test("cash margin, automatic buyback and term close all include costs", () => {
   assert.match(g.news[0], /Margin call/);
   const end = company();
   order(end);
-  end.day = 365 * 5;
+  end.day = 365 * 3;
   settleShorts(end);
   assert.equal(shorts(end), 0);
   close(end.shortBook.fees, 800);

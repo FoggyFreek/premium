@@ -19,7 +19,7 @@ import {
   type Game,
 } from "../src/engine/model";
 
-function company(mode: "ranked" | "sandbox" = "ranked", years = 5) {
+function company(mode: "ranked" | "sandbox" = "ranked", years = 3) {
   const g = startCompany(
     { mode, years, name: "Test" },
     rankedSeed(years),
@@ -34,7 +34,7 @@ const close = (a: number, b: number) =>
   assert.ok(Math.abs(a - b) < 0.00001, a + " vs " + b);
 
 test("all ranked horizons allow the full capital limits before earning premiums", () => {
-  for (const years of [5, 10, 20]) {
+  for (const years of [3, 7, 15]) {
     const g = company("ranked", years);
     assert.equal(g.y.premium, 0);
     trade(g, 1);

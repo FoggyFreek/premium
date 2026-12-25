@@ -112,7 +112,7 @@ if (process.env.NO_MEASURES)
 const reference = process.argv.indexOf("--reference");
 const seeds: number[] =
   reference < 0
-    ? [rankedSeed(5)]
+    ? [rankedSeed(3)]
     : JSON.parse(readFileSync(process.argv[reference + 1], "utf8")).map(
         (r: { seed: number }) => r.seed,
       );
@@ -124,7 +124,7 @@ for (const seed of seeds)
     const g =
       reference >= 0
         ? create(seed)
-        : startCompany({ mode: "ranked", years: 5, name }, seed, name);
+        : startCompany({ mode: "ranked", years: 3, name }, seed, name);
     const active = name === "Active discovery";
     const studies = new Set<number>();
     while (!g.ending && g.day < 1825) {

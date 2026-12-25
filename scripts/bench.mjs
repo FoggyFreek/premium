@@ -1,6 +1,6 @@
 // Fast, repeatable benchmarks of the ranked challenges.
 //
-//   node scripts/bench.mjs [--years 5|10|20] [--seeds 24] [--only text] [--set key=value ...] [--keep]
+//   node scripts/bench.mjs [--years 3|7|15] [--seeds 24] [--only text] [--set key=value ...] [--keep]
 //
 // Edit the engine, balance.json or benchStrategies.mjs and run it again: each
 // strategy is compared, seed by seed, with the run before. --keep leaves the
@@ -14,7 +14,7 @@ import { benchmarks, targetHit } from "./benchStrategies.mjs";
 
 const { values } = parseArgs({
   options: {
-    years: { type: "string", default: "5" },
+    years: { type: "string", default: "3" },
     seeds: { type: "string", default: "24" },
     only: { type: "string" },
     set: { type: "string", multiple: true, default: [] },
@@ -22,7 +22,7 @@ const { values } = parseArgs({
   },
 });
 const benchmark = benchmarks.find((b) => String(b.years) === values.years);
-if (!benchmark) throw Error("Use --years 5, 10 or 20.");
+if (!benchmark) throw Error("Use --years 3, 7 or 15.");
 const seeds = Number(values.seeds);
 if (!Number.isSafeInteger(seeds) || seeds < 1)
   throw Error("Use --seeds with a positive integer.");
@@ -103,6 +103,7 @@ console.table(
       ),
       "first order day": orders.length ? median(orders) : "-",
       builders: orders.length,
+      "covered years": group.reduce((n, r) => n + r.treaties.length, 0),
       policies: Math.round(median(group.map((r) => r.policies))),
       "official €M": Number(money(group.find((r) => r.official).profit)),
       "combined %": Math.round(

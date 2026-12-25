@@ -167,7 +167,7 @@ export function Results({ history }: { history: boolean }) {
   const g = useGame();
   const [rows, setRows] = useState<Result[]>(),
     [years, setYears] = useState<number>(
-      horizons.find((y) => y === g.campaign?.years) ?? 5,
+      horizons.find((y) => y === g.campaign?.years) ?? horizons[0],
     ),
     [version, setVersion] = useState(String(balance.version)),
     [global, setGlobal] = useState(!history),

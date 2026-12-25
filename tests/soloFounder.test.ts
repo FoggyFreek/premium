@@ -8,8 +8,8 @@ import { world } from "../src/engine/model";
 
 test("Founder launch comparisons are valid and leave the ranked world untouched", () => {
   const g = startCompany(
-    { mode: "ranked", name: "Trial", years: 5 },
-    rankedSeed(5),
+    { mode: "ranked", name: "Trial", years: 3 },
+    rankedSeed(3),
     "trial",
   );
   act(g, { kind: "office", city: 3 });
@@ -32,8 +32,8 @@ test("Founder launch comparisons are valid and leave the ranked world untouched"
 
 test("Only specialists with a matching offer analyse and accept the portfolio", () => {
   const g = startCompany(
-    { mode: "ranked", name: "Partner", years: 5 },
-    rankedSeed(5),
+    { mode: "ranked", name: "Partner", years: 3 },
+    rankedSeed(3),
     "partner",
   );
   act(g, { kind: "office", city: 3 });

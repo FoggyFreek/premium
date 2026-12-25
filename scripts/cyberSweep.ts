@@ -20,7 +20,7 @@ for (const city of cityArg ? [Number(cityArg)] : [0, 1, 2, 3])
     for (const [plan, opening] of Object.entries(plans)) {
       if ((stress || control) && (city !== 1 || plan !== "balanced")) continue;
       const g = startCompany(
-        { mode: "ranked", years: 5, name: "Test" },
+        { mode: "ranked", years: 7, name: "Test" },
         seed,
         "trial",
       );

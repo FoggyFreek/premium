@@ -134,8 +134,8 @@ test("Dutch uses local insurance vocabulary, units and nested saved text", (t) =
     "Bij het verzekerde kenteken hoort een pas in de kleur X42.",
   );
   assert.equal(
-    company("Practice {0}y challenge", 5),
-    "Oefen de uitdaging van 5 jaar",
+    company("Practice {0}y challenge", 3),
+    "Oefen de uitdaging van 3 jaar",
   );
   assert.equal(company("  Test BV  "), "  Test BV  ");
   assert.equal(company(undefined), undefined);

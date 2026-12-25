@@ -22,10 +22,10 @@ const order =
   "rules mart mfa stp tickets databank workplace segments claimsapp archive soc apis network portal devops ai radar coverage sanctions instant cloud core realtime selfservice".split(
     " ",
   );
-// Run with node --import tsx scripts/rankedStress.mjs [5|10|20] [strategy ...].
+// Run with node --import tsx scripts/rankedStress.mjs [3|7|15] [strategy ...].
 // Fixed prices are percentages of standard. Offset means euros on Car for
 // fixed, or years before entering the market for fixedmix.
-const yearsList = process.argv[2] ? [Number(process.argv[2])] : [5, 10, 20];
+const yearsList = process.argv[2] ? [Number(process.argv[2])] : [3, 7, 15];
 const selected = process.argv.slice(3);
 // Pass "equityRisk" as the strategy to compare the same books across weights.
 // Each run uses the normal ranked engine in this offline process only.
@@ -53,9 +53,9 @@ for (const years of yearsList)
   for (const mode of trial ? riskCases : luck
     ? Array.from({ length: luck }, (_, i) => [
         "fixedmix",
-        years === 20 ? 1 : 0,
-        years === 20 ? 105 : 110,
-        years === 10 ? 3 : 0,
+        years === 15 ? 1 : 0,
+        years === 15 ? 105 : 110,
+        years === 7 ? 3 : 0,
         0,
         0,
         Math.imul(i + 1, 0x9e3779b1) >>> 0,
@@ -104,11 +104,11 @@ for (const years of yearsList)
           "fixedcitymix",
           city,
           110,
-          years === 10 ? 3 : 0,
+          years === 7 ? 3 : 0,
         ]),
         ...[1, 2, 3].map((city) => ["fixedcityadvisor", city, 110]),
         ["fixedquarter", 0, 110, Math.max(1, years - 5)],
-        ...(years === 5 ? [] : [["fixedquarter", 0, 110, years - 2]]),
+        ...(years === 3 ? [] : [["fixedquarter", 0, 110, years - 2]]),
         ["fixedquarter", 0, 110],
         ["fixedquarter", 0, 110, 3],
         ["fixedhold", 0, 110],

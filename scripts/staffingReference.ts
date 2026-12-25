@@ -7,7 +7,7 @@ import { standard, world, capital, type Action } from "../src/engine/model";
 import { resolve, commissionOf } from "../src/engine/partners";
 import { fraudDown } from "../src/engine/systems";
 import { research } from "./research";
-const ranked = rankedSeed(5);
+const ranked = rankedSeed(3);
 const wide = process.argv.includes("--wide");
 const seeds = wide
   ? [
@@ -31,7 +31,7 @@ function run(
     lines = [0, 6],
     cover = 0.9,
     city = 2;
-  const g = startCompany({ mode: "ranked", years: 5, name }, seed, "local");
+  const g = startCompany({ mode: "ranked", years: 3, name }, seed, "local");
   const send = (a: Action) => act(g, a);
   send({ kind: "office", city });
   send({ kind: "rule", key: "training", value: training });
@@ -46,7 +46,7 @@ function run(
   let decisions = 0,
     checks = 0,
     reviewCount = 0;
-  while (!g.ending && g.day < 1825) {
+  while (!g.ending) {
     for (const card of [...g.cards])
       send({ kind: "respond", id: card.id, choice: 0 });
     if (g.day % 14 === 0) {

@@ -31,7 +31,7 @@ function amount(n: unknown): n is number {
   return typeof n === "number" && Math.abs(n) <= 1e12;
 }
 
-// Room for the decisions of a 20-year company, well below D1's 2 MB row limit.
+// Room for the decisions of a 15-year company, well below D1's 2 MB row limit.
 const largestBody = 500_000;
 // Runs wait here until someone replays them. Refuse new ones rather than fill
 // the database when nobody does.

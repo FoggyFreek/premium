@@ -9,6 +9,7 @@ import {
   prices,
   priceRate,
   quoteTreaty,
+  renewalAdjustments,
   renewalYear,
   type Election,
 } from "../../engine/reinsurance";
@@ -22,7 +23,8 @@ export function Reinsurance() {
     active = r.years[g.period],
     year = renewalYear(g.day);
   const next = r.next,
-    quote = quoteTreaty(g.annual, next);
+    adjustments = renewalAdjustments(r, year),
+    quote = quoteTreaty(g.annual, next, adjustments);
   const items = g.y.items;
   const spent = (items.xlPremium ?? 0) + (items.stopPremium ?? 0);
   const received = Math.abs(
@@ -36,6 +38,7 @@ export function Reinsurance() {
   const start = 2025 + year;
   const levels = (key: keyof Election) => {
     const xl = key === "xl";
+    const adjustment = adjustments[key];
     return (
       <section>
         <h3>
@@ -67,6 +70,10 @@ export function Reinsurance() {
               tr("Limit / opening premium"),
               xl ? "30%" : decimal(31.5, 1) + "%",
             ],
+            [
+              tr("Projected renewal adjustment"),
+              (adjustment > 0 ? "+" : "") + decimal(adjustment, 0) + "%",
+            ],
           ]}
         />
         <div
@@ -80,7 +87,7 @@ export function Reinsurance() {
             [0, 0],
             ...Object.keys(prices[key]).map((k) => [
               Number(k),
-              priceRate(key, { ...next, [key]: Number(k) }),
+              priceRate(key, { ...next, [key]: Number(k) }, adjustment),
             ]),
           ].map(([level, rate]) => (
             <label key={level} className={next[key] === level ? "chosen" : ""}>
@@ -97,7 +104,11 @@ export function Reinsurance() {
               </span>
               <span>
                 {money((g.annual * rate) / 100)}
-                {level > 0 && <em>{rate}%</em>}
+                {level > 0 && (
+                  <em>
+                    {decimal(rate, 4).replace(/0+$/, "").replace(/[.,]$/, "")}%
+                  </em>
+                )}
               </span>
             </label>
           ))}
@@ -202,6 +213,14 @@ export function Reinsurance() {
                 "Stop-loss prices include a 50% discount because XL pays first.",
               )}
             </Help>
+          </p>
+          <p>
+            {tr(
+              "Each cover renews separately. A year without a recovery cuts the rate by 10% of the base rate. A paid or pending recovery adds 20% instead.",
+            )}{" "}
+            {tr(
+              "The adjustment is capped at ±50% and resets after a year without cover.",
+            )}
           </p>
           {enabled && (
             <Metrics

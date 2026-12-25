@@ -21,7 +21,7 @@ test("investment changes pause the clock so ranked orders share a trading day", 
   let now = 0;
   t.mock.method(performance, "now", () => now);
   const store = await import("../src/stores/game");
-  await store.launch({ mode: "ranked", years: 5, name: "Test" });
+  await store.launch({ mode: "ranked", years: 3, name: "Test" });
   store.dispatch({ kind: "office", city: 0 });
   const g = store.game;
   g.marketNews.headlines = [];

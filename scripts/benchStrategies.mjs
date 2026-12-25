@@ -132,9 +132,40 @@ const indexedExpansion = {
   name: "Expansion, annual inflation",
   annualPricing: true,
 };
+const integrated = {
+  ...reviewedExpansion,
+  legal: 1,
+  training: true,
+  pricing: "research",
+  negotiate: true,
+  retainClaims: true,
+  campaigns: "community",
+  features: ["ops", "hr", "advisor", "screen", "targeted", "awareness"],
+  trading: "mixedSignals",
+};
+function insured(name, xl, stop) {
+  return {
+    ...integrated,
+    name: "Integrated, " + name,
+    reinsurance: { xl, stop },
+  };
+}
+const treatyStrategies = [
+  insured("none", 0, 0),
+  insured("xl", 6, 0),
+  insured("stop", 0, 95),
+  insured("both", 6, 95),
+];
+export function treatyMatrix(prices) {
+  return [0, ...Object.keys(prices.xl).map(Number)].flatMap((xl) =>
+    [0, ...Object.keys(prices.stop).map(Number)].map((stop) =>
+      insured("XL " + xl + " / stop " + stop, xl, stop),
+    ),
+  );
+}
 export const benchmarks = [
-  benchmark(5, strategies),
-  benchmark(10, [
+  benchmark(3, strategies),
+  benchmark(7, [
     hq,
     reviewedExpansion,
     targetedDirect,
@@ -142,7 +173,7 @@ export const benchmarks = [
     indexedHQ,
     indexedExpansion,
   ]),
-  benchmark(20, [
+  benchmark(15, [
     hq,
     reviewedExpansion,
     targetedDirect,
@@ -153,18 +184,16 @@ export const benchmarks = [
 ];
 
 function benchmark(years, strategies) {
-  // The original five-year reports and reference keep their names.
-  const suffix = years === 5 ? "" : years;
-  const batch = `bench${suffix}`;
+  const batch = `bench${years}`;
   return {
     years,
     batch,
-    strategies,
+    strategies: [...strategies, ...treatyStrategies],
     lab: `reports/.bench/${batch}.mjs`,
     lastFile: `reports/${batch}-last.json`,
     officialFile: `reports/rank-${batch}-official.jsonl`,
-    timeline: `reports/timeline${suffix}.html`,
-    fullTimeline: `reports/benchmark${suffix}.html`,
+    timeline: `reports/timeline${years}.html`,
+    fullTimeline: `reports/benchmark${years}.html`,
   };
 }
 
