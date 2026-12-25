@@ -13,10 +13,16 @@ test("workforce explains department effects and professional development on hove
   store.restart(42);
   store.dispatch({ kind: "office", city: 0 });
   const ui = render(createElement(Workforce));
+  const select = (name: string) => {
+    fireEvent.click(ui.getByRole("button", { name }));
+    ui.getByRole("button", { name, pressed: true });
+    ui.getByRole("heading", { name: new RegExp("^" + name) });
+    assert.equal(ui.container.querySelectorAll(".box").length, 1);
+  };
+  ui.getByRole("button", { name: "Departments", pressed: true });
   for (const [label, expected] of [
     ["recruitment and dismissal costs", /7 days.*30 days.*one-time.*payroll/],
     ["Base hiring skill", /Talent 4 across all teams/],
-    ["Legal handling", /External jurists take any overflow/],
     ["Investment team", /After 30 days.*advice.*forecasts/],
     ["Underwriting", /reducing claim frequency by 10%/],
     [
@@ -54,17 +60,40 @@ test("workforce explains department effects and professional development on hove
     ui.getByRole("button", { name: "About " + detail });
   fireEvent.click(ui.getByTitle("Dismiss an employee from Customer service"));
   assert.equal(rows[4].querySelectorAll(".bad").length, 4);
+  select("Legal handling");
+  const legalHelp = ui.getByRole("button", { name: "About Legal handling" });
+  fireEvent.click(legalHelp);
+  assert.match(
+    ui.getByRole("tooltip").textContent!,
+    /External jurists take any overflow/,
+  );
+  fireEvent.click(legalHelp);
   fireEvent.click(ui.getByRole("button", { name: "In-house" }));
   assert.equal(store.game.rules.legal, 2);
   assert.match(ui.container.textContent!, /Hire a jurist or switch/);
+  select("Departments");
   fireEvent.click(ui.getByTitle("Hire for Jurists"));
   assert.equal(store.game.teams[9].count, 1);
-  assert.equal(rows[9].querySelectorAll(".good").length, 2);
+  assert.equal(
+    ui.container
+      .querySelectorAll(".departmentEffects")[9]
+      .querySelectorAll(".good").length,
+    2,
+  );
+  select("Legal handling");
   fireEvent.click(ui.getByRole("button", { name: "Outsourced" }));
-  assert.equal(rows[9].querySelectorAll(".good").length, 0);
+  select("Departments");
+  assert.equal(
+    ui.container
+      .querySelectorAll(".departmentEffects")[9]
+      .querySelectorAll(".good").length,
+    0,
+  );
+  select("Legal handling");
   assert.doesNotMatch(ui.container.textContent!, /Hire a jurist or switch/);
   fireEvent.click(ui.getByRole("button", { name: "Hybrid" }));
   assert.equal(store.game.rules.legal, 1);
+  select("Departments");
   const label = "Alert on high sick leave (>10%)";
   const workloadLabel = "Alert on high workload for 2 consecutive weeks";
   const workload = ui.getByRole("button", { name: workloadLabel });
@@ -80,6 +109,7 @@ test("workforce explains department effects and professional development on hove
   fireEvent.click(bell);
   assert.equal(bell.getAttribute("aria-pressed"), "false");
   fireEvent.click(bell);
+  select("Professional development");
   const help = ui.getByRole("button", {
     name: "About Professional development",
   });

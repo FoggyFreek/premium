@@ -1,0 +1,405 @@
+.questionTabs {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.questionTabs button {
+  padding: 0 0 14px;
+  text-align: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+}
+.questionTabs button[aria-pressed="true"] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.questionTabs button:hover {
+  color: white;
+}
+.previews {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 15px;
+}
+.previews button {
+  padding: 11px 12px;
+  display: grid;
+  grid-template-columns: auto minmax(35px, 1fr);
+  background: #1b2537;
+  gap: 4px 8px;
+  border: 1px solid #38445a;
+  text-align: left;
+  border-radius: 9px;
+  position: relative;
+}
+.previews button:hover {
+  border-color: #78879c;
+}
+.previews button[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: linear-gradient(115deg, #35302a, #242732);
+}
+.previews span {
+  font-size: 13px;
+  color: #c5d0e0;
+  grid-column: 1/-1;
+}
+.previews strong {
+  font-size: clamp(16px, 1.9cqi, 26px);
+  letter-spacing: -0.6px;
+}
+.previews svg {
+  width: 100%;
+  height: 31px;
+  color: #70b9ee;
+  justify-self: end;
+  max-width: 132px;
+}
+.previews svg.lucide {
+  width: 27px;
+  justify-self: start;
+}
+.previews button:nth-child(3) svg {
+  color: #40c9ae;
+}
+.previews button:nth-child(4) svg {
+  color: #ee9486;
+}
+.previews button[aria-pressed="true"] :is(span, svg) {
+  color: var(--gold);
+}
+.mainReport {
+  align-self: start;
+  padding: clamp(12px, 1.55cqi, 24px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.reportHeadingRow,
+.reportControls,
+.reportControls label,
+.reportControls span,
+.heatKey {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.reportHeadingRow {
+  justify-content: space-between;
+}
+.mainReport .metricTitle,
+.reportHeadingRow h2 {
+  border: 0;
+  background: var(--panel);
+  font:
+    700 clamp(19px, 2.4cqi, 27px) "Space Grotesk",
+    sans-serif;
+  letter-spacing: -0.6px;
+  padding: 0;
+  field-sizing: content;
+}
+.metricTitle option {
+  font:
+    14px Inter,
+    sans-serif;
+}
+.reportHeadingRow + p {
+  margin: 5px 0 10px;
+}
+.reportControls {
+  padding: 8px 0 12px;
+  border-top: 1px solid #354158;
+  color: var(--muted);
+  font-size: 12px;
+  column-gap: 14px;
+}
+.reportControls label {
+  margin-left: auto;
+}
+.reportControls select {
+  color: var(--text);
+  padding: 6px 8px;
+  field-sizing: content;
+}
+.mainReport > .vizNote {
+  margin: 9px 0;
+}
+.mainReport > .box,
+.mainReport > .vizPair > .box {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  min-width: 0;
+}
+.mainReport > .kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 14px;
+}
+.reportGraphic + .vizNote {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.reportKey > div {
+  display: flex;
+  align-items: center;
+}
+.reportKey > div.off {
+  opacity: 0.55;
+}
+.reportKey button:first-child {
+  min-width: 0;
+  flex: 1;
+}
+.reportKey button:last-child {
+  width: auto;
+  color: var(--muted);
+}
+.reportKey button:hover,
+.reportRanks button:is(:hover, [aria-pressed="true"]) {
+  background: #ffffff10;
+}
+.reportKey span,
+.previews span {
+  overflow-wrap: anywhere;
+}
+.reportKey b {
+  white-space: nowrap;
+}
+.reportRanks button {
+  width: 100%;
+  text-align: left;
+}
+.reportGraphic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(235px, 28%, 310px);
+  align-items: center;
+  gap: 14px;
+}
+.reportKey {
+  border-left: 1px solid #354158;
+  padding-left: 10px;
+}
+.reportKey small {
+  display: block;
+  margin: 0 6px 8px;
+}
+.reportKey button {
+  display: flex;
+  width: 100%;
+  font-size: 12px;
+  text-align: left;
+  padding: 6px 4px;
+  border-radius: 5px;
+  gap: 8px;
+  line-height: 1.3;
+}
+.reportKey button[aria-pressed="true"] {
+  background: #35445d;
+}
+.reportKey i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+.reportKey span {
+  flex: 1;
+  color: #d0daea;
+}
+.reportKey b,
+.reportRanks b {
+  font-weight: 600;
+}
+.reportSheet {
+  overflow: auto;
+  max-height: 420px;
+  isolation: isolate;
+}
+.reportSheet table {
+  width: 100%;
+  font-size: 12px;
+  border-spacing: 2px;
+}
+.reportSheet th,
+.reportSheet td {
+  text-align: right;
+  padding: 10px 9px;
+  background: #202c41;
+  white-space: nowrap;
+}
+.reportSheet th {
+  font-weight: 500;
+  color: #cad5e6;
+}
+.reportSheet thead th {
+  position: sticky;
+  top: 0;
+  background: #141d2e;
+  z-index: 1;
+}
+.reportSheet th:first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: #141d2e;
+}
+.reportSheet thead th:first-child {
+  z-index: 2;
+}
+.reportSheet th button {
+  gap: 4px;
+  color: var(--gold);
+  white-space: normal;
+  text-align: right;
+}
+.heatKey {
+  justify-content: end;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.heatKey span {
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #19544f;
+}
+.heatKey span:nth-child(2) {
+  background: #775026;
+}
+.heatKey span:last-child {
+  background: #923e43;
+}
+.reportRanks button {
+  display: grid;
+  grid-template-columns: minmax(75px, 20%) 1fr minmax(90px, 18%);
+  gap: 15px;
+  align-items: center;
+  font-size: 13px;
+  padding: 10px 0;
+}
+.reportRanks b {
+  text-align: right;
+}
+.reportRanks button > span:nth-child(2) {
+  background: #131b2b;
+  border-radius: 3px;
+}
+.reportRanks i {
+  display: block;
+  height: 19px;
+  border-radius: 3px;
+}
+
+@container (max-width:980px) {
+  .previews {
+    gap: 7px;
+  }
+  .previews button {
+    padding: 9px 8px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .previews svg:not(.lucide) {
+    height: 21px;
+    max-width: none;
+  }
+  .previews span {
+    font-size: 12px;
+  }
+  .questionTabs button {
+    flex-direction: column;
+    gap: 5px;
+    padding: 2px 0 9px;
+    font-size: 12px;
+    flex: 1;
+  }
+  .reportHeadingRow .viewSwitch button {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+}
+@container (max-width:760px) {
+  .reportGraphic {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reportKey {
+    border: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    column-gap: 12px;
+  }
+  .reportKey small {
+    grid-column: 1/-1;
+  }
+  .mainReport > .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:560px) {
+  .questionTabs {
+    flex-wrap: wrap;
+    justify-content: start;
+  }
+  .questionTabs button {
+    flex: 1 1 27%;
+  }
+  .previews {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.reportGraphic .vizChart {
+  max-height: clamp(195px, calc(100dvh - 628px), 360px);
+}
+.previews strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-height: 920px) {
+  .vizData {
+    gap: 10px;
+  }
+  .questionTabs button {
+    padding-bottom: 7px;
+  }
+  .previews {
+    margin-top: 9px;
+  }
+  .previews button {
+    padding-block: 7px;
+  }
+  .reportHeadingRow .viewSwitch button {
+    min-height: 28px;
+  }
+  .reportKey button {
+    padding-block: 4px;
+  }
+  .reportKey small {
+    margin-bottom: 4px;
+  }
+  .reportControls {
+    padding-block: 6px;
+  }
+}
+
+.vizPair .vizLegend button[aria-pressed="true"] {
+  color: var(--gold);
+}
+.triangleAmounts .viewSwitch button {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 12px;
+}

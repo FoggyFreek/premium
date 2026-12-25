@@ -76,7 +76,7 @@ export function AnalystReports({
         <strong>{tr("No reports yet")}</strong>
         <p>
           {tr(
-            "Start a study in Research to track its progress and read the findings here.",
+            "Start a study in Scan to track its progress and read the findings here.",
           )}
         </p>
       </div>
@@ -160,16 +160,17 @@ function Report({
           )}
         </div>
       )}
-      <p>{tr(result.text)}</p>
-      {result.kind === "event" && (
-        <p>
-          {tr(
-            "If losses stay high, study the product over at least four complete months. Analysts check whether the same risk stands out in both halves.",
-          )}
-        </p>
-      )}
-      {result.measures.length > 0 && (
-        <>
+      <details>
+        <summary>{tr("Findings")}</summary>
+        <p>{tr(result.text)}</p>
+        {result.kind === "event" && (
+          <p>
+            {tr(
+              "If losses stay high, study the product over at least four complete months. Analysts check whether the same risk stands out in both halves.",
+            )}
+          </p>
+        )}
+        {result.measures.length > 0 && (
           <div className="reportMeasures">
             {result.measures.map((id) => (
               <span key={id}>
@@ -178,15 +179,15 @@ function Report({
               </span>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() =>
-              open(blank(study.focus.line), undefined, study.metric)
-            }
-          >
-            {tr("Review measures")} <ArrowRight size={15} />
-          </button>
-        </>
+        )}{" "}
+      </details>
+      {result.measures.length > 0 && (
+        <button
+          type="button"
+          onClick={() => open(blank(study.focus.line), undefined, study.metric)}
+        >
+          {tr("Review measures")} <ArrowRight size={15} />
+        </button>
       )}
       {result.kind === "deeper" && result.next && (
         <button

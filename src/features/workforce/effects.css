@@ -1,3 +1,6 @@
+.workforceViews {
+  margin-bottom: var(--card-gap);
+}
 .departmentEffects {
   display: flex;
   gap: 4px;

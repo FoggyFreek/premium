@@ -42,7 +42,16 @@ export function ModuleResults({
         c.result &&
         monthOf(c.result.day) >= from,
     ) ?? [];
-  if (!rows.length && !totals && !cases.length) return null;
+  if (!rows.length && !totals && !cases.length)
+    return (
+      <Box title={title}>
+        <p>
+          {tr(
+            "No own-book policies in this selection. Coverage modules only track direct business.",
+          )}
+        </p>
+      </Box>
+    );
   return (
     <Box
       title={title}

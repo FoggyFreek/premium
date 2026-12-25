@@ -19,6 +19,7 @@
 @import "./financials.css";
 @import "../../features/finance/statement.css";
 @import "../../features/dataRoom/analysts.css";
+@import "../../features/dataRoom/reports.css";
 @import "../../features/partners/partners.css";
 @import "../../features/map/republic.css";
 @import "../../features/map/weather.css";

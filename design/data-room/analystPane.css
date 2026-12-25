@@ -1,0 +1,445 @@
+.compactDesk {
+  --pad: 12px;
+  --faint: #aebdd1;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 200px);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.compactDesk h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--pad) 4px;
+  line-height: 1.15;
+}
+.paneTabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  margin: 0 6px;
+}
+.paneTabs button {
+  position: relative;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  font-weight: 500;
+  font-size: 11.5px;
+  border-bottom: 2px solid transparent;
+  color: var(--faint);
+}
+.paneTabs button[aria-selected="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: linear-gradient(transparent, #f2b33d0d);
+}
+.paneTabs i {
+  position: absolute;
+  top: 7px;
+  left: calc(50% + 10px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.compactDesk [role="tabpanel"] {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #50617b transparent;
+  padding: 14px var(--pad) 10px;
+}
+.compactDesk button {
+  gap: 5px;
+  line-height: 1.3;
+}
+.compactDesk button:hover:not(:disabled) {
+  background-color: #ffffff0b;
+}
+.compactDesk .focusLabel {
+  flex-wrap: nowrap;
+  gap: 6px;
+  line-height: 1.3;
+  font-size: 13px;
+}
+.compactDesk .focusLabel b {
+  flex: 1;
+}
+.compactDesk .focusLabel button {
+  padding: 3px;
+}
+.compactDesk .focusLabel button svg {
+  color: var(--muted);
+}
+.scanDates {
+  margin: 3px 0 11px 22px;
+  color: var(--faint);
+  font-size: 11px;
+}
+.scanStats {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  border-radius: 7px;
+  background: #111a2b;
+  padding: 9px 0;
+}
+.scanStats > div {
+  padding-inline: 9px;
+  min-width: 0;
+}
+.scanStats div + div {
+  border-left: 1px solid #33425a;
+}
+.scanStats span {
+  color: var(--faint);
+  font-size: 11px;
+}
+.scanStats strong {
+  display: block;
+  font-size: clamp(15px, 7.8cqi, 19px);
+  margin-top: 3px;
+  letter-spacing: -0.4px;
+}
+.paneLabel,
+.scanNumbers,
+.scanName,
+.scanHint,
+.studyTerms,
+.studyTerms > span,
+.scanNumbers > span,
+.scanBreakdown > span,
+.itemMeta,
+.regionLink {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.paneLabel {
+  font-size: 11px;
+  color: var(--faint);
+  font-weight: 600;
+  justify-content: space-between;
+  margin: 16px 0 6px;
+}
+.paneLabel:first-child {
+  margin-top: 0;
+}
+.paneLabel > span:last-child {
+  white-space: nowrap;
+  font-weight: 500;
+}
+.targetKey {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.targetKey:before {
+  content: "";
+  width: 2px;
+  height: 10px;
+  background: #e5eaf2;
+}
+.scanMetric {
+  --tone: var(--teal);
+  border-bottom: 1px solid #2e3a50;
+}
+.scanMetric[data-hot="true"] {
+  --tone: var(--gold);
+}
+.scanMetric[data-valid="false"] {
+  --tone: var(--muted);
+}
+.scanMetric > button:first-child {
+  display: grid;
+  grid-template-columns: 100%;
+  text-align: left;
+  width: 100%;
+  gap: 3px;
+  padding: 9px 0 12px;
+}
+.scanName {
+  color: #c6d0df;
+  font-size: 12px;
+}
+.scanName svg:first-child {
+  color: #8fbbeb;
+}
+.scanName svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.compactDesk [aria-expanded="true"] svg:last-child:not(:first-child),
+.deskMore[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.scanNumbers {
+  justify-content: space-between;
+}
+.scanNumbers strong {
+  font-size: 19px;
+  letter-spacing: -0.4px;
+}
+.scanNumbers > span {
+  font-size: 12px;
+  color: var(--tone);
+  font-weight: 600;
+}
+.scanTrack {
+  display: block;
+  position: relative;
+  height: 5px;
+  margin-top: 3px;
+  background: #35445d;
+  border-radius: 3px;
+}
+.scanTrack i {
+  display: block;
+  background: var(--tone);
+  height: 100%;
+  border-radius: 3px;
+}
+.scanTrack:after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 1px);
+  background: #f4f6fa;
+  width: 2px;
+  top: -3px;
+  height: 11px;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px #14213577;
+}
+.scanBreakdown {
+  display: grid;
+  gap: 6px;
+  padding: 0 0 10px;
+  color: var(--faint);
+  font-size: 11.5px;
+}
+.scanBreakdown b {
+  margin-left: auto;
+  color: var(--text);
+}
+.scanBreakdown svg {
+  color: var(--tone);
+}
+.scanHint {
+  color: var(--gold);
+  padding: 7px 0 3px;
+}
+.compactDesk .deskAction,
+.compactDesk .subAction,
+.compactDesk .deskMore {
+  width: 100%;
+  padding: 7px 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.compactDesk .deskAction {
+  background: var(--gold);
+  color: #111827;
+}
+.compactDesk .deskAction:hover:enabled {
+  background-color: #ffbf48;
+}
+.scanMetric > .deskAction {
+  margin-bottom: 10px;
+}
+.compactDesk .subAction {
+  color: #c7d9ee;
+  background: #29384f;
+  margin-top: 9px;
+}
+.compactDesk .deskMore {
+  color: #b0c9e6;
+  font-weight: 500;
+  font-size: 11.5px;
+}
+.compactDesk .signalRow,
+.compactDesk .projectLink {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  text-align: left;
+  width: 100%;
+  padding: 8px 0;
+  border-bottom: 1px solid #303c51;
+}
+.signalRow svg:first-child,
+.projectLink svg:first-child {
+  color: #93bde9;
+}
+.signalRow svg:last-child,
+.projectLink svg:last-of-type {
+  color: var(--muted);
+}
+.signalRow b {
+  font-weight: 600;
+  color: var(--gold);
+}
+.deskItem {
+  padding: 10px;
+  background: #121b2c;
+  display: grid;
+  gap: 8px;
+  border-radius: 7px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 8px;
+}
+.deskItem strong {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.deskItem progress {
+  width: 100%;
+  accent-color: var(--gold);
+  height: 8px;
+}
+.deskItem .subAction {
+  margin-top: 2px;
+}
+.deskItem details {
+  color: var(--faint);
+}
+.deskItem summary {
+  cursor: pointer;
+}
+.deskItem p {
+  font-size: 12px;
+  margin: 6px 0;
+}
+.itemMeta,
+.studyTerms {
+  color: var(--faint);
+  font-size: 11.5px;
+}
+.itemMeta b {
+  margin-left: auto;
+  color: var(--text);
+}
+.itemMeta b.amber {
+  color: var(--gold);
+}
+.studyTerms {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.regionLink {
+  justify-content: start;
+  text-align: left;
+  color: #c5ddfa;
+}
+.projectLink span:last-child {
+  grid-column: 2/-1;
+  color: var(--faint);
+  font-size: 11px;
+}
+.compactDesk .projectLink {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.deskProjects summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--faint);
+  font-weight: 600;
+  font-size: 11.5px;
+  padding: 12px 0 5px;
+}
+.deskProjects summary b {
+  margin-left: auto;
+  color: var(--text);
+}
+.deskProjects[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.deskProjects summary:hover,
+.compactDesk .focusLabel button:hover svg {
+  color: var(--gold);
+}
+.compactDesk [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.compactDesk .focusLabel button {
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 4px;
+}
+.compactDesk .focusLabel button[title] svg {
+  color: var(--faint);
+}
+.compactDesk .focusLabel button[title]:hover svg {
+  color: var(--gold);
+}
+.compactDesk progress {
+  appearance: none;
+  display: block;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #35445d;
+}
+.compactDesk progress::-webkit-progress-bar {
+  background: #35445d;
+}
+.compactDesk progress::-webkit-progress-value {
+  background: var(--gold);
+}
+@media (max-height: 840px) {
+  .compactDesk {
+    max-height: calc(100dvh - 165px);
+  }
+  .compactDesk [role="tabpanel"] {
+    padding-block: 10px 6px;
+  }
+  .scanMetric > button:first-child {
+    padding: 7px 0 9px;
+  }
+  .scanNumbers strong {
+    font-size: 17px;
+  }
+  .paneLabel {
+    margin: 11px 0 3px;
+  }
+  .compactDesk .signalRow {
+    padding-block: 6px;
+  }
+}
+@container (width < 210px) {
+  .compactDesk {
+    --pad: 9px;
+  }
+  .scanStats > div {
+    padding-inline: 6px;
+  }
+  .paneTabs button {
+    font-size: 11px;
+  }
+  .scanStats strong {
+    font-size: 15px;
+  }
+}
+@container (width < 185px) {
+  .scanStats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .scanStats div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .scanStats div + div {
+    border: 0;
+  }
+  .scanStats strong {
+    margin: 0;
+    font-size: 14px;
+  }
+  .compactDesk h3 {
+    font-size: 15px;
+  }
+}

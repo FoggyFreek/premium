@@ -5,7 +5,7 @@ import { Screen } from "../../lib/screens";
 import { productResearch } from "../../engine/productResearch";
 import { operatingBudget } from "../../engine/review";
 import { opportunity } from "../../engine/underwriting";
-import { schedule } from "../../engine/coverage";
+import { openingSchedule } from "./openingSchedule";
 import { money, pct, decimal, grouped } from "../../lib/format";
 import { world } from "../../engine/model";
 import { ArrowUpRight } from "lucide-react";
@@ -30,7 +30,11 @@ export function LaunchResearch({
     r = productResearch(g),
     focus = r.lines[line];
   const budget = operatingBudget(g);
-  const offer = opportunity(g, line, g.products[line] ?? schedule(g.p, line));
+  const offer = opportunity(
+    g,
+    line,
+    g.products[line] ?? openingSchedule(g, line),
+  );
   const [index, choose] = useState(0);
   const metric = focus.national[index] ?? focus.national[0];
   return (

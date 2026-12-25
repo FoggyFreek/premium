@@ -24,7 +24,8 @@ export type Investigate = (peril: number, from: number, to: number) => void;
 
 const views = [
   { id: "incurred", label: "Incurred" },
-  { id: "paid", label: "Paid" },
+  { id: "paid", label: "Cumulative paid" },
+  { id: "moved", label: "Incremental payments" },
   { id: "loss", label: "Loss ratio" },
 ] as const;
 type View = (typeof views)[number]["id"];
@@ -45,8 +46,16 @@ function reportLabel(row: Report, size: number) {
 
 // Warm above the priced-in cost, cool below, as in the object by peril matrix.
 // A low paid amount can simply mean open claims, so it never turns blue.
-function shade(row: Report, value: number, view: View) {
-  if (row.claims < 3 || row.expected <= 0) return undefined;
+function shade(row: Report, cell: Cell, view: View) {
+  // A single period's payments have no comparable pricing benchmark.
+  if (
+    view === "moved" ||
+    row.claims < 3 ||
+    row.expected <= 0 ||
+    (view === "loss" && row.earned <= 0)
+  )
+    return undefined;
+  const value = view === "paid" ? cell.paid : cell.incurred;
   const rel = value / row.expected;
   if (rel > 1.15)
     return `rgba(235, 98, 99, ${Math.min(0.55, (rel - 1) * 0.35)})`;
@@ -54,7 +63,19 @@ function shade(row: Report, value: number, view: View) {
     return `rgba(51, 140, 237, ${Math.min(0.45, (1 - rel) * 0.6)})`;
 }
 
+// Keep the report's view and selected cells when switching between
+// development reports for the same product.
+export function useTriangleView() {
+  const [view, setView] = useState<View>("incurred");
+  const [selection, setSelection] = useState<{ size: number; keys: string[] }>({
+    size: 0,
+    keys: [],
+  });
+  return { view, setView, selection, setSelection };
+}
+
 export function ClaimTriangle(props: {
+  state: ReturnType<typeof useTriangleView>;
   g: Game;
   line: number;
   all: Month[];
@@ -92,12 +113,8 @@ function Development({
   all,
   count,
   investigate,
+  state: { view, setView, selection, setSelection },
 }: Parameters<typeof ClaimTriangle>[0]) {
-  const [view, setView] = useState<View>("incurred");
-  const [selection, setSelection] = useState<{ size: number; keys: string[] }>({
-    size: 0,
-    keys: [],
-  });
   const data = triangle(all, line, count);
   const title = tr("{0} · Claim triangle", tr(world.lines[line]));
   if (!data)
@@ -107,6 +124,10 @@ function Development({
       </Box>
     );
   const { rows, size } = data;
+  const latestLabel = tr(
+    "Latest valuation · {0}",
+    tr(monthLabel(all.at(-1)!.m, true)),
+  );
   // Longer periods regroup the claims, so earlier fields no longer apply.
   const keys = new Set(selection.size === size ? selection.keys : []);
   const result = analyseFields(
@@ -156,11 +177,15 @@ function Development({
       title={title}
       className="triangleBox"
       help={tr(
-        "Each row follows the claims reported in one period. Incurred adds payments to open reserves. Paid counts settled money only. Both run up to the end of the column. Faded fields had no payments in that period.",
+        "Each row follows claims reported in one period. Column 0 is that period. Cumulative paid adds up payments through each column. Incremental payments cover that column alone. Incurred adds open reserves to cumulative payments. The loss ratio divides incurred cost by earned premium for the report period.",
       )}
       aside={
-        <div className="segmented" role="group" aria-label={tr("Amounts")}>
-          <div>
+        <div
+          className="triangleAmounts"
+          role="group"
+          aria-label={tr("Amounts")}
+        >
+          <div className="viewSwitch">
             {views.map((v) => (
               <button
                 key={v.id}
@@ -175,6 +200,27 @@ function Development({
         </div>
       }
     >
+      <div className="triangleLegend">
+        <span className="latestKey">{latestLabel}</span>
+        {view === "moved" ? (
+          <span>
+            {tr("Payments in each period only. No pricing comparison.")}
+          </span>
+        ) : (
+          <>
+            <span>{tr("Against pricing · 3+ claims")}</span>
+            <span className="aboveKey">{tr("More than 15% above")}</span>
+            {view !== "paid" && (
+              <span className="belowKey">{tr("More than 15% below")}</span>
+            )}
+            <Help label={tr("Pricing colours")}>
+              {tr(
+                "Colours compare costs with the amount allowed for in pricing. They do not measure settlement speed. Stronger colours indicate larger differences. Low cumulative payments can mean claims are still open, so they are never blue.",
+              )}
+            </Help>
+          </>
+        )}
+      </div>
       <div className="table pinnedTable matrix triangle">
         <table>
           <thead>
@@ -222,26 +268,25 @@ function Development({
                   <td>{rounded(row.claims)}</td>
                   {row.cells.map((cell) => {
                     const [key] = fields([{ row, cell }]),
-                      value = show(row, cell);
+                      value = show(row, cell),
+                      latest = cell.dev === row.cells.length - 1;
                     return (
                       <td
                         key={cell.dev}
                         className={
                           (keys.has(key) ? "picked" : "") +
-                          (cell.dev && !cell.moved ? " still" : "")
+                          (latest ? " latest" : "") +
+                          ((cell.dev || view === "moved") && !cell.moved
+                            ? " still"
+                            : "")
                         }
-                        style={{
-                          background: shade(
-                            row,
-                            view === "paid" ? cell.paid : cell.incurred,
-                            view,
-                          ),
-                        }}
+                        style={{ backgroundColor: shade(row, cell, view) }}
                       >
                         <button
                           type="button"
                           aria-pressed={keys.has(key)}
                           aria-label={label + " +" + cell.dev + " · " + value}
+                          aria-description={latest ? latestLabel : undefined}
                           title={tr(
                             "{0} paid in this period · {1} priced in for these claims",
                             money(cell.moved),
@@ -270,7 +315,7 @@ function Development({
       )}
       <p className="vizNote">
         {tr(
-          "Red above pricing · Blue below · Select fields, a report period or a column to analyse its risks.",
+          "Select cells, a report period or a column to analyse risks. The selection totals only payments made in those periods.",
         )}
       </p>
       {result && (
@@ -306,7 +351,7 @@ function Development({
               <thead>
                 <tr>
                   <th>{tr("Peril")}</th>
-                  <th>{tr("Paid")}</th>
+                  <th>{tr("Incremental payments")}</th>
                   <th>{tr("Claims")}</th>
                   <th>{tr("Against pricing")}</th>
                   <th>{tr("Risk measures")}</th>

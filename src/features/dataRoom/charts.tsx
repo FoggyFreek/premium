@@ -30,7 +30,8 @@ export const slots = [
   "#eb6263",
 ];
 export const neutral = "#7d8799";
-const colour = (slot: number) => (slot < 0 ? neutral : slots[slot]);
+export const colour = (slot: number) =>
+  slot < 0 ? neutral : slots[slot % slots.length];
 
 function tick(unit: Metric["unit"], n: number) {
   const a = Math.abs(n);
@@ -88,10 +89,12 @@ export function Legend({
   items,
   hidden,
   toggle,
+  picked,
 }: {
   items: { key: string; label: string; slot: number }[];
   hidden: string[];
   toggle?: (key: string) => void;
+  picked?: number;
 }) {
   if (items.length < 2) return null;
   return (
@@ -100,7 +103,9 @@ export function Legend({
         <button
           key={b.key}
           type="button"
-          aria-pressed={!hidden.includes(b.key)}
+          aria-pressed={
+            picked === undefined ? !hidden.includes(b.key) : picked === b.slot
+          }
           disabled={!toggle}
           className={hidden.includes(b.key) ? "off" : ""}
           onClick={() => toggle?.(b.key)}
@@ -227,6 +232,8 @@ export function TrendChart({
                 strokeWidth={picked === s.key ? 3 : 2}
                 dot={metric.valuation ? { r: 2 } : false}
                 activeDot={{ r: 4, stroke: "#1c2436", strokeWidth: 2 }}
+                cursor={onPick ? "pointer" : undefined}
+                onClick={onPick ? () => onPick(s.key) : undefined}
                 connectNulls={!metric.valuation}
                 isAnimationActive={false}
               />

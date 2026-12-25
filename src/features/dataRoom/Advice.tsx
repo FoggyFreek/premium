@@ -1,6 +1,15 @@
 import { Metrics } from "../../components/Metrics";
 import { useState } from "react";
-import { ArrowRight, LockKeyhole } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  MapPin,
+  ChevronRight,
+  ChevronDown,
+  MonitorCog,
+  TriangleAlert,
+  LockKeyhole,
+} from "lucide-react";
 import {
   regionalAdvice,
   projectAdvice,
@@ -15,7 +24,7 @@ import {
   projects,
   weeksOf,
 } from "../../engine/systems";
-import { city, decimal, grouped, money, pct } from "../../lib/format";
+import { city, decimal, rounded, money, pct } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 import { reviewProduct, reviewProject } from "../../stores/game";
 import type { DeskProps } from "./Analysts";
@@ -40,63 +49,75 @@ export function Advice({
   return (
     <>
       <section>
-        <h4>
-          {tr("Regional price checks")} · {tr("Own book")}
-        </h4>
-        <Metrics
-          items={[
-            [tr("Closed months"), "6–12"],
-            [tr("Claims"), "≥ 20"],
-            [tr("Loss ratio"), "≥ 95%"],
-            [tr("Each half"), "≥ 85%"],
-          ]}
-        />
+        <div className="paneLabel">{tr("Regional price checks")}</div>
+        <details>
+          <summary>{tr("Own book")}</summary>
+          <Metrics
+            items={[
+              [tr("Closed months"), "6–12"],
+              [tr("Claims"), "≥ 20"],
+              [tr("Loss ratio"), "≥ 95%"],
+              [tr("Each half"), "≥ 85%"],
+            ]}
+          />
+        </details>{" "}
         {!regions.length && <p>{tr("No persistent pricing gaps.")}</p>}
-        <ul className="adviceList">
-          {(expanded ? regions : regions.slice(0, 3)).map((a) => (
-            <li key={a.line + "-" + a.area}>
+        {(expanded ? regions : regions.slice(0, 3)).map((a) => (
+          <div className="deskItem" key={a.line + "-" + a.area}>
+            <button
+              className="regionLink"
+              title={tr("Inspect province")}
+              aria-label={
+                tr("Inspect province") +
+                " · " +
+                tr(world.lines[a.line]) +
+                " · " +
+                city(a.area)
+              }
+              onClick={() =>
+                open(
+                  {
+                    ...blank(a.line),
+                    area: a.area,
+                    partner: hasFeature(g, "segments") ? 0 : -1,
+                  },
+                  "province",
+                  "loss",
+                )
+              }
+            >
+              <MapPin size={15} />
               <strong>
-                {tr(world.lines[a.line])} · {city(a.area)}{" "}
-                <b>{pct(a.ratio * 100)}</b>
+                {tr(world.lines[a.line])} · {city(a.area)}
               </strong>
-              <small>
-                {tr(
-                  "{0} claims · {1} reported against {2} earned",
-                  grouped(a.claims),
-                  money(a.loss, true),
-                  money(a.earned, true),
-                )}
-              </small>
-              <div>
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() =>
-                    open(
-                      {
-                        ...blank(a.line),
-                        area: a.area,
-                        partner: hasFeature(g, "segments") ? 0 : -1,
-                      },
-                      "province",
-                      "loss",
-                    )
-                  }
-                >
-                  {tr("Inspect province")}
-                </button>
-                <button
-                  type="button"
-                  className="secondary small"
-                  onClick={() => reviewProduct(a.line, a.area)}
-                >
-                  {tr("Review +{0}%", Math.round(100 * (a.target - 1)))}{" "}
-                  <ArrowRight size={13} />
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+              <ArrowUpRight size={15} />
+            </button>
+            <div className="itemMeta">
+              {tr("Claims")}
+              <b>{rounded(a.claims)}</b>
+            </div>
+            <div className="itemMeta">
+              {tr("Loss ratio")}
+              <b className="amber">{pct(a.ratio * 100)}</b>
+            </div>
+            <details>
+              <summary>{tr("Own book")}</summary>
+              <p>
+                {tr("Claims cost")} · {money(a.loss)}
+              </p>
+              <p>
+                {tr("Earned premium")} · {money(a.earned)}
+              </p>
+            </details>
+            <button
+              className="deskAction"
+              onClick={() => reviewProduct(a.line, a.area)}
+            >
+              {tr("Review +{0}%", Math.round(100 * (a.target - 1)))}
+              <ArrowUpRight size={14} />
+            </button>
+          </div>
+        ))}
         {regions.length > 3 && (
           <button
             className="link"
@@ -121,25 +142,31 @@ export function Advice({
         <section>
           <h4>{tr("Perils worth investigating")}</h4>
           <p className="vizNote">{tr("All provinces · Selected period")}</p>
-          <ul className="alertList">
-            {leads.slice(0, 4).map(({ focus: f, metric, ratio }) => (
-              <li key={f.line + "-" + f.peril}>
-                <button type="button" onClick={() => open(f, "peril", metric)}>
-                  <b>
-                    {tr(world.lines[f.line])} · {tr(perils[f.line][f.peril])}
-                  </b>
-                  <span>
-                    {tr(studyMetrics.find((m) => m.id === metric)!.label)} ·{" "}
-                    {tr("{0}× expected", decimal(ratio, 2))}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {leads.slice(0, 4).map(({ focus: f, metric, ratio }) => (
+            <button
+              className="signalRow"
+              title={tr(studyMetrics.find((m) => m.id === metric)!.label)}
+              key={f.line + "-" + f.peril}
+              onClick={() => open(f, "peril", metric)}
+            >
+              <TriangleAlert size={13} />
+              <span>
+                {tr(world.lines[f.line])} · {tr(perils[f.line][f.peril])}
+              </span>
+              <b>{decimal(ratio, 2) + "×"}</b>
+              <ChevronRight size={13} />
+            </button>
+          ))}
         </section>
       )}
-      <section>
-        <h4>{tr("ICT recommendations")}</h4>
+      <details className="deskProjects">
+        <summary>
+          <MonitorCog size={15} />
+          {tr("ICT recommendations")}
+          <b>{work.length + Number(!!next)}</b>
+          <ChevronDown size={13} />
+        </summary>
+
         <ul className="adviceList">
           {work.map(({ project, reason, line }) => (
             <li key={project.id}>
@@ -150,32 +177,38 @@ export function Advice({
               >
                 {tr(project.name)} <ArrowRight size={13} />
               </button>
-              <small>
-                {reason === "costs"
-                  ? tr(
-                      "{0} covers claims but falls short after expenses. Look for ways to reduce administration.",
-                      tr(world.lines[line!]),
-                    )
-                  : reason === "queue"
+              <details>
+                <summary>
+                  {money(project.cost, true)} ·{" "}
+                  {tr("{0} wk", decimal(weeksOf(g, project), 1))}
+                </summary>
+                <small>
+                  {reason === "costs"
                     ? tr(
-                        "Claims are waiting or handlers are overloaded. Improve processing capacity.",
+                        "{0} covers claims but falls short after expenses. Look for ways to reduce administration.",
+                        tr(world.lines[line!]),
                       )
-                    : reason === "fraud"
+                    : reason === "queue"
                       ? tr(
-                          "Screen for suspicious claims and repeated invoices.",
+                          "Claims are waiting or handlers are overloaded. Improve processing capacity.",
                         )
-                      : reason === "services"
+                      : reason === "fraud"
                         ? tr(
-                            "Use negotiated rates to reduce repair and medical bills.",
+                            "Screen for suspicious claims and repeated invoices.",
                           )
-                        : tr(
-                            "Give analysts more ways to isolate the cause of rising claims.",
-                          )}
-              </small>
-              <small>
-                {money(project.cost)} ·{" "}
-                {tr("{0} developer-weeks", decimal(weeksOf(g, project), 1))}
-              </small>
+                        : reason === "services"
+                          ? tr(
+                              "Use negotiated rates to reduce repair and medical bills.",
+                            )
+                          : tr(
+                              "Give analysts more ways to isolate the cause of rising claims.",
+                            )}
+                </small>
+                <small>
+                  {money(project.cost)} ·{" "}
+                  {tr("{0} developer-weeks", decimal(weeksOf(g, project), 1))}
+                </small>
+              </details>
             </li>
           ))}
           {next && (
@@ -203,7 +236,7 @@ export function Advice({
         {!work.length && !next && (
           <p>{tr("No further projects to recommend right now.")}</p>
         )}
-      </section>
+      </details>
     </>
   );
 }

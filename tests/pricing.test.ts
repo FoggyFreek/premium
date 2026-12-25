@@ -179,7 +179,7 @@ test("curve extends to include exact premiums outside the default market range",
   }
 });
 
-test("all eight editors show category defaults and enforce whole-euro endpoints", () => {
+test("all eight editors open at the current market with the configured deductible and whole-euro limits", () => {
   const ui = editor();
   const specs: Record<string, { min: number; max: number; start: number }> =
     balance.values;
@@ -196,7 +196,19 @@ test("all eight editors show category defaults and enforce whole-euro endpoints"
       assert.equal(slider.min, String(min));
       assert.equal(slider.max, String(max));
       assert.equal(slider.step, "1");
-      assert.equal(slider.value, String(start));
+      const expected = key === "rate" ? Math.round(market(game, i)) : start;
+      assert.equal(slider.value, String(expected));
+      if (key === "rate") {
+        const forecast = opportunity(game, i, {
+          ...schedule(game.p, i),
+          base: expected,
+        });
+        assert.ok(
+          ui.container.textContent!.includes(
+            "Estimated demand " + pct(100 * forecast.demandAt(expected)),
+          ),
+        );
+      }
       for (const value of [min, min + 1, max]) {
         fireEvent.input(slider, { target: { value: String(value) } });
         const shown = "€" + value.toLocaleString("en-IE");
@@ -217,6 +229,42 @@ test("all eight editors show category defaults and enforce whole-euro endpoints"
       assert.equal(launch.hasAttribute("disabled"), false);
     }
   });
+});
+
+test("new prices respect the slider limits and rival moves leave edits and saved prices alone", () => {
+  const prior = game.rivals.map((rates) => rates[0]);
+  const product = game.products[0];
+  const { min, max } = balance.values.rate0;
+  try {
+    for (const [price, expected] of [
+      [min - 10, min],
+      [max + 10, max],
+      [654.5, 655],
+    ]) {
+      game.rivals[0][0] = price + 5;
+      game.rivals[1][0] = price - 5;
+      const ui = editor();
+      const slider = ui.getByLabelText(
+        "Annual base premium",
+      ) as HTMLInputElement;
+      assert.equal(+slider.value, expected);
+      ui.change("730");
+      game.rivals[0][0] += 50;
+      ui.rerender(createElement(Products));
+      assert.equal(+slider.value, 730);
+      assert.equal(game.products[0], null);
+      ui.unmount();
+    }
+    game.products[0] = { ...schedule(game.p, 0), base: 831 };
+    const ui = editor();
+    assert.equal(
+      (ui.getByLabelText("Annual base premium") as HTMLInputElement).value,
+      "831",
+    );
+  } finally {
+    game.rivals.forEach((rates, i) => (rates[0] = prior[i]));
+    game.products[0] = product;
+  }
 });
 
 test("module sliders scale to the peril and show the draft in euros", () => {
@@ -488,8 +536,18 @@ test("launch research, module controls, regional prices and forecast stay connec
   fireEvent.click(
     ui.container.querySelector(".launchResearch tbody tr:nth-child(4) button")!,
   );
-  assert.match(ui.container.textContent!, /Opening terms .*contribution/);
+  const base = Math.round(market(game, 3));
+  const offer = opportunity(game, 3, { ...schedule(game.p, 3), base });
+  assert.ok(
+    ui.getByText(
+      "Opening terms · " + money(offer.contribution, true) + "/yr contribution",
+    ),
+  );
   fireEvent.click(ui.getByRole("button", { name: "Price Travel" }));
+  assert.equal(
+    +(ui.getByLabelText("Annual base premium") as HTMLInputElement).value,
+    base,
+  );
   assert.match(ui.container.textContent!, /Company running costs/);
   assert.match(ui.container.textContent!, /Annual contribution/);
   const before = ui.path();

@@ -675,10 +675,10 @@
   line-height: 1.4;
 }
 .sitePanel .office .metrics {
+  --metric-width: 6rem;
   margin-top: 10px;
 }
 .sitePanel .office .metrics > div {
-  flex-basis: 6rem;
   padding: 8px;
 }
 .sitePanel .office .primary {

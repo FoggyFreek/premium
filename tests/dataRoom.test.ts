@@ -39,6 +39,7 @@ test("Data Room multi-select, split, analyst focus and clear stay in sync", () =
   assert.equal(data.tabIndex, 0);
   assert.equal(ui.getByRole("tabpanel").tabIndex, 0);
   assert.equal(data.parentElement, desk.parentElement);
+  fireEvent.click(ui.getByRole("button", { name: "Where do we stand out?" }));
   assert.ok(data.querySelector(".scorecard"));
   const buttons = () =>
     ui.container.querySelectorAll<HTMLButtonElement>(".pickerValue");
@@ -75,14 +76,23 @@ test("Data Room multi-select, split, analyst focus and clear stay in sync", () =
     desk.querySelector(".focusLabel")!.textContent!,
     /Car.*Aurel.*Brennick.*Direct.*25–39.*40–59.*Own book/,
   );
-  fireEvent.click(ui.getByRole("button", { name: "Province" }));
+  fireEvent.click(ui.getByRole("button", { name: "How do claims develop?" }));
+  assert.ok(ui.getByText(/cover the whole product/));
+  fireEvent.click(ui.getByRole("button", { name: "Are we growing?" }));
+  assert.match(
+    desk.querySelector(".focusLabel")!.textContent!,
+    /Car.*Aurel.*Brennick.*Direct.*25–39.*40–59.*Own book/,
+  );
+  fireEvent.change(ui.getByLabelText("Split by"), {
+    target: { value: "province" },
+  });
   const bar = data.querySelector(".recharts-bar-rectangle path");
   assert.ok(bar);
   fireEvent.click(bar);
   const study = desk.querySelector(".focusLabel b")!.textContent!;
   assert.match(study, /Car.*Direct.*25–39.*40–59.*Own book/);
   assert.ok(study.includes("Aurel") !== study.includes("Brennick"));
-  fireEvent.click(ui.getByRole("button", { name: "Show table" }));
+  fireEvent.click(ui.getByRole("button", { name: "Table" }));
   const headers = () =>
     Array.from(data.querySelectorAll(".vizTable th"), (n) => n.textContent);
   assert.deepEqual(headers(), ["Month", "Aurel", "Brennick"]);
@@ -123,7 +133,7 @@ test("the analyst desk keeps the period visible and puts guidance behind its inf
   const help = ui.getByRole("button", { name: "About Analyst desk" });
   assert.ok(help.closest("h3"));
   const area = ui.getByRole("region", { name: "Selected area" });
-  assert.match(area.textContent!, /Jan .* – Jan /);
+  assert.match(area.textContent!, /Jan 25/);
   assert.equal(ui.queryByText(/Select a bar, a line/), null);
   fireEvent.click(help);
   const tip = ui.getByRole("tooltip");
@@ -144,9 +154,9 @@ test("the first analyst review leads to usable terms without a statistical alert
   for (let i = 0; i < 42; i++) tick(game);
   const ui = render(createElement(DataRoom));
   const cash = game.cash;
-  const research = ui.getByRole("tab", { name: "Research", selected: true });
+  const research = ui.getByRole("tab", { name: "Scan", selected: true });
   fireEvent.keyDown(research, { key: "ArrowRight" });
-  const reports = ui.getByRole("tab", { name: "Reports", selected: true });
+  const reports = ui.getByRole("tab", { name: "Studies", selected: true });
   assert.ok(ui.getByText("No reports yet"));
   fireEvent.keyDown(reports, { key: "Home" });
   fireEvent.click(ui.getByRole("button", { name: /Start review/ }));
@@ -165,7 +175,7 @@ test("the first analyst review leads to usable terms without a statistical alert
   while (game.day < due + 7 && !game.ending) tick(game);
   ui.rerender(createElement(DataRoom));
   assert.equal(ui.queryByRole("progressbar"), null);
-  assert.ok(ui.getByRole("tab", { name: "Reports 1", selected: true }));
+  assert.ok(ui.getByRole("tab", { name: "Studies 1", selected: true }));
   fireEvent.click(research);
   assert.equal(ui.queryByText("First review complete"), null);
   fireEvent.click(reports);
@@ -174,6 +184,8 @@ test("the first analyst review leads to usable terms without a statistical alert
   assert.ok(ui.getByText("Projected product COR"));
   assert.ok(ui.getByText("Est. net / yr"));
   fireEvent.click(research);
+  fireEvent.click(ui.getByRole("button", { name: "How do claims develop?" }));
+  fireEvent.click(ui.getByRole("button", { name: "Claims by peril" }));
   const theft = ui.getByRole("button", { name: /^Theft ·/ });
   fireEvent.click(theft);
   assert.equal(theft.getAttribute("aria-pressed"), "true");
@@ -181,6 +193,8 @@ test("the first analyst review leads to usable terms without a statistical alert
     ui.container.querySelector(".focusLabel b")!.textContent!,
     /Car › Theft/,
   );
+  fireEvent.click(ui.getByRole("button", { name: "What do we insure?" }));
+  fireEvent.click(ui.getByRole("button", { name: "Risk measures" }));
   fireEvent.click(ui.getByRole("button", { name: "Add to terms" }));
   assert.equal(game.products[0]?.proof, true);
   assert.equal(ui.queryByRole("button", { name: /Start review/ }), null);
@@ -190,7 +204,7 @@ test("the first analyst review leads to usable terms without a statistical alert
   assert.ok(ui.getByText("Observed product loss ratio"));
 });
 
-test("reports show the retained history by completion date and a lead opens Research", () => {
+test("reports show the retained history by completion date and a lead opens Scan", () => {
   Object.assign(game, create(211));
   act(game, { kind: "office", city: 0 });
   act(game, { kind: "staff", team: 3, delta: 1 });
@@ -222,7 +236,7 @@ test("reports show the retained history by completion date and a lead opens Rese
           },
   }));
   const ui = render(createElement(DataRoom));
-  fireEvent.click(ui.getByRole("tab", { name: "Reports 6" }));
+  fireEvent.click(ui.getByRole("tab", { name: "Studies 6" }));
   const reports = ui.getAllByRole("listitem");
   assert.equal(reports.length, 6);
   assert.match(
@@ -231,7 +245,7 @@ test("reports show the retained history by completion date and a lead opens Rese
   );
   assert.equal(game.studies[0].id, 0);
   fireEvent.click(ui.getByRole("button", { name: "Follow the lead" }));
-  assert.ok(ui.getByRole("tab", { name: "Research", selected: true }));
+  assert.ok(ui.getByRole("tab", { name: "Scan", selected: true }));
   assert.match(
     ui.container.querySelector(".focusLabel")!.textContent!,
     /Car › SUV/,
@@ -321,14 +335,21 @@ test("the claim triangle unlocks with the archive and sends selected fields to t
   const ui = render(createElement(DataRoom));
   fireEvent.click(ui.container.querySelectorAll(".pickerValue")[0]);
   fireEvent.click(ui.getByRole("checkbox", { name: "Bike / e-bike" }));
+  fireEvent.click(ui.getByRole("button", { name: "How do claims develop?" }));
   assert.ok(ui.getByText(/Unlock Historical archive to follow claims/));
   assert.equal(ui.container.querySelector(".triangle"), null);
   game.rd.done.archive = 0;
   ui.rerender(createElement(DataRoom));
   assert.equal(ui.queryByText(/Unlock Historical archive to follow/), null);
-  const field = ui.getByRole("button", { name: "May 25 +0 · 8k" });
+  const field = ui.getByRole("button", { name: "May 25 +0 · 8K" });
   fireEvent.click(field);
   assert.equal(field.getAttribute("aria-pressed"), "true");
+  fireEvent.click(ui.getByRole("button", { name: "Cumulative paid" }));
+  fireEvent.click(ui.getByRole("button", { name: "Object type × peril" }));
+  assert.ok(ui.container.querySelector(".matrix"));
+  fireEvent.click(ui.getByRole("button", { name: "Claim triangle" }));
+  assert.ok(ui.getByRole("button", { name: "Cumulative paid", pressed: true }));
+  assert.ok(ui.getByRole("button", { name: "May 25 +0 · 8K", pressed: true }));
   const risks = ui.getByRole("region", {
     name: "Risks in the selected fields",
   });
@@ -338,9 +359,9 @@ test("the claim triangle unlocks with the archive and sends selected fields to t
     fireEvent.click(ui.getByRole("button", { name }));
   assert.match(risks.textContent!, /Theft.*4\.00×.*No known measures/);
   // The handover also brings the desk back from another tab.
-  fireEvent.click(ui.getByRole("tab", { name: "Reports" }));
+  fireEvent.click(ui.getByRole("tab", { name: "Studies" }));
   fireEvent.click(ui.getByRole("button", { name: "Investigate · Theft" }));
-  assert.ok(ui.getByRole("tab", { name: "Research", selected: true }));
+  assert.ok(ui.getByRole("tab", { name: "Scan", selected: true }));
   const area = ui.getByRole("region", { name: "Selected area" });
   assert.match(area.textContent!, /Bike \/ e-bike › Theft.*May 25 – Aug 25/);
   fireEvent.click(
@@ -357,14 +378,14 @@ test("the claim triangle unlocks with the archive and sends selected fields to t
     null,
   );
   // Another period returns the desk to the room's own window.
-  fireEvent.click(ui.getByRole("button", { name: "24 months" }));
+  fireEvent.change(ui.getByLabelText("Period"), { target: { value: "24" } });
   assert.match(area.textContent!, /Jan 25 – Jan 26/);
 
   // The report must restore its own dates even after the room range changes.
   for (let days = study.due - game.day; days > 0; days--) tick(game);
   assert.equal(study.result?.kind, "deeper");
   ui.rerender(createElement(DataRoom));
-  fireEvent.click(ui.getByRole("tab", { name: "Reports 1" }));
+  fireEvent.click(ui.getByRole("tab", { name: "Studies 1" }));
   fireEvent.click(ui.getByRole("button", { name: "Follow the lead" }));
   const followUp = ui.getByRole("region", { name: "Selected area" });
   assert.match(followUp.textContent!, /City bike › Theft.*May 25 – Aug 25/);
@@ -374,4 +395,83 @@ test("the claim triangle unlocks with the archive and sends selected fields to t
   const next = game.studies[1];
   assert.deepEqual(next.focus, study.result?.next);
   assert.deepEqual([next.from, next.to], [4, 7]);
+});
+
+test("triangle separates payments by period and keeps the latest diagonal, selection and filters across views", () => {
+  Object.assign(game, create(211));
+  act(game, { kind: "office", city: 0 });
+  game.products[0] = standard(game.p, 0);
+  game.rd.done.archive = 0;
+  game.months = Array.from({ length: 3 }, (_, i) => {
+    const m = newMonth(i),
+      l = m.l[0]!;
+    l[M.claims][0] = 4;
+    l[M.claimed][0] = 10000;
+    l[M.expCost][0] = i === 0 ? 6000 : 16000;
+    l[M.earned][0] = 20000;
+    m.settled![settledKey(0, 0, 0)] = [4000, 4000];
+    if (i) m.settled![settledKey(0, 0, 1)] = [4000, 6000];
+    return m;
+  });
+  game.month = newMonth(3);
+  game.day = 95;
+  const ui = render(createElement(DataRoom));
+  fireEvent.click(ui.container.querySelectorAll(".pickerValue")[1]);
+  fireEvent.click(ui.getByRole("checkbox", { name: "Aurel" }));
+  fireEvent.click(ui.getByRole("button", { name: "How do claims develop?" }));
+  const view = (name: string) =>
+    fireEvent.click(ui.getByRole("button", { name }));
+  const table =
+    ui.container.querySelector<HTMLTableElement>(".triangle table")!;
+  const rows = table.tBodies[0].rows;
+  const assertLatest = () => {
+    assert.equal(table.querySelectorAll("td.latest").length, rows.length);
+    for (const row of rows) {
+      const last = row.cells[row.cells.length - 1];
+      assert.ok(last.classList.contains("latest"));
+      assert.match(
+        last.querySelector("button")!.getAttribute("aria-description")!,
+        /Latest valuation/,
+      );
+    }
+  };
+  const values = () =>
+    Array.from(rows[0].cells)
+      .slice(2)
+      .map((c) => c.textContent);
+  const tinted = (i: number, j: number) =>
+    rows[i].cells[j + 2].style.backgroundColor;
+  assertLatest();
+  assert.deepEqual(values(), ["10K", "8K", "8K", "8K"]);
+  assert.match(tinted(0, 0), /235, 98, 99/);
+  assert.match(tinted(1, 0), /51, 140, 237/);
+  fireEvent.click(rows[0].cells[3].querySelector("button")!);
+  view("Cumulative paid");
+  assert.deepEqual(values(), ["4K", "8K", "8K", "8K"]);
+  assert.equal(tinted(0, 0), "");
+  assert.ok(tinted(0, 1));
+  assert.equal(tinted(1, 0), "");
+  assert.equal(ui.container.querySelector(".belowKey"), null);
+  view("Incremental payments");
+  assertLatest();
+  assert.deepEqual(values(), ["4K", "4K", "0", "0"]);
+  for (const td of table.querySelectorAll("td"))
+    assert.equal(td.style.backgroundColor, "");
+  assert.equal(ui.container.querySelector(".aboveKey"), null);
+  assert.ok(rows[0].cells[3].classList.contains("picked"));
+  assert.match(
+    ui.getByRole("region", { name: "Risks in the selected fields" })
+      .textContent!,
+    /€4,000 paid in 1 field/,
+  );
+  fireEvent.click(rows[0].cells[2].querySelector("button")!);
+  view("Loss ratio");
+  assert.deepEqual(values(), ["50", "40", "40", "40"]);
+  assert.match(
+    ui.getByRole("region", { name: "Risks in the selected fields" })
+      .textContent!,
+    /€8,000 paid in 2 fields/,
+  );
+  assert.ok(ui.getByRole("button", { name: "Province, Aurel" }));
+  assertLatest();
 });

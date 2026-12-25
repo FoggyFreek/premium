@@ -62,7 +62,7 @@ test("investment orders preview Max, support cancellation, partial cover, exit a
   assert.ok(ui.getByText(/€60,000 margin/));
   fireEvent.click(ui.getByRole("button", { name: "Max", pressed: false }));
   assert.ok(ui.getByText(/extra regulatory scrutiny/));
-  fireEvent.click(ui.getByText("Cancel"));
+  fireEvent.click(ui.getByRole("button", { name: "Cancel" }));
   assert.equal(shorts(game), 0);
   click("Short");
   fireEvent.click(ui.getByRole("button", { name: "Max", pressed: false }));
@@ -92,4 +92,30 @@ test("investment orders preview Max, support cancellation, partial cover, exit a
   ui.rerender(createElement(MarketDesk));
   assert.equal(ui.queryByText(/before I can give you a forecast/), null);
   assert.ok(ui.getByText("90-day outlook"));
+
+  const foresight = ui.getByRole("button", { name: /Trade with foresight/ });
+  window.HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  window.HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  fireEvent.click(foresight);
+  const warning = within(
+    ui.getByRole("alertdialog", { name: "Trade with foresight?" }),
+  );
+  assert.ok(warning.getByText(/immediately records a day/));
+  assert.equal(game.audit.evidence.insider, 0);
+  fireEvent.click(warning.getByText("Cancel"));
+  assert.equal(ui.queryByRole("alertdialog"), null);
+  assert.equal(game.audit.evidence.insider, 0);
+  assert.equal(foresight.getAttribute("aria-pressed"), "false");
+  fireEvent.click(foresight);
+  fireEvent.click(warning.getByText("Enable foresight"));
+  assert.equal(foresight.getAttribute("aria-pressed"), "true");
+  fireEvent.click(foresight);
+  assert.equal(ui.queryByRole("alertdialog"), null);
+  fireEvent.click(ui.getByText(/Investment team research/));
+  assert.equal(foresight.getAttribute("aria-pressed"), "false");
+  assert.ok(ui.getByText(/Insider access on 1 day\./));
 });

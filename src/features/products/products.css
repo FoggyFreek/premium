@@ -131,12 +131,7 @@
 }
 
 .page:has(.productBar) {
-  padding: 16px 22px 40px;
-  --card-gap: 12px;
   container-type: inline-size;
-}
-.page:has(.productBar) .pageHeading {
-  margin-bottom: 10px;
 }
 .productBar,
 .tariffTitle,

@@ -1,0 +1,307 @@
+#preview {
+  --card-gap: 12px;
+}
+.withDesk {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 18px;
+}
+.withDesk .workspace {
+  min-width: 0;
+  margin: 0;
+}
+.withDesk .tabs {
+  gap: 12px;
+  justify-content: space-between;
+}
+.withDesk .tabs button {
+  font-size: 13px;
+  gap: 6px;
+  min-height: 44px;
+}
+.withDesk .previews button {
+  padding: 12px;
+  gap: 5px 9px;
+}
+.withDesk .previews strong {
+  font-size: clamp(17px, 1.5vw, 24px);
+}
+.withDesk .previews button:has(.lucide) {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  text-align: left;
+  min-height: 70px;
+  line-height: 1.35;
+}
+.withDesk .previews .lucide {
+  height: 23px;
+  width: 23px;
+}
+.withDesk .mainReport {
+  padding: clamp(15px, 1.5vw, 24px);
+}
+.sideDesk {
+  position: sticky;
+  top: 103px;
+  container-type: inline-size;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #1a2335;
+  min-width: 0;
+  overflow: hidden;
+}
+.mainReport .box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+}
+.mainReport .table,
+.researchScroll {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.mainReport.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.detail > * {
+  grid-column: 1/-1;
+}
+.detail > .heading {
+  grid-area: 1/1;
+}
+.detail > .controls {
+  grid-area: 1/2;
+  padding: 0;
+  border: none;
+  gap: 18px;
+}
+.detail > .heading + p {
+  margin: 0 0 4px;
+}
+.detail[data-report="triangle"] > .heading + p {
+  grid-area: 2/1;
+}
+.detail[data-report="triangle"] .lab,
+.detail[data-report="triangle"] .triangleBox {
+  display: contents;
+}
+.detail[data-report="triangle"] .triangleBox > * {
+  grid-column: 1/-1;
+}
+.detail[data-report="triangle"] .triangleBox > .vizHead {
+  grid-area: 2/2;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.detail[data-report="triangle"] .triangleBox h3 {
+  font-size: 0;
+}
+.detail[data-report="triangle"] .triangleBox .segmented button {
+  min-height: 28px;
+  padding-block: 4px;
+}
+.detail[data-report="triangle"] .triangle :is(td, th) {
+  padding-block: 3px;
+}
+.detail[data-report="triangle"] .triangle tbody td button {
+  padding-block: 1px;
+}
+.detail[data-report="triangle"] .triangle tr:has(.picked) th {
+  color: var(--gold);
+}
+.withDesk .previews:not(:has(strong)) button:has(.lucide) {
+  min-height: 49px;
+  padding-block: 9px;
+}
+.roomFilters > label select {
+  width: 100%;
+}
+.mainReport .triangleBox .triangleRisks {
+  width: 100%;
+  min-width: 0;
+}
+@container (width < 900px) {
+  .detail > .controls .date:has(+ label) {
+    display: none;
+  }
+  .detail[data-report="triangle"] > .heading + p {
+    grid-column: 1/-1;
+  }
+  .detail[data-report="triangle"] .triangleBox > .vizHead {
+    grid-area: 3/1/4/-1;
+    justify-content: space-between;
+  }
+}
+.mainReport .table :is(td, th):first-child,
+.researchScroll :is(td, th):first-child {
+  text-align: left;
+}
+.mainReport .table td.picked {
+  background: #524228;
+}
+.mainReport .table button:hover {
+  color: var(--gold);
+}
+.mainReport .table td button {
+  font-size: 12px;
+}
+.mainReport .kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.mainReport .kpis > div {
+  background: #141c2c;
+}
+.mainReport .scorecard .vizHead,
+.mainReport .radar .vizHead,
+.lab .measures > .vizHead,
+.lab .matrixBox > .vizHead {
+  display: none;
+}
+.mainReport .scorecard th,
+.researchScroll th {
+  white-space: normal;
+}
+.mainReport .scorecard td {
+  padding: 9px 5px;
+}
+.mainReport .scorecard td:first-child {
+  white-space: normal;
+}
+.mainReport .scorecard button {
+  text-align: left;
+}
+.mainReport .scorecard .total td {
+  background: #121a2a;
+}
+.mainReport .radar .signalTitle {
+  flex-wrap: wrap;
+}
+.mainReport .radar .signalTitle em {
+  width: 100%;
+}
+.mainReport details summary {
+  color: #c6d1e4;
+  cursor: pointer;
+}
+.mainReport details[open] summary {
+  margin-bottom: 10px;
+}
+.lab:not([data-panel="triangle"]) > .triangleBox,
+.lab:not([data-panel="perils"]) > .vizPair,
+.lab:not([data-panel="matrix"]) > .matrixBox,
+.lab:not([data-panel="measures"]) > .measures {
+  display: none;
+}
+.lab .vizPair > .box {
+  align-content: start;
+}
+.lab .vizPair > .box + .box {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.lab .triangle td button {
+  padding: 4px 2px;
+  justify-items: end;
+}
+.lab .triangle th button {
+  color: var(--gold);
+}
+.lab .triangle td:hover {
+  outline: 1px solid var(--gold);
+  outline-offset: -1px;
+}
+.lab .triangleRisks .table th,
+.lab .triangleRisks .table td {
+  white-space: normal;
+  text-align: left;
+}
+.lab .matrixBox td {
+  padding-block: 15px;
+}
+.lab .matrixBox th,
+.lab .matrixBox td {
+  text-align: left;
+  white-space: normal;
+}
+.lab .matrixBox td b {
+  font-size: 15px;
+}
+.lab .matrixBox th button {
+  color: var(--gold);
+}
+.previewNotice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px;
+  background: #101827;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  box-shadow: 0 5px 18px #0006;
+  z-index: 20;
+}
+@media (max-width: 1300px) {
+  .withDesk {
+    gap: 12px;
+  }
+  .withDesk .tabs button {
+    font-size: 12px;
+  }
+  .withDesk .previews {
+    gap: 8px;
+  }
+  .withDesk .previews span {
+    font-size: 12px;
+  }
+  .withDesk .previews button {
+    padding: 9px;
+  }
+  .withDesk .previews button:has(.lucide) {
+    min-height: 62px;
+  }
+}
+@media (max-width: 1170px) {
+  .withDesk .tabs button svg {
+    display: none;
+  }
+  .withDesk .tabs {
+    gap: 8px;
+  }
+  .withDesk .previews button {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+  }
+  .withDesk .previews svg:not(.lucide) {
+    height: 21px;
+  }
+}
+@media (max-height: 840px) {
+  .withDesk {
+    margin-top: 12px;
+  }
+  .withDesk .tabs button {
+    min-height: 34px;
+  }
+  .withDesk .previews button {
+    padding-block: 9px;
+  }
+  .withDesk .mainReport {
+    padding-block: 15px;
+  }
+  .sideDesk {
+    top: 87px;
+  }
+}

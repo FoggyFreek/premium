@@ -115,10 +115,49 @@ export function MarketDesk() {
     ticker?.focus({ preventScroll: true });
     ticker?.scrollIntoView?.({ block: "center" });
   }
-  const choose = (value: number) =>
-    dispatch({ kind: "rule", key: "inside", value });
+  const recordedDays = insiderDays(g);
+  const warning = useRef<HTMLDialogElement>(null);
+  const choose = (value: 0 | 1) => {
+    if (insider !== Boolean(value))
+      dispatch({ kind: "rule", key: "inside", value });
+  };
   return (
     <>
+      <dialog
+        ref={warning}
+        className="dialog"
+        role="alertdialog"
+        aria-labelledby="foresightTitle"
+        aria-describedby="foresightWarning"
+      >
+        <h2 id="foresightTitle">
+          <Eye size={20} className="bad" aria-hidden />{" "}
+          {tr("Trade with foresight?")}
+        </h2>
+        <p id="foresightWarning">
+          <strong className="bad">{tr("Even one day stays on file.")}</strong>{" "}
+          {tr(
+            "Turning on foresight immediately records a day of insider access, even if you switch it off before making a trade.",
+          )}
+        </p>
+        <div className="actions">
+          <button
+            className="secondary"
+            onClick={() => warning.current?.close()}
+          >
+            {tr("Cancel")}
+          </button>
+          <button
+            className="danger"
+            onClick={() => {
+              warning.current?.close();
+              choose(1);
+            }}
+          >
+            {tr("Enable foresight")}
+          </button>
+        </div>
+      </dialog>
       <section className="box marketDesk marketResearch">
         <div className="marketHeading">
           <h3>{tr("Investment strategy")}</h3>
@@ -156,7 +195,13 @@ export function MarketDesk() {
               )}
             </span>
           </button>
-          <button aria-pressed={insider} onClick={() => choose(1)}>
+          <button
+            aria-pressed={insider}
+            aria-haspopup="dialog"
+            onClick={() => {
+              if (!insider) warning.current?.showModal();
+            }}
+          >
             <Eye size={19} />
             <span>
               <strong>{tr("Evil · Trade with foresight")}</strong>
@@ -192,10 +237,16 @@ export function MarketDesk() {
               </Help>
             </>
           )}
-          {insiderDays(g) > 0 && (
+          {recordedDays > 0 && (
             <strong className="bad">
-              {tr("Insider access on")} {insiderDays(g)}{" "}
-              {tr("days. Switching off leaves the evidence on file.")}
+              {recordedDays === 1
+                ? tr(
+                    "Insider access on 1 day. Switching off leaves the evidence on file.",
+                  )
+                : tr(
+                    "Insider access on {0} days. Switching off leaves the evidence on file.",
+                    grouped(recordedDays),
+                  )}
             </strong>
           )}
         </p>

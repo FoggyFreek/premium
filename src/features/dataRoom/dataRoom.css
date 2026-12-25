@@ -3,7 +3,7 @@
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  padding-block: 16px;
+  padding-bottom: 16px;
   scrollbar-gutter: auto;
 }
 .analytics {
@@ -39,16 +39,11 @@
   .vizFilters {
     gap: 8px;
   }
-  .vizFilters .segmented button {
-    padding-inline: 4px;
-    gap: 4px;
-    font-size: 12px;
-  }
 }
 .roomFilters {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(105px, 0.9fr) auto;
   align-items: end;
   gap: 12px;
 }
@@ -77,7 +72,8 @@
 .pickerValue svg {
   flex: none;
 }
-.pickerValue[data-active="true"], .pickerValue[aria-expanded="true"] {
+.pickerValue[data-active="true"],
+.pickerValue[aria-expanded="true"] {
   border-color: var(--gold);
   color: var(--gold);
 }
@@ -98,7 +94,8 @@
 .roomPicker:nth-child(5) .pickerOptions {
   right: 0;
 }
-.roomFilters .pickerOptions label, .pickerOptions button.link {
+.roomFilters .pickerOptions label,
+.pickerOptions button.link {
   display: flex;
   gap: 9px;
   align-items: center;
@@ -121,25 +118,38 @@
   .vizSplit {
     --card-padding: 12px;
   }
-  .vizDesk .vizHead {
-    gap: 5px;
-  }
 }
 @container (width < 660px) {
-  .roomFilters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .roomFilters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 @media (max-width: 650px) {
-  .roomFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .roomPicker:nth-child(5) .pickerOptions { right: auto; }
-  .roomPicker:nth-child(even) .pickerOptions { right: 0; }
+  .roomFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .roomPicker:nth-child(5) .pickerOptions {
+    right: auto;
+  }
+  .roomPicker:nth-child(even) .pickerOptions {
+    right: 0;
+  }
 }
-.vizFilters label,
-.segmented {
+.vizFilters label {
   display: grid;
   gap: 6px;
+  min-width: 0;
 }
-.viewSwitch,
-.segmented > div {
+.roomFilters select,
+.pickerValue,
+.roomFilters .resetFilters {
+  height: 36px;
+  font-size: 13px;
+}
+.roomFilters .resetFilters:enabled {
+  color: var(--gold);
+}
+.viewSwitch {
   display: flex;
   flex-wrap: wrap;
   width: fit-content;
@@ -150,8 +160,7 @@
   border: 1px solid #435069;
   border-radius: 8px;
 }
-.viewSwitch button,
-.segmented button {
+.viewSwitch button {
   flex: auto;
   min-height: 34px;
   padding: 6px 12px;
@@ -160,30 +169,17 @@
   color: var(--muted);
   border-radius: 5px;
 }
-.viewSwitch button:hover:enabled,
-.segmented button:hover:enabled {
+.viewSwitch button:hover:enabled {
   background: var(--line);
 }
-.viewSwitch button[aria-pressed="true"],
-.segmented button[aria-pressed="true"] {
+.viewSwitch button[aria-pressed="true"] {
   background: #f2b33d1f;
   color: var(--gold);
 }
 @media (max-width: 650px) {
-  .vizFilters > label,
-  .segmented,
-  .segmented > div,
   .viewSwitch {
     width: 100%;
   }
-  .segmented > div {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .segmented button:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-  .segmented button,
   .viewSwitch button {
     padding: 6px;
     min-height: 40px;
@@ -321,7 +317,7 @@ button.small {
     /* Leave room to scroll both panes even when the controls wrap. */
     flex: 1 0 250px;
     min-height: 0;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(154px, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
   .vizData {
@@ -332,26 +328,9 @@ button.small {
   .vizDesk {
     min-height: 0;
   }
-  .vizDesk .analysts {
-    display: flex;
-    flex-direction: column;
-    max-height: 100%;
-    padding-block: 10px 0;
-  }
-  .analysts [role="tabpanel"] {
-    overflow: auto;
-    scrollbar-width: thin;
-    padding: 10px 8px 12px;
-    margin: 0 -8px;
-  }
 }
-@container (width < 660px) {
-  .vizData {
-    display: contents;
-  }
-  .vizDesk {
-    grid-row: 3;
-  }
+.vizDesk {
+  container-type: inline-size;
 }
 .vizPair {
   display: grid;
@@ -623,6 +602,50 @@ button.link {
   color: var(--gold);
   text-decoration: underline;
   font-size: inherit;
+}
+/* The teal edge marks the latest diagonal even over a pricing tint.
+   Gold outlines remain reserved for the player's selection. */
+.triangleBox {
+  --latest-edge: #60d9c3;
+}
+.triangleLegend,
+.triangleLegend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.triangleLegend {
+  flex-wrap: wrap;
+  column-gap: 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.triangleLegend .latestKey {
+  color: var(--text);
+  margin-right: auto;
+}
+.triangleLegend :is(.aboveKey, .belowKey, .latestKey)::before {
+  content: "";
+  width: 12px;
+  height: 10px;
+  border-radius: 2px;
+}
+.triangleLegend .latestKey::before,
+.triangle td.latest {
+  box-shadow: inset -2px -2px var(--latest-edge);
+  background-image: linear-gradient(#60d9c313, #60d9c313);
+}
+.triangleLegend .aboveKey::before {
+  background: #bb5961;
+}
+.triangleLegend .belowKey::before {
+  background: #357ec5;
+}
+.triangle td.latest button {
+  font-weight: 600;
+}
+.triangle td.latest.picked {
+  outline-offset: -4px;
 }
 .triangle :is(td, th),
 .matrix.triangle :is(td, th):not(:first-child) {

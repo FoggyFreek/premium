@@ -30,7 +30,6 @@ import {
 import {
   catalogue,
   moduleOf,
-  schedule,
   validSchedule,
   type Module,
   type ModuleSpec,
@@ -72,6 +71,7 @@ import { Toggle } from "../../components/Toggle";
 import { translator } from "../../lib/i18n";
 import { Repricing } from "../../components/Repricing";
 import { repricingSchedule } from "../../engine/repricing";
+import { openingSchedule } from "./openingSchedule";
 
 const tr = translator("products");
 
@@ -181,7 +181,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     rate: { min, max },
     excess: deductible,
   } = productLimits(line);
-  const start = schedule(g.p, line);
+  const start = openingSchedule(g, line);
   const baseline = product ?? start;
   const [x, set] = useState(() => ({
     ...start,
@@ -468,7 +468,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                 set={(base) => update({ base })}
                 unit="€"
                 info={tr(
-                  "Annual price before optional modules, regional and household adjustments. Claim-free customers automatically receive a {0} discount.",
+                  "New products start at the average of both rivals’ prices, rounded to the nearest euro within the slider range. Optional modules, region and household details affect the final premium. Claim-free customers automatically receive a {0} discount.",
                   pct(g.p.noClaim * 100),
                 )}
               />
