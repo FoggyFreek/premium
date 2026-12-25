@@ -350,7 +350,7 @@
   border-top: 1px solid #3e4c64;
   box-shadow: 0 -7px 18px #0a101d55;
 }
-.priceAction > div {
+.priceAction > div[aria-live] {
   display: grid;
   gap: 1px;
   color: var(--muted);
@@ -359,6 +359,11 @@
 .priceAction strong {
   color: var(--text);
   font-size: 18px;
+}
+.priceAction .tariffActions {
+  margin: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .priceAction .tariffSubmit {
   width: auto;
@@ -421,7 +426,7 @@ td[data-label]:before {
 .moduleRow .sliderRow b {
   margin: 0;
 }
-.moduleRow .sliderReset {
+.tariff .sliderReset {
   height: 38px;
   width: 38px;
 }

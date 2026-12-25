@@ -98,6 +98,9 @@ test("Dutch uses local insurance vocabulary, units and nested saved text", (t) =
   assert.equal(insurance("Combined ratio"), "COR");
   assert.equal(claims("Claim"), "Claim");
   assert.equal(company("Headquarters · Aurel"), "Hoofdkantoor · Aurel");
+  assert.equal(company("Outside specialists · Breaches and ransomware"), "Externe specialisten · Datalekken en ransomware");
+  assert.equal(company("Outside specialists skipped to protect required cash."), "Geen externe specialisten ingeschakeld om voldoende kasgeld aan te houden.");
+  assert.equal(company("Data room · Car · Rising costs. Review average claims and partner books."), "Dataroom · Auto · Stijgende kosten. Onderzoek het gemiddelde claimbedrag en beoordeel partnerportefeuilles.");
   assert.equal(
     company(
       "LexAid · Counterbid · Purchase price −2% · Distribution −1% · Acceptance −3% · Claims handling −4%",

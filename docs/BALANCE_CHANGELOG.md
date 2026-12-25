@@ -1169,3 +1169,117 @@ node scripts/bench.mjs --keep --only Integrated --years 15 --seeds 1
 | 15 | 501 | both | €5,789,309 → €3,198,780 | €106,468,055 → €110,245,529 |
 
 Seed 91 illustrates why the two covers renew separately. With XL alone, three treaty years recorded recoveries and total premiums rose. With stop-loss alone, there were no recoveries and premiums fell. Later cash and business decisions can also diverge. These runs test renewal behavior on selected worlds and provide limited evidence about rare events.
+
+## 0.71.0 · Staffing during fast growth
+
+At skill 3 and standard output, Underwriting and Customer service now cover 8,000 ordinary direct policies each, down from 22,000. Fraud reaches the same workload at 8,000 instead of about 26,200. Weekly automatic checks fall from 144 to 48 per underwriter. Default claims capacity falls from four to two ordinary cases per handler per day, including temporary relief. The lower service capacity also brings the full empty-team renewal penalty forward to 8,000 policies.
+
+Run `node --import tsx --test --test-name-pattern="fast growth" tests/supportBalance.test.ts`. For the earlier values run the same fixture against 0.70.0 and read the diagnostics before the new overload assertion. Seed 537 starts with one onboarded skill-3 employee per team and no turnover. The workforce stage runs for 365 days, adding 20 policies per day from 2,500 to 9,800 at 6% expected annual claim frequency. Training spends €30,000 per person annually. The project scenarios assume Policy automation, Ticket system and AI fraud analysis are already live. This isolates capacity from sales feedback, project delivery and actual queue fluctuations.
+
+| Year-end workload | Underwriting | Claims | Customer service | Fraud |
+| --- | ---: | ---: | ---: | ---: |
+| 0.70.0 without investment | 56% | 68% | 56% | 47% |
+| 0.71.0 without investment | 191% | 212% | 191% | 191% |
+| Training only | 125% | 91% | 125% | 125% |
+| Projects only | 142% | 155% | 147% | 147% |
+| Training and projects | 76% | 79% | 79% | 79% |
+
+Run `node scripts/bench.mjs --keep --only "Regional branches everywhere" --seeds 4` on both versions. These three-year strategies adjust claims staffing fortnightly. Across the same four seeds the following medians changed. Neither strategy hit the target on either version. This small sample checks the wider impact and gives limited evidence about win rates.
+
+| Strategy | Net €M | Underwriting €M | Final policies |
+| --- | ---: | ---: | ---: |
+| HQ only | 0.33 → 0.09 | −0.49 → −0.63 | 19,517 → 19,429 |
+| Regional branches everywhere | −0.05 → −0.07 | −0.60 → −0.63 | 19,517 → 19,459 |
+
+### Three-year engagement check on 0.71.0
+
+Kept the current economics and challenge rules. Two fully managed strategies won 76 of 96 games (79.2%) on the same 48 worlds. They won 74 of 94 (78.7%) excluding the ranked seed. The two strategies share worlds and decisions, so this measures two variants on 48 seeds. It gives no estimate of the win rate for human players.
+
+Reproduce with the official seed 36489 and 47 more seeds. Both commands include the same HQ control. Count that control once.
+
+```sh
+node scripts/bench.mjs --keep --only "history four, idle|history four, fixed|managed|integrated, none" --seeds 48
+node scripts/bench.mjs --keep --only "Direct, fixed prices|Integrated, xl|History four, research|targeted campaigns" --seeds 48
+```
+
+| Strategy | Wins / 48 | Net losses / 48 | Median net (€M) | Median underwriting (€M) |
+| --- | ---: | ---: | ---: | ---: |
+| History four, idle | 0 | 47 | −0.68 | −0.68 |
+| History four, fixed | 1 | 41 | −0.88 | −1.33 |
+| History four, research | 1 | 37 | −0.77 | −1.26 |
+| Managed, history four | 5 | 28 | −0.41 | −0.88 |
+| Direct, fixed prices | 7 | 17 | 0.43 | −0.22 |
+| Direct, targeted campaigns | 13 | 12 | 0.57 | 0.08 |
+| HQ only | 17 | 15 | 0.69 | 0.25 |
+| Managed, fixed without studies | 31 | 3 | 1.36 | 0.97 |
+| Integrated, none | 40 | 2 | 1.82 | 1.36 |
+| Integrated, xl | 36 | 1 | 1.52 | 1.12 |
+
+A win requires completing three years, earning premiums every year, ending with policies, making positive underwriting profit and reaching €1M net profit. All four history strategies picked the same four direct lines per seed, with 26 distinct combinations across seeds. The idle bot survived every run. Its best profit was €12,891.
+
+With all eight lines and full management, adding studies and tariff reviews together increased net profit on 38 seeds and converted nine losses into wins with no wins lost. The two integrated variants differ in catastrophe reinsurance. Restricting the direct catalogue to four low-risk lines left even the managed bot well below target. The 80% result depends on the wider business strategy.
+
+## 0.72.0 · Four-product research
+
+With analysts on staff, the first three studies that unlock new measures give 60%, 80% and 100% of the research reach available for the catalogue. The introductory review counts. The bonus changes new direct group sizes in quotes and previews. Pending offers, direct renewals, partner sales and challenge criteria keep their existing rules.
+
+Four products get the full research effect. Three and five get three quarters, six gets half, seven gets a quarter and eight gets none. Divide the research effect by 1 + active distributors / 8. Use the larger of that result and the existing specialist share of the line’s focused distribution. One and two products retain their original specialist shares. The population cap still applies.
+
+Run this on 0.71.0 and 0.72.0 with the same staffing settings, including claims capacity 2. The 48 seeds include 36489. Each version plays 432 games. Wins require the full three-year €1M challenge criteria.
+
+```sh
+node scripts/bench.mjs --keep --only "history four|integrated, none|integrated, xl|managed, fixed|targeted campaigns" --seeds 48
+```
+
+| Strategy | Wins before → after | Median net €M | Median underwriting €M |
+| --- | ---: | ---: | ---: |
+| History four, idle | 0 → 0 | −0.68 → −0.68 | −0.68 → −0.68 |
+| History four, fixed | 1 → 1 | −0.88 → −0.88 | −1.33 → −1.33 |
+| History four, research | 1 → 38 | −0.77 → 1.88 | −1.26 → 1.24 |
+| Managed, history four | 5 → 38 | −0.41 → 2.51 | −0.88 → 1.75 |
+| Direct, targeted campaigns | 13 → 13 | 0.57 → 0.57 | 0.08 → 0.08 |
+| HQ only | 17 → 17 | 0.69 → 0.69 | 0.25 → 0.25 |
+| Managed, fixed without studies | 31 → 31 | 1.36 → 1.36 | 0.97 → 0.97 |
+| Integrated, none | 40 → 40 | 1.82 → 1.82 | 1.36 → 1.36 |
+| Integrated, xl | 36 → 36 | 1.52 → 1.52 | 1.12 → 1.12 |
+
+An initial trial without sharing analyst attention across distributors produced 19 direct wins and 22 managed wins on the first 24 seeds. Use the same command with `--seeds 24` and omit the partner adjustment in `researchFocus` to reproduce that trial.
+
+The two research bots both won 79.2% on the calibration seeds. With car insurance they won 17/20 direct and 20/20 managed. Without it they won 21/28 and 18/28. The managed bot can also buy partner books outside its four direct lines. Median final policies jumped from 8,820 to 30,835 direct and from 16,434 to 42,374 managed. Both bots adjust claims staffing fortnightly.
+
+The idle bot lost money in 47 games. All five eight-product strategies matched their earlier profit, underwriting and policy counts on every seed. They launched all eight lines immediately. These runs do not measure expanding from four to eight later, longer terms or human win rates.
+
+## 0.73.0 · Managing a mature book
+
+From year four, ordinary severity increases for one peril at a time in each product. The seed and line determine the first start and the peril rotation on independent channel 15. Each rise builds over one year, peaks at +60% at default trend strength, and fades by the end of the second year. The next episode starts three years after the previous onset. A current whole-line average-claim study backed by data and a staffed claims team removes 70% of the increase on in-house business. A review during the episode does the same for that partner, including delegated claims. Both last a year and cannot stack. Post-year-three reviews also support a 5% or 10% distribution cut at renewal, depending on combined ratio.
+
+Severe storm, flood and fire damage scales with provincial exposure in the affected lines. The increase starts above 0.5%, reaches full strength at 3%, ramps through year four and is capped at +200% for intensity 2.5 or greater. Event frequency and treaty limits stay fixed. Reinsurance estimates the largest published event on the current portfolio. The optional outside-specialist rule defaults to manual.
+
+Run the following benchmarks on 0.72.0 and 0.73.0. The earlier version ignores the new strategy names. Filters include HQ only. The first seed is the challenge seed, followed by the same increment of 0x9e3779b1 modulo 2³². The comparison used prebuilt rankedLab batches with the same filters and seed counts, keeping output separate for each version.
+
+```sh
+node scripts/bench.mjs --keep --years 3 --seeds 48 --only "History four, idle|History four, research|Direct, targeted campaigns"
+node scripts/bench.mjs --keep --years 7 --seeds 6 --only "Integrated, none|cost watch"
+node scripts/bench.mjs --keep --years 15 --seeds 6 --only "Integrated, none|cost watch|year 12"
+```
+
+All 192 three-year pairs matched on profit, underwriting, policies, day and completion. History four won 38/48 with research and 0/48 idle. HQ only won 17/48 and Direct, targeted campaigns won 13/48. None of these strategies opted into automatic outage calls.
+
+Medians in €M include incomplete runs. Hits use the full challenge criteria. The longer runs are small paired experiments, so read the individual decisions alongside the hit count.
+
+| Years | Strategy | Net | Underwriting | Finishes | Hits |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 7 | HQ only | 7.75 → 6.35 | 7.47 → 5.06 | 6 → 6 | 0 → 0 |
+| 7 | Integrated, none | 19.78 → 19.06 | 16.71 → 16.15 | 6 → 6 | 6 → 6 |
+| 7 | Integrated, cost watch | 19.09 | 16.50 | 6 | 6 |
+| 15 | HQ only | 6.08 → −1.38 | −0.55 → −3.12 | 5 → 3 | 0 → 0 |
+| 15 | Integrated, none | 92.06 → 96.89 | 61.42 → 62.63 | 5 → 6 | 3 → 4 |
+| 15 | Integrated, cost watch | 93.40 | 61.70 | 4 | 2 |
+| 15 | Integrated, year 12 response | 97.12 | 62.84 | 6 | 4 |
+| 15 | Integrated, year 12 without reviews | 97.45 | 63.10 | 5 | 3 |
+
+The Integrated control still negotiates, reviews partners, prices from research and calls specialists for every outage. Cost watch adds targeted studies from year four. Two of its 15-year runs lost their licences. The year 12 response adds studies and switches to automatic calls only on breaches and ransomware after eleven years of standard management. All six made 12–18 targeted study purchases. Compared with the control, net and underwriting improved in five of six worlds. Median paired gains were €196,477 net and €186,996 underwriting. These comparisons combine two interventions.
+
+The last strategy also stops reviews and plan changes from year 12, keeping negotiations and renewals. Continuing reviews instead reduced net by a median €166,939 and underwriting by €144,894 across the six matched pairs. One company without reviews lost its licence on the final day. This is a reason to compare the cost of each review against its likely value. The fee estimate uses current annualised premium and compliance staffing. It excludes retention changes and does not guarantee acceptance. None of these trials estimates a human win rate.
+
+Run `node --import tsx --test tests/bookRisk.test.ts` for deterministic replay, save restores, review leverage, regional accumulation, recovery limits and the automatic spending guard.

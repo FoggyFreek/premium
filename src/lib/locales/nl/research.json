@@ -1,4 +1,9 @@
 {
+  "Outside specialists": "Externe specialisten",
+  "Manual": "Handmatig",
+  "Breaches and ransomware": "Datalekken en ransomware",
+  "All outages": "Alle storingen",
+  "Halve new outages for {0} each. Automatic calls leave required cash intact.": "Halveer de duur van nieuwe storingen voor {0} per keer. Bij automatische inzet blijft het vereiste kasgeld beschikbaar.",
   "Complete": "Voltooid",
   "On time": "Op tijd",
   "Choose a project below to start.": "Kies hieronder een project om te starten.",

@@ -37,8 +37,42 @@ const trainedSpecialist = {
   training: true,
 };
 
+const integrated = {
+  ...reviewedExpansion,
+  legal: 1,
+  training: true,
+  pricing: "research",
+  negotiate: true,
+  retainClaims: true,
+  campaigns: "community",
+  features: ["ops", "hr", "advisor", "screen", "targeted", "awareness"],
+  trading: "mixedSignals",
+};
+const four = { ...direct, offices: "000", lines: "historyFour" };
+
 export const strategies = [
   hq,
+  {
+    name: "History four, idle",
+    ...four,
+    idle: true,
+    pricing: "fixed",
+    studies: false,
+  },
+  { name: "History four, fixed", ...four, pricing: "fixed", studies: false },
+  {
+    name: "History four, research",
+    ...four,
+    pricing: "research",
+    campaigns: "targeted",
+  },
+  { ...integrated, name: "Managed, history four", lines: "historyFour" },
+  {
+    ...integrated,
+    name: "Managed, fixed without studies",
+    pricing: "fixed",
+    studies: false,
+  },
   { name: "Sales offices everywhere", city: 1, offices: "111" },
   { name: "Regional branches everywhere", city: 1, offices: "222" },
   { name: "Branches, in-house legal", city: 1, offices: "222", legal: 2 },
@@ -132,17 +166,6 @@ const indexedExpansion = {
   name: "Expansion, annual inflation",
   annualPricing: true,
 };
-const integrated = {
-  ...reviewedExpansion,
-  legal: 1,
-  training: true,
-  pricing: "research",
-  negotiate: true,
-  retainClaims: true,
-  campaigns: "community",
-  features: ["ops", "hr", "advisor", "screen", "targeted", "awareness"],
-  trading: "mixedSignals",
-};
 function insured(name, xl, stop) {
   return {
     ...integrated,
@@ -156,6 +179,16 @@ const treatyStrategies = [
   insured("stop", 0, 95),
   insured("both", 6, 95),
 ];
+const watch = {
+  ...insured("cost watch", 0, 0),
+  costWatch: true,
+};
+const lateResponse = {
+  ...watch,
+  name: "Integrated, year 12 response",
+  manageFrom: 12,
+  outageHelp: 1,
+};
 export function treatyMatrix(prices) {
   return [0, ...Object.keys(prices.xl).map(Number)].flatMap((xl) =>
     [0, ...Object.keys(prices.stop).map(Number)].map((stop) =>
@@ -172,6 +205,7 @@ export const benchmarks = [
     trainedSpecialist,
     indexedHQ,
     indexedExpansion,
+    watch,
   ]),
   benchmark(15, [
     hq,
@@ -180,6 +214,13 @@ export const benchmarks = [
     trainedSpecialist,
     indexedHQ,
     indexedExpansion,
+    watch,
+    lateResponse,
+    {
+      ...lateResponse,
+      name: "Integrated, year 12 without reviews",
+      stopReviews: true,
+    },
   ]),
 ];
 
@@ -200,8 +241,16 @@ function benchmark(years, strategies) {
 // Keep the baseline in filtered runs. Pair every strategy on the same worlds.
 export function* benchmarkRuns(benchmark, challenge, seeds, only = "") {
   if (challenge.years !== benchmark.years) return;
+  const filters = only
+    .toLowerCase()
+    .split("|")
+    .map((part) => part.trim())
+    .filter(Boolean);
   const selected = benchmark.strategies.filter(
-    (s, i) => i === 0 || s.name.toLowerCase().includes(only.toLowerCase()),
+    (s, i) =>
+      i === 0 ||
+      !filters.length ||
+      filters.some((part) => s.name.toLowerCase().includes(part)),
   );
   for (let i = 0; i < seeds; i++) {
     const seed = (challenge.seed + Math.imul(i, 0x9e3779b1)) >>> 0;

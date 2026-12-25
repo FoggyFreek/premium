@@ -305,6 +305,40 @@ test("module sliders scale to the peril and show the draft in euros", () => {
   assert.equal(glass.value, "1200");
 });
 
+test("reset discards the whole pricing draft and uses the latest saved premium", () => {
+  const prior = game.products[0];
+  const office = game.office;
+  game.office = 0;
+  game.products[0] = null;
+  try {
+    const ui = editor();
+    const reset = () => ui.queryByTitle("Reset to saved pricing");
+    ui.change("700");
+    assert.equal(reset(), null);
+    fireEvent.click(ui.getByRole("button", { name: "Launch product" }));
+    assert.equal(reset(), null);
+    ui.change("800");
+    fireEvent.click(ui.getByRole("button", { name: "Save pricing" }));
+    assert.equal(reset(), null);
+    const saved = game.products[0];
+    ui.change("900");
+    fireEvent.click(ui.getByRole("button", { name: "Add Theft Plus" }));
+    const button = ui.getByRole("button", { name: "Reset to saved pricing" });
+    assert.ok(button.querySelector("svg"));
+    fireEvent.click(button);
+    assert.equal(
+      (ui.getByLabelText("Annual base premium") as HTMLInputElement).value,
+      "800",
+    );
+    assert.ok(ui.getByRole("button", { name: "Add Theft Plus" }));
+    assert.equal(reset(), null);
+    assert.equal(game.products[0], saved);
+  } finally {
+    game.products[0] = prior;
+    game.office = office;
+  }
+});
+
 test("launch skips the renewal forecast and a later price change opens it", () => {
   const prior = game.products[0];
   const office = game.office;
@@ -596,6 +630,14 @@ test("launch research, module controls, regional prices and forecast stay connec
     target: { value: 20 },
   });
   assert.notEqual(ui.path(), before);
+  const reset = ui.getByRole("button", { name: "Reset regional prices" });
+  assert.ok(reset.querySelector("svg"));
+  fireEvent.click(reset);
+  assert.equal(
+    (ui.getByLabelText("Saltmere Coast") as HTMLInputElement).value,
+    "0",
+  );
+  assert.equal(extra.value, "17");
   assert.ok(ui.getByRole("heading", { name: "Risk measures" }));
   assert.equal(ui.queryByText("Test a claim"), null);
   assert.equal(game.products[3], null);

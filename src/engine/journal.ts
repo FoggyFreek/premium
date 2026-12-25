@@ -96,6 +96,12 @@ function describe(a: Action, g?: Game): string {
         " staff"
       );
     case "rule": {
+      if (a.key === "outageHelp")
+        return [
+          "Outside specialists · Manual",
+          "Outside specialists · Breaches and ransomware",
+          "Outside specialists · All outages",
+        ][a.value];
       if (a.key === "legal")
         return [
           "Legal handling · Outsourced",

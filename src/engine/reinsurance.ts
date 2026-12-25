@@ -110,10 +110,20 @@ export function notifyClaim(g: Game, q: Claim, year: number) {
   updateLoss(t, t.incurred, q, q.amount);
   refreshCredit(g);
 }
+// Apply a single hypothetical event to fresh limits, on the same basis as
+// the incurred ledger. The preview has no effect on outstanding reserves.
+export function eventRecovery(
+  t: ReturnType<typeof quoteTreaty>,
+  amount: number,
+) {
+  const result = losses();
+  updateLoss(t, result, { hazard: 0 }, amount);
+  return { xl: result.xl, stop: result.stop };
+}
 function updateLoss(
-  t: Treaty,
+  t: ReturnType<typeof quoteTreaty>,
   l: ReturnType<typeof losses>,
-  q: Claim,
+  q: Pick<Claim, "coveredShare" | "hazard">,
   change: number,
 ) {
   const delta = change * (q.coveredShare ?? 1);

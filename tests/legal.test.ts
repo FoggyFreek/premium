@@ -128,7 +128,10 @@ test("specialist distribution and workload discounts respect delegated authority
   const terms = standard(g.p, 7);
   adjustBook(g, a, 1, g.day, terms);
   assert.deepEqual(administration(g), { service: 50, underwriting: 50 });
-  assert.ok(Math.abs(claimsWork(g).base - (1.4 * 1.35) / 365 / 4 / 4) < 1e-10);
+  assert.ok(
+    Math.abs(claimsWork(g).base - (1.4 * 1.35) / 365 / g.p.capacity / 4) <
+      1e-10,
+  );
   adjustBook(g, a, -1);
   adjustBook(g, a, 1, g.day, {
     ...terms,

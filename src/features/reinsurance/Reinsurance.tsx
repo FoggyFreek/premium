@@ -2,8 +2,10 @@ import { Metrics } from "../../components/Metrics";
 import { CloudLightning, CalendarRange } from "lucide-react";
 import { Help } from "../../components/Help";
 import { treatyReview } from "../../engine/review";
+import { weatherStress, reserveStress } from "../../engine/weatherStress";
+import { world } from "../../engine/model";
 import { dispatch, useGame } from "../../stores/game";
-import { money, decimal } from "../../lib/format";
+import { money, decimal, pct, rounded } from "../../lib/format";
 import { SolvencyInsight } from "../../components/SolvencyInsight";
 import {
   prices,
@@ -35,6 +37,8 @@ export function Reinsurance() {
   const choose = (choice: Election) =>
     dispatch({ kind: "reinsurance", year, choice });
   const premium = quote.xlPremium + quote.stopPremium;
+  const event = enabled ? weatherStress(g) : undefined;
+  const stress = event && reserveStress(g, event.gross, quote);
   const start = 2025 + year;
   const levels = (key: keyof Election) => {
     const xl = key === "xl";
@@ -236,6 +240,52 @@ export function Reinsurance() {
             {levels("xl")}
             {levels("stop")}
           </div>
+          {event && stress && (
+            <section aria-live="polite">
+              <h3>
+                <CloudLightning />
+                {tr("Weather stress test")}
+                <Help label={tr("Weather stress test")}>
+                  {tr(
+                    "The largest estimated loss from a published storm, flood or fire on today’s book. Uses historical rates, current terms and the opening repair load. Assumes unused limits and no other new claims. Excludes premiums, future growth, campaigns and settlement delays.",
+                  )}
+                </Help>
+              </h3>
+              <p>
+                {tr(
+                  "{0} ({1}) · {2} exposed policies · About {3} claims",
+                  tr(event.name),
+                  event.year,
+                  rounded(event.policies),
+                  rounded(event.claims),
+                )}
+              </p>
+              <Metrics
+                items={[
+                  [tr("Estimated loss"), money(event.gross)],
+                  [
+                    tr("Recovery with selection"),
+                    money(stress.xl + stress.stop),
+                  ],
+                  [tr("Solvency without cover"), pct(stress.bare)],
+                  [tr("Solvency with selection"), pct(stress.covered)],
+                ]}
+              />
+              <p>
+                {tr(
+                  "{0} · Exposed market share {1} · Repair cost increase {2}",
+                  tr(world.cities[event.area].label),
+                  pct(event.share * 100),
+                  pct((event.surge - 1) * 100),
+                )}
+              </p>
+              <small>
+                {tr(
+                  "From year four, severe weather can raise repair costs where exposed policies exceed 0.5% of the province’s population. Adjust regional prices, run prevention or buy event cover.",
+                )}
+              </small>
+            </section>
+          )}
           <section className="treatyHeader" aria-live="polite">
             <div>
               <small>

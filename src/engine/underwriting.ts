@@ -37,7 +37,7 @@ import {
   collectionFee,
 } from "./formulas";
 import { skill, claimDetection } from "./state";
-import { directReach } from "./partnerReach";
+import { active as activePartner, directReach } from "./partnerReach";
 
 export type Request = {
   id: number;
@@ -76,13 +76,30 @@ export const batchSize = (p: Params) =>
 // These are balance parameters in world.lines order, independent of price,
 // current losses and seed. Never exceed the population represented by a row.
 const focusedReach = [7, 42, 49, 42, 56, 11, 13, 32];
+
+// Analysts can target more prospects as they discover new risks. Four lines
+// balance the variety of customers against the team's attention per line.
+// Each active distributor takes half a line's share of that attention.
+function researchFocus(g: Game, size: number) {
+  if (size <= 2 || size >= world.lines.length || !g.teams[3].count || !g.insights)
+    return 0;
+  const strength = 0.4 + 0.2 * Math.min(3, g.insights);
+  const breadth = Math.min(size, world.lines.length - size);
+  let partners = 0;
+  for (let i = 0; i < g.offers.length; i++)
+    if (activePartner(g, i)) partners++;
+  return (strength * breadth) / (4 + partners / 2);
+}
+
 export function newBusinessSize(g: Game, line: number) {
   const p = g.p,
     base = batchSize(p);
   const size = catalogueSize(g, line);
   const focus = size === 1 ? 1 : size === 2 ? 0.5 : size === 3 ? 0.2 : 0;
+  // Use the stronger channel. Research never stacks with specialisation.
+  const distribution = Math.max(focus, researchFocus(g, size));
   const extra = Math.round(
-    ((base * focusedReach[line]) / 7) * focus * (p.specialistReach ?? 0),
+    ((base * focusedReach[line]) / 7) * distribution * (p.specialistReach ?? 0),
   );
   const group = base + extra;
   const advice = line === 7 ? Math.round(group * legalReach(g)) : 0;
@@ -102,7 +119,7 @@ export const reviewBatch = (day: number) =>
 export const autoConditions = (g: Game) =>
   g.teams[0].count > 0 && !g.rules.skipConditions;
 export const weeklyChecks = (g: Game) =>
-  Math.round(120 * g.teams[0].count * employeeCapacity(g, 0));
+  Math.round(40 * g.teams[0].count * employeeCapacity(g, 0));
 export function checksLeft(g: Game) {
   const checks = g.desk.checks;
   return Math.max(

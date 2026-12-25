@@ -5,7 +5,7 @@ import { challenges } from "../src/config/challenges";
 import { create, standard } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { economicYear } from "../src/engine/economy";
-import { indexPrices } from "../scripts/benchDecisions";
+import { historyFour, indexPrices } from "../scripts/benchDecisions";
 
 const { benchmarks, benchmarkRuns, targetHit, treatyMatrix } = await import(
   new URL("../scripts/benchStrategies.mjs", import.meta.url).href
@@ -15,7 +15,7 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
   for (const benchmark of benchmarks) {
     const challenge = challenges.find((c) => c.years === benchmark.years)!;
     const runs = challenges.flatMap((c) => [...benchmarkRuns(benchmark, c, 2)]);
-    const count = challenge.years === 3 ? 31 : 10;
+    const count = challenge.years === 3 ? 36 : challenge.years === 7 ? 11 : 13;
     assert.equal(runs.length, count * 2);
     const names = runs.slice(0, count).map((r) => r.strategy.name);
     const variants = runs.slice(count - 4, count).map((r) => r.strategy);
@@ -78,6 +78,38 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
         ["HQ only", "Liability, LexAid and training"],
       );
     }
+  }
+});
+
+test("history openings use published local rates and vary by seed without side effects", () => {
+  const choices = new Set<string>();
+  for (const seed of [36489, 537, 42]) {
+    const g = create(seed);
+    act(g, { kind: "office", city: 1 });
+    const before = JSON.stringify(g);
+    const lines = historyFour(g);
+    assert.match(lines, /^[0-7]{4}$/);
+    assert.equal(new Set(lines).size, 4);
+    assert.equal(historyFour(g), lines);
+    assert.equal(JSON.stringify(g), before);
+    choices.add(lines);
+  }
+  assert.ok(choices.size > 1);
+});
+
+test("the paired filter includes the control once and keeps idle confined to three years", () => {
+  for (const b of benchmarks) {
+    const challenge = challenges.find((c) => c.years === b.years)!;
+    const runs = [
+      ...benchmarkRuns(b, challenge, 1, "history four, idle|INTEGRATED, none"),
+    ];
+    assert.deepEqual(
+      runs.map((r) => r.strategy.name),
+      b.years === 3
+        ? ["HQ only", "History four, idle", "Integrated, none"]
+        : ["HQ only", "Integrated, none"],
+    );
+    if (b.years === 3) assert.equal(runs[1].strategy.idle, true);
   }
 });
 

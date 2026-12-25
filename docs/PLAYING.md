@@ -81,7 +81,11 @@ If LexAid's claims and fees leave too little margin, you can grow through direct
 
 The **Daily Paper** pauses play 30 days before a product’s first renewal month of the year. It shows how many policies are up for renewal that month and the first renewal date. Choose **Review** to check that product’s prices and coverage while time stays paused. Each policy keeps its current terms until it renews.
 
-**Specialising in one or two products** lets you reach more new customers with each successful direct quote. The extra reach is largest for one line, falls to half with two and a fifth with three, and ends at four. The size of the boost depends on the product. The price and cover still determine whether the customer accepts. Check **Market potential** before expanding. Existing direct customers keep their group size when they renew. Pending offers keep the size quoted.
+**Specialising in one or two products** lets you reach more new customers with each successful direct quote. The specialist bonus is largest for one line, falls to half with two and a fifth with three, and ends at four. The size of the boost depends on the product.
+
+**Research helps most with four products.** Keep an analyst on staff and use the Data room to discover new risk measures. Each of the first three discoveries increases the number of people you reach per successful new direct quote. The introductory review counts. The benefit is smaller with three or five products, tapers further with six or seven and ends at eight. Active distributors share the analysts’ attention and reduce the extra direct reach. With three products you get the larger of the research and specialist bonuses.
+
+Price and cover still determine whether the customer accepts. Check **Market potential** before expanding. Existing direct customers keep their group size when they renew. Pending offers keep the size quoted.
 
 **Annual contribution** estimates direct premium left after claims, broker commissions and devices over a full quoting cycle. Compare the total across your products with current payroll including training, rent, overhead and IT upkeep. Sales build through the first year. Allow for recruitment, studies and unexpected expenses. More policies can bring a claims backlog. Watch overdue cases and add handlers before late costs build up.
 
@@ -117,7 +121,11 @@ In **Underwriting & compliance → Underwriter**, Decline takes priority. Explic
 - A prevention check avoids a 20% increase in claim frequency for repeat claimants.
 - An appraisal avoids a 15% increase in damage amounts for items worth over 120% of typical value.
 
-One fully trained employee at standard productivity in Underwriting or Customer service covers about 22,000 policies. Customer service can take over routine administration and cut broker fees by up to 40%. Leaving Customer service empty reduces the chance of a direct renewal by up to nine percentage points at that size. Support teams can recover from sick leave as soon as healthy staffing would cover the workload.
+At skill 3 after onboarding, one employee in Underwriting, Customer service or Fraud reaches full workload at about 8,000 ordinary direct policies. The default overload threshold is 90%, so plan for help before you pass 7,200. An underwriter can run 48 automatic policy checks a week at that skill. A claims handler can process two ordinary cases a day. Claims workload depends on expected claims and the backlog, so a higher-risk book needs more handlers even at the same policy count.
+
+Before expanding, allow time for new hires to get up to speed. Training protects skills as the book grows. Policy automation helps Underwriting and Customer service, the Ticket system helps Claims and Customer service, and AI fraud analysis increases investigator capacity.
+
+Customer service can take over routine administration and cut broker fees by up to 40%. Leaving Customer service empty reduces the chance of a direct renewal by up to nine percentage points at 8,000 policies. Support teams can recover from sick leave as soon as healthy staffing would cover the workload.
 
 Customer service also builds reputation and prevents monthly complaints, even when claims are handled promptly. The Daily Paper warns you once after more than ten complaints caused by an unstaffed Customer service team. Choose **Review staffing** to open Workforce or **Review complaints** to open **Underwriting & compliance → Compliance**. Both keep time paused. Below the compliance totals, separate cards show complaints by cause since launch and the findings from each audit.
 
@@ -185,6 +193,8 @@ A catastrophe takes priority for the same peril. Temperatures in the main affect
 
 ## Running the company
 
+**Research & development → Outside specialists** lets you handle each outage yourself, automatically call for breaches and ransomware, or call for every new outage. Each call halves the remaining downtime and costs the displayed fee. Automatic calls skip an incident if paying would leave less cash than the current capital requirement. You can still intervene manually. Maintenance and resilience projects reduce the need for calls.
+
 **Workforce** covers ten teams, including Jurists. Recruitment costs seven days of salary and severance costs thirty. New hires start at 75% output and ramp up over 15–60 days depending on HR support. Watch workload, sickness, training and satisfaction. HR improves hiring, development and retention. A resignation that empties a team pauses play.
 
 Staffed departments lose one skill point per year, spread evenly over 365 days. Skill stays between 1 and 5. Without HR coaching, €15,000 per employee per year offsets the loss and €30,000 gives a net gain of one point per year below the cap. HR coaching lowers the budget needed to maintain skill. Choose **Maintain skill** in Workforce to set the minimum training budget at current HR support. Check it again after staffing changes.
@@ -212,6 +222,10 @@ Check **Mute** on a message to silence future messages of that type across compa
 **Company timeline** charts capital, profit, cash, policies, reputation and ethics alongside your decisions. Use **Annual reports** for year-end comparisons.
 
 ## Data room
+
+From year four, one cause of ordinary claims can get more expensive on each product. Costs build gradually, then recede. The next increase affects a different cause. In **Analyst desk → Scan**, look for **Rising claim costs**. The percentage is the current market increase before your response. Check whether higher prices, tighter terms or prevention make sense for the remaining book.
+
+The study button selects recent months in this episode and the whole product. Five claims are needed for an average. A completed average-claim study gives your in-house claims team a benchmark for a year, even when the study finds no new measure. It removes 70% of the extra cost while the increase lasts. A 60% increase falls to 18%. Keep at least one handler employed. For delegated settlement, review the partner instead.
 
 Choose a question, then a report. **Are we growing?** opens earned premium. **What drives losses?** includes claim frequency, average claim and loss ratio. Switch between **Trend**, **Ranking** and **Table** with the same filters. In **Where do we stand out?**, open the scorecard, compare groups, inspect the loss ratio heatmap or follow a trend radar signal.
 
@@ -252,6 +266,8 @@ Hire an analyst and open **Analyst desk → Advice**. The first price warning al
 Each project still requires funding and development. Choose the individual service on each product. Contracted garages cut collision claim size by 23%, the international medical network cuts travel medical bills by 20% and emergency drying crews cut water damage to buildings by 26%.
 
 ## Partners and reviews
+
+During a cost increase a completed performance review protects that partner’s policies for a year. A study and a partner review cannot reduce the same increase twice. At renewal, a review completed after year three and less than a year old also supports an extra 5% cut to the distribution fee, rising to 10% at a combined ratio of 95% or more. Enter the cut in the counterbid. Compare the potential savings with the review fee and the cost of using analyst time.
 
 Compliance checks partner invoices and delegated sales. At full effectiveness, net partner commission costs fall by 35% and the chance of a complaint about a delegated sale is halved. The negotiated rate stays the same. Fewer complaints reduce regulatory exposure. In **Workforce**, hover over or select an icon in **Effects** to see how each department helps or where support is missing. Skill, workload and sick leave affect both savings rates.
 
@@ -328,6 +344,10 @@ Under standard rules, solvency below 100% causes bankruptcy. A company with less
 Misleading sales, discrimination, wrongful refusals, understated reserves and insider access can leave audit evidence. Complaints from roughly the last 12 months raise the chance of an audit and of active violations being caught. Fifty double it and one hundred or more triple it. Older complaints stay in your total but no longer count. A warning followed by fresh findings can cost the licence. The final audit checks outstanding evidence even during a cooldown. Each insider access day costs 1% of closing capital before the fine, capped at 30%. Thirty days across the term revoke the licence at the final audit.
 
 ## Reinsurance
+
+The **Weather stress test** replays published storms, floods and fires on today’s policies. Change the selection to compare immediate reserve pressure with and without cover for the largest estimated loss. The estimate assumes fresh limits and excludes the annual premium. A single event may exceed the payout limits.
+
+From year four severe weather can strain local repair capacity. Only policies exposed to that kind of event count. Above 0.5% of the province’s population the extra cost grows with concentration and event intensity. It reaches its maximum at 3% exposure in the strongest events. Raise regional prices ahead of renewal, limit growth through partner plans, run local prevention or buy event cover. Changing a tariff leaves issued contracts intact.
 
 After issuing policies, choose next January's cover in **Reinsurance**. Revise it until the first tick of the new year. Quotes track your book until inception. Cover lasts one calendar year and requires a fresh election for the next year.
 

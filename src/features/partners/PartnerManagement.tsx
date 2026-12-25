@@ -1,4 +1,7 @@
 import { monthLabel } from "../../engine/analytics";
+import { costWatch, ordinaryPressure } from "../../engine/bookRisk";
+import { perils } from "../../engine/risk";
+import { reviewSavings } from "../../engine/partnerDeals";
 import { partnerAnalysisBlock, partnerAnalysisFee } from "../../engine/actions";
 import {
   agreementTerms,
@@ -23,6 +26,9 @@ export function PartnerManagement({ id }: { id: number }) {
     last = o.reviews.at(-1);
   const block = partnerAnalysisBlock(g, id);
   const due = reviewDue(o);
+  const signal = costWatch(g).find((w) => w.line === o.line);
+  const pressure = signal && ordinaryPressure(g, o.line, id, o.services.claims);
+  const savings = reviewSavings(g, id);
   return (
     <Box
       title={world.partners[id].name + " · " + tr("Performance review")}
@@ -38,6 +44,34 @@ export function PartnerManagement({ id }: { id: number }) {
           "Review result": last ? money(last.result) : "—",
         }}
       />
+      {g.day > 3 * 365 && (
+        <p>
+          {tr(
+            "A review supports your next distribution fee bid for one year. Ask for an extra 5% cut, or 10% at a combined ratio of 95% or more.",
+          )}{" "}
+          <strong>
+            {tr(
+              "On today’s book an accepted cut would save about {0}–{1} a year. A review costs {2}.",
+              money(savings.low),
+              money(savings.high),
+              money(partnerAnalysisFee(g, id)),
+            )}
+          </strong>
+        </p>
+      )}
+      {signal && pressure && (
+        <p>
+          <b>{tr("Rising costs · {0}", tr(perils[o.line][signal.peril]))}</b>{" "}
+          {tr(
+            "Market +{0} · This book +{1}",
+            pct(signal.extra * 100),
+            pct((pressure.factor - 1) * 100),
+          )}{" "}
+          {tr(
+            "A review during this increase cuts the extra cost of ordinary claims by 70% for one year. Benefits from studies and reviews do not stack.",
+          )}
+        </p>
+      )}
       {last && (
         <p>
           {tr(monthLabel(last.from))} – {tr(monthLabel(last.through))} ·{" "}

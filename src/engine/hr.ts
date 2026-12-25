@@ -66,7 +66,7 @@ export function onboardingOutput(g: Game, team: number) {
 // These teams can recover when their healthy staff could handle the book.
 export const supportTeam = (i: number) => i === 0 || (i >= 2 && i <= 5);
 export const supportSickLimit = 0.2;
-export const supportCapacity = 22000;
+export const supportCapacity = 8000;
 
 function supportCoverage(g: Game, team: number) {
   const t = g.teams[team];

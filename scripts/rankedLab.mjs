@@ -6,6 +6,7 @@ import { tracer } from "./timeline/trace.ts";
 import { prices } from "../src/engine/reinsurance.ts";
 import { benchmarks, benchmarkRuns, treatyMatrix } from "./benchStrategies.mjs";
 import {
+  historyFour,
   communityPlan,
   expansion,
   indexPrices,
@@ -14,7 +15,7 @@ import {
   targetedPlan,
 } from "./benchDecisions.ts";
 import { schedule } from "../src/engine/coverage.ts";
-import { distributionCredit } from "../src/engine/partnerDeals.ts";
+import { deskTerms, distributionCredit } from "../src/engine/partnerDeals.ts";
 import { maintenanceSetting } from "../src/engine/hr.ts";
 import { availableParallelism } from "node:os";
 import {
@@ -47,11 +48,19 @@ import { defaultPlan, quotePlan, capacity } from "../src/engine/prevention.ts";
 import { initiatives } from "../src/engine/initiatives.ts";
 import { resolve, commissionOf } from "../src/engine/partners.ts";
 import { research } from "./research.ts";
+import { costWatch } from "../src/engine/bookRisk.ts";
 import { developmentBatch, fillBacklog } from "./strategy.ts";
 import { fork } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-function partners(g, doIt, negotiateTerms, allowedLines, retainClaims) {
+function partners(
+  g,
+  doIt,
+  negotiateTerms,
+  allowedLines,
+  retainClaims,
+  stopReviews,
+) {
   g.offers.forEach((o, id) => {
     const p = world.partners[id];
     if (allowedLines && !allowedLines.includes(String(p.line))) {
@@ -90,7 +99,7 @@ function partners(g, doIt, negotiateTerms, allowedLines, retainClaims) {
       if (o.state !== "pending") return;
       const buy = expectedCost() < 0.95;
       doIt({ kind: buy ? "accept" : "decline", id, services });
-    } else if (o.state === "signed" && !o.analysis) {
+    } else if (!stopReviews && o.state === "signed" && !o.analysis) {
       const last = o.reviews.at(-1);
       if (last && !last.decision) {
         if (
@@ -278,7 +287,6 @@ function play(job) {
   const {
     years,
     seed,
-    lines,
     price,
     cover,
     city = 2,
@@ -306,6 +314,7 @@ function play(job) {
     agreed: 0,
     renewed: 0,
     deskDeals: 0,
+    costStudies: 0,
   };
   const construction = [];
   const doIt = (a) => {
@@ -313,8 +322,8 @@ function play(job) {
     const shared =
       a.kind === "counterPartner" &&
       a.cuts.distribution &&
-      distributionCredit(g, a.id);
-    act(g, a);
+      deskTerms(g, a.id).credit;
+    const accepted = act(g, a);
     if (prior && prior !== g.products[a.line]) decisions.repriced++;
     if (a.kind === "counterPartner") {
       decisions.bids++;
@@ -327,6 +336,7 @@ function play(job) {
       decisions.renewed++;
     if (a.kind === "branch" && g.offices[a.area].opens)
       construction.push({ day: g.day, area: a.area, level: a.level });
+    return accepted;
   };
   doIt({ kind: "office", city });
   if (has("community") || job.training)
@@ -334,6 +344,7 @@ function play(job) {
   if (job.legal) doIt({ kind: "rule", key: "legal", value: job.legal });
   const areas = [0, 1, 3, 2].filter((area) => area !== city);
   let built = 0;
+  const lines = job.lines === "historyFour" ? historyFour(g) : job.lines;
   for (const line of [...lines].map(Number)) {
     const value = job.pricing ? schedule(g.p, line) : standard(g.p, line);
     value.base = Math.round((value.base * price) / 100);
@@ -358,7 +369,16 @@ function play(job) {
     net = 0;
   const trace = job.timeline ? tracer(g) : undefined;
   const opening = g.products.map((x) => x?.base);
+  const manageDay = ((job.manageFrom ?? 4) - 1) * 365;
   while (!g.ending) {
+    if (job.idle) {
+      tick(g);
+      trace?.day();
+      min = Math.min(min, ratio(g));
+      continue;
+    }
+    if (g.day === manageDay && job.outageHelp)
+      doIt({ kind: "rule", key: "outageHelp", value: job.outageHelp });
     // Largest markets first. Retry unfunded projects at the next trading window.
     if (
       has("expand") &&
@@ -424,7 +444,19 @@ function play(job) {
         const delta = count - g.teams[juristTeam].count;
         if (delta) doIt({ kind: "staff", team: juristTeam, delta });
       }
-      if (counts[3] && !has("noStudies")) research(g);
+      if (counts[3] && !has("noStudies")) {
+        if (job.costWatch && g.day >= manageDay) {
+          for (const w of costWatch(g))
+            if (
+              w.claims >= 5 &&
+              w.until <= g.day &&
+              w.extra >= 0.15 &&
+              doIt(w.order)
+            )
+              decisions.costStudies++;
+        }
+        research(g);
+      }
       if (job.roadmap) {
         // Finish the advice desk before general upgrades, then retain one developer.
         if (!g.rd.active && !g.rd.backlog.length) {
@@ -445,7 +477,7 @@ function play(job) {
       reviewPrices(g, doIt, !has("noStudies"));
     else if (has("annualPricing") && g.day % 365 === 1)
       indexPrices(g, opening, doIt);
-    if (has("dev"))
+    if (has("dev") && !g.rules.outageHelp)
       g.rd.systems.forEach((s, system) => {
         if (s.outage && !s.outage.helped) doIt({ kind: "hotfix", system });
       });
@@ -471,6 +503,7 @@ function play(job) {
         has("negotiate"),
         has("sameLines") ? lines : undefined,
         has("retainClaims"),
+        job.stopReviews && g.day >= manageDay,
       );
     if (has("awareness") && g.day % 182 === 28) {
       // Alternate a broad invitation with workshops, resting each audience.
@@ -565,6 +598,7 @@ function play(job) {
     }, {});
   return {
     ...job,
+    lines,
     built,
     timeline: trace?.done(),
     levels: g.offices.map((o, i) => (i === g.office ? 3 : o.level)),
@@ -673,29 +707,38 @@ for (const challenge of challenges) {
         ...run,
         reinsurance: strategy.reinsurance,
         strategy: strategy.trading,
-        portfolio: strategy.trading ? "" : base.portfolio,
+        idle: strategy.idle,
+        costWatch: strategy.costWatch,
+        manageFrom: strategy.manageFrom,
+        stopReviews: strategy.stopReviews,
+        outageHelp: strategy.outageHelp,
+        portfolio: strategy.trading || strategy.idle ? "" : base.portfolio,
         name,
         lines: lines ?? "01234567",
         pricing,
         roadmap,
         training,
         onlyKey,
-        features: [
-          ...(strategy.features ?? []),
-          ...(partners ? ["partner"] : []),
-          ...(partners === "sameLines" ? ["sameLines"] : []),
-          ...(retainClaims ? ["retainClaims"] : []),
-          ...(["standard", "community"].includes(campaigns) ? ["prevent"] : []),
-          ...(["community", "targeted", "awareness"].includes(campaigns)
-            ? [campaigns]
-            : []),
-          ...(negotiate ? ["negotiate"] : []),
-          ...(reviewExpansion ? ["reviewExpansion"] : []),
-          ...(annualPricing ? ["annualPricing"] : []),
-          ...(!studies ? ["noStudies"] : []),
-          "dev",
-          "response",
-        ],
+        features: strategy.idle
+          ? []
+          : [
+              ...(strategy.features ?? []),
+              ...(partners ? ["partner"] : []),
+              ...(partners === "sameLines" ? ["sameLines"] : []),
+              ...(retainClaims ? ["retainClaims"] : []),
+              ...(["standard", "community"].includes(campaigns)
+                ? ["prevent"]
+                : []),
+              ...(["community", "targeted", "awareness"].includes(campaigns)
+                ? [campaigns]
+                : []),
+              ...(negotiate ? ["negotiate"] : []),
+              ...(reviewExpansion ? ["reviewExpansion"] : []),
+              ...(annualPricing ? ["annualPricing"] : []),
+              ...(!studies ? ["noStudies"] : []),
+              "dev",
+              "response",
+            ],
         city,
         legal,
         offices: [0, 1, 2, 3].map((a) => (a === city ? 0 : rest.shift())),

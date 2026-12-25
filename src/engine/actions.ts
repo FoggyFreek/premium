@@ -448,7 +448,11 @@ export function act(g: Game, a: Action): boolean {
     case "study":
       return startStudy(g, a);
     case "rule":
-      if (a.key === "legal" && ![0, 1, 2].includes(a.value)) return false;
+      if (
+        (a.key === "legal" || a.key === "outageHelp") &&
+        ![0, 1, 2].includes(a.value)
+      )
+        return false;
       if (
         a.key.startsWith("stp") &&
         (!stpReady(g) ||

@@ -197,7 +197,7 @@ test("payback compares whole hires at normal output, excludes delegated exposure
   const g = company();
   g.rd.done.instant = g.day;
   g.teams[1].skill = 3;
-  g.exposure = 2000;
+  g.exposure = 1200;
   g.delegated[1] = 400;
   assert.equal(stpSavings(g).project.years, null);
   recordStp(g, true);
@@ -205,7 +205,7 @@ test("payback compares whole hires at normal output, excludes delegated exposure
   const before = serializeGame(g);
   const s = stpSavings(g);
   assert.equal(serializeGame(g), before);
-  assert.equal(s.freed, (1600 * 1.35) / 365 / 4 / 2);
+  assert.equal(s.freed, (800 * 1.35) / 365 / g.p.capacity / 2);
   assert.deepEqual([s.beforePath, s.before, s.after], [2, 2, 1]);
   assert.deepEqual(s.project, {
     cost: 210000,
@@ -220,7 +220,7 @@ test("payback compares whole hires at normal output, excludes delegated exposure
   // to treat the second position as a sustainable saving.
   g.exposure = 400 + (1.7 * 365 * g.p.capacity) / 1.35;
   assert.equal(stpSavings(g).after, 2);
-  g.exposure = 2000;
+  g.exposure = 1200;
   g.p.maintenance = 0.1;
   assert.equal(stpSavings(g).path.years, null);
   g.exposure = 500;
@@ -233,7 +233,7 @@ test("full path counts prerequisites once and keeps unrelated upgrades in the ba
   const g = company();
   for (const id of chain(g, "instant")) g.rd.done[id] = 0;
   g.teams[1].skill = 3;
-  g.exposure = 1900;
+  g.exposure = 950;
   recordStp(g, true);
   recordStp(g, false);
   const s = stpSavings(g);
@@ -320,7 +320,7 @@ test("staffing estimates appear after delivery and distinguish payroll potential
   for (const id of chain(g, "instant")) g.rd.done[id] = 0;
   ui.rerender(createElement(StpReview));
   assert.ok(ui.getByText(/Waiting for in-house claims/));
-  g.exposure = 1900;
+  g.exposure = 950;
   g.teams[1].skill = 3;
   recordStp(g, false);
   ui.rerender(createElement(StpReview));

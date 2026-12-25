@@ -537,7 +537,7 @@ test("editor products offer a fraud interview after a coverage review and replay
     act(g, action);
   }
   play({ kind: "office", city: 1 });
-  play({ kind: "staff", team: 0, delta: 1 });
+  play({ kind: "staff", team: 0, delta: 3 });
   for (let line = 0; line < 8; line++)
     play({ kind: "product", line, value: schedule(g.p, line) });
   while (g.day < 365 && !g.ending) tick(g);
@@ -560,7 +560,7 @@ test("actual filings replay questions, review date and result across saves", () 
     act(g, action);
   }
   play({ kind: "office", city: 1 });
-  play({ kind: "staff", team: 0, delta: 1 });
+  play({ kind: "staff", team: 0, delta: 3 });
   for (let line = 0; line < 8; line++)
     play({ kind: "product", line, value: standard(g.p, line) });
   while (!g.interviews!.length && g.day < 360 && !g.ending) tick(g);

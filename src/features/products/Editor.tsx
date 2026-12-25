@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ShieldCheck,
   MapPin,
+  RotateCcw,
   Plus,
   X,
   Layers,
@@ -187,7 +188,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
   } = productLimits(line);
   const start = openingSchedule(g, line);
   const baseline = product ?? start;
-  const [x, set] = useState(() => ({
+  const current = {
     ...start,
     ...product,
     // Older schedules keep their object prices until the player saves this draft.
@@ -195,7 +196,20 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
       ({ byObject, ...module }) => module,
     ),
     base: clamp(Math.round(baseline.base), min, max),
-  }));
+  };
+  const [x, set] = useState(current);
+  const changed =
+    product &&
+    (x.base !== current.base ||
+      x.cover !== current.cover ||
+      x.excess !== current.excess ||
+      x.bundle !== current.bundle ||
+      world.cities.some(
+        (_, i) => regionFactor(x, i) !== regionFactor(current, i),
+      ) ||
+      JSON.stringify(x.modules) !== JSON.stringify(current.modules) ||
+      JSON.stringify(x.measures ?? []) !==
+        JSON.stringify(current.measures ?? []));
   const [note, notify] = useState("");
   const [renewals, setRenewals] = useState<ReturnType<
     typeof repricingSchedule
@@ -311,11 +325,28 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     if (product) setRenewals(repricingSchedule(g, line));
     notify(product ? "Changes saved" : "Product launched");
   }
+  function reset() {
+    set(current);
+    termsEdited.current = false;
+    notify("");
+  }
   const submit = (
-    <button disabled={!ok} className="primary tariffSubmit" onClick={save}>
-      {tr(product ? "Save pricing" : "Launch product")}{" "}
-      <ArrowUpRight size={18} />
-    </button>
+    <div className="tariffActions">
+      {changed && (
+        <button
+          className="sliderReset"
+          aria-label={tr("Reset to saved pricing")}
+          title={tr("Reset to saved pricing")}
+          onClick={reset}
+        >
+          <RotateCcw size={13} />
+        </button>
+      )}
+      <button disabled={!ok} className="primary tariffSubmit" onClick={save}>
+        {tr(product ? "Save pricing" : "Launch product")}{" "}
+        <ArrowUpRight size={18} />
+      </button>
+    </div>
   );
   return (
     <div className="tariff stack">
@@ -780,10 +811,12 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                 <MapPin size={17} /> {tr("Regional prices")}
               </h3>
               <button
-                className="link"
+                className="sliderReset"
+                aria-label={tr("Reset regional prices")}
+                title={tr("Reset regional prices")}
                 onClick={() => update({ regions: undefined })}
               >
-                {tr("Reset")}
+                <RotateCcw size={13} />
               </button>
             </div>
             <Metrics

@@ -28,7 +28,11 @@ export function normal(g: { rng: number }) {
 export function stream(g: Game, channel: number, entity = 0) {
   g.rng = streamSeed(g, channel, entity);
 }
-export function streamSeed(g: Game, channel: number, entity: number) {
+export function streamSeed(
+  g: Pick<Game, "seed" | "day">,
+  channel: number,
+  entity: number,
+) {
   let x =
     g.seed ^
     Math.imul(g.day, 0x9e3779b1) ^

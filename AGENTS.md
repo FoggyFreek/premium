@@ -86,7 +86,7 @@ Read [the simulation guide](docs/SIMULATION.md) for daily stage order, state own
 
 ## Balance benchmarks
 
-`node scripts/bench.mjs` plays 31 named strategies on the three-year ranked challenge. Use `--years 7` or `--years 15` for the separate ten-strategy benchmarks. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
+`node scripts/bench.mjs` plays 36 named strategies on the three-year ranked challenge. Use `--years 7` for 11 strategies or `--years 15` for 13. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
 
 ### Configure strategies
 
@@ -99,7 +99,8 @@ Edit [scripts/benchStrategies.mjs](scripts/benchStrategies.mjs). Each term has i
 | `offices`  | Three targets in city order outside HQ. 0 none, 1 sales office, 2 regional branch. Each step needs profit and cash | needed  |
 | `reviewExpansion` | Check payback, capital and claims staffing every 91 days. Order at most one project at a time | `false` |
 | `legal`    | 0 Outsourced, 1 Hybrid, 2 In-house                                                                                    | 0       |
-| `lines`    | Product indices to sell as a string, such as `"0567"`                                                                 | all     |
+| `lines`    | Product indices such as `"0567"`, or `"historyFour"` for four low local risk ratios                                                                 | all     |
+| `idle` | Take no actions after launch | `false` |
 | `partners` | Use `true` for any book, `false` for direct only or `"sameLines"` for books matching `lines` | `true` |
 | `retainClaims` | Keep claims unless the partner requires delegation. Acceptance remains delegated where offered | `false` |
 | `roadmap` | Omit for general development. `"lean"` uses one developer and a short list. `"legal"` starts with two developers for Ticket system and Legal advice desk, then keeps one | omitted |
@@ -107,6 +108,10 @@ Edit [scripts/benchStrategies.mjs](scripts/benchStrategies.mjs). Each term has i
 | `pricing` | Omit for the original tariff. `"fixed"` and `"research"` use the editor's included modules. Research revisits prices twice a year | omitted |
 | `annualPricing` | Adjust direct base prices each January using general inflation since launch. Use with a fixed tariff. Research already follows market rates | `false` |
 | `studies` | Commission studies, including analyst leads with research pricing | `true` |
+| `manageFrom` | First year for the optional study, outage and partner review changes below | 4 |
+| `costWatch` | Prioritise whole-product severity studies when the current rise reaches 15% and at least five claims are available | `false` |
+| `outageHelp` | Replace manual hotfixes with automatic calls on breaches and ransomware (1) or all outages (2) | omitted |
+| `stopReviews` | Stop paid performance reviews and plan changes, keeping renewal bids and signatures | `false` |
 | `campaigns` | `"standard"`, `"none"`, `"targeted"` by reported peril and payback, or `"community"` with sponsorship, training and selective investigations | `"standard"` |
 | `reinsurance` | Annual elections from year two, e.g. `{ xl: 6, stop: 95 }`. Set either retention to zero to skip it | uninsured |
 | `negotiate` | Counter on price or fees when buying and renewing partner books | `false` |

@@ -3,6 +3,8 @@ import { Help } from "../../components/Help";
 import { AnalystReports, type OpenStudy } from "./AnalystReports";
 import { Advice } from "./Advice";
 import { regionalAdvice } from "../../engine/analystAdvice";
+import { costWatch } from "../../engine/bookRisk";
+import { perils } from "../../engine/risk";
 import { CarrierText } from "../../components/Carrier";
 import {
   Activity,
@@ -248,8 +250,82 @@ function Scan({
   const limit = focus.line >= 0 ? 2 : 3;
   const count = v[M.claims];
   const subject = selectionLabel(focus);
+  const watch = costWatch(g);
+  const inHouse = new Set<number>();
+  const delegated = new Set<number>();
+  if (watch.length)
+    for (const id of g.book)
+      (g.contracts[id].settles ? delegated : inHouse).add(g.agents[id].line);
   return (
     <>
+      {watch.length > 0 && (
+        <section>
+          <div className="paneLabel">
+            {tr("Rising claim costs")}
+            <Help label={tr("Rising claim costs")}>
+              {tr(
+                "These temporary increases affect ordinary claims. Study the whole product using recent average claims. For a year, your handlers can avoid 70% of the increase. Review partner books for delegated claims. Pricing and prevention also help.",
+              )}
+            </Help>
+          </div>
+          {watch.map((w) => {
+            const busy = running.some(
+              (s) =>
+                s.metric === "severity" && sameFocus(s.focus, w.order.focus),
+            );
+            return (
+              <div key={w.line} className="costSignal">
+                <div>
+                  <b>{tr(world.lines[w.line])}</b> ·{" "}
+                  {tr(perils[w.line][w.peril])}{" "}
+                  <strong className="amber">
+                    +{decimal(w.extra * 100, 1)}%
+                  </strong>
+                  {inHouse.has(w.line) && (
+                    <small>
+                      {w.until > g.day
+                        ? g.teams[1].count
+                          ? tr(
+                              "In-house +{0}% · Benchmark until {1}",
+                              decimal(w.extra * 30, 1),
+                              date(w.until - 1),
+                            )
+                          : tr("Hire a claims handler to use the benchmark.")
+                        : tr(
+                            "{0} claims · {1} – {2}",
+                            rounded(w.claims),
+                            tr(monthLabel(w.order.from)),
+                            tr(monthLabel(w.order.to)),
+                          )}
+                    </small>
+                  )}
+                  {delegated.has(w.line) && (
+                    <button
+                      className="link"
+                      onClick={() => go(Screen.Partners)}
+                    >
+                      {tr("Review delegated claims in Partners")}
+                    </button>
+                  )}
+                </div>
+                {inHouse.has(w.line) && w.until <= g.day && (
+                  <button
+                    className="secondary small"
+                    disabled={busy || busyDesk || broke || w.claims < 5}
+                    onClick={() => dispatch(w.order)}
+                  >
+                    {busy
+                      ? tr("In progress")
+                      : w.claims < 5
+                        ? tr("Needs 5 claims")
+                        : tr("Study · {0}", money(g.p.studyFee))}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
       <section aria-label={tr("Selected area")}>
         <div className="focusLabel">
           <Crosshair size={16} />

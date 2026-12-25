@@ -148,7 +148,7 @@ function workloads(g: Game) {
   return [
     admin.underwriting * perPolicy,
     claimsWork(g).load,
-    volume * 0.55,
+    volume * 1.8, // Fraud covers 8,000 policies at default volume and 1.2 output.
     volume * 0.45 + study + 0.5 * g.studies.filter((s) => !s.done).length,
     admin.service * perPolicy,
     volume * 0.5,

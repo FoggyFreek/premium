@@ -303,11 +303,17 @@
 .tariffTerms .sliderRow {
   align-content: space-between;
 }
+.tariffActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
 .tariffSubmit {
   display: flex;
   justify-content: center;
   width: min(100%, 240px);
-  margin: 16px auto 0;
   min-height: 44px;
   font-size: 15px;
 }
@@ -362,7 +368,7 @@
 .moduleRow .sliderRow b {
   margin: auto;
 }
-.moduleRow .sliderReset {
+.tariff .sliderReset {
   display: grid;
   place-items: center;
   width: 22px;
@@ -370,7 +376,7 @@
   padding: 0;
   color: var(--muted);
 }
-.moduleRow .sliderReset:enabled:hover {
+.tariff .sliderReset:enabled:hover {
   color: var(--gold);
   background: #f2b33d18;
   border-radius: 4px;

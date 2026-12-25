@@ -241,7 +241,7 @@ test("a regional surcharge costs share in that province only", () => {
     // Different sales change the RNG stream for later days. Compare paired portfolios.
     for (let seed = 1; seed <= 16; seed++) {
       const g = setup(Math.imul(seed, 0x9e3779b1) >>> 0);
-      act(g, { kind: "staff", team: 0, delta: 1 });
+      act(g, { kind: "staff", team: 0, delta: 3 });
       world.lines.forEach((_, line) =>
         act(g, { kind: "product", line, value: { ...standard(p, line), regions } }),
       );

@@ -13,6 +13,7 @@ import {
   type Study,
 } from "./analytics";
 import { world } from "./core";
+import { benchmarkUntil, costCycle } from "./bookRisk";
 import { introLine } from "./growth";
 import type { ActionOf, Game } from "./model";
 import { cost, news, reput } from "./posting";
@@ -72,6 +73,21 @@ export function startStudy(g: Game, a: ActionOf<"study">): boolean {
 // Analysts flag products whose claims run above the pricing basis.
 export function flagLossTrends(g: Game) {
   if (!g.teams[3].count || dataDown(g)) return;
+  g.lines.forEach((book, line) => {
+    const cycle = costCycle(g, line);
+    if (
+      cycle &&
+      book.active &&
+      g.day >= cycle.start + 30 &&
+      monthOf(g.day) === monthOf(cycle.start + 30)
+    )
+      news(
+        g,
+        "Data room · " +
+          world.lines[line] +
+          " · Rising costs. Review average claims and partner books.",
+      );
+  });
   const open = alerts(g, timeline(g));
   for (const x of open) {
     const key = x.line + ":" + x.metric;
@@ -134,7 +150,10 @@ export function advanceStudies(g: Game) {
   }
   const done = g.studies.filter((s) => s.done);
   if (done.length > 40)
-    g.studies = g.studies.filter(
-      (s) => !s.done || done.indexOf(s) >= done.length - 40,
-    );
+    g.studies = g.studies.filter((s) => {
+      if (!s.done || done.indexOf(s) >= done.length - 40) return true;
+      // A busy analyst desk must not evict an active cost benchmark.
+      const cycle = costCycle(g, s.focus.line);
+      return !!cycle && benchmarkUntil(s, cycle.start) > g.day;
+    });
 }

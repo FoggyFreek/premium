@@ -144,13 +144,19 @@ node scripts/bench.mjs --years 15
 
 | Challenge | Years | Strategies | Official seed | Target | Reference | Full timeline |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| The Founder (default) | 3 | 31 | 36489 | €1M | `bench3-last.json` | `benchmark3.html` |
-| The CEO | 7 | 10 | 91 | €12M | `bench7-last.json` | `benchmark7.html` |
-| The Tycoon | 15 | 10 | 501 | €90M | `bench15-last.json` | `benchmark15.html` |
+| The Founder (default) | 3 | 36 | 36489 | €1M | `bench3-last.json` | `benchmark3.html` |
+| The CEO | 7 | 11 | 91 | €12M | `bench7-last.json` | `benchmark7.html` |
+| The Tycoon | 15 | 13 | 501 | €90M | `bench15-last.json` | `benchmark15.html` |
+
+Use `node scripts/bench.mjs --years 15 --keep --only "Integrated, none|cost watch|year 12"` to compare routine management with extra severity studies from year four and a response from year twelve. Both year-twelve strategies commission studies and call outside specialists only for breaches and ransomware. One also stops paid reviews while continuing partner renewals and negotiation.
 
 To refresh all three-year timelines on the official seed without changing the comparison reference, run `node scripts/bench.mjs --keep --seeds 1` and open `reports/benchmark3.html`. The report works offline in English and Dutch. Each strategy pairs financial results with staffing. Hover over a month to compare it across charts, or select one strategy and expand its yearly figures and events.
 
-Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The three-year benchmark includes these four and 27 more comparisons. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
+Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The three-year benchmark includes these four and 32 more comparisons. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
+
+Run `node scripts/bench.mjs --keep --seeds 48 --only "history four|managed|integrated, none"` for a three-year comparison. A quoted pipe separates name filters. All strategies play the same seeds. The win percentage uses all challenge conditions. Net losses count companies finishing below zero profit.
+
+**History four** picks the four products with the lowest average ratio of Brennick to national risk rates over the last three published years. Each starts at 105% of the opening tariff with 85% cover and the editor's included modules. The idle bot then takes no actions. The fixed-price bot manages staffing, systems, claims and investments. The research bot also studies claims, reviews prices and targets prevention. **Managed, history four** adds the full operating strategy below, including partner books across all lines. **Managed, fixed without studies** uses all eight direct products and keeps the same management strategy while skipping Data room studies and tariff reviews.
 
 Run `node scripts/bench.mjs --keep --only Integrated` to compare four insurers with identical operating decisions at launch. They sell all eight lines, review expansion, negotiate partner books, use hybrid legal services, screen applications, train staff, research prices, develop systems, respond to claims and events, run campaigns and trade on market advice. From year two they renew either catastrophe excess of loss (XL, 6% retention), aggregate stop-loss (95%), both covers or neither. The results count years with bound treaties. Each JSONL row records quoted premiums and incurred recoveries by treaty.
 

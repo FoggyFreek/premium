@@ -1,5 +1,5 @@
 {
-  "version": "0.70.0",
+  "version": "0.73.0",
   "rankedEquityWeight": 0.39,
   "values": {
     "campaignCost": { "start": 1, "min": 0.5, "max": 2, "comment": "Prevention campaign costs" },
@@ -234,7 +234,7 @@
       "comment": "Fraud multiplier for easy targets"
     },
     "capacity": {
-      "start": 4,
+      "start": 2,
       "min": 2,
       "max": 8,
       "comment": "Cases per day per handler at skill three"

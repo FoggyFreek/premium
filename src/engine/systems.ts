@@ -24,7 +24,7 @@ import {
   BASE_QUALITY,
 } from "./systemStatus";
 import type { StpDay } from "./stp";
-import { skill } from "./state";
+import { required, skill } from "./state";
 import { news, cost, reput, complain } from "./posting";
 export * from "./systemStatus";
 export function createSystems(seed: number) {
@@ -493,6 +493,15 @@ export function disrupt(g: Game, i: number, forced?: Outage["kind"]) {
   if (kind === "workplace") reput(g, -1);
   if (kind === "breach" || kind === "ransomware")
     s.outage.impact = breach(g, kind);
+  // Standing instructions apply once, at discovery. Never retry a skipped
+  // purchase later or silently consume cash earmarked for reserves.
+  if (
+    g.rules.outageHelp === 2 ||
+    (g.rules.outageHelp === 1 && (kind === "breach" || kind === "ransomware"))
+  ) {
+    if (g.cash - helpCost(g) >= required(g)) hotfix(g, i);
+    else news(g, "Outside specialists skipped to protect required cash.");
+  }
 }
 // Stolen records cost money and trust at once; affected customers are less likely to renew.
 function breach(g: Game, kind: "breach" | "ransomware") {

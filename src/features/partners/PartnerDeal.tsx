@@ -3,6 +3,7 @@ import { PartnerLogo } from "../../components/Carrier";
 import { Summary } from "../../components/Summary";
 import { Help } from "../../components/Help";
 import { world } from "../../engine/model";
+import { reviewCredit } from "../../engine/bookRisk";
 import {
   bidLimit,
   bidFields,
@@ -126,6 +127,7 @@ export function PartnerDeal({
   const savings = (total - proposed) * (renewal?.earned ?? o.premium);
   const gap = 100 * (o.estimate - reportedLoss(o));
   const desk = deskTerms(g, id);
+  const credit = reviewCredit(g, id);
   return (
     <section className="box partnerDeal">
       <header>
@@ -147,6 +149,14 @@ export function PartnerDeal({
       </header>
       {renewal ? (
         <>
+          {credit > 0 && (
+            <p className="good">
+              {tr(
+                "Your review supports an extra {0}% cut to the distribution fee without straining the relationship.",
+                credit,
+              )}
+            </p>
+          )}
           <p>
             {date(renewal.day - 364)} – {date(renewal.day)} · {tr("Loss ratio")}{" "}
             {renewal.loss === null ? "—" : pct(renewal.loss * 100)}

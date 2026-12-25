@@ -1,4 +1,6 @@
 import { claimValueFactor, fraudMultiplier } from "./applicationRisk";
+import { ordinaryPressure } from "./bookRisk";
+import { repairFactor } from "./weatherExposure";
 import {modulePayment,moduleReport} from "./moduleBook";
 import {assessment,canAssess,lossDetail,sample} from "./assessment";
 import {limitOf} from "./coverage";
@@ -39,7 +41,7 @@ import { settle, processLegal } from "./settlement";
 import { overdueClaims, longWaitDays, dailyReputationLoss } from "./state";
 
 // Claim multiplier of a hazard at one settlement.
-function lift(
+export function hazardLift(
   g: Game,
   rep: Republic,
   kind: string,
@@ -90,11 +92,13 @@ export function localPerils(g: Game, rep: Republic, a: Person, season = claimSea
       else if (e.sites?.includes(a.site) && hazardPeril(e.kind, line) === k) {
         event = true;
         const damageLift = damageFactor(e.power ?? 1, p.catSeverity ?? 0);
-        const factor = lift(g, rep, e.kind, a.site, e.power ?? 1) * damageLift;
+        const factor =
+          hazardLift(g, rep, e.kind, a.site, e.power ?? 1) * damageLift;
         if (factor > shock) {
           shock = factor;
           hazards[k] = e.hazard;
-          damage[k] = damageLift;
+          damage[k] =
+            damageLift * repairFactor(g, e.kind, a.area, e.power ?? 1);
         }
       }
     }
@@ -115,6 +119,10 @@ export function localPerils(g: Game, rep: Republic, a: Person, season = claimSea
     totalWeight += risk.weights[k];
   }
 
+  const x = g.contracts[a.id];
+  const pressure = ordinaryPressure(g, line, x?.partner, x?.settles);
+  if (pressure && hazards[pressure.peril] === undefined)
+    damage[pressure.peril] = pressure.factor;
   return { risk, local, hazards, damage, totalWeight };
 }
 

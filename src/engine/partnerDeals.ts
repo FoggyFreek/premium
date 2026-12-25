@@ -1,4 +1,7 @@
 import type { Game } from "./model";
+import { reviewCredit } from "./bookRisk";
+import { OWN } from "./analytics";
+import { partnerCostFactor } from "./hr";
 import { covers, lineMeasures } from "./risk";
 import { legalCapacity, legalWork } from "./legal";
 import {
@@ -105,7 +108,18 @@ export function deskTerms(g: Game, id: number) {
   return { credit, reason: credit ? "ready" : "limit" } as const;
 }
 export const distributionCredit = (g: Game, id: number) =>
-  deskTerms(g, id).credit;
+  deskTerms(g, id).credit + reviewCredit(g, id);
+
+// Hold the current annual premium and compliance staffing constant. Never
+// predict a future offer or assume that a counterbid will be accepted.
+export function reviewSavings(g: Game, id: number) {
+  const o = g.offers[id];
+  const base = g.cube.annual[o.line][OWN + 1 + id] * partnerCostFactor(g);
+  const fee = (o.deal.renewal?.fees ?? o.deal.fees).distribution;
+  const saving = (distribution: number) =>
+    Math.max(0, fee - bidPreview(o, { distribution }).distribution) * base;
+  return { low: saving(5), high: saving(10) };
+}
 
 function respond(o: Offer, cuts: BidCuts, credit: number) {
   const { renewal, happiness } = o.deal;

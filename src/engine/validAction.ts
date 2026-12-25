@@ -122,6 +122,7 @@ const rules: Shape = {
   max: whole(18, 90),
   strict: whole(0, 100),
   training: whole(0, maxTraining, trainingStep),
+  outageHelp: whole(0, 2),
   legal: whole(0, 2),
   skipConditions: on,
   skipInvestigations: on,

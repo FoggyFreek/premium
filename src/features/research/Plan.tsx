@@ -18,6 +18,7 @@ import {
   cyberOutage,
   developmentBlock,
   developmentSchedule,
+  helpCost,
   ictTeam,
   maintainedSystem,
   projectById,
@@ -458,6 +459,30 @@ export function Plan(props: Props) {
           </div>
         </div>
         <SprintControls g={g} />
+        <div className="rdHelp">
+          <label htmlFor="outage-help">{tr("Outside specialists")}</label>
+          <select
+            id="outage-help"
+            value={g.rules.outageHelp ?? 0}
+            onChange={(e) =>
+              dispatch({
+                kind: "rule",
+                key: "outageHelp",
+                value: Number(e.target.value),
+              })
+            }
+          >
+            <option value="0">{tr("Manual")}</option>
+            <option value="1">{tr("Breaches and ransomware")}</option>
+            <option value="2">{tr("All outages")}</option>
+          </select>
+          <small>
+            {tr(
+              "Halve new outages for {0} each. Automatic calls leave required cash intact.",
+              money(helpCost(g)),
+            )}
+          </small>
+        </div>
         <div className="rdBoard">
           <Active g={g} pick={pick} />
           <Queue {...props} />

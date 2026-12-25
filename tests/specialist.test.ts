@@ -7,8 +7,114 @@ import { directReach } from "../src/engine/partners";
 import { create, world, type Action } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
-import { opportunity, batchSize, newBusinessSize } from "../src/engine/underwriting";
+import {
+  opportunity,
+  batchSize,
+  newBusinessSize,
+} from "../src/engine/underwriting";
 import { schedule } from "../src/engine/coverage";
+import { blank } from "../src/engine/analytics";
+import { introLine } from "../src/engine/growth";
+
+test("analysts turn discoveries into new direct reach, tapering to zero extra at eight lines", () => {
+  const g = create(537);
+  act(g, { kind: "office", city: 1 });
+  const launch = (line: number) =>
+    act(g, { kind: "product", line, value: schedule(g.p, line) });
+  for (const line of [0, 1, 2, 3]) launch(line);
+  const size = () => newBusinessSize(g, 2);
+  const base = batchSize(g.p);
+  act(g, { kind: "staff", team: 3, delta: 1 });
+  assert.equal(size(), base);
+  const steps = [1, 2, 3, 4].map((n) => {
+    g.insights = n;
+    return size();
+  });
+  assert.ok(base < steps[0] && steps[0] < steps[1] && steps[1] < steps[2]);
+  assert.equal(steps[2], steps[3]);
+  act(g, { kind: "staff", team: 3, delta: -1 });
+  assert.equal(size(), base);
+  act(g, { kind: "staff", team: 3, delta: 1 });
+  g.p.specialistReach = 0;
+  assert.equal(size(), base);
+  g.p.specialistReach = 1;
+  for (const line of [4, 5, 6, 7]) {
+    const before = size();
+    const draft = opportunity(g, line, schedule(g.p, line));
+    launch(line);
+    assert.equal(newBusinessSize(g, line), draft.newSize);
+    assert.ok(size() < before);
+  }
+  for (const line of world.lines.keys())
+    assert.equal(newBusinessSize(g, line), base);
+});
+
+test("research peaks at four lines and shares reach with active distributors", () => {
+  const g = create(211);
+  act(g, { kind: "office", city: 1 });
+  act(g, { kind: "staff", team: 3, delta: 1 });
+  const stages = [2, 1, 0, 3].map((line, index) => {
+    act(g, { kind: "product", line, value: schedule(g.p, line) });
+    g.insights = 0;
+    const ordinary = newBusinessSize(g, 2);
+    g.insights = 3;
+    const researched = newBusinessSize(g, 2);
+    if (index < 2) assert.equal(researched, ordinary);
+    else assert.ok(researched > ordinary);
+    return researched;
+  });
+  assert.ok(stages[3] > stages[2]);
+  tick(g);
+  const independent = newBusinessSize(g, 2);
+  assert.ok(
+    act(g, { kind: "accept", id: 0, services: { accept: true, claims: true } }),
+  );
+  const shared = newBusinessSize(g, 2);
+  assert.ok(shared > batchSize(g.p) && shared < independent);
+});
+
+test("a four-product study changes new quotes through save and strict replay", () => {
+  const g = create(36489);
+  const logs: { day: number; kind: string; action: Action }[] = [];
+  function decide(action: Action) {
+    logs.push({ day: g.day, kind: "decision", action });
+    assert.ok(act(g, action));
+  }
+  decide({ kind: "office", city: 1 });
+  decide({ kind: "staff", team: 3, delta: 1 });
+  for (const line of [6, 1, 5, 2])
+    decide({ kind: "product", line, value: schedule(g.p, line) });
+  for (let day = 0; day < 42; day++) tick(g);
+  const original = [...g.book];
+  assert.ok(original.length);
+  decide({
+    kind: "study",
+    intro: true,
+    metric: "frequency",
+    focus: blank(introLine(g)),
+    from: 0,
+    to: 1,
+  });
+  for (let day = 42; day < 80; day++) tick(g);
+  assert.equal(g.insights, 1);
+  const saved = deserializeGame(serializeGame(g));
+  for (const company of [g, saved]) {
+    for (let day = 80; day < 140; day++) tick(company);
+    assert.ok(
+      original.every((id) => company.agents[id].count === batchSize(company.p)),
+    );
+    assert.ok(
+      company.book.some(
+        (id) => company.agents[id].count > batchSize(company.p),
+      ),
+    );
+  }
+  const again = replay({ seed: g.seed, day: g.day, logs }, { strict: true });
+  for (const copy of [saved, again]) {
+    assert.equal(copy.cash, g.cash);
+    assert.deepEqual(copy.lines, g.lines);
+  }
+});
 
 test("a specialist reaches more new buyers without changing a pending offer when the catalogue expands", () => {
   const g = create(537);

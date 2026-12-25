@@ -91,6 +91,7 @@ const names = Object.keys(now);
 console.table(
   names.map((name) => {
     const group = rows.filter((r) => r.name === name);
+    const hits = group.filter(targetHit).length;
     const orders = group.flatMap((r) =>
       r.officeOrders.slice(0, 1).map((o) => o.day),
     );
@@ -109,8 +110,9 @@ console.table(
       "combined %": Math.round(
         (100 * (sum("claims") + sum("costs"))) / sum("premium"),
       ),
-      [`€${target / 1e6}M hits`]:
-        group.filter(targetHit).length + "/" + group.length,
+      [`€${target / 1e6}M hits`]: hits + "/" + group.length,
+      "win %": Math.round((1000 * hits) / group.length) / 10,
+      "net losses": group.filter((r) => r.profit < 0).length,
       ["vs " + names[0]]: name === names[0] ? "" : delta(name, now[names[0]]),
       "vs last run": delta(name, last[name]),
     };

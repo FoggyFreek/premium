@@ -12,7 +12,7 @@ import {
   claimValueFactor,
   fraudMultiplier,
 } from "../src/engine/applicationRisk";
-import { brokerCostFactor } from "../src/engine/hr";
+import { brokerCostFactor, supportCapacity } from "../src/engine/hr";
 import { tick } from "../src/engine/tick";
 import {
   buyer,
@@ -25,6 +25,8 @@ import {
 } from "../src/engine/underwriting";
 import { changeReserve } from "../src/engine/performance";
 import { processClaimQueue } from "../src/engine/claims";
+import { advanceWorkforce } from "../src/engine/workforce";
+import { baseDetection } from "../src/engine/state";
 import { serializeGame, deserializeGame } from "../src/stores/save";
 
 function book() {
@@ -139,13 +141,54 @@ test("empty service reduces direct renewal chances by nine points at scale", () 
     a = g.agents[0],
     x = request(g).terms;
   a.owner = 0;
-  g.policies = 22000;
+  g.policies = supportCapacity;
   const market = competition(g, a.line);
   const chance = () => buyer(g, a, x, market).probability(x.base * 0.8);
   const empty = chance();
   g.teams[4].count = 1;
   assert.ok(Math.abs(chance() - empty - 0.09) < 1e-9);
 });
+test("fast growth overloads solo teams unless skills and systems keep up", (t) => {
+  const teams = [0, 1, 4, 2];
+  function grow(training: boolean, projects: boolean) {
+    const g = book();
+    for (const team of teams) {
+      act(g, { kind: "staff", team, delta: 1 });
+      Object.assign(g.teams[team], { skill: 3, onboarding: [0] });
+    }
+    if (projects) g.rd.done = { stp: 0, tickets: 0, ai: 0 };
+    if (training) g.rules.training = 30000;
+    // Hold growth and mix fixed so worse service cannot slow sales.
+    for (g.day = 1; g.day <= 365; g.day++) {
+      g.policies = 2500 + 20 * g.day;
+      g.exposure = g.policies * 0.06;
+      advanceWorkforce(g);
+    }
+    const loads = teams.map((i) => Math.round(g.teams[i].load * 100));
+    t.diagnostic(
+      `training=${training} projects=${projects} workload % = ${loads.join(", ")}`,
+    );
+    return g;
+  }
+  const basic = grow(false, false);
+  const trained = grow(true, false);
+  const upgraded = grow(false, true);
+  const both = grow(true, true);
+  for (const i of teams) {
+    const team = basic.teams[i];
+    assert.ok(team.load > 1.5 && team.over > 90 && team.sick > 0);
+    for (const partial of [trained, upgraded]) {
+      assert.ok(partial.teams[i].load < team.load);
+      assert.ok(both.teams[i].load < partial.teams[i].load);
+    }
+    assert.ok(both.teams[i].load < both.p.load);
+    assert.equal(both.teams[i].sick, 0);
+  }
+  assert.ok(weeklyChecks(basic) < weeklyChecks(both));
+  assert.ok(brokerCostFactor(basic) > brokerCostFactor(both));
+  assert.ok(baseDetection(basic) < baseDetection(both));
+});
+
 test("healthy support capacity lets a sick team recover without extra hiring", () => {
   const g = book();
   act(g, { kind: "staff", team: 4, delta: 1 });
@@ -154,7 +197,7 @@ test("healthy support capacity lets a sick team recover without extra hiring", (
   t.onboarding = [0];
   t.sick = 0.2;
   t.over = 90;
-  g.policies = 20000;
+  g.policies = supportCapacity * 0.9;
   g.day = 6;
   g.p.load = 1;
   tick(g);

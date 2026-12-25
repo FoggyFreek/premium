@@ -36,6 +36,24 @@ type Send = (action: Action) => void;
 type Line = Research["lines"][number];
 const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
 
+// Prefer lines with low recent local risk relative to the national rate.
+// Ratios let us compare hazards measured in different units without an analyst.
+export function historyFour(g: Game) {
+  return productResearch(g)
+    .lines.map(({ line, provinces, national }) => ({
+      line,
+      risk: mean(
+        provinces[g.office].rates.map(
+          (h, i) => h.recent / Math.max(0.001, national[i].recent),
+        ),
+      ),
+    }))
+    .sort((a, b) => a.risk - b.risk || a.line - b.line)
+    .slice(0, 4)
+    .map((r) => r.line)
+    .join("");
+}
+
 // Review one investment at a time. Keep a capital cushion and allow
 // half a year for the extra policies to build up before counting full returns.
 export function expansion(g: Game, targets: number[]) {
