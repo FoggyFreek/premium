@@ -1,13 +1,10 @@
+import { CaseReview, grades } from "./CaseReview";
 import { AssessmentFile } from "./AssessmentFile";
 import { Box } from "../../components/Box";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   X,
-  CircleCheck,
-  CircleX,
-  Dices,
-  FileWarning,
   FileSearch,
   FolderOpen,
   Scale,
@@ -39,7 +36,7 @@ import {
   type Interview,
   type Question,
 } from "../../engine/interviews";
-import { date, money, pct, scoreMoney, grouped } from "../../lib/format";
+import { date, money, pct } from "../../lib/format";
 import {
   dispatch,
   go,
@@ -54,21 +51,13 @@ import { StreakNote } from "./StreakNote";
 
 const tr = translator("claims");
 
-const grades = {
-  supported: "Well investigated",
-  guess: "Lucky guess",
-  missingProof: "Missing proof",
-  uncited: "Evidence not cited",
-  wrong: "Incorrect decision",
-};
-
 function decisionLabel({ grade }: Judgement) {
   return grade === "wrong"
     ? grades.wrong
     : "Correct decision · " + grades[grade];
 }
 
-function Verdict({
+function InterviewFindings({
   file: c,
   judgement,
 }: {
@@ -76,20 +65,6 @@ function Verdict({
   judgement: Judgement;
 }) {
   const { grade } = judgement;
-  const Icon = {
-    supported: CircleCheck,
-    guess: Dices,
-    missingProof: FileWarning,
-    uncited: FileWarning,
-    wrong: CircleX,
-  }[grade];
-  const outcome = c.refusal
-    ? c.claim.fraud
-      ? "Fraud prevented"
-      : "Wrongful refusal"
-    : c.claim.fraud
-      ? "Fraud paid"
-      : "Genuine claim paid";
   const reason = {
     wrong: c.refusal
       ? "The loss was covered. You should have granted the claim."
@@ -107,24 +82,11 @@ function Verdict({
         : "You verified the incident against an independent record.",
   }[grade];
   return (
-    <section
-      className={"caseVerdict " + grade}
-      role="status"
-      aria-label={tr("Decision review")}
-    >
-      <Icon size={28} aria-hidden="true" />
-      <div>
-        <h3>
-          {tr(grade === "wrong" ? "Incorrect decision" : "Correct decision")} ·{" "}
-          {tr(outcome)}
-        </h3>
-        <p>
-          {grade !== "wrong" && <b>{tr(grades[grade])} · </b>}
-          {tr(reason)}
-        </p>
-        {c.conclusion && <p>{tr(c.conclusion)}</p>}
-      </div>
-    </section>
+    <>
+      <p>{tr(reason)}</p>
+      {c.conclusion && <p>{tr(c.conclusion)}</p>}
+      <Finding file={c} judgement={judgement} />
+    </>
   );
 }
 
@@ -374,38 +336,10 @@ function Finding({
           )}
         </p>
       )}
-      {r.effect && (
-        <p className="caseOutcome">
-          <Effect effect={r.effect} />
-        </p>
+
+      {r.effect && !r.effect.renewal && !r.effect.detection && (
+        <p>{tr("No renewal or fraud detection bonus earned.")}</p>
       )}
-      <div className="caseTotals">
-        {c.refusal && q.fraud && (
-          <b className="good">
-            {tr("Payout prevented")} {money(q.amount)}
-          </b>
-        )}
-        <b>
-          {tr("Paid")} {money(q.paid ?? 0)}
-        </b>
-        {r.recovered > 0 && (
-          <span>
-            {tr("Recovered")} {scoreMoney(r.recovered)}
-          </span>
-        )}
-        {r.fine > 0 && (
-          <b className="bad">
-            {tr("Fine")} {money(r.fine)}
-          </b>
-        )}
-        <span>
-          {tr("Net outflow")} {scoreMoney((q.paid ?? 0) + r.fine - r.recovered)}
-        </span>
-        <span>
-          {tr("Reputation")} {r.reputation > 0 ? "+" : ""}
-          {grouped(+r.reputation.toFixed(3))}
-        </span>
-      </div>
     </section>
   );
 }
@@ -480,16 +414,18 @@ function InterviewFile({ file: c }: { file: Interview }) {
           </small>
           <h2>{tr(c.title)}</h2>
         </div>
-        <div>
-          <small>{tr("Claim amount")}</small>
-          <h2>{money(q.amount)}</h2>
-        </div>
+        {!c.result && (
+          <div>
+            <small>{tr("Claim amount")}</small>
+            <h2>{money(q.amount)}</h2>
+          </div>
+        )}
       </div>
-      {judgement && <Verdict file={c} judgement={judgement} />}
-      <div
-        className={
-          "caseBody" +
-          (tab === "evidence" && active && !remaining ? " caseCompare" : "")
+      <CaseReview
+        file={c}
+        compare={tab === "evidence" && active && !remaining}
+        findings={
+          judgement && <InterviewFindings file={c} judgement={judgement} />
         }
       >
         <div className="caseIntake">
@@ -504,7 +440,6 @@ function InterviewFile({ file: c }: { file: Interview }) {
           </div>
         </div>
         <div className="caseDialogue">
-          {judgement && <Finding file={c} judgement={judgement} />}
           <small>
             {tr(active ? "Interview · Time paused" : "Interview record")}
           </small>
@@ -598,7 +533,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
             <p>{tr("Company closed with this claim outstanding.")}</p>
           )}
         </div>
-      </div>
+      </CaseReview>
       {active && (
         <div className="caseDecision">
           {choice === "reject" && (
@@ -701,6 +636,9 @@ export function InterviewModal() {
     dialog.showModal();
     return () => dialog.close();
   }, [file]);
+  useEffect(() => {
+    if (file?.result && ref.current) ref.current.scrollTop = 0;
+  }, [file?.result]);
   if (!file) return null;
   return (
     <dialog

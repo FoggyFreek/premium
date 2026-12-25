@@ -1,3 +1,4 @@
+import { CaseReview } from "./CaseReview";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import {
@@ -19,7 +20,7 @@ import { StreakNote } from "./StreakNote";
 import { interviewDue, world } from "../../engine/model";
 import { ModuleTerms } from "../../components/ModuleTerms";
 import { dispatch, useGame } from "../../stores/game";
-import { money, date, decimal } from "../../lib/format";
+import { money, date } from "../../lib/format";
 import { assessmentReport, Dossier, type DossierTab } from "./Dossier";
 import { translator } from "../../lib/i18n";
 
@@ -113,6 +114,127 @@ function EvidenceReview({ file }: { file: Interview }) {
   );
 }
 
+function Findings({ file: c }: { file: Interview }) {
+  const d = c.assessment!;
+  const reports = new Map<string, string[]>();
+  if (d.sheet === "bill" && d.reason === "pay") {
+    for (const q of c.questions) {
+      if (!["value", "rest", "billing"].includes(q.id)) continue;
+      for (const row of assessmentReport(q.answer).split("\n")) {
+        const [number, text] = row.split(/ · (.*)/);
+        const finding = text ?? row;
+        const refs = reports.get(finding) ?? [];
+        if (text) refs.push(number);
+        reports.set(finding, refs);
+      }
+    }
+  }
+  return (
+    <>
+      <EvidenceReview file={c} />
+      <p>{tr(d.cause)}</p>
+      {d.sheet !== "bill" && (
+        <p className="sheetReport">
+          {assessmentReport(
+            c.questions.find((q) => q.id === "value")?.answer ?? "",
+          )}
+        </p>
+      )}
+      {Array.from(reports, ([text, refs]) => (
+        <p key={text}>
+          <b>{refs.join(", ")}</b> {text}
+        </p>
+      ))}
+    </>
+  );
+}
+
+function PaymentBreakdown({ file: c }: { file: Interview }) {
+  const d = c.assessment!,
+    r = d.signed!,
+    result = c.result!;
+  const eligible = d.lines.reduce(
+    (sum, line) => sum + line.options[line.answer].value,
+    0,
+  );
+  // Compare both decisions after review, including the same treaty recovery.
+  const priorCost =
+    Math.max(d.prior, d.due!) +
+    (c.appeal ? Math.round(Math.max(0, d.due! - d.prior) / 2) : 0) -
+    result.recovered;
+  const actualCost = d.total! + result.fine - result.recovered;
+  return (
+    <>
+      <dl className="assessmentFigures">
+        {d.reason === "pay" && (
+          <>
+            {d.lines.map((line, i) => {
+              const allowed = line.options[line.answer].value;
+              return (
+                <div key={i}>
+                  <dt>
+                    {d.sheet && "#" + (i + 1) + " · "}
+                    {tr(line.name)}
+                  </dt>
+                  <dd>
+                    {allowed !== line.filed && <del>{money(line.filed)}</del>}{" "}
+                    {money(allowed)}
+                  </dd>
+                </div>
+              );
+            })}
+            {eligible > d.due! && (
+              <Figure
+                label={tr("Policy deductions")}
+                value={money(d.due! - eligible)}
+              />
+            )}
+          </>
+        )}
+        {r.reason !== d.reason ? (
+          <>
+            <Figure
+              label={tr("Your decision · {0}", tr(labels[r.reason]))}
+              value={money(d.initial!)}
+            />
+            <Figure
+              label={tr("Correct decision · {0}", tr(labels[d.reason]))}
+              value={money(d.due!)}
+              total
+            />
+          </>
+        ) : d.initial !== d.due ? (
+          <>
+            <Figure label={tr("Original payment")} value={money(d.initial!)} />
+            <Figure label={tr("Owed")} value={money(d.due!)} total />
+          </>
+        ) : (
+          <Figure label={tr(labels[d.reason])} value={money(d.due!)} total />
+        )}
+      </dl>
+      {priorCost !== actualCost && (
+        <dl className="assessmentFigures">
+          <Figure
+            label={tr("Handler’s choice after the same review")}
+            value={money(priorCost)}
+          />
+          <Figure
+            label={tr("Net benefit")}
+            value={money(priorCost - actualCost)}
+          />
+        </dl>
+      )}
+      {!!result.recovered && (
+        <p>
+          {tr(
+            "Reinsurance covers entitlement only, so recoveries are unchanged.",
+          )}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function AssessmentFile({ file: c }: { file: Interview }) {
   const g = useGame(),
     q = c.claim,
@@ -128,14 +250,6 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
   const r = d.signed ?? draft;
   const active = !d.signed && interviewDue(g),
     result = c.result;
-  // Both choices correct any shortfall at review. The treaty responds to
-  // entitlement only, so voluntary overpayments and fines stay with us.
-  const priorCost = result
-    ? Math.max(d.prior, d.due!) +
-      (c.appeal ? Math.round(Math.max(0, d.due! - d.prior) / 2) : 0) -
-      result.recovered
-    : 0;
-  const actualCost = result ? d.total! + result.fine - result.recovered : 0;
   const amount = amountFor(c.terms, d, r);
   const sources = [
     { id: "form", source: "Claim form" },
@@ -170,10 +284,6 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
   });
   const accepted = items.reduce((sum, item) => sum + item.eligible, 0);
   const reimbursed = Math.round(accepted * c.terms.cover);
-  const eligible =
-    result && d.reason === "pay"
-      ? d.lines.reduce((sum, line) => sum + line.options[line.answer].value, 0)
-      : 0;
   return (
     <article className="caseFile assessment">
       <header className="caseHead">
@@ -184,158 +294,19 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
           </small>
           <h2>{tr(c.title)}</h2>
         </div>
-        <div>
-          <small>{tr("Filed")}</small>
-          <h2>{money(c.loss)}</h2>
-        </div>
+
+        {!result && (
+          <div>
+            <small>{tr("Filed")}</small>
+            <h2>{money(c.loss)}</h2>
+          </div>
+        )}
       </header>
-
-      {result && (
-        <section
-          className="coverageReview"
-          aria-label={tr("Decision review")}
-          data-grade={d.grade}
-        >
-          <div>
-            <small>{tr("Decision review")}</small>
-            <h3>
-              {tr(q.status)} ·{" "}
-              {tr(
-                d.grade === "supported"
-                  ? "Well investigated"
-                  : d.grade === "uncited"
-                    ? "Correct outcome, insufficient evidence"
-                    : "Incorrect decision",
-              )}
-            </h3>
-            <dl className="assessmentFigures">
-              <Figure
-                label={tr("Your decision · {0}", tr(labels[r.reason]))}
-                value={money(d.initial!)}
-              />
-              <Figure
-                label={tr("Correct decision · {0}", tr(labels[d.reason]))}
-                value={money(d.due!)}
-              />
-            </dl>
-            <EvidenceReview file={c} />
-            <p>
-              {tr(d.cause)}{" "}
-              {d.sheet !== "bill" &&
-                assessmentReport(
-                  c.questions.find((v) => v.id === "value")?.answer ?? "",
-                )}
-            </p>
-
-            {d.sheet === "bill" && d.reason === "pay" && (
-              <ul className="billFindings">
-                {["value", "rest", "billing"].flatMap((id) =>
-                  c.questions
-                    .find((v) => v.id === id)!
-                    .answer.split(/ (?=#\d+ · )/)
-                    .map((text) => (
-                      <li key={text}>{assessmentReport(text)}</li>
-                    )),
-                )}
-              </ul>
-            )}
-            {d.reason === "pay" && (
-              <p>
-                {d.lines
-                  .map(
-                    (line, i) =>
-                      (d.sheet === "bill" ? "#" + (i + 1) + " " : "") +
-                      tr(line.name) +
-                      " " +
-                      money(line.options[line.answer].value),
-                  )
-                  .join(" · ")}
-                {eligible > d.due! && (
-                  <>
-                    <br />
-                    {tr(
-                      "{0} eligible − {1} under policy terms = {2} owed",
-                      money(eligible),
-                      money(eligible - d.due!),
-                      money(d.due!),
-                    )}
-                  </>
-                )}
-              </p>
-            )}
-          </div>
-          <div>
-            <small>{tr("Consequences")}</small>
-            <dl className="assessmentFigures">
-              {!!d.corrected && (
-                <Figure
-                  label={tr("Additional payment")}
-                  value={money(d.corrected)}
-                />
-              )}
-              {d.total! > d.due! && (
-                <Figure
-                  label={tr("Overpayment")}
-                  value={money(d.total! - d.due!)}
-                />
-              )}
-              <Figure
-                label={tr("Final payment to customer")}
-                value={money(d.total!)}
-              />
-              <Figure label={tr("Fine")} value={money(result.fine)} />
-              {!!result.recovered && (
-                <Figure
-                  label={tr("Recovered")}
-                  value={money(result.recovered)}
-                />
-              )}
-
-              <Figure
-                label={tr("Reputation")}
-                value={
-                  (d.before !== undefined && d.after !== undefined
-                    ? decimal(d.before, 1) + " → " + decimal(d.after, 1) + " · "
-                    : "") +
-                  (result.reputation > 0 ? "+" : "") +
-                  decimal(result.reputation, 1)
-                }
-              />
-              {!!result.effect?.renewal && (
-                <Figure
-                  label={tr(
-                    "{0} renewals for one year",
-                    tr(world.lines[q.line]),
-                  )}
-                  value={tr(
-                    "{0} pp",
-                    (result.effect.renewal > 0 ? "+" : "") +
-                      Math.round(result.effect.renewal * 100),
-                  )}
-                />
-              )}
-              {!!result.effect?.detection && (
-                <Figure
-                  label={tr("Fraud detection for one year")}
-                  value={tr(
-                    "{0} pp",
-                    Math.round(result.effect.detection * 100),
-                  )}
-                />
-              )}
-              {result.effect?.scrutiny && (
-                <Figure
-                  label={tr("Repeat offence · Audit risk for one year")}
-                  value={tr("{0} pp", "+10")}
-                />
-              )}
-
-              <Figure label={tr("Net cost")} value={money(actualCost)} total />
-            </dl>
-          </div>
-        </section>
-      )}
-      <div className="caseBody">
+      <CaseReview
+        file={c}
+        breakdown={<PaymentBreakdown file={c} />}
+        findings={<Findings file={c} />}
+      >
         <section className="caseIntake">
           <Dossier file={c} transcript={transcript} tab={tab} show={showTab} />
           <aside className="caseClue" aria-label={tr("File context")}>
@@ -579,50 +550,8 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
               {date(c.reviewDay - 1)}.
             </p>
           )}
-          {result && (
-            <div className="caseOutcome">
-              <h3>{tr("Settlement costs")}</h3>
-              <dl className="assessmentFigures">
-                <Figure label={tr("Owed")} value={money(d.due!)} />
-                <Figure
-                  label={tr("Original payment")}
-                  value={money(d.initial!)}
-                />
-                <Figure label={tr("Correction")} value={money(d.corrected!)} />
-                <Figure label={tr("Paid")} value={money(d.total!)} total />
-                <Figure label={tr("Fine")} value={money(result.fine)} />
-                <Figure
-                  label={tr("Recovered")}
-                  value={money(result.recovered)}
-                />
-                <Figure
-                  label={tr("Net cost")}
-                  value={money(actualCost)}
-                  total
-                />
-                <Figure
-                  label={tr("Handler’s choice after the same review")}
-                  value={money(priorCost)}
-                />
-                <Figure
-                  label={tr("Net benefit")}
-                  value={money(priorCost - actualCost)}
-                  total
-                />
-                <Figure
-                  label={tr("Overpayment prevented")}
-                  value={money(d.saved!)}
-                />
-              </dl>
-              <p>
-                {tr(
-                  "Reinsurance covers entitlement only, so recoveries are unchanged.",
-                )}
-              </p>
-            </div>
-          )}
         </section>
-      </div>
+      </CaseReview>
       {active && (
         <div className="caseDecision">
           <div className="actions">

@@ -1,7 +1,6 @@
 .caseNotice,
 .casePicker,
-.caseHead,
-.caseTotals {
+.caseHead {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -513,53 +512,12 @@
 .caseDecision p {
   margin: 6px 0 12px;
 }
-.caseVerdict {
-  display: flex;
-  align-items: flex-start;
-  gap: 13px;
-  background: #302c25;
-  color: #ffce75;
-  border-left: 4px solid currentColor;
-  padding: 15px 18px;
-}
-.caseVerdict.supported {
-  background: #163435;
-  color: #65dfc3;
-}
-.caseVerdict.wrong {
-  background: #3a252c;
-  color: #ffa08e;
-}
-.caseVerdict h3 {
-  color: inherit;
-  font-size: 18px;
-}
-.caseVerdict p {
-  color: #e4e9f2;
-  margin-top: 4px;
-}
-.caseVerdict b {
-  color: #fff;
-}
 .caseFinding {
-  margin-bottom: 15px;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 15px;
+  margin-top: 14px;
 }
 .caseFinding h3 {
   margin-top: 6px;
   color: var(--text);
-}
-.caseTotals .good {
-  color: var(--teal);
-}
-.caseTotals {
-  flex-wrap: wrap;
-  margin-top: 12px;
-  gap: 6px 15px;
-}
-.caseTotals b.bad {
-  color: #ff9986;
 }
 @media (max-width: 940px) {
   .caseBody {
@@ -641,45 +599,224 @@
 .assessment {
   font-variant-numeric: tabular-nums;
 }
-.coverageReview {
+
+.caseModal:has(.caseReview):not(:has(.caseRecord[open])) {
+  width: min(660px, 100%);
+}
+.caseModal:has(.caseReview) .caseClose {
+  margin-bottom: -60px;
+}
+.caseFile:has(.caseReview) {
+  --inset: clamp(16px, 4vw, 26px);
+  font-variant-numeric: tabular-nums;
+}
+.caseFile:has(.caseReview) .caseHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 16px 68px 16px var(--inset);
+}
+.caseHead > div:only-child {
+  text-align: left;
+  white-space: normal;
+  text-wrap: balance;
+}
+.caseHead > div:only-child h2 {
+  color: var(--text);
+}
+.caseReview {
   --verdict: var(--gold);
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 16px 32px;
-  padding: 18px 20px;
-  border-left: 4px solid var(--verdict);
-  border-bottom: 1px solid var(--line);
-  background: #141e30;
+  --wash: #302c25;
   line-height: 1.45;
 }
-.coverageReview[data-grade="wrong"] {
-  --verdict: #ff9986;
+.caseReview[data-grade="wrong"] {
+  --verdict: #ffa18e;
+  --wash: #392630;
 }
-.coverageReview[data-grade="supported"] {
-  --verdict: var(--teal);
+.caseReview[data-grade="supported"] {
+  --verdict: #65dfc3;
+  --wash: #143537;
 }
-.coverageReview h3 {
-  margin: 4px 0 10px;
-  font-size: 18px;
+.reviewVerdict {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px var(--inset);
   color: var(--verdict);
+  background: linear-gradient(105deg, var(--wash), var(--panel));
 }
-.coverageReview p {
+.reviewVerdict h3 {
+  font-size: clamp(20px, 4vw, 24px);
+  line-height: 1.2;
+}
+.reviewVerdict p {
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--text);
+}
+.caseAmounts {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 0 var(--inset);
+  padding: 18px 0;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.caseAmounts dl {
+  margin: 0;
+}
+.caseAmounts dl:last-child {
+  text-align: right;
+}
+.caseAmounts dl:only-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  grid-column: 1 / -1;
+  text-align: left;
+  gap: 12px;
+}
+.caseAmounts dd {
+  font:
+    700 clamp(19px, 5vw, 26px) "Space Grotesk",
+    sans-serif;
+  margin: 2px 0 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.caseAmounts dl:last-child dd {
+  color: var(--gold);
+}
+.caseImpact {
+  margin: 0;
+  padding: 14px var(--inset) 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.caseImpact > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.caseImpact span {
+  display: inline-block;
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.caseImpact dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.caseReview summary,
+.caseRecord > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px var(--inset);
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  border-top: 1px solid var(--line);
+}
+.caseReview summary::-webkit-details-marker,
+.caseRecord > summary::-webkit-details-marker {
+  display: none;
+}
+.caseReview summary svg,
+.caseRecord > summary svg {
+  color: var(--muted);
+}
+.caseReview summary svg:last-child,
+.caseRecord > summary svg:last-child {
+  margin-left: auto;
+}
+.caseReview details[open] > summary svg:last-child,
+.caseRecord[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.caseReview summary:is(:hover, :focus-visible),
+.caseRecord > summary:is(:hover, :focus-visible) {
+  background: #29354a;
+}
+.caseReview details[open],
+.caseRecord[open] > summary {
+  background: #151e30;
+}
+.caseReview details > div {
+  padding: 0 var(--inset) 16px;
+}
+.caseReview details p + p {
   margin-top: 8px;
 }
-.coverageReview .evidenceIssues {
-  margin: 10px 0;
+.caseReview details b {
+  color: var(--text);
+}
+.caseReview .evidenceIssues {
+  margin: 0 0 10px;
   padding-left: 18px;
 }
 .evidenceIssues li::marker,
-.evidenceIssues b {
+.caseReview .evidenceIssues b {
   color: var(--verdict);
 }
-.coverageReview .assessmentFigures dt {
-  color: var(--text);
+.caseReview del {
+  color: var(--muted);
+  margin-right: 6px;
+  display: inline-block;
 }
-@media (max-width: 940px) {
-  .coverageReview {
-    grid-template-columns: 1fr;
+.caseReview .assessmentFigures dd {
+  text-align: right;
+}
+@media (max-width: 400px) {
+  .caseReview del {
+    display: block;
+    margin: 0;
+    text-align: right;
+  }
+}
+.reviewActions {
+  padding: 16px var(--inset);
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+}
+.reviewActions button.primary {
+  min-width: 132px;
+  min-height: 44px;
+}
+@media (max-width: 520px) {
+  .caseImpact span {
+    display: block;
+    margin-left: 0;
+  }
+  .reviewActions button.primary {
+    width: 100%;
+  }
+}
+@media (max-height: 700px) {
+  .caseFile:has(.caseReview) .caseHead,
+  .reviewVerdict,
+  .caseAmounts,
+  .caseImpact,
+  .reviewActions {
+    padding-block: 10px;
+  }
+  .caseReview summary,
+  .caseRecord > summary {
+    min-height: 44px;
+    padding-block: 10px;
+  }
+  .caseImpact {
+    gap: 5px;
   }
 }
 .assessment :is(.caseIntake, .caseDialogue) > h3:not(:first-child) {
@@ -822,14 +959,8 @@
 .extraTurn {
   gap: 6px;
 }
-.sheetReport,
-.billFindings li {
+.sheetReport {
   white-space: pre-line;
-}
-.billFindings {
-  margin: 8px 0;
-  padding: 0;
-  list-style: none;
 }
 .billSheet .actions {
   display: flex;

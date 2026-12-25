@@ -199,13 +199,18 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   update(() => store.reviewInterview(c.claim.id));
   assert.match(
     judgement()!.textContent!,
-    /Incorrect decision · Wrongful refusal/,
+    /Incorrect decision.*Wrongful refusal/,
   );
+  const findings = ui.getByText("Findings");
+  assert.equal(findings.closest("details")!.open, false);
+  fireEvent.click(findings);
+  assert.equal(findings.closest("details")!.open, true);
   assert.match(ui.container.textContent!, /Valdoria Disputes Board/);
   assert.match(ui.container.textContent!, /Fine €3,150/);
-  assert.match(ui.container.textContent!, /Net outflow €9,450.00/);
+  assert.match(ui.container.textContent!, /Net cost €9,450.00/);
   assert.match(ui.container.textContent!, /replacement frame is the one/i);
-  assert.match(ui.container.textContent!, /-8 percentage points/);
+  assert.match(ui.container.textContent!, /-8 pp/);
+  fireEvent.click(ui.getByText("Full file"));
   click(/^Cover$/);
   assert.equal(value("Risk score"), c.claim.score + "/100");
   assert.equal(store.speed, 0);
@@ -259,15 +264,12 @@ test("the interview pauses fast play, hides the finding, and links the Board res
     click(/Grant €/);
     assert.equal(judgement(), null);
     click(/Confirm grant/);
-    assert.match(
-      judgement()!.textContent!,
-      /Correct decision · Genuine claim paid/,
-    );
+    assert.match(judgement()!.textContent!, /Genuine claim paid/);
     assert.ok(judgement()!.textContent!.includes(label));
     assert.match(
       ui.container.textContent!,
       label === "Well investigated"
-        ? /\+2 percentage points/
+        ? /\+2 pp/
         : /No renewal or fraud detection bonus/,
     );
     ui.rerender(createElement(InterviewNotice));
@@ -331,9 +333,11 @@ test("the interview pauses fast play, hides the finding, and links the Board res
       store.game.day = file.reviewDay;
       update(() => resolveReview(store.game));
       ui.rerender(map());
+      assert.match(judgement()!.textContent!, /Well investigated/);
+      fireEvent.click(ui.getByText("Findings"));
       assert.match(
-        judgement()!.textContent!,
-        /Well investigated.*received payment 3381.*other customer’s payment \(3328\)/s,
+        ui.getByText("Findings").closest("details")!.textContent!,
+        /received payment 3381.*other customer’s payment \(3328\)/s,
       );
       assert.equal(file.claim.paid, 0);
     } else {

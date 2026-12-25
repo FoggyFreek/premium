@@ -711,17 +711,21 @@ test("coverage interview keeps private facts hidden until asked and supports an 
   resolveReview(game);
   ui.rerender(createElement(AssessmentFile, { file }));
   assert.match(ui.container.textContent!, /Well investigated/);
-  assert.match(ui.container.textContent!, /Owed €750/);
   const review = ui.getByRole("region", { name: "Decision review" });
-  assert.match(
+  assert.match(review.textContent!, /Paid €750/);
+  assert.doesNotMatch(
     review.textContent!,
-    /Your decision · Settle under issued terms €750/,
+    /Fine|Your decision ·|Correct decision ·/,
   );
+  const payment = within(review).getByText("Payment breakdown");
+  assert.equal(payment.closest("details")!.open, false);
+  fireEvent.click(payment);
+  assert.equal(payment.closest("details")!.open, true);
   assert.match(
-    review.textContent!,
-    /Correct decision · Settle under issued terms €750/,
+    payment.closest("details")!.textContent!,
+    /Settle under issued terms €750/,
   );
-  assert.match(review.textContent!, /Final payment to customer €750/);
+  fireEvent.click(within(review).getByText("Findings"));
   assert.equal(review.querySelector("li"), null);
 
   const { evaluate } = await import("../src/engine/assessment");
@@ -768,4 +772,77 @@ test("coverage interview keeps private facts hidden until asked and supports an 
     review.textContent!,
     /Camera · You chose “Personal camera”. The evidence supports “B1 · Employer asset”/,
   );
+});
+
+test("the invoice review groups identical findings and shows a corrected payout", async () => {
+  const { AssessmentFile } =
+    await import("../src/features/claims/AssessmentFile");
+  const { assessment, attachRecords, solution } =
+    await import("../src/engine/assessment");
+  const { act, resolveReview } = await import("../src/engine/actions");
+  const { changeReserve } = await import("../src/engine/performance");
+  const { create, defaults } = await import("../src/engine/model");
+  const { surveys } = await import("../src/config/invoices");
+  const g = create(41, { ...defaults, samples: 500, sigma: 0 });
+  act(g, { kind: "office", city: 0 });
+  g.day = 73;
+  const a = g.agents.find((a) => a.line === 1)!;
+  const x = (g.contracts[a.id] = schedule(g.p, 1));
+  const gross = 10927,
+    amount = gross - x.excess;
+  const file = assessment(
+    g,
+    {
+      id: 8,
+      line: 1,
+      day: g.day,
+      agent: a.id,
+      area: a.area,
+      amount,
+      filed: gross,
+      peril: 0,
+      fraud: "",
+      shop: 0,
+      score: 0,
+      status: "Pending",
+    },
+    { gross, amount, excluded: false, item: undefined, condition: undefined },
+  );
+  changeReserve(g, a, amount);
+  file.appeal = true;
+  g.interviews!.unshift(file);
+  const d = file.assessment!;
+  const ruling = solution(d);
+  ruling.lines[d.lines.findIndex((line) => line.answer === 0)].option = 3;
+  act(g, {
+    kind: "assess",
+    id: 8,
+    ruling: attachRecords(file, ruling),
+  });
+  g.day = file.reviewDay;
+  resolveReview(g);
+  const ui = render(createElement(AssessmentFile, { file }));
+  const review = within(ui.getByRole("region", { name: "Decision review" }));
+  assert.equal(
+    review.getByText("Fine").nextElementSibling!.textContent,
+    money(file.result!.fine),
+  );
+  assert.equal(
+    review.getByText("Paid").nextElementSibling!.textContent,
+    money(d.total!),
+  );
+  fireEvent.click(review.getByText("Payment breakdown"));
+  assert.equal(
+    review.getByText("Original payment").nextElementSibling!.textContent,
+    money(d.initial!),
+  );
+  assert.equal(
+    review.getByText("Owed").nextElementSibling!.textContent,
+    money(d.due!),
+  );
+  const findings = review.getByText("Findings");
+  fireEvent.click(findings);
+  const report = findings.closest("details")!.textContent!;
+  assert.equal(report.split(surveys.repair.clean).length, 2);
+  for (let i = 1; i <= d.lines.length; i++) assert.ok(report.includes("#" + i));
 });
