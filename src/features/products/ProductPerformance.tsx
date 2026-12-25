@@ -1,7 +1,8 @@
-import { Help } from "../../components/Help";
+import { Comparison, ComparisonRow } from "./Comparison";
+import { usePhone } from "../../components/usePhone";
 import { CustomerReviews } from "./CustomerReviews";
 import { CarrierText } from "../../components/Carrier";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import {
   lineResults,
@@ -45,6 +46,8 @@ export function ProductPerformance({
   line: number;
   pick: (i: number) => void;
 }) {
+  const phone = usePhone();
+  const reviews = useRef<HTMLElement>(null);
   const g = useGame(),
     [year, setYear] = useState(0);
   const snapshot = g.lineHistory.find((x) => x.year === year);
@@ -62,7 +65,7 @@ export function ProductPerformance({
   );
   const canFilter = visible.some(Boolean) && !visible.every(Boolean);
   const selected =
-    all || !canFilter || visible[line] ? line : visible.indexOf(true);
+    phone || all || !canFilter || visible[line] ? line : visible.indexOf(true);
   // Partner portfolios are part of their line; they show as sub-rows, not extra totals.
   const partners = partnerResults(g, snapshot?.year).filter(
     (r) => r.earned > 0 || r.claims > 0 || r.active > 0,
@@ -117,195 +120,179 @@ export function ProductPerformance({
             </select>
           </div>
         </div>
-        <div className="table pinnedTable">
-          <table>
-            <thead>
-              <tr>
-                {[
-                  [
-                    "Product",
-                    "Product totals include partner portfolios. Each partner row shows its share of the product total.",
-                  ],
-                  [
-                    "Active policies",
-                    "Policies in force at the end of the reporting period.",
-                  ],
-                  [
-                    "Earned premium",
-                    "The share of premiums that covers the days insured during this period.",
-                  ],
-                  [
-                    "Claims paid",
-                    "Payments made during this period, including payments on earlier claims.",
-                  ],
-                  [
-                    "Incurred",
-                    "Incurred claims include payments and changes in outstanding claim reserves. Partner rows show reported claim amounts.",
-                  ],
-                  [
-                    "Allocated costs",
-                    "Partner portfolios carry their own commissions and targeted campaign costs. Shared costs are allocated by insured policy-days.",
-                  ],
-                  ["Claims", "Number of claims reported during this period."],
-                  ["Claim frequency", "Number of claims per 100 policy-years."],
-                  [
-                    "Avg claim",
-                    "Average reported amount per claim, before settlement.",
-                  ],
-                  [
-                    "Combined ratio",
-                    "Incurred claims plus allocated costs divided by earned premium. Below 100% means an underwriting profit.",
-                  ],
-                  [
-                    "Result",
-                    "Earned premium minus incurred claims and allocated costs. Investment income is excluded.",
-                  ],
-                  [
-                    "Renewal rate",
-                    "Percentage of policies renewed out of all policies due for renewal.",
-                  ],
-                ].map(([label, help]) => (
-                  <th key={label} scope="col">
-                    <span className="metricHeading">
-                      {tr(label)}
-                      <Help label={tr(label)}>{tr(help)}</Help>
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => {
-                if (canFilter && !all && !visible[i]) return null;
-                const displayed =
-                  r.policyDays > 0 ||
-                  r.paid > 0 ||
-                  r.incurred !== 0 ||
-                  r.active > 0;
-                return (
-                  <Fragment key={i}>
-                    <tr className={selected === i ? "picked" : ""}>
-                      <td>
-                        <button
-                          aria-pressed={i === selected}
-                          onClick={() => pick(i)}
-                        >
-                          {tr(world.lines[i])}
-                          <ChevronRight size={14} />
-                        </button>
-                        {!snapshot && !g.products[i] && (
-                          <p>
-                            {tr(
-                              partners.some(
-                                (p) =>
-                                  world.partners[p.i].line === i &&
-                                  p.active > 0,
-                              )
-                                ? "Through partners only"
-                                : displayed
-                                  ? "Retired"
-                                  : "Off sale",
-                            )}
-                          </p>
+        <Comparison
+          className="table pinnedTable"
+          initial="Result"
+          label={tr("Compare products by")}
+          columns={[
+            [
+              "Product",
+              "Product totals include partner portfolios. Each partner row shows its share of the product total.",
+            ],
+            [
+              "Active policies",
+              "Policies in force at the end of the reporting period.",
+            ],
+            [
+              "Earned premium",
+              "The share of premiums that covers the days insured during this period.",
+            ],
+            [
+              "Claims paid",
+              "Payments made during this period, including payments on earlier claims.",
+            ],
+            [
+              "Incurred",
+              "Incurred claims include payments and changes in outstanding claim reserves. Partner rows show reported claim amounts.",
+            ],
+            [
+              "Allocated costs",
+              "Partner portfolios carry their own commissions and targeted campaign costs. Shared costs are allocated by insured policy-days.",
+            ],
+            ["Claims", "Number of claims reported during this period."],
+            ["Claim frequency", "Number of claims per 100 policy-years."],
+            [
+              "Avg claim",
+              "Average reported amount per claim, before settlement.",
+            ],
+            [
+              "Combined ratio",
+              "Incurred claims plus allocated costs divided by earned premium. Below 100% means an underwriting profit.",
+            ],
+            [
+              "Result",
+              "Earned premium minus incurred claims and allocated costs. Investment income is excluded.",
+            ],
+            [
+              "Renewal rate",
+              "Percentage of policies renewed out of all policies due for renewal.",
+            ],
+          ]}
+        >
+          {rows.map((r, i) => {
+            if (canFilter && !all && !visible[i] && i !== selected) return null;
+            const displayed =
+              r.policyDays > 0 ||
+              r.paid > 0 ||
+              r.incurred !== 0 ||
+              r.active > 0;
+            return (
+              <Fragment key={i}>
+                <ComparisonRow className={selected === i ? "picked" : ""}>
+                  <td>
+                    <button
+                      aria-pressed={i === selected}
+                      onClick={() => {
+                        pick(i);
+                        if (phone)
+                          reviews.current?.scrollIntoView?.({ block: "start" });
+                      }}
+                    >
+                      {tr(world.lines[i])}
+                      <ChevronRight size={14} />
+                    </button>
+                    {!snapshot && !g.products[i] && (
+                      <p>
+                        {tr(
+                          partners.some(
+                            (p) =>
+                              world.partners[p.i].line === i && p.active > 0,
+                          )
+                            ? "Through partners only"
+                            : displayed
+                              ? "Retired"
+                              : "Off sale",
                         )}
-                      </td>
-                      <td>{grouped(r.active)}</td>
-                      {[r.earned, r.paid, r.incurred, r.costs].map((n, j) => (
-                        <td key={j}>{displayed ? money(n) : "—"}</td>
-                      ))}
+                      </p>
+                    )}
+                  </td>
+                  <td>{grouped(r.active)}</td>
+                  {[r.earned, r.paid, r.incurred, r.costs].map((n, j) => (
+                    <td key={j}>{displayed ? money(n) : "—"}</td>
+                  ))}
+                  <td>{r.claims === undefined ? "—" : grouped(r.claims)}</td>
+                  <td>
+                    {r.frequency === null ? "—" : decimal(r.frequency, 1) + "%"}
+                  </td>
+                  <td>{r.severity === null ? "—" : money(r.severity)}</td>
+                  <td>
+                    <Ratio row={r} />
+                  </td>
+                  <td>{displayed ? money(r.result) : "—"}</td>
+                  <td>
+                    {r.retention === null ? "—" : pct(r.retention)}
+                    {r.eligible > 0 && (
+                      <p>
+                        {grouped(r.renewals)} {tr("of")} {grouped(r.eligible)}
+                      </p>
+                    )}
+                  </td>
+                </ComparisonRow>
+                {partners
+                  .filter((p) => world.partners[p.i].line === i)
+                  .map((p) => (
+                    <ComparisonRow key={"p" + p.i} className="partnerRow">
                       <td>
-                        {r.claims === undefined ? "—" : grouped(r.claims)}
+                        <CarrierText>{world.partners[p.i].name}</CarrierText>
+                        <p>
+                          {tr("Partner book ·")}{" "}
+                          {tr(world.partners[p.i].product)}
+                        </p>
                       </td>
+                      <td>{grouped(Math.round(p.active))}</td>
+                      <td>{money(p.earned)}</td>
+                      <td>—</td>
+                      <td title={tr("Reported value of claims")}>
+                        {money(p.claimed)}
+                      </td>
+                      <td
+                        title={tr(
+                          "Commission plus a policy-day share of other costs",
+                        )}
+                      >
+                        {money(p.costs)}
+                      </td>
+                      <td>{grouped(Math.round(p.claims))}</td>
                       <td>
-                        {r.frequency === null
+                        {p.frequency === null
                           ? "—"
-                          : decimal(r.frequency, 1) + "%"}
+                          : decimal(p.frequency, 1) + "%"}
                       </td>
-                      <td>{r.severity === null ? "—" : money(r.severity)}</td>
+                      <td>{p.severity === null ? "—" : money(p.severity)}</td>
                       <td>
-                        <Ratio row={r} />
+                        <Ratio row={p} />
                       </td>
-                      <td>{displayed ? money(r.result) : "—"}</td>
-                      <td>
-                        {r.retention === null ? "—" : pct(r.retention)}
-                        {r.eligible > 0 && (
-                          <p>
-                            {grouped(r.renewals)} {tr("of")}{" "}
-                            {grouped(r.eligible)}
-                          </p>
-                        )}
-                      </td>
-                    </tr>
-                    {partners
-                      .filter((p) => world.partners[p.i].line === i)
-                      .map((p) => (
-                        <tr key={"p" + p.i} className="partnerRow">
-                          <td>
-                            <CarrierText>
-                              {world.partners[p.i].name}
-                            </CarrierText>
-                            <p>
-                              {tr("Partner book ·")}{" "}
-                              {tr(world.partners[p.i].product)}
-                            </p>
-                          </td>
-                          <td>{grouped(Math.round(p.active))}</td>
-                          <td>{money(p.earned)}</td>
-                          <td>—</td>
-                          <td title={tr("Reported value of claims")}>
-                            {money(p.claimed)}
-                          </td>
-                          <td
-                            title={tr(
-                              "Commission plus a policy-day share of other costs",
-                            )}
-                          >
-                            {money(p.costs)}
-                          </td>
-                          <td>{grouped(Math.round(p.claims))}</td>
-                          <td>
-                            {p.frequency === null
-                              ? "—"
-                              : decimal(p.frequency, 1) + "%"}
-                          </td>
-                          <td>
-                            {p.severity === null ? "—" : money(p.severity)}
-                          </td>
-                          <td>
-                            <Ratio row={p} />
-                          </td>
-                          <td>{money(p.result)}</td>
-                          <td>—</td>
-                        </tr>
-                      ))}
-                  </Fragment>
-                );
-              })}
-              <tr className="totalRow">
-                <td>
-                  <b>{tr("Total")}</b>
-                </td>
-                <td>{grouped(totals.active)}</td>
-                <td>{money(totals.earned)}</td>
-                <td>{money(totals.paid)}</td>
-                <td>{money(totals.incurred)}</td>
-                <td>{money(totals.costs)}</td>
-                <td>{grouped(totals.claims)}</td>
-                <td>—</td>
-                <td>
-                  {totals.claims ? money(totals.claimed / totals.claims) : "—"}
-                </td>
-                <td>
-                  <Ratio row={{ combined: totalCombined }} />
-                </td>
-                <td>{money(totals.earned - totals.incurred - totals.costs)}</td>
-                <td>—</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                      <td>{money(p.result)}</td>
+                      <td>—</td>
+                    </ComparisonRow>
+                  ))}
+              </Fragment>
+            );
+          })}
+          <ComparisonRow className="totalRow">
+            <td>
+              <b>{tr("Total")}</b>
+            </td>
+            <td>{grouped(totals.active)}</td>
+            <td>{money(totals.earned)}</td>
+            <td>{money(totals.paid)}</td>
+            <td>{money(totals.incurred)}</td>
+            <td>{money(totals.costs)}</td>
+            <td>{grouped(totals.claims)}</td>
+            <td>—</td>
+            <td>
+              {totals.claims ? money(totals.claimed / totals.claims) : "—"}
+            </td>
+            <td>
+              <Ratio row={{ combined: totalCombined }} />
+            </td>
+            <td>{money(totals.earned - totals.incurred - totals.costs)}</td>
+            <td>—</td>
+          </ComparisonRow>
+        </Comparison>
       </section>
       <CustomerReviews
+        ref={reviews}
         product={tr(world.lines[selected])}
         year={snapshot ? 2024 + snapshot.year : 2025 + Math.floor(g.day / 365)}
         reviews={rows[selected].reviews}

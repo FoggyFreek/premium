@@ -529,6 +529,24 @@ test("the demand curve unmounts while hidden and returns with the unsaved premiu
   assert.equal(ui.marker()!.getAttribute("cx"), marker);
 });
 
+test("comparing other products leaves the original price draft intact", () => {
+  const ui = editor();
+  ui.change("810");
+  fireEvent.click(ui.getByRole("button", { name: "Launch research" }));
+  const research = within(ui.getAllByRole("table")[0]);
+  fireEvent.click(research.getByRole("button", { name: "Travel" }));
+  fireEvent.click(ui.getByRole("button", { name: "Performance & loyalty" }));
+  assert.ok(ui.getByRole("heading", { name: /Travel · Customer loyalty/ }));
+  fireEvent.click(
+    within(ui.getByRole("table")).getByRole("button", { name: "Car" }),
+  );
+  fireEvent.click(ui.getByRole("button", { name: "Pricing" }));
+  assert.equal(
+    (ui.getByLabelText("Annual base premium") as HTMLInputElement).value,
+    "810",
+  );
+});
+
 test("launch research, module controls, regional prices and forecast stay connected", () => {
   const ui = editor();
   fireEvent.click(ui.getByRole("button", { name: "Launch research" }));

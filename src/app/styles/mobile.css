@@ -2,6 +2,7 @@
 @import "../../features/company/mobile.css";
 @import "../../features/map/mobile.css";
 @import "./mobilePanels.css";
+@import "../../features/products/mobile.css";
 
 #root {
   --gutter: clamp(10px, 3.4vw, 18px);

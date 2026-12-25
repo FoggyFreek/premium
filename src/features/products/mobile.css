@@ -1,0 +1,204 @@
+/* Keep the view switch within reach while scrolling through the editor. */
+.productSelection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+.productSelection:has([open]) {
+  flex-basis: 100%;
+}
+.productSelection .pickLine summary {
+  padding-inline: 10px;
+}
+.page .productBar .viewSwitch {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #101725;
+}
+.page .productBar .viewSwitch button {
+  font-size: 13px;
+  padding-inline: 3px;
+}
+.page .productBar .viewSwitch button[aria-pressed="true"] {
+  color: var(--gold);
+  box-shadow: inset 0 -2px var(--gold);
+}
+@media (min-height: 541px) {
+  .page .productBar {
+    display: contents;
+  }
+  .page .productBar .viewSwitch {
+    position: sticky;
+    top: -8px;
+    margin: 8px 0 12px;
+    z-index: 5;
+    box-shadow:
+      0 -10px #111827,
+      0 5px 10px #11182788;
+  }
+  .page:has(.productBar) {
+    scroll-padding-top: 60px;
+  }
+}
+
+.compareMetric {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 10px 0 4px;
+}
+.compareMetric select {
+  min-width: 0;
+  width: 100%;
+  color: var(--teal);
+}
+@container (width < 340px) {
+  .compareMetric {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+}
+.launchResearch .box,
+.productBook,
+.renewalReviews {
+  min-width: 0;
+}
+.launchResearch .tariffTitle {
+  gap: 5px;
+}
+.launchResearch .tariffTitle .link,
+.productBook .marketHeading label {
+  min-height: 40px;
+}
+.launchResearch .actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  gap: 6px;
+}
+.launchResearch .actions button {
+  padding-inline: 6px;
+}
+.launchResearch .lineContribution {
+  display: block;
+  line-height: 1.65;
+}
+.productBook .marketHeading,
+.productBook .marketHeading .actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+.productBook .marketHeading label {
+  justify-content: start;
+}
+.productBook .marketHeading select {
+  width: 100%;
+}
+@container (width >= 590px) {
+  .productBook .marketHeading {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .productBook .marketHeading .actions {
+    display: flex;
+    gap: 12px;
+  }
+  .productBook .marketHeading select {
+    width: auto;
+  }
+}
+
+@media (min-width: 700px) and (360px <= height <= 540px) {
+  .page .productBar[data-report]:not(:has(.pickLine[open])) {
+    position: sticky;
+    top: -5px;
+    z-index: 5;
+    background: #111827;
+    padding-block: 4px;
+  }
+  .page:has(.productBar[data-report]) {
+    scroll-padding-top: 64px;
+  }
+}
+
+/* Each comparison keeps a name, one reference figure and one chosen metric. */
+.page .phoneComparison table {
+  table-layout: fixed;
+  white-space: normal;
+}
+.page .phoneComparison tr > :is(td, th) {
+  padding: 8px 4px;
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  border-bottom-color: #354259;
+  line-height: 1.4;
+}
+.page .phoneComparison tr > :first-child {
+  width: 37%;
+  padding-left: 8px;
+  min-width: 0;
+  position: static;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+.page .phoneComparison tr > :nth-child(2) {
+  width: 25%;
+}
+.page .phoneComparison thead tr th {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.productBook .metricHeading {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+.productBook th:first-child .metricHeading {
+  justify-content: start;
+}
+.phoneComparison .gameHelp {
+  width: 30px;
+  height: 30px;
+}
+.phoneComparison td:first-child button {
+  text-align: left;
+  justify-content: start;
+  min-height: 42px;
+  width: 100%;
+  gap: 4px;
+  padding: 2px 0;
+  color: var(--teal);
+  font-size: 13px;
+  text-decoration: none;
+}
+.phoneComparison td:first-child button[aria-pressed="true"] {
+  color: var(--gold);
+}
+.page .phoneComparison :is(.picked, .chosen) {
+  box-shadow: inset 3px 0 var(--gold);
+  background: #f2b33d10;
+}
+.researchScroll td small {
+  display: block;
+  color: var(--muted);
+}
+.productBook .loyalty {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.productBook .loyalty strong {
+  font-size: 16px;
+  white-space: normal;
+}
+.reviewGroups :is(h4, figcaption) {
+  flex-wrap: wrap;
+}

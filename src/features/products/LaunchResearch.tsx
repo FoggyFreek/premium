@@ -1,5 +1,7 @@
+import { Comparison, ComparisonRow } from "./Comparison";
+import { usePhone } from "../../components/usePhone";
 import { Metrics } from "../../components/Metrics";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useGame, reviewClaims, go } from "../../stores/game";
 import { Screen } from "../../lib/screens";
 import { productResearch } from "../../engine/productResearch";
@@ -26,6 +28,8 @@ export function LaunchResearch({
   pick: (l: number) => void;
   edit: () => void;
 }) {
+  const phone = usePhone();
+  const regional = useRef<HTMLElement>(null);
   const g = useGame(),
     r = productResearch(g),
     focus = r.lines[line];
@@ -58,71 +62,76 @@ export function LaunchResearch({
           </Help>{" "}
           {tr(r.analyst ? "" : "Hire an analyst to compare periods.")}
         </p>
-        <div className="researchScroll">
-          <table>
-            <thead>
-              <tr>
-                {[
-                  "Product",
-                  "Market / yr",
-                  "Main exposure",
-                  String(r.through),
-                  "3 yr mean",
-                  "Change",
-                  "Earned",
-                  "Reports",
-                  "Loss ratio",
-                ].map((v) => (
-                  <th key={v}>{tr(v)}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {r.lines.map((row) => {
-                const h = row.national[0];
-                return (
-                  <tr
-                    className={line === row.line ? "chosen" : ""}
-                    key={row.line}
+        <Comparison
+          label={tr("Compare products by")}
+          initial="Main exposure"
+          columns={[
+            "Product",
+            "Market / yr",
+            "Main exposure",
+            String(r.through),
+            "3 yr mean",
+            "Change",
+            "Earned",
+            "Reports",
+            "Loss ratio",
+          ]}
+        >
+          {r.lines.map((row) => {
+            const h = row.national[0];
+            return (
+              <ComparisonRow
+                className={line === row.line ? "chosen" : ""}
+                key={row.line}
+              >
+                <td>
+                  <button
+                    className="link"
+                    aria-pressed={phone ? line === row.line : undefined}
+                    onClick={() => {
+                      pick(row.line);
+                      choose(0);
+                      if (phone)
+                        regional.current?.scrollIntoView?.({ block: "start" });
+                    }}
                   >
-                    <td>
-                      <button
-                        className="link"
-                        onClick={() => {
-                          pick(row.line);
-                          choose(0);
-                        }}
-                      >
-                        {tr(row.name)}
-                      </button>
-                    </td>
-                    <td>{money(row.market)}</td>
-                    <td title={tr(h.unit)}>{tr(h.label)}</td>
-                    <td>{decimal(h.latest, 1)}</td>
-                    <td>{decimal(h.recent, 1)}</td>
-                    <td
-                      className={
-                        (h.change ?? 0) > 5
-                          ? "bad"
-                          : (h.change ?? 0) < -5
-                            ? "good"
-                            : ""
-                      }
-                    >
-                      {change(h.change)}
-                    </td>
-                    <td>{money(row.book.earned, true)}</td>
-                    <td>{row.book.claims}</td>
-                    <td>{loss(row.book.loss)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    {tr(row.name)}
+                  </button>
+                </td>
+                <td>{money(row.market)}</td>
+                <td title={tr(h.unit)}>
+                  {tr(h.label)}
+                  {phone && <Help label={tr(h.label)}>{tr(h.unit)}</Help>}
+                </td>
+                <td>
+                  {phone && <small>{tr(h.label)}</small>}
+                  {decimal(h.latest, 1)}
+                </td>
+                <td>
+                  {phone && <small>{tr(h.label)}</small>}
+                  {decimal(h.recent, 1)}
+                </td>
+                <td
+                  className={
+                    (h.change ?? 0) > 5
+                      ? "bad"
+                      : (h.change ?? 0) < -5
+                        ? "good"
+                        : ""
+                  }
+                >
+                  {change(h.change)}
+                </td>
+                <td>{money(row.book.earned, true)}</td>
+                <td>{row.book.claims}</td>
+                <td>{loss(row.book.loss)}</td>
+              </ComparisonRow>
+            );
+          })}
+        </Comparison>
         <p>{tr("All books · {0} closed months", r.months)}</p>
       </section>
-      <section className="box">
+      <section className="box" ref={regional}>
         <div className="tariffTitle">
           <h3>
             {tr(focus.name)} {tr("· Regional evidence")}
@@ -160,6 +169,7 @@ export function LaunchResearch({
             <button
               className={v === metric ? "primary small" : "secondary small"}
               key={v.label}
+              aria-pressed={phone ? v === metric : undefined}
               onClick={() => choose(i)}
             >
               {tr(v.label)} · {decimal(v.recent, 1)}
@@ -171,44 +181,41 @@ export function LaunchResearch({
           {tr("· Three-year national mean")} {decimal(metric.recent, 1)} ·{" "}
           {change(metric.change)} {tr("from prior period")}
         </p>
-        <div className="researchScroll">
-          <table>
-            <thead>
-              <tr>
-                <th>{tr("Province")}</th>
-                <th>{r.through}</th>
-                <th>{tr("3 yr mean")}</th>
-                <th>{tr("Change")}</th>
-                <th>{tr("Earned")}</th>
-                <th>{tr("Reports")}</th>
-                <th>{tr("Loss ratio")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {focus.provinces.map((p, i) => {
-                const h = p.rates[index] ?? p.rates[0];
-                return (
-                  <tr key={p.name}>
-                    <td>
-                      <button
-                        className="link"
-                        onClick={() => reviewClaims(line, i)}
-                      >
-                        {tr(p.name)} ↗
-                      </button>
-                    </td>
-                    <td>{decimal(h.latest, 1)}</td>
-                    <td>{decimal(h.recent, 1)}</td>
-                    <td>{change(h.change)}</td>
-                    <td>{money(p.earned, true)}</td>
-                    <td>{p.claims}</td>
-                    <td>{loss(p.loss)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <Comparison
+          label={tr("Compare provinces by")}
+          initial="3 yr mean"
+          columns={[
+            "Province",
+            String(r.through),
+            "3 yr mean",
+            "Change",
+            "Earned",
+            "Reports",
+            "Loss ratio",
+          ]}
+        >
+          {focus.provinces.map((p, i) => {
+            const h = p.rates[index] ?? p.rates[0];
+            return (
+              <ComparisonRow key={p.name}>
+                <td>
+                  <button
+                    className="link"
+                    onClick={() => reviewClaims(line, i)}
+                  >
+                    {tr(p.name)} ↗
+                  </button>
+                </td>
+                <td>{decimal(h.latest, 1)}</td>
+                <td>{decimal(h.recent, 1)}</td>
+                <td>{change(h.change)}</td>
+                <td>{money(p.earned, true)}</td>
+                <td>{p.claims}</td>
+                <td>{loss(p.loss)}</td>
+              </ComparisonRow>
+            );
+          })}
+        </Comparison>
         <div className="tariffTitle">
           <h3>{tr("Reported losses by peril")}</h3>
           <button className="link" onClick={() => reviewClaims(line, -1)}>
@@ -216,30 +223,21 @@ export function LaunchResearch({
           </button>
         </div>
         {r.detail ? (
-          <div className="researchScroll">
-            <table>
-              <thead>
-                <tr>
-                  {["Peril", "Reports", "Policy-years", "Total", "Average"].map(
-                    (key) => (
-                      <th key={key}>{tr(key)}</th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {focus.perils.map((p) => (
-                  <tr key={p.name}>
-                    <th scope="row">{tr(p.name)}</th>
-                    <td>{grouped(p.claims)}</td>
-                    <td>{decimal(p.exposure, 1)}</td>
-                    <td>{money(p.cost, true)}</td>
-                    <td>{p.average === null ? "—" : money(p.average)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Comparison
+            label={tr("Compare perils by")}
+            initial="Total"
+            columns={["Peril", "Reports", "Policy-years", "Total", "Average"]}
+          >
+            {focus.perils.map((p) => (
+              <ComparisonRow key={p.name}>
+                <th scope="row">{tr(p.name)}</th>
+                <td>{grouped(p.claims)}</td>
+                <td>{decimal(p.exposure, 1)}</td>
+                <td>{money(p.cost, true)}</td>
+                <td>{p.average === null ? "—" : money(p.average)}</td>
+              </ComparisonRow>
+            ))}
+          </Comparison>
         ) : (
           <p>
             {tr(

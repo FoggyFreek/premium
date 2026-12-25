@@ -152,17 +152,7 @@
 .page .table :is(td, th):first-child {
   padding-left: 2px;
 }
-.page .pinnedTable :is(td, th):first-child,
-.productBook td button {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.page .researchScroll :is(td, th):first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--panel);
-  max-width: 34vw;
+.page .pinnedTable :is(td, th):first-child {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -252,9 +242,6 @@
 .pickLine summary {
   min-height: 44px;
   min-width: 125px;
-}
-.productBar .viewSwitch {
-  order: 2;
 }
 /* Keep the editor and its action visible together in a short landscape view. */
 @media (min-width: 700px) and (max-height: 540px) {
@@ -782,7 +769,7 @@ td[data-label]:before {
   min-height: 40px;
 }
 @media (max-width: 355px) {
-  .page :is(.productBar, .workforceViews) .viewSwitch button,
+  .page .workforceViews .viewSwitch button,
   .page .workforceViews button {
     font-size: 11px;
     padding-inline: 1px;

@@ -1,4 +1,5 @@
 import { Quote } from "lucide-react";
+import type { Ref } from "react";
 import type { Reviews } from "../../engine/renewalReviews";
 import { grouped, pct } from "../../lib/format";
 import { translator } from "../../lib/i18n";
@@ -56,16 +57,18 @@ const copy: Record<Reason, [string, string]> = {
 };
 
 export function CustomerReviews({
+  ref,
   product,
   year,
   reviews,
 }: {
+  ref?: Ref<HTMLElement>;
   product: string;
   year: number;
   reviews: Reviews | null;
 }) {
   return (
-    <section className="box renewalReviews">
+    <section className="box renewalReviews" ref={ref}>
       <h3>{tr("Customer reviews · {0} · {1}", product, year)}</h3>
       {!reviews ? (
         <p>{tr("No renewal reviews for this product in this period.")}</p>
