@@ -1,0 +1,455 @@
+/* Use the whole atlas for panning. Put layer choices at the top and
+   the key, time and zoom controls in a single row at the bottom. */
+.atlas {
+  container-type: size;
+}
+.atlas .terrain {
+  bottom: 0;
+}
+.atlas .terrain:after {
+  bottom: 0;
+}
+.atlas .cartouche,
+.atlas .siteTip {
+  display: none;
+}
+/* Fade the print into the sea where the whole sheet fits on one axis. */
+.mapEdge {
+  position: absolute;
+  transform-origin: 0 0;
+  box-shadow:
+    inset 0 0 76px 28px #a9c1be,
+    inset 0 0 30px 6px #a9c1be;
+}
+@container (height > 490px) and (aspect-ratio < 7 / 10) {
+  .atlas:has(.overview) .cartouche {
+    display: block;
+    inset: 64px 0 auto;
+    padding: 0;
+    transform: none;
+    background: none;
+    border: 0;
+    outline: none;
+    box-shadow: none;
+    color: #233740;
+  }
+  .cartouche small {
+    color: inherit;
+  }
+  .cartouche strong {
+    font-size: 23px;
+    border: 0;
+    margin: 0;
+  }
+  .cartouche span {
+    display: none;
+  }
+}
+.atlas .mapMarkers.compactLabels .site:is(.town, .village):not(.chosen) span {
+  display: none;
+}
+.atlas .mapMarkers.compactLabels .site:is(.town, .village) i {
+  scale: 0.68;
+  opacity: 0.8;
+}
+.atlas .mapMarkers .site.city i {
+  scale: 1;
+}
+.atlas .mapMarkers .site.city span {
+  font-size: calc(13 * var(--map-unit));
+  padding: 3px 7px;
+}
+.atlas .mapMarkers.compactLabels .site.city span {
+  visibility: visible;
+}
+.atlas .layers {
+  inset: 8px 8px auto;
+  max-height: calc(100% - 16px);
+  z-index: 5;
+}
+.atlas:has(.wx-button) .layers {
+  right: 96px;
+}
+.atlas .wx-button,
+.atlas .layerButtons button {
+  min-height: 42px;
+  height: auto;
+  font-size: 12px;
+  padding: 4px 7px;
+  gap: 5px;
+  text-align: left;
+}
+.layerButtons {
+  width: 100%;
+  gap: 5px;
+}
+.layerButtons button {
+  flex: 1 auto;
+}
+.atlas .wx-button {
+  top: 8px;
+  right: 8px;
+  width: 82px;
+}
+.atlas .layers > div {
+  justify-self: start;
+  width: min(390px, 100cqw - 16px);
+  overscroll-behavior: contain;
+}
+.atlas .layers > div button {
+  min-height: 43px;
+}
+.atlas .wx-card,
+.atlas .wx-card.wx-left {
+  inset: 56px 8px auto auto;
+  max-height: calc(100% - 64px);
+  width: min(360px, 100% - 16px);
+  z-index: 4;
+}
+.atlas .wx-heading button {
+  min-height: 38px;
+}
+.atlas .legend,
+.atlas:has(.wx-card.wx-left) .legend {
+  left: 8px;
+  bottom: 8px;
+  right: auto;
+  max-height: calc(100% - 66px);
+  padding: 0 10px;
+  z-index: 3;
+}
+.atlas .legend:has([aria-expanded="true"]) {
+  width: calc(100% - 16px);
+  padding-bottom: 12px;
+  z-index: 4;
+}
+.atlas .legendTitle {
+  min-height: 42px;
+  font-size: 12px;
+  padding: 0;
+  gap: 6px;
+}
+.atlas .zoom,
+.atlas:has(.wx-card:not(.wx-left, .wx-mini)) .zoom {
+  display: flex;
+  right: 8px;
+  bottom: 8px;
+}
+.atlas .zoom button {
+  width: 42px;
+  height: 42px;
+}
+.zoom button + button {
+  border-top: 0;
+  border-left: 1px solid #42506a;
+}
+.mapYear {
+  position: absolute;
+  height: 44px;
+  left: calc(50% - 18px);
+  transform: translateX(-50%);
+  bottom: 8px;
+  padding: 0 10px;
+  gap: 6px;
+  z-index: 2;
+}
+.mapYear[aria-expanded="true"] {
+  color: var(--gold);
+}
+.atlas .prompt {
+  inset: auto 8px 62px;
+  margin: auto;
+  min-height: 42px;
+  max-width: 430px;
+  padding: 7px 10px;
+}
+.atlas button.prompt {
+  background: var(--gold);
+  color: var(--bg);
+  border-color: #9c762d;
+}
+.atlas:has(.timeline, .wx-card:not(.wx-mini)) .prompt {
+  display: none;
+}
+.atlas .timeline {
+  inset: auto 8px 60px;
+  height: auto;
+  max-height: calc(100% - 116px);
+  overflow: auto;
+  gap: 8px;
+  padding: 8px;
+}
+.timeline .modes button {
+  min-height: 36px;
+  padding: 4px 8px;
+}
+.timeline .years {
+  justify-content: center;
+}
+.timeline .readout {
+  height: auto;
+  white-space: normal;
+  overflow: visible;
+  font-variant-numeric: tabular-nums;
+}
+.timeline .readout em {
+  margin: 0;
+  display: block;
+}
+.years input[type="range"] {
+  margin: 0;
+  width: 100%;
+  height: 38px;
+}
+.timeline .historyToggle {
+  padding: 4px 6px;
+  font-size: 11px;
+}
+.atlas .timeline.demographics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 38px;
+}
+.atlas .demographics label {
+  grid-column: 1;
+}
+.atlas .demographics .modes {
+  grid-column: 2;
+  grid-row: 1 / -1;
+}
+.atlas .demographics .exitDemographics {
+  grid-column: 3;
+  grid-row: 1;
+  width: 38px;
+  height: 38px;
+}
+.atlas .demographics select {
+  width: 100%;
+  height: 40px;
+}
+@container (width < 370px) {
+  .atlas .zoom button {
+    width: 37px;
+  }
+  .atlas .mapYear {
+    padding-inline: 8px;
+  }
+  .atlas .wx-button {
+    width: 76px;
+    gap: 3px;
+  }
+  .atlas:has(.wx-button) .layers {
+    right: 89px;
+  }
+  .atlas .layerButtons button {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .atlas .layerButtons button:first-child svg {
+    display: none;
+  }
+  .atlas .layerButtons button:last-child svg:first-child {
+    display: none;
+  }
+}
+@container (height < 370px) {
+  .atlas .prompt {
+    bottom: 57px;
+    min-height: 32px;
+    padding: 5px;
+  }
+  .atlas .prompt h2 {
+    font-size: 12px;
+  }
+  .atlas .layers {
+    top: 4px;
+  }
+  .atlas .wx-button {
+    top: 4px;
+  }
+}
+
+/* Inspect one location at a time. Tabs stay reachable while reading or editing. */
+.atlas .siteTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr 44px;
+  gap: 5px;
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 5px 8px;
+  background: #101725;
+  color: var(--muted);
+  z-index: 7;
+}
+.siteTabs button,
+.capitalChoices button {
+  border-radius: 8px;
+  min-height: 42px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.siteTabs button[aria-pressed="true"],
+.capitalChoices button[aria-pressed="true"] {
+  background: #403225;
+  color: var(--gold);
+}
+.atlas .sitePanel,
+.atlas:has(.mapActions) .sitePanel,
+.atlas .mapActions:has(.actionTitle[aria-expanded="true"]) {
+  display: block;
+  inset: 0;
+  height: auto;
+  max-height: none;
+  width: auto;
+  z-index: 6;
+  background: #172134;
+  border: none;
+  border-radius: 0;
+  scrollbar-gutter: auto;
+  overscroll-behavior: contain;
+}
+.atlas:has(.mapActions) .sitePanel,
+.atlas .mapActions:has(.actionTitle[aria-expanded="true"]) {
+  top: 52px;
+}
+.atlas:has(.mapActions) .sitePanel > .close,
+.atlas .mapActions:has(.actionTitle[aria-expanded="false"]),
+.atlas .mapActions .actionTitle {
+  display: none;
+}
+.atlas .sitePanel {
+  padding: 0 var(--gutter) 18px;
+}
+.atlas .sitePanel h2 {
+  position: sticky;
+  top: 0;
+  min-height: 48px;
+  background: #172134;
+  z-index: 2;
+}
+.atlas .sitePanel > .close {
+  position: sticky;
+  top: 2px;
+  float: right;
+  width: 44px;
+  height: 44px;
+  right: 0;
+  z-index: 3;
+}
+.capitalChoices {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--bg);
+  border-radius: 9px;
+  padding: 3px;
+  margin-bottom: 10px;
+}
+.capitalChoices button {
+  font-size: clamp(11px, 3.2vw, 14px);
+}
+.sitePanel .scope button {
+  flex: 1;
+  min-height: 39px;
+}
+.sitePanel .officeBenefit {
+  flex-wrap: nowrap;
+  justify-content: start;
+}
+.sitePanel .office .primary {
+  min-height: 48px;
+}
+.sitePanel .localRisks {
+  font-size: 13px;
+}
+.atlas .mapActions .actionRow {
+  min-height: 50px;
+  font-size: 14px;
+}
+.atlas .actionContext {
+  padding-top: 12px;
+}
+.atlas .historyArchive {
+  inset: 0;
+  z-index: 8;
+}
+.historyArchive .archiveSheet {
+  overflow: auto;
+}
+.historyArchive .archiveColumns {
+  flex: none;
+  overflow: visible;
+}
+@container (height < 440px) and (width > 490px) {
+  .atlas .layerButtons {
+    flex-direction: column;
+    width: 100%;
+  }
+  .atlas .layers,
+  .atlas:has(.wx-button) .layers {
+    right: auto;
+    width: 142px;
+  }
+  .atlas .prompt {
+    left: auto;
+    right: 8px;
+    width: 25%;
+  }
+  .atlas .mapYear {
+    left: 114px;
+    transform: none;
+  }
+  .atlas .timeline {
+    max-height: calc(100% - 68px);
+    z-index: 6;
+  }
+}
+@container (height < 402px) and (width < 660px) {
+  main:has(+ .kitRail) .atlas div.prompt {
+    display: none;
+  }
+}
+@container (205px <= height < 440px) and (490px < width < 720px) {
+  .atlas .mapYear[aria-expanded="false"] {
+    left: 8px;
+    bottom: 58px;
+  }
+}
+@container (height < 205px) and (width < 660px) {
+  .atlas .mapYear[aria-expanded="false"] {
+    inset: 4px 8px auto auto;
+    transform: none;
+  }
+  .atlas:has(.wx-button) .mapYear[aria-expanded="false"] {
+    right: 96px;
+  }
+}
+@container (height < 440px) and (width <= 490px) {
+  .atlas .prompt {
+    bottom: 56px;
+    left: auto;
+    right: 4px;
+    width: 35%;
+  }
+  .atlas .prompt h2 {
+    font-size: 12px;
+  }
+}
+.atlas .mapActions :is(select, input) {
+  min-height: 42px;
+}
+.priceList {
+  display: grid;
+  gap: 8px;
+}
+.priceList label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 10px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--bg);
+}
+.priceList :is(input[type="range"], small) {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+}

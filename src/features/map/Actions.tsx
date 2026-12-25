@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { usePhone } from "../../components/usePhone";
 import { Repricing } from "../../components/Repricing";
 import { repricingSchedule } from "../../engine/repricing";
 import {
@@ -98,7 +99,8 @@ export function Actions({
   const [section, expand] = useState<(typeof sections)[number][0]>();
   // Keep the open section while navigating, but never carry a draft or
   // purchase confirmation into a different location.
-  const location = typeof look.selected === "number" ? site.id : "province-" + site.area;
+  const location =
+    typeof look.selected === "number" ? site.id : "province-" + site.area;
   const province = tr(world.cities[site.area].label);
   const age =
     ctx.filter?.metric === "age" && dimReady(g, "age")
@@ -468,11 +470,13 @@ function Pricing({
   priceMap,
 }: Pick<Selection, "g" | "line"> & { priceMap?: PriceMap }) {
   const [regions, edit] = useState<number[]>();
+  const phone = usePhone();
   const [renewals, setRenewals] =
     useState<ReturnType<typeof repricingSchedule>>();
   const product = tr(world.lines[line]);
   const x = g.products[line];
   const visible = !!(
+    !phone &&
     regions &&
     priceMap?.markers &&
     x &&
@@ -492,53 +496,56 @@ function Pricing({
         </button>
       </>
     );
-  if (regions && priceMap?.markers)
+  if (regions && priceMap?.markers) {
+    const fields = (
+      <div className={phone ? "priceList" : "provincePrices"}>
+        {world.cities.map((city, i) => {
+          const { x: left, y: top } = priceMap.sites[i];
+          const province = tr(city.label);
+          const value = regions[i];
+          return (
+            <label
+              key={i}
+              style={{
+                left: `calc(${left}px * var(--s))`,
+                top: `calc(${top}px * var(--s))`,
+              }}
+            >
+              <strong>{province}</strong>
+              <b>{adjustment(value)}</b>
+              <input
+                type="range"
+                aria-label={tr("{0} price in {1}", product, province)}
+                aria-valuetext={adjustment(value)}
+                min={Math.round((REGION_MIN - 1) * 100)}
+                max={Math.round((REGION_MAX - 1) * 100)}
+                step={REGION_STEP * 100}
+                value={Math.round((value - 1) * 100)}
+                onChange={(e) => {
+                  const prices = [...regions];
+                  prices[i] = snapRegion(1 + e.target.valueAsNumber / 100);
+                  edit(prices);
+                }}
+              />
+              <small>
+                {money(regionFactor(x, i) * x.base)}
+                {value !== regionFactor(x, i) && " → " + money(value * x.base)}
+              </small>
+            </label>
+          );
+        })}
+      </div>
+    );
     return (
       <>
         <span>
-          {tr("Adjust prices on the map for new policies and renewals.")}
+          {tr(
+            phone
+              ? "Adjust prices for new policies and renewals."
+              : "Adjust prices on the map for new policies and renewals.",
+          )}
         </span>
-        {createPortal(
-          <div className="provincePrices">
-            {world.cities.map((city, i) => {
-              const { x: left, y: top } = priceMap.sites[i];
-              const province = tr(city.label);
-              const value = regions[i];
-              return (
-                <label
-                  key={i}
-                  style={{
-                    left: `calc(${left}px * var(--s))`,
-                    top: `calc(${top}px * var(--s))`,
-                  }}
-                >
-                  <strong>{province}</strong>
-                  <b>{adjustment(value)}</b>
-                  <input
-                    type="range"
-                    aria-label={tr("{0} price in {1}", product, province)}
-                    aria-valuetext={adjustment(value)}
-                    min={Math.round((REGION_MIN - 1) * 100)}
-                    max={Math.round((REGION_MAX - 1) * 100)}
-                    step={REGION_STEP * 100}
-                    value={Math.round((value - 1) * 100)}
-                    onChange={(e) => {
-                      const prices = [...regions];
-                      prices[i] = snapRegion(1 + e.target.valueAsNumber / 100);
-                      edit(prices);
-                    }}
-                  />
-                  <small>
-                    {money(regionFactor(x, i) * x.base)}
-                    {value !== regionFactor(x, i) &&
-                      " → " + money(value * x.base)}
-                  </small>
-                </label>
-              );
-            })}
-          </div>,
-          priceMap.markers,
-        )}
+        {phone ? fields : createPortal(fields, priceMap.markers)}
         <button
           className="primary"
           disabled={
@@ -557,6 +564,7 @@ function Pricing({
         </button>
       </>
     );
+  }
   return (
     <>
       {renewals &&

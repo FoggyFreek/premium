@@ -1,4 +1,6 @@
 import { translator } from "../lib/i18n";
+import { BellOff } from "lucide-react";
+import { usePhone } from "./usePhone";
 import {
   messageNames,
   messageWarning,
@@ -10,14 +12,20 @@ const tr = translator("news");
 
 export function MuteMessage({ kind }: { kind: string }) {
   const muted = useMutedMessages();
+  const phone = usePhone();
+  const label = tr(
+    "Mute “{0}” messages from now on",
+    tr(messageNames.get(kind)!),
+  );
   return (
-    <label className="muteMessage">
+    <label className="muteMessage" title={phone ? label : undefined}>
       <input
         type="checkbox"
         checked={muted.has(kind)}
         onChange={(e) => setMuted(kind, e.target.checked)}
       />
-      {tr("Mute “{0}” messages from now on", tr(messageNames.get(kind)!))}
+      {phone && kind === "achievement" && <BellOff size={17} aria-hidden />}
+      {label}
     </label>
   );
 }

@@ -1,4 +1,5 @@
 import { Metrics } from "../../components/Metrics";
+import { usePhone } from "../../components/usePhone";
 import { RivalRates } from "./RivalRates";
 import { MarketCycle } from "./MarketCycle";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -15,6 +16,7 @@ import {
 } from "recharts";
 import {
   ArrowUpRight,
+  ChevronDown,
   ShieldCheck,
   MapPin,
   Plus,
@@ -174,6 +176,8 @@ function moduleDefaultLimit(spec: ModuleSpec, parent?: Module) {
 }
 
 export function Editor({ line, visible }: { line: number; visible: boolean }) {
+  const phone = usePhone();
+  const [expanded, setExpanded] = useState(false);
   const g = useGame(),
     product = g.products[line],
     avg = market(g, line);
@@ -307,6 +311,12 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     if (product) setRenewals(repricingSchedule(g, line));
     notify(product ? "Changes saved" : "Product launched");
   }
+  const submit = (
+    <button disabled={!ok} className="primary tariffSubmit" onClick={save}>
+      {tr(product ? "Save pricing" : "Launch product")}{" "}
+      <ArrowUpRight size={18} />
+    </button>
+  );
   return (
     <div className="tariff stack">
       <section className="tariffForecast">
@@ -383,46 +393,64 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
             {tr("· Market")} {money(avg)}
           </p>
         </div>
-        <div className="tariffMetrics statCards" aria-live="polite">
-          {metric(
-            "Expected policies",
-            forecast.expectedPolicies,
-            previous.expectedPolicies,
-          )}
-          {metric(
-            "Projected annual direct premium",
-            forecast.expectedPremium,
-            previous.expectedPremium,
-            "money",
-          )}
-          {metric(
-            "Est. loss ratio",
-            forecast.lossRatio,
-            previous.lossRatio,
-            "pct",
-            true,
-            <>
-              <p>
-                {money(forecast.expectedLoss, true)} {tr("expected claims")}
-              </p>
-              {pressure > 0 && (
-                <p>
-                  <span className="amber">
-                    {tr("Replacement costs +")}
-                    {pct(pressure)}
-                  </span>
-                </p>
+        {phone && (
+          <button
+            className="forecastToggle"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {tr("Forecast & market share")}
+            <ChevronDown size={16} />
+          </button>
+        )}
+        {(!phone || expanded) && (
+          <>
+            <div className="tariffMetrics statCards" aria-live="polite">
+              {metric(
+                "Expected policies",
+                forecast.expectedPolicies,
+                previous.expectedPolicies,
               )}
-            </>,
-          )}
-          {metric(
-            "Renewals",
-            forecast.renewalRate === null ? null : forecast.renewalRate * 100,
-            previous.renewalRate === null ? null : previous.renewalRate * 100,
-            "pct",
-          )}
-        </div>
-        <NationalMarket line={line} forecast={forecast} />
+              {metric(
+                "Projected annual direct premium",
+                forecast.expectedPremium,
+                previous.expectedPremium,
+                "money",
+              )}
+              {metric(
+                "Est. loss ratio",
+                forecast.lossRatio,
+                previous.lossRatio,
+                "pct",
+                true,
+                <>
+                  <p>
+                    {money(forecast.expectedLoss, true)} {tr("expected claims")}
+                  </p>
+                  {pressure > 0 && (
+                    <p>
+                      <span className="amber">
+                        {tr("Replacement costs +")}
+                        {pct(pressure)}
+                      </span>
+                    </p>
+                  )}
+                </>,
+              )}
+              {metric(
+                "Renewals",
+                forecast.renewalRate === null
+                  ? null
+                  : forecast.renewalRate * 100,
+                previous.renewalRate === null
+                  ? null
+                  : previous.renewalRate * 100,
+                "pct",
+              )}
+            </div>
+            <NationalMarket line={line} forecast={forecast} />
+          </>
+        )}
       </section>
       <div className="tariffGrid">
         <div className="tariffColumn">
@@ -553,14 +581,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                 {tr("Buyers stop at 50% above market after adjustments.")}
               </p>
             )}
-            <button
-              disabled={!ok}
-              className="primary tariffSubmit"
-              onClick={save}
-            >
-              {tr(product ? "Save pricing" : "Launch product")}{" "}
-              <ArrowUpRight size={18} />
-            </button>
+            {!phone && submit}
             {renewals && (
               <Repricing
                 line={line}
@@ -659,7 +680,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                   ) : (
                     <span>—</span>
                   )}
-                  <span>
+                  <span data-label={tr("Take-up")}>
                     {forecast.expectedPolicies
                       ? pct(100 * (forecast.uptake[m.id] ?? 0))
                       : "—"}
@@ -898,6 +919,16 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
           </section>
         </div>
       </div>
+      {phone && (
+        <div className="priceAction">
+          <div aria-live="polite">
+            <span>{tr(world.lines[line])}</span>
+            <strong>{money(x.base)}</strong>
+            {note && <span className="good">{tr(note)}</span>}
+          </div>
+          {submit}
+        </div>
+      )}
     </div>
   );
 }

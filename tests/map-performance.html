@@ -1,5 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Province zoom benchmark</title>
 <div id="map" style="position:fixed;inset:0"></div>
 <output style="position:fixed;top:0;left:0;z-index:20;background:black;color:white;padding:8px">Loading atlas…</output>
@@ -11,6 +12,7 @@
   import "@fontsource/im-fell-english-sc/latin-400.css";
   import "/src/app/styles/index.css";
   import { Country } from "/src/features/map/Country.tsx";
+  import { phoneQuery } from "/src/components/usePhone.ts";
   import { preloadTerrain } from "/src/features/map/atlas.ts";
   import { republic } from "/src/engine/republic.ts";
   import { game } from "/src/stores/game.ts";
@@ -49,7 +51,9 @@
   const sites = republic(game.seed).sites;
   const { width, height, x, y } = terrain.getBoundingClientRect();
   const cx = x + width / 2, cy = y + height / 2;
-  const base = width / 1200;
+  // Phones fit the capitals to both axes, including in landscape.
+  const phone = matchMedia(phoneQuery).matches;
+  const base = phone ? Math.min(width / 1010, height / 785) : width / 1200;
   const intervals = [];
   let zoom = 1, error = 0;
   output.textContent = "Running 180 frames of wheel input…";

@@ -111,11 +111,13 @@ export function Terrain({
   look,
   stamp,
   camera,
+  phone,
 }: {
   rep: Republic;
   look: Look;
   stamp: number;
   camera: { current: Camera };
+  phone?: boolean;
 }) {
   const fx = useRef<Graphics>(null),
     data = useRef<Graphics>(null),
@@ -143,7 +145,10 @@ export function Terrain({
     settleAt = useRef(0);
   useLayoutEffect(() => {
     drawn.current = 0;
-  }, [rep, look, stamp]);
+  }, [rep, look, stamp, phone]);
+  // Keep the data rings separate at phone overview scale. Animation and
+  // cached ink must use the same radius while a pinch settles.
+  const inkScale = (s: number) => (phone ? Math.max(s, 0.9) : s);
   useTick((tk) => {
     const f = fx.current,
       layer = data.current,
@@ -155,6 +160,7 @@ export function Terrain({
       const { x, y, s, zoom } = pending;
       camera.current.pending = null;
       map.position.set(x, y);
+      markers.classList.toggle("overview", phone && zoom === 1);
       markers.classList.toggle("detailed", zoom >= 1.8);
       // On short screens the same zoom leaves less room between settlements.
       markers.classList.toggle("crowded", s < 1.7 && zoom < 3);
@@ -177,7 +183,7 @@ export function Terrain({
         drawn.current > s * 1.5 ||
         performance.now() >= settleAt.current)
     ) {
-      drawData(layer, rep, game, look, s);
+      drawData(layer, rep, game, look, inkScale(s));
       drawn.current = s;
     }
     time.current += tk.deltaMS / 1000;
@@ -185,10 +191,11 @@ export function Terrain({
       px = 1 / s;
     f.clear();
     // During zoom the cached rings can still be drawn at the previous scale.
-    const ringPx = 1 / drawn.current;
+    const ringScale = inkScale(drawn.current);
+    const ringPx = 1 / ringScale;
     const inside = (site: Site) =>
       look.mode === "year"
-        ? (populationRadius(rep.popAt(site.id, look.t), drawn.current) -
+        ? (populationRadius(rep.popAt(site.id, look.t), ringScale) -
             riskStroke) *
           ringPx
         : Infinity;

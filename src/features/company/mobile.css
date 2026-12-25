@@ -1,0 +1,266 @@
+/* Full-height company setup, with the current choice and launch action
+   anchored below the scrollable options. */
+.companyHub {
+  scroll-padding-block: 96px 76px;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  background: #131c2c;
+  overscroll-behavior: contain;
+}
+.companyNav {
+  padding: 5px var(--gutter) 0;
+  gap: 0 7px;
+  flex-wrap: wrap;
+  z-index: 3;
+}
+.companyNav::after {
+  content: "";
+  flex-basis: 100%;
+}
+.companyNav img {
+  display: block;
+  width: 25px;
+  margin: 0;
+}
+.companyNav strong {
+  font-size: 16px;
+  letter-spacing: 2px;
+}
+.companyNav .languageSelect {
+  gap: 4px;
+}
+.companyHub .languageSelect select {
+  min-height: 40px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 14px;
+}
+.companyNav button {
+  min-width: 38px;
+  min-height: 44px;
+}
+.companyNav button[aria-pressed] {
+  flex: 1 0 28%;
+  order: 1;
+  font-size: clamp(11px, 3.1vw, 14px);
+}
+.companyNav button[aria-pressed] svg {
+  display: none;
+}
+.companyNav button:focus:not(:focus-visible),
+.companyHub .companyNav button:focus-visible {
+  outline: none;
+}
+.companyHub .companyNav button:focus-visible {
+  background: #25334b;
+  border-radius: 6px 6px 0 0;
+}
+.companyBody {
+  max-width: 610px;
+  margin: 0 auto;
+  padding: 16px var(--gutter) 0;
+}
+.companyBody h2 {
+  font-size: clamp(23px, 6vw, 28px);
+}
+.companyFields,
+.logoPicker,
+.mandates,
+.boardActions,
+.boardInputs,
+.boardNote,
+.boardPresets {
+  margin-top: 14px;
+}
+.companyFields {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.companyFields input,
+.boardInputs input[type="number"] {
+  height: 44px;
+  font-size: 16px;
+}
+.companyFields .boardSwitch {
+  margin-top: 5px;
+}
+.boardSwitch button {
+  flex: 1;
+  min-height: 39px;
+  padding-inline: 5px;
+}
+.logoPicker {
+  display: grid;
+  gap: 8px;
+}
+.logoHeading {
+  display: contents;
+}
+.logoGrid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  gap: 6px;
+}
+.logoGrid button {
+  max-height: 62px;
+  width: 100%;
+  padding: 6px;
+}
+.logoColors {
+  grid-row: 3;
+  gap: 4px 10px;
+}
+.companyHub .logoColors label {
+  flex: 1;
+  align-self: stretch;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  gap: 6px;
+  font-weight: 500;
+}
+.companyHub .logoColors input {
+  flex: 0 0 42px;
+  height: 38px;
+}
+.logoColors button {
+  order: 1;
+  flex-basis: 100%;
+}
+.logoColors button:disabled {
+  display: none;
+}
+.mandates {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.mandates button {
+  display: grid;
+  grid-template-columns: 19% minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  padding: 10px 12px;
+  gap: 3px 10px;
+  align-items: center;
+  position: relative;
+}
+.mandates button > div {
+  grid-area: 1 / 3;
+  text-align: right;
+  font-size: 12px;
+}
+.mandates button > div svg {
+  float: none;
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: #382f29;
+  border-radius: 50%;
+}
+.mandates button > svg {
+  display: block;
+  grid-area: 1 / 1 / 3;
+  height: 42px;
+  margin: 0;
+}
+.mandates strong {
+  grid-area: 1 / 2;
+  font-size: 16px;
+}
+.mandates button p {
+  grid-area: 2 / 2;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.mandates b,
+.mandates .targetValue {
+  font-size: 16px;
+}
+.mandates small {
+  grid-area: 2 / 3;
+  align-self: end;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+.boardNote {
+  align-items: start;
+  gap: 10px;
+  padding: 10px;
+}
+.founding .boardActions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: #101725;
+  border-top: 1px solid #344057;
+  padding: 10px var(--gutter) max(10px, env(safe-area-inset-bottom));
+  margin-inline: calc(-1 * var(--gutter));
+  box-shadow: 0 -7px 18px #0a101d55;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+.companyBody .boardSwitch button {
+  min-width: 0;
+}
+.boardActions .boardSwitch {
+  flex: 1 1 150px;
+}
+.boardActions .metrics {
+  container-type: normal;
+  display: flex;
+  gap: 12px;
+  border: none;
+  background: none;
+}
+.boardActions .metrics > div {
+  display: block;
+  padding: 0;
+  outline: none;
+}
+.boardActions .metrics dt {
+  font-size: 11px;
+}
+.boardActions .metrics dd {
+  font-size: 15px;
+}
+.boardActions .primary {
+  min-height: 48px;
+  padding: 8px;
+  gap: 6px;
+  border-radius: 10px;
+}
+.companyBody :is(input, select) {
+  scroll-margin-block: 100px;
+}
+.boardInputs {
+  align-items: end;
+}
+.companyRow {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.companyRow b {
+  grid-column: auto;
+}
+.companyRow strong {
+  grid-column: 2 / -1;
+}
+@media (max-width: 365px) {
+  .boardActions .metrics > div + div,
+  .companyNav .languageSelect svg {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .companyNav {
+    position: static;
+  }
+  .companyBody :is(input, select) {
+    scroll-margin-block: 10px 80px;
+  }
+}

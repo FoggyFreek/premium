@@ -151,7 +151,7 @@ export function Workforce() {
             }}
           >
             {t.map((x, i) => (
-              <tr key={i}>
+              <tr key={i} className="teamRow">
                 <td>
                   {department(i)}
                   <Help label={department(i)}>
@@ -197,13 +197,14 @@ export function Workforce() {
                 <td>
                   <DepartmentEffects game={g} team={i} />
                 </td>
-                <td>
+                <td data-label={tr("Skill")}>
                   {x.skill < 5 && x.skill >= 4.95
                     ? tr("4.9+")
                     : decimal(x.skill, 1)}{" "}
                   / 5{x.count > 0 && <ShareBar share={x.skill / 5} />}
                 </td>
                 <td
+                  data-label={tr("Workload")}
                   className={x.load > g.p.load ? "bad" : ""}
                   title={
                     i === ictTeam && maintaining
@@ -226,6 +227,7 @@ export function Workforce() {
                   )}
                 </td>
                 <td
+                  data-label={tr("Output")}
                   className={efficiency(g, i) < 0.9 ? "bad" : ""}
                   title={tr(
                     "Output per employee including systems and onboarding",
@@ -233,10 +235,13 @@ export function Workforce() {
                 >
                   {Math.round(100 * efficiency(g, i))}%
                 </td>
-                <td className={x.count && x.sick > 0.1 ? "bad" : ""}>
+                <td
+                  data-label={tr("Sick leave")}
+                  className={x.count && x.sick > 0.1 ? "bad" : ""}
+                >
                   {pct(100 * x.sick)}
                 </td>
-                <td>{money(pay(i))}</td>
+                <td data-label={tr("Salary / yr")}>{money(pay(i))}</td>
               </tr>
             ))}
           </Table>

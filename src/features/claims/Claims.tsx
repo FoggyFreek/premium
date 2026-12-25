@@ -292,16 +292,16 @@ export function Claims() {
                   #{q.id}
                   <p>{date(q.day - 1)}</p>
                 </td>
-                <td>{tr(world.lines[q.line])}</td>
-                <td>
+                <td data-label={tr("Line")}>{tr(world.lines[q.line])}</td>
+                <td data-label={tr("Book")}>
                   {q.partner === undefined ? (
                     tr("Own")
                   ) : (
                     <CarrierText>{world.partners[q.partner].name}</CarrierText>
                   )}
                 </td>
-                <td>{city(q.area)}</td>
-                <td>
+                <td data-label={tr("Area")}>{city(q.area)}</td>
+                <td data-label={tr("Claim amount")}>
                   {money(q.amount)}
                   {q.filed !== undefined && (
                     <p>
@@ -311,10 +311,12 @@ export function Claims() {
                   )}
                 </td>
                 {history && (
-                  <td>{q.paid == null ? "—" : scoreMoney(q.paid)}</td>
+                  <td data-label={tr("Paid")}>
+                    {q.paid == null ? "—" : scoreMoney(q.paid)}
+                  </td>
                 )}
-                <td>{q.score}/100</td>
-                <td>
+                <td data-label={tr("Risk")}>{q.score}/100</td>
+                <td data-label={tr("Status")}>
                   {tr(q.status)}
                   {q.legal?.route && <p>{tr(q.legal.route)}</p>}
                   {q.instant && (
@@ -323,7 +325,7 @@ export function Claims() {
                     </p>
                   )}
                 </td>
-                <td>
+                <td data-label={history ? tr("Finding") : undefined}>
                   {history ? (
                     g.interviews?.some((c) => c.claim.id === q.id) ? (
                       <button

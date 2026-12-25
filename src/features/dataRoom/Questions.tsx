@@ -1,3 +1,4 @@
+import { usePhone } from "../../components/usePhone";
 import {
   TrendingUp,
   FileSearch,
@@ -128,20 +129,36 @@ export function Questions({
   rolling: Vec[];
 }) {
   const group = groups.find((g) => g.ids.includes(id))!;
+  const phone = usePhone();
   return (
     <nav className="questions" aria-label={tr("Reports")}>
-      <div className="questionTabs">
-        {groups.map(({ question, icon: Icon, ids }) => (
-          <button
-            key={question}
-            aria-pressed={ids.includes(id)}
-            onClick={() => open(ids[0])}
-          >
-            <Icon size={17} />
-            {tr(question)}
-          </button>
-        ))}
-      </div>
+      {phone ? (
+        <select
+          className="reportQuestion"
+          aria-label={tr("Reports")}
+          value={group.ids[0]}
+          onChange={(e) => open(e.target.value)}
+        >
+          {groups.map(({ question, ids }) => (
+            <option key={question} value={ids[0]}>
+              {tr(question)}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <div className="questionTabs">
+          {groups.map(({ question, icon: Icon, ids }) => (
+            <button
+              key={question}
+              aria-pressed={ids.includes(id)}
+              onClick={() => open(ids[0])}
+            >
+              <Icon size={17} />
+              {tr(question)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="previews">
         {group.ids.map((key) => {
           const Icon = extraIcons[key];

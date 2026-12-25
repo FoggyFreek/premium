@@ -112,7 +112,7 @@ export function OfficeNetwork({ g }: { g: Game }) {
                       </p>
                     )}
                   </td>
-                  <td>
+                  <td data-label={tr("Access")}>
                     <span className="networkAccess">
                       <span aria-hidden="true">
                         <span style={{ width: reach * 100 + "%" }} />
@@ -120,11 +120,17 @@ export function OfficeNetwork({ g }: { g: Game }) {
                       {rounded(100 * reach)}%
                     </span>
                   </td>
-                  <td>{money(officeRent(g, i))}</td>
-                  <td>{rounded(r.policies)}</td>
-                  <td>{money(r.earned)}</td>
-                  <td>{money(r.reported)}</td>
-                  <td>{r.earned ? pct((100 * r.reported) / r.earned) : "—"}</td>
+                  <td data-label={tr("Annual rent")}>
+                    {money(officeRent(g, i))}
+                  </td>
+                  <td data-label={tr("Policies")}>{rounded(r.policies)}</td>
+                  <td data-label={tr("Earned premium")}>{money(r.earned)}</td>
+                  <td data-label={tr("Reported claims")}>
+                    {money(r.reported)}
+                  </td>
+                  <td data-label={tr("Loss ratio")}>
+                    {r.earned ? pct((100 * r.reported) / r.earned) : "—"}
+                  </td>
                 </tr>
               );
             })}

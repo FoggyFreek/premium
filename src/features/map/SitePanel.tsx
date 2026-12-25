@@ -52,6 +52,7 @@ export function SitePanel({
   mode,
   onClose,
   minimize,
+  chooseCapital,
 }: {
   demographic?: DemographicData;
   rep: Republic;
@@ -65,6 +66,7 @@ export function SitePanel({
   mode: Look["mode"];
   onClose: () => void;
   minimize?: () => void;
+  chooseCapital?: (id: number) => void;
 }) {
   const ids = whole
     ? rep.sites.filter((s) => s.area === site.area).map((s) => s.id)
@@ -140,6 +142,21 @@ export function SitePanel({
       <h2>
         <MapPin size={19} /> {whole ? tr(info.label) : site.name}
       </h2>
+      {chooseCapital && (
+        <div className="capitalChoices">
+          {rep.sites
+            .filter((s) => s.kind === "city")
+            .map((s) => (
+              <button
+                key={s.id}
+                aria-pressed={site.id === s.id}
+                onClick={() => chooseCapital(s.id)}
+              >
+                {s.name}
+              </button>
+            ))}
+        </div>
+      )}
       <p>
         {whole
           ? tr("Province · {0} settlements", ids.length)
@@ -215,7 +232,13 @@ export function SitePanel({
           <button
             className="primary"
             disabled={g.cash < g.p["office" + site.area]}
-            onClick={() => dispatch({ kind: "office", city: site.area })}
+            onClick={() => {
+              if (
+                dispatch({ kind: "office", city: site.area }) &&
+                chooseCapital
+              )
+                onClose();
+            }}
           >
             {tr("Open office ·")} {money(g.p["office" + site.area])}
             <ArrowRight size={17} />

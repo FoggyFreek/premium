@@ -1,6 +1,9 @@
 import { useMemo, useRef, useState } from "react";
+import { usePhone } from "../../components/usePhone";
 import {
   LockKeyhole,
+  SlidersHorizontal,
+  ChevronDown,
   CalendarDays,
   RotateCcw,
   ChartLine,
@@ -65,6 +68,8 @@ const ranges = [
 ];
 
 export function Room() {
+  const phone = usePhone();
+  const [filterOpen, setFilterOpen] = useState(false);
   const g = useGame();
   const dataPane = useRef<HTMLElement>(null);
   const [filters, setFilters] = useState<Filters>(() => {
@@ -187,6 +192,21 @@ export function Room() {
   const stamp = (m: Month) => tr(monthLabel(m.m, true));
   return (
     <div className="analytics">
+      {phone && (
+        <button
+          className="filterToggle"
+          aria-expanded={filterOpen}
+          onClick={() => setFilterOpen(!filterOpen)}
+        >
+          <SlidersHorizontal size={16} />
+          {tr("Data room filters")}
+          {filtered && (
+            <b>{filterDims.filter((d) => filters[d]?.length).length}</b>
+          )}
+          <span>{tr(ranges.find((item) => item.n === range)!.label)}</span>
+          <ChevronDown size={16} />
+        </button>
+      )}
       <div
         className="vizFilters"
         role="toolbar"

@@ -15,7 +15,10 @@ import {
   LockKeyhole,
   Check,
   ArrowRight,
+  X,
+  CalendarDays,
 } from "lucide-react";
+import { usePhone } from "../../components/usePhone";
 import { Screen } from "../../lib/screens";
 import { useGame, go, officeFocus } from "../../stores/game";
 import {
@@ -51,6 +54,9 @@ const tr = translator("map");
 const dragThreshold = 4;
 
 export function Country() {
+  const phone = usePhone();
+  const [timeline, showTimeline] = useState(false);
+  const pinch = useRef(0);
   const g = useGame(),
     weather = useWeather(g),
     rep = useMemo(() => countryStatistics(g), [g, g.period, g.seed]),
@@ -64,6 +70,7 @@ export function Country() {
       h: 800,
       pricing: false,
       preview: false,
+      phone,
     }),
     camera = useRef<Camera>({ pending: null, markers: null });
   const [stat, setStat] = useMapSetting(g, "stat"),
@@ -96,7 +103,11 @@ export function Country() {
   const [ready, setReady] = useState(false);
   const frame = () => {
     const { zoom, pan, w, h } = view.current,
-      base = view.current.preview ? Math.min(w / 860, h / 630) : w / 1200,
+      base = view.current.phone
+        ? Math.min(w / 1010, h / 785)
+        : view.current.preview
+          ? Math.min(w / 860, h / 630)
+          : w / 1200,
       s = base * zoom;
     return {
       base,
@@ -115,6 +126,10 @@ export function Country() {
       const center = (extent - span * sc) / 2,
         hi = -start * sc - center,
         lo = extent - (start + size) * sc - center;
+      // The atlas has extra sea on the east side. When fitting by height,
+      // crossing the full-width threshold must not push a centred view west.
+      if (view.current.phone && lo <= hi)
+        return Math.min(Math.max(0, hi), Math.max(Math.min(0, lo), p[i]));
       return lo > hi ? 0 : Math.min(hi, Math.max(lo, p[i]));
     });
   };
@@ -148,6 +163,7 @@ export function Country() {
   }, [rep.sites]);
   useLayoutEffect(() => {
     const r = terrain.current!.getBoundingClientRect();
+    view.current.phone = phone;
     if (view.current.preview !== preview) {
       view.current.preview = preview;
       view.current.zoom = 1;
@@ -156,7 +172,7 @@ export function Country() {
     view.current.w = r.width;
     view.current.h = r.height;
     queueView();
-  }, [preview]);
+  }, [preview, phone]);
   useEffect(() => {
     // Panels overlay the terrain. Only resizing the terrain changes the camera.
     const box = terrain.current!;
@@ -324,6 +340,16 @@ export function Country() {
     setOpen(false);
     select(-1);
   }
+  function chooseSite(id: number) {
+    select(id);
+    setWhole(false);
+    setOpen(false);
+    if (phone) {
+      setHideActions(false);
+      setHideStats(false);
+      setHover(-1);
+    }
+  }
   const watch =
     actions &&
     weather.visible &&
@@ -332,6 +358,41 @@ export function Country() {
     <div
       className={preview ? "atlas choosingHQ" : "atlas"}
       ref={el}
+      onTouchStart={(e) => {
+        if (!phone || e.touches.length !== 2 || !drag.current) return;
+        const a = e.touches[0],
+          b = e.touches[1];
+        pinch.current = Math.hypot(
+          a.clientX - b.clientX,
+          a.clientY - b.clientY,
+        );
+        // A pinch that starts on a city must not also tap it on release.
+        e.currentTarget.setPointerCapture(drag.current.id);
+        drag.current = null;
+        setHover(-1);
+      }}
+      onTouchMove={(e) => {
+        if (!pinch.current || e.touches.length !== 2) return;
+        const a = e.touches[0],
+          b = e.touches[1];
+        const distance = Math.hypot(
+          a.clientX - b.clientX,
+          a.clientY - b.clientY,
+        );
+        const rect = e.currentTarget.getBoundingClientRect();
+        focus(
+          (view.current.zoom * distance) / pinch.current,
+          (a.clientX + b.clientX) / 2 - rect.left,
+          (a.clientY + b.clientY) / 2 - rect.top,
+        );
+        pinch.current = distance;
+      }}
+      onTouchEnd={() => {
+        pinch.current = 0;
+      }}
+      onTouchCancel={() => {
+        pinch.current = 0;
+      }}
       onWheel={(e) => {
         if (view.current.pricing) return;
         // Zoom over the map itself; panels and controls on top of it scroll as usual.
@@ -408,6 +469,10 @@ export function Country() {
         // Capital site IDs match province IDs and provide the city tab.
         select(area);
         setWhole(true);
+        if (phone) {
+          setHideActions(false);
+          setHideStats(false);
+        }
       }}
       onPointerCancel={(e) => {
         if (drag.current?.id === e.pointerId) drag.current = null;
@@ -430,7 +495,13 @@ export function Country() {
             antialias
             background={0xa9c1be}
           >
-            <Terrain rep={rep} look={look} stamp={stamp} camera={camera} />
+            <Terrain
+              rep={rep}
+              look={look}
+              stamp={stamp}
+              camera={camera}
+              phone={phone}
+            />
           </Application>
         )}
       </div>
@@ -448,6 +519,16 @@ export function Country() {
           camera.current.markers = node;
         }}
       >
+        {phone && (
+          <div
+            className="mapEdge"
+            style={{
+              width: atlasBounds.width,
+              height: atlasBounds.height,
+              transform: `scale(var(--s)) translate(${atlasBounds.x}px, ${atlasBounds.y}px)`,
+            }}
+          />
+        )}
         {candidate && (
           <svg
             className="reachRoutes"
@@ -497,11 +578,7 @@ export function Country() {
                 translate: `calc(${site.x}px * var(--s)) calc(${site.y}px * var(--s))`,
                 ...(height && { "--bar-height": height + "px" }),
               }}
-              onClick={() => {
-                select(site.id);
-                setWhole(false);
-                setOpen(false);
-              }}
+              onClick={() => chooseSite(site.id)}
               onPointerEnter={(e) => inspect(e.currentTarget, site.id)}
               onPointerMove={(e) => {
                 if (!e.buttons && hover !== site.id)
@@ -773,6 +850,16 @@ export function Country() {
         g={g}
         policyMax={policies?.max}
       />
+      {phone && !demographic && (
+        <button
+          className="dark mapYear"
+          aria-expanded={timeline}
+          aria-label={tr("Map view") + " · " + yearLabel(t)}
+          onClick={() => showTimeline(!timeline)}
+        >
+          <CalendarDays size={16} /> {yearLabel(t)}
+        </button>
+      )}
       {demographic ? (
         <DemographicControls
           data={demographic}
@@ -783,21 +870,23 @@ export function Country() {
           close={() => showDemographics(false)}
         />
       ) : (
-        <Timeline
-          rep={rep}
-          g={g}
-          stat={statNow}
-          t={t}
-          pub={pub}
-          mode={mode}
-          setMode={setMode}
-          setPick={setPick}
-          setStat={(s) => {
-            setOverlay(undefined);
-            setStat(s);
-          }}
-          area={rep.sites[selected]?.area ?? -1}
-        />
+        (!phone || timeline) && (
+          <Timeline
+            rep={rep}
+            g={g}
+            stat={statNow}
+            t={t}
+            pub={pub}
+            mode={mode}
+            setMode={setMode}
+            setPick={setPick}
+            setStat={(s) => {
+              setOverlay(undefined);
+              setStat(s);
+            }}
+            area={rep.sites[selected]?.area ?? -1}
+          />
+        )
       )}
       {selected < 0 && g.office === -1 && (
         <div className="prompt">
@@ -858,7 +947,29 @@ export function Country() {
           }
         />
       )}
-      {statsHidden && (
+      {phone && actions && (
+        <div className="siteTabs">
+          <button
+            aria-pressed={statsHidden}
+            onClick={() => setHideActions(false)}
+          >
+            {tr("Actions")}
+          </button>
+          <button
+            aria-pressed={!statsHidden}
+            onClick={() => {
+              setHideStats(false);
+              setHideActions(true);
+            }}
+          >
+            {tr("Statistics")}
+          </button>
+          <button aria-label={tr("Close")} onClick={() => select(-1)}>
+            <X size={20} />
+          </button>
+        </div>
+      )}
+      {statsHidden && !phone && (
         <button
           className="dark restoreStats"
           onClick={() => {
@@ -872,6 +983,8 @@ export function Country() {
       )}
       {selected >= 0 && !statsHidden && (
         <SitePanel
+          key={phone ? selected : undefined}
+          chooseCapital={phone && candidate ? chooseSite : undefined}
           minimize={actions ? () => setHideStats(true) : undefined}
           demographic={demographic}
           rep={rep}

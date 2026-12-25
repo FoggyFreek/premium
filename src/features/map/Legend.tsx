@@ -1,4 +1,5 @@
 import { PartnerLogo, rivals } from "../../components/Carrier";
+import { usePhone } from "../../components/usePhone";
 import { useEffect, useState } from "react";
 import { ChartNoAxesColumnIncreasing, ChevronDown } from "lucide-react";
 import { world, type Game } from "../../engine/model";
@@ -46,6 +47,7 @@ export function Legend({
   const [collapsed, setCollapsed] = useState(
     () => !!compact || window.innerWidth <= 1100,
   );
+  const phone = usePhone();
   useEffect(() => {
     const narrow = window.matchMedia("(max-width: 1100px)");
     const resize = () => setCollapsed(!!compact || narrow.matches);
@@ -72,10 +74,14 @@ export function Legend({
               ? metrics[look.demographic.filter.metric]
               : statLabel(stat),
         )}{" "}
-        ·{" "}
-        {look.demographic && look.demographic.filter.metric !== "population"
-          ? tr("Current sample")
-          : yearLabel(t)}{" "}
+        {(!phone || !collapsed) && (
+          <>
+            ·{" "}
+            {look.demographic && look.demographic.filter.metric !== "population"
+              ? tr("Current sample")
+              : yearLabel(t)}{" "}
+          </>
+        )}
         <ChevronDown size={15} />
       </button>
       {!collapsed && (

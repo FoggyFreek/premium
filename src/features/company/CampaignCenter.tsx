@@ -3,6 +3,7 @@ import { Building2, Trophy, Archive, X } from "lucide-react";
 import { archiveStatus, retryArchive, useGame } from "../../stores/game";
 import { sections } from "./sections";
 import { LanguageSelect } from "../../components/LanguageSelect";
+import { usePhone } from "../../components/usePhone";
 import { SetupForm } from "./SetupForm";
 import { Results } from "./Results";
 import { translator } from "../../lib/i18n";
@@ -21,6 +22,7 @@ export function CampaignCenter({
   const g = useGame(),
     [tab, setTab] = useState(initial);
   const ref = useRef<HTMLDialogElement>(null);
+  const phone = usePhone();
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
@@ -39,6 +41,7 @@ export function CampaignCenter({
     >
       <div className="companyNav">
         <img src="/shield.svg" alt="PREMIUM" />
+        {phone && <strong aria-hidden="true">{tr("PREMIUM")}</strong>}
         {sections.map((key, i) => {
           const Icon = icons[i];
           return (
@@ -48,7 +51,7 @@ export function CampaignCenter({
               onClick={() => setTab(key)}
             >
               <Icon size={16} />
-              {tr(key)}
+              {tr(phone && i === 2 ? "History" : key)}
             </button>
           );
         })}

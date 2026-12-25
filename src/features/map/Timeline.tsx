@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { BookOpen } from "lucide-react";
+import { usePhone } from "../../components/usePhone";
 import type { Game } from "../../engine/model";
 import { publicEras } from "../../engine/eraResearch";
 import { HistoryArchive } from "./HistoryArchive";
@@ -41,6 +42,7 @@ export function Timeline({
   area: number;
 }) {
   const [over, setOver] = useState(-1);
+  const phone = usePhone();
   const [archive, setArchive] = useState(false);
   const eras = publicEras(rep, g);
   const series = useMemo(
@@ -60,7 +62,7 @@ export function Timeline({
   }, [rep, pub, g.day]);
   const max = Math.max(...series) * 1.08 || 1,
     min = stat === "population" ? Math.min(...series) * 0.9 : 0;
-  const shown = over >= 0 ? over : t;
+  const shown = !phone && over >= 0 ? over : t;
   const ev = counts[shown];
   const active = eras.filter(
     (e) => e.start <= shown && (e.end === null || e.end > shown),
@@ -116,32 +118,51 @@ export function Timeline({
               </em>
             )}
           </div>
-          <div className="bars">
-            {series.map((v, k) => (
-              <button
-                key={k}
-                className={
-                  (k === t ? "on " : "") + (k >= HISTORY ? "played" : "")
-                }
-                onPointerEnter={() => setOver(k)}
-                onClick={() => setPick(k === pub - 1 ? null : k)}
-                aria-pressed={k === t}
-                aria-label={String(yearLabel(k))}
-              >
-                <span
-                  style={{
-                    height: Math.max(3, ((v - min) / (max - min)) * 100) + "%",
-                  }}
-                />
-                <i>
-                  {counts[k].flood > 0 && <b className="flood" />}
-                  {counts[k].storm > 0 && <b className="storm" />}
-                  {counts[k].fire > 0 && <b className="fire" />}
-                  {counts[k].theft > 0 && <b className="wave" />}
-                </i>
-              </button>
-            ))}
-          </div>
+          {phone ? (
+            <input
+              type="range"
+              min={0}
+              max={pub - 1}
+              value={t}
+              aria-label={tr("Year")}
+              aria-valuetext={String(yearLabel(t))}
+              onChange={(e) =>
+                setPick(
+                  e.target.valueAsNumber === pub - 1
+                    ? null
+                    : e.target.valueAsNumber,
+                )
+              }
+            />
+          ) : (
+            <div className="bars">
+              {series.map((v, k) => (
+                <button
+                  key={k}
+                  className={
+                    (k === t ? "on " : "") + (k >= HISTORY ? "played" : "")
+                  }
+                  onPointerEnter={() => setOver(k)}
+                  onClick={() => setPick(k === pub - 1 ? null : k)}
+                  aria-pressed={k === t}
+                  aria-label={String(yearLabel(k))}
+                >
+                  <span
+                    style={{
+                      height:
+                        Math.max(3, ((v - min) / (max - min)) * 100) + "%",
+                    }}
+                  />
+                  <i>
+                    {counts[k].flood > 0 && <b className="flood" />}
+                    {counts[k].storm > 0 && <b className="storm" />}
+                    {counts[k].fire > 0 && <b className="fire" />}
+                    {counts[k].theft > 0 && <b className="wave" />}
+                  </i>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="axis">
             <span>{yearLabel(0)}</span>
             {pub > HISTORY && (
