@@ -24,9 +24,6 @@
     padding-right: calc(var(--guide-gap) - 10px);
   }
 }
-.screenMenu .boardLink {
-  grid-column: 1 / -1;
-}
 .kitWorkspace:has(.kitRail) .split.narrow {
   grid-template-columns: minmax(185px, 26%) minmax(0, 1fr);
 }
@@ -48,14 +45,8 @@
 .pageHeading:has(.kitToggle) span {
   margin-left: auto;
 }
-.kitAwards svg,
-.kitAwards span,
 .kitLink {
   color: var(--gold);
-}
-.kitAwards span {
-  margin-left: auto;
-  font-size: 11px;
 }
 .kitRail {
   flex: 0 0 clamp(314px, 24vw, 380px);
@@ -334,7 +325,6 @@
 .kitLoss p,
 .kitReading p,
 .kitPreferences p,
-.kitPreferences button,
 .kitPreview p {
   margin-top: 8px;
 }
@@ -865,9 +855,6 @@
   .kitTiles button > svg:first-child {
     right: 7px;
     top: 7px;
-  }
-  .kitAwards span {
-    display: none;
   }
   .kitLoss {
     padding: 10px;

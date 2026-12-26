@@ -1,42 +1,126 @@
-/* Fit the eleven management panels and five reference links in the available height. */
+/* Let the atlas extend behind the toolbar. Keep its controls and other
+   management screens in the free space beside it. */
+.management + .gameWorkspace main:has(> .atlas) {
+  margin-left: calc(-1 * var(--toolbar-width));
+}
+.management
+  + .gameWorkspace
+  .atlas
+  > :is(
+    .cartouche,
+    .legend,
+    .mapActions,
+    .wx-left,
+    .timeline,
+    .historyArchive
+  ) {
+  margin-left: var(--toolbar-width);
+}
+@media (max-width: 960px) {
+  .management + .gameWorkspace .atlas:not(:has(.mapActions)) .sitePanel {
+    margin-left: var(--toolbar-width);
+  }
+}
 .management {
-  padding: 12px 10px;
   container-type: size;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 0;
+  background: none;
+  border: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 4;
 }
-.management nav button,
-.management .sideEnd button {
-  height: min(44px, calc((100cqh - 54px) / 16));
-  margin: 0;
-  gap: 8px;
-  padding: 0 8px;
+.management nav {
+  pointer-events: auto;
+  padding: 6px;
+  background: #151e2ef7;
+  border: 1px solid #455065;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px #0b152d42;
 }
-.management nav > small {
-  padding: 0 8px 8px;
+.management button {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+  width: 42px;
+  height: min(44px, calc((100cqh - 41px) / 11));
 }
-.management .sideEnd {
+.management [data-group-start] {
+  margin-top: 9px;
+}
+.management [data-group-start]::after {
+  content: "";
+  position: absolute;
+  inset: -5px 5px auto;
   border-top: 1px solid var(--line);
-  padding-top: 6px;
-  margin-top: 6px;
 }
-@media (min-width: 761px) and (min-height: 571px) {
-  .management nav [data-group-start] {
-    margin-top: 5px;
-  }
+.management button > svg {
+  width: 20px;
+  height: 20px;
 }
-@container (height < 630px) {
-  .management .boardLink em {
-    display: none;
-  }
+.management .lock {
+  display: block;
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  width: 14px;
+  height: 14px;
+  padding: 1px;
+  background: var(--panel);
+  border-radius: 4px;
+  color: var(--muted);
 }
-@media (min-width: 761px) and (max-width: 960px) {
-  .management {
-    padding-inline: 4px;
-  }
-  .management nav button,
-  .management .sideEnd button {
-    gap: 4px;
-    padding: 0 3px;
-  }
+.management b,
+.headerTools b {
+  position: absolute;
+  right: -3px;
+  top: -1px;
+  min-width: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--bg);
+  background: var(--gold);
+  border-radius: 10px;
+}
+.management button span,
+.headerTools button::after {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  white-space: nowrap;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--bg);
+  border: 1px solid #455065;
+  border-radius: 8px;
+  padding: 9px 12px;
+  box-shadow: 0 4px 14px #0004;
+  pointer-events: none;
+}
+.management button span {
+  left: calc(100% + 15px);
+}
+.management button em {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.headerTools button::after {
+  content: attr(aria-label);
+  top: calc(100% + 8px);
+  right: 0;
+}
+.management button:hover span,
+.management nav:not(:has(button:hover)) button:focus-visible span,
+.headerTools button:hover::after,
+.headerTools:not(:has(button:hover)) button:focus-visible::after {
+  display: block;
 }
 @media (max-width: 760px), (max-height: 570px) {
   #root {
@@ -108,19 +192,12 @@
   width: 44px;
   height: 44px;
 }
-.screenMenu nav,
-.screenMenu .sideEnd {
+.screenMenu nav {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
 }
-.screenMenu .sideEnd {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-.screenMenu nav button,
-.screenMenu .sideEnd button {
+.screenMenu nav button {
   min-height: 48px;
   height: auto;
   padding: 8px;
@@ -130,21 +207,27 @@
 .screenMenu nav .lock {
   display: block;
 }
-.screenMenu .boardLink em {
-  display: none;
-}
 @media (max-width: 360px) {
-  .screenMenu nav button,
-  .screenMenu .sideEnd button {
+  .screenMenu nav button {
     font-size: 12px;
     gap: 4px;
     padding: 6px;
   }
 }
 @media (max-width: 760px) {
-  #root { --header-height: 96px; }
-  .stats strong { font-size: 12px; }
-  .stats small { font-size: 8px; }
-  .stats .financialStat svg { width: 10px; }
-  .finance { left: 50%; }
+  #root {
+    --header-height: 96px;
+  }
+  .stats strong {
+    font-size: 12px;
+  }
+  .stats small {
+    font-size: 8px;
+  }
+  .stats .financialStat svg {
+    width: 10px;
+  }
+  .finance {
+    left: 50%;
+  }
 }

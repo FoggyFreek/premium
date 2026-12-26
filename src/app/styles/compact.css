@@ -17,7 +17,6 @@
   }
 }
 @media (max-width: 465px) {
-
   .brand {
     font-size: 13px;
   }
@@ -33,9 +32,6 @@
   }
   .speed button {
     font-size: 11px;
-  }
-  .settings {
-    width: 24px;
   }
   .atlas .site.city span {
     font-size: calc(11 * var(--map-unit));

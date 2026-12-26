@@ -1,4 +1,5 @@
 // Issuing policies and keeping the book totals in step with them.
+import { recordActivity } from "./activity";
 import { trackBook, trackLapse, trackNew } from "./analytics";
 import {
   applicationRisk,
@@ -163,7 +164,10 @@ export function issue(g: Game, q: Request, start: number, log = true) {
       cost(g, (q.automated ? staffCheckFee : conditionFee) * q.count, "checks");
     const fee = screening?.condition ? 0 : collectionFee(a, q.count);
     if (fee) cost(g, fee, "arrears");
-  } else g.lines[a.line].renewals += a.count;
+  } else {
+    g.lines[a.line].renewals += a.count;
+    recordActivity(g, a, "renewal", a.count);
+  }
   a.renewed = start;
   a.owner = 0;
   a.years++;

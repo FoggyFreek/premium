@@ -24,7 +24,7 @@ export const screenNames: Record<ScreenId, string> = {
   [Screen.Investments]: "Investments",
   [Screen.Partners]: "Partners & offers",
   [Screen.DataRoom]: "Data room",
-  [Screen.Research]: "Research & development",
+  [Screen.Research]: "ICT & projects",
   [Screen.Reinsurance]: "Reinsurance",
   [Screen.Campaigns]: "Campaigns",
 };

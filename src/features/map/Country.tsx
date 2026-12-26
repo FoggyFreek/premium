@@ -28,6 +28,7 @@ import {
   officeNames,
 } from "../../engine/offices";
 import { ClaimPin } from "./ClaimPin";
+import { ActivityBlips } from "./ActivityBlips";
 import { useWeather, WeatherControls, WeatherLayer } from "./Weather";
 import { interviewDue, world } from "../../engine/model";
 import { province } from "../../engine/geo";
@@ -52,6 +53,8 @@ import { translator } from "../../lib/i18n";
 
 const tr = translator("map");
 const dragThreshold = 4;
+const zoomStep = 1.3;
+const minZoom = 1 / zoomStep;
 
 export function Country() {
   const phone = usePhone();
@@ -137,8 +140,8 @@ export function Country() {
     // Fit the capitals beside Actions without losing the player's camera.
     const { pricing, w, h } = view.current;
     if (pricing) {
-      const left =
-        el.current!.querySelector<HTMLElement>(".mapActions")!.offsetWidth + 28;
+      const actions = el.current!.querySelector<HTMLElement>(".mapActions")!;
+      const left = actions.offsetLeft + actions.offsetWidth + 14;
       const s = Math.min((w - left) / 960, h / 660);
       if (s > 0)
         camera.current.pending = {
@@ -282,18 +285,18 @@ export function Country() {
     analysts,
     demographic,
   ]);
-  function fitCountry() {
-    view.current.zoom = 1;
+  function centerView(zoom: number) {
+    view.current.zoom = zoom;
     view.current.pan = [0, 0];
     queueView();
   }
-  // Keep the point under the cursor fixed until we reach the full-width view.
+  // Keep the point under the cursor fixed until the widest overview.
   function focus(z: number, px = view.current.w / 2, py = view.current.h / 2) {
     const { w, h } = view.current,
       v = frame();
-    z = Math.max(1, Math.min(6, z));
+    z = Math.max(minZoom, Math.min(6, z));
     if (z === view.current.zoom || !v.s) return;
-    if (z === 1) return fitCountry();
+    if (z === minZoom) return centerView(minZoom);
     const wx = (px - v.x) / v.s,
       wy = (py - v.y) / v.s,
       ns = v.base * z;
@@ -305,7 +308,8 @@ export function Country() {
     queueView();
   }
   const stamp = extra.rivals || extra.fraudsters ? Math.floor(g.day / 5) : 0;
-  const policies = look.extra.book ? policyBars(g, rep.sites) : null;
+  const policies =
+    look.extra.book && g.office >= 0 ? policyBars(g, rep.sites) : null;
   const tip = hover >= 0 && hover !== look.selected ? rep.sites[hover] : null;
   const tipRef = useRef<HTMLDivElement>(null);
   const anchor = useRef<HTMLButtonElement>(null);
@@ -553,6 +557,9 @@ export function Country() {
           <WeatherLayer forecast={weather} closeOthers={closeForWeather} />
         )}
         {claim && town && <ClaimPin site={town} file={claim} />}
+        {policies && (
+          <ActivityBlips key={g.campaign?.id} g={g} sites={rep.sites} />
+        )}
         {rep.sites.map((site) => {
           const capital = site.kind === "city";
           const reach =
@@ -825,17 +832,17 @@ export function Country() {
       <div className="zoom">
         <button
           title={tr("Zoom in")}
-          onClick={() => focus(view.current.zoom * 1.3)}
+          onClick={() => focus(view.current.zoom * zoomStep)}
         >
           <Plus />
         </button>
         <button
           title={tr("Zoom out")}
-          onClick={() => focus(view.current.zoom / 1.3)}
+          onClick={() => focus(view.current.zoom / zoomStep)}
         >
           <Minus />
         </button>
-        <button title={tr("Fit country")} onClick={fitCountry}>
+        <button title={tr("Fit country")} onClick={() => centerView(1)}>
           <Scan />
         </button>
       </div>

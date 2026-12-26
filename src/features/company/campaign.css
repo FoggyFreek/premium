@@ -305,12 +305,10 @@
   flex: 1;
   overflow-wrap: anywhere;
 }
-.companyRow b,
-.boardLink svg {
+.companyRow b {
   color: var(--gold);
 }
-.companyRow em,
-.boardLink em {
+.companyRow em {
   display: block;
   font-size: 11px;
   margin-top: 3px;

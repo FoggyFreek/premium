@@ -2,7 +2,7 @@ import { Metrics } from "../components/Metrics";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { MessageSettings } from "../components/EventMessages";
 import { useState } from "react";
-import { X } from "lucide-react";
+import { Award, BookOpen, ChevronRight, Trophy, X } from "lucide-react";
 import {
   useGame,
   minutesPerYear,
@@ -35,10 +35,47 @@ import {
   type OpenTopic,
 } from "../features/learning/Guide";
 import { finance, type FinanceDialog } from "../features/learning/lessons";
-import type { Badge, Topic } from "../lib/achievements";
+import { useCareer } from "../stores/career";
+import { milestones, type Badge, type Topic } from "../lib/achievements";
 import { translator } from "../lib/i18n";
 
 const tr = translator("app");
+
+function SettingsLinks({ show }: { show: (name: string) => void }) {
+  const g = useGame();
+  const { earned } = useCareer();
+  return (
+    <div className="settingsLinks">
+      {(
+        [
+          [
+            "Leaderboards",
+            Trophy,
+            <em>
+              {g.campaign?.years}
+              {tr("y ·")} {money(totals(g).profit, true)} {tr("net")}
+            </em>,
+          ],
+          [
+            "Achievements",
+            Award,
+            <em>
+              {milestones.filter((id) => earned[id]).length}/{milestones.length}
+            </em>,
+          ],
+          ["Field guide", BookOpen],
+        ] as const
+      ).map(([name, Icon, detail]) => (
+        <button key={name} aria-label={tr(name)} onClick={() => show(name)}>
+          <Icon size={18} />
+          <span>{tr(name)}</span>
+          {detail}
+          <ChevronRight size={16} />
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function Dialog({
   show,
@@ -131,10 +168,11 @@ export function Dialog({
         )}
         {name === "Game settings" && (
           <>
+            <SettingsLinks show={show} />
             <p>{tr(storageWarning || "Autosaved in this browser.")}</p>
             <LanguageSelect />
             <MessageSettings />
-            <Preferences show={show} />
+            <Preferences />
             <Metrics
               items={[
                 [tr("Seed"), g.seed],
@@ -165,15 +203,17 @@ export function Dialog({
               </p>
             )}
             <div className="endingActions">
-              {sections.map((key, i) => (
-                <button
-                  key={key}
-                  className={i ? "secondary" : "primary"}
-                  onClick={() => show(key)}
-                >
-                  {tr(key)}
-                </button>
-              ))}
+              {sections
+                .filter((key) => key !== "Leaderboards")
+                .map((key, i) => (
+                  <button
+                    key={key}
+                    className={i ? "secondary" : "primary"}
+                    onClick={() => show(key)}
+                  >
+                    {tr(key)}
+                  </button>
+                ))}
             </div>
             {import.meta.env?.DEV && g.campaign?.mode === "sandbox" && (
               <p>{tr("Ctrl + Shift + B opens balance controls.")}</p>

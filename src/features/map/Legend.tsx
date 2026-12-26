@@ -10,6 +10,7 @@ import {
   type Republic,
 } from "../../engine/republic";
 import { AwarenessReport } from "./AwarenessReport";
+import { ActivityKey } from "./ActivityBlips";
 import {
   type Stat,
   type Look,
@@ -160,15 +161,18 @@ export function Legend({
             </>
           )}
           {policyMax !== undefined && (
-            <div className="policyKey">
-              <ChartNoAxesColumnIncreasing size={16} aria-hidden="true" />
-              {policyMax
-                ? tr(
-                    "Your policies today · tallest bar {0}",
-                    rounded(policyMax),
-                  )
-                : tr("No active policies in towns or cities")}
-            </div>
+            <>
+              <div className="policyKey">
+                <ChartNoAxesColumnIncreasing size={16} aria-hidden="true" />
+                {policyMax
+                  ? tr(
+                      "Your policies today · tallest bar {0}",
+                      rounded(policyMax),
+                    )
+                  : tr("No active policies in towns or cities")}
+              </div>
+              <ActivityKey />
+            </>
           )}
           {look.extra.plains && (
             <div>

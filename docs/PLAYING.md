@@ -6,13 +6,15 @@ The figures below use standard settings. In Sandbox, check **Game settings** for
 
 ## Field guide and achievements
 
-Kit introduces each management screen on your first visit. Choose a step to highlight its controls. Close the guide with **×** to give the game the full workspace. To stop automatic introductions, uncheck **Show Kit on first visits** in **Game settings** or **Field guide**. Open **Field guide** to replay any introduction, even with automatic tips off. On compact screens, look under **More**.
+Kit introduces each management screen on your first visit. Choose a step to highlight its controls. Close the guide with **×** to give the game the full workspace. To stop automatic introductions, uncheck **Show Kit on first visits** in **Game settings** or **Field guide**. Open **Game settings → Field guide** to replay any introduction, even with automatic tips off. **Achievements** and **Leaderboards** are also in **Game settings**.
 
 The Field guide and Kit show your company’s balance version. Before you open your headquarters, you can preview the other management screens’ lessons. Once you open it, replay **Country** to compare locations for a regional office. Scroll down to **Reference notes** for details on reputation, campaigns, liability and expansion.
 
 Open **Achievements** to see your milestones and choose a badge to learn how it works. Hard lessons, including first-year bankruptcy, are tracked separately and never count toward the 24 milestones. Achievements, first visits and your guide preference carry over to new companies in this browser. Clearing site data removes them. They have no effect on ranked scores.
 
 ## Country and history
+
+Use **Zoom out** to see a wider area than the starting view. **Fit country** restores the starting zoom and centres the map.
 
 Before opening an office, use **Country → History** to compare the four provinces. Records begin in 1995. At launch the last complete year is 2024. The same seed carries local conditions into play. News can announce an era at the start of a year, while the rates for that year arrive after it closes.
 
@@ -133,7 +135,7 @@ Customer service also builds reputation and prevents monthly complaints, even wh
 
 In **Claims & fraud**, let handlers process the queue or choose **Pay** or **Investigate** on a claim. Stricter screening catches more fraud and flags more honest customers. A fraud-system outage interrupts automatic checks. A partner with claims authority settles on its own schedule. Fraud investigators can automatically investigate queued claims scoring at least 70 and worth at least €1,000. Each check costs the same as a manual investigation. Investigating honest customers hurts reputation. Turn this off in **Review policy**.
 
-To unlock **Instant settlement (STP)** in R&D, complete both paths in either order.
+To unlock **Instant settlement (STP)** in ICT & projects, complete both paths in either order.
 
 - **Policy administration** — Ticket system → Digital claims intake → Automatic coverage check
 - **Fraud detection** — Fraud rules engine → Fraud databank → Sanctions screening
@@ -193,7 +195,7 @@ A catastrophe takes priority for the same peril. Temperatures in the main affect
 
 ## Running the company
 
-**Research & development → Outside specialists** lets you handle each outage yourself, automatically call for breaches and ransomware, or call for every new outage. Each call halves the remaining downtime and costs the displayed fee. Automatic calls skip an incident if paying would leave less cash than the current capital requirement. You can still intervene manually. Maintenance and resilience projects reduce the need for calls.
+**ICT & projects → Outside specialists** lets you handle each outage yourself, automatically call for breaches and ransomware, or call for every new outage. Each call halves the remaining downtime and costs the displayed fee. Automatic calls skip an incident if paying would leave less cash than the current capital requirement. You can still intervene manually. Maintenance and resilience projects reduce the need for calls.
 
 **Workforce** covers ten teams, including Jurists. Recruitment costs seven days of salary and severance costs thirty. New hires start at 75% output and ramp up over 15–60 days depending on HR support. Watch workload, sickness, training and satisfaction. HR improves hiring, development and retention. A resignation that empties a team pauses play.
 
@@ -201,25 +203,25 @@ Staffed departments lose one skill point per year, spread evenly over 365 days. 
 
 Teams starting the day at skill 5 skip paid training and its fee. Skill still declines and HR coaching still applies. Paid training resumes automatically below 5, including after a new hire lowers the average. Annual payroll includes training at the current rate.
 
-**Research & development** covers policy administration, fraud detection, enterprise architecture and the data warehouse. The team works on one item at a time across quarters. No quarterly commitment is required.
+**ICT & projects** covers policy administration, fraud detection, enterprise architecture and the data warehouse. The team works on one item at a time across quarters. No quarterly commitment is required.
 
 - Hover over a card or focus it with the keyboard to see benefits and highlight dependencies. **Needs** counts the direct prerequisites still missing. Select the title for costs and delivery details. **Add to backlog** appears once all prerequisites are delivered, in progress or queued. Each click adds one project. Drag waiting projects or use the arrows to reorder them. Remove waiting items at no cost, starting with dependent projects.
 - Work time is the project's own duration. Delivery includes the wait behind earlier work. Both are in calendar weeks at current capacity. Hiring, skill, onboarding, sickness and disruptions change the estimate.
 - **Sprint capacity** sets the pace for active projects and maintenance sprints from 10% to 150%. When you hire your first developers, the slider starts at **Safe** unless you already chose a pace. It stays where you set it across projects. Overtime speeds up development at the same payroll. Watch **Sprint load** for the projected workload. Above 90% at default settings, developers are more likely to resign and after two weeks sick leave can rise. Click **Safe** to set the slider once to the teal marker, which targets 85% workload. The marker moves as the team changes. Routine maintenance and fixed testing delays keep their normal timing.
 - Wages continue daily, with training charged only below skill 5. The next eligible item starts automatically on the next working day and locks when its fee is paid. With too little cash the team waits and handles routine maintenance. Move a cheaper project up to start it first. Losing all developers preserves progress.
 - A failed check adds one week of rework for projects of up to 10 developer-weeks, two for 11–24 and three for larger projects. The team finishes automatically with no second fee. **The Daily Paper** pauses on delivery and shows the effects, newly unlocked projects and what's next. Continue to resume at the previous speed.
-- Select **Maintenance sprint** in a system to spend five developer-weeks and €25,000 on up to 30 debt reduction and three quality points. Repeat after delivery. Sprints have no annual upkeep. With no active project and an empty backlog, the team switches to routine maintenance at no extra fee. It picks the system with the highest debt and stays on it for 14 days, or until the debt is gone, before choosing again. Starting a project or sprint ends routine maintenance. In R&D, a **Maintenance** chip marks the system being worked on: the current choice for routine maintenance, or the target of a running maintenance sprint. Workforce shows **Maintenance** instead of a workload.
+- Select **Maintenance sprint** in a system to spend five developer-weeks and €25,000 on up to 30 debt reduction and three quality points. Repeat after delivery. Sprints have no annual upkeep. With no active project and an empty backlog, the team switches to routine maintenance at no extra fee. It picks the system with the highest debt and stays on it for 14 days, or until the debt is gone, before choosing again. Starting a project or sprint ends routine maintenance. In ICT & projects, a **Maintenance** chip marks the system being worked on: the current choice for routine maintenance, or the target of a running maintenance sprint. Workforce shows **Maintenance** instead of a workload.
 - Growing policy and archive volumes can overload systems. Spare weeks, successful projects and refactoring reduce debt. Disruptions can block intake, slow claims, interrupt studies or expose customer data. Outside specialists halve remaining outage time.
 - **Network failure (3–10 days)** halves the chance of winning new direct customers and roughly halves claims handling capacity. Fraud checks weaken, analysts work every other day and development slows.
 - **Data breach (7–21 days)** stops direct sales and in-house claim payments for the first half of the outage. **Ransomware (14–35 days)** stops both until recovery. Either incident pauses automatic fraud checks, the Data Room and development throughout. Renewals and independent partner settlements continue.
-- Claims still arrive and count against reserves. Late cases incur follow-up costs and can damage service, reputation and renewals. Plan extra handling capacity for the backlog. A breach costs €25,000 and ransomware costs €75,000, plus €15 per affected customer at standard settings. Check Enterprise Architecture in R&D for the recovery date and the option to call specialists.
-- Check the quarterly impact review in **Claims & fraud** or **R&D** for estimated avoided losses, service, reputation and the 90-day sales forecast. Reputation gains taper above 50 and goodwill fades monthly.
+- Claims still arrive and count against reserves. Late cases incur follow-up costs and can damage service, reputation and renewals. Plan extra handling capacity for the backlog. A breach costs €25,000 and ransomware costs €75,000, plus €15 per affected customer at standard settings. Check Enterprise Architecture in ICT & projects for the recovery date and the option to call specialists.
+- Check the quarterly impact review in **Claims & fraud** or **ICT & projects** for estimated avoided losses, service, reputation and the 90-day sales forecast. Reputation gains taper above 50 and goodwill fades monthly.
 
 **Live news** opens the news archive. Routine requests beside it run down to a default answer. Opening one pauses time while you decide. Repeating a choice also repeats its cost. Reset it under **Game settings → Routine decisions → Ask next time**. **The Daily Paper** pauses for market editions and emergencies.
 
 Check **Mute** on a message to silence future messages of that type across companies in this browser. You still answer the current request. Muted routine requests take their default answer at the deadline. Muted emergencies immediately use **Offer advice**, which costs nothing and slightly lowers your reputation. Muted offers stay available in **Partners & offers**. Muted resignations no longer pause play when a team loses its last employee. The news archive keeps its full history. Restore individual messages under **Game settings → Muted messages**.
 
-**Company timeline** charts capital, profit, cash, policies, reputation and ethics alongside your decisions. Use **Annual reports** for year-end comparisons.
+In the top bar, **Company timeline** charts capital, profit, cash, policies, reputation and ethics alongside your decisions. Use **Annual reports** for year-end comparisons.
 
 ## Data room
 

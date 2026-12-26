@@ -76,7 +76,7 @@ test("muting affects future messages by type and replays the no-cost emergency r
   click("Offer advice");
   assert.equal(ui.queryByText("Continue at 4×"), null);
   mute("Partner offers");
-    assert.ok(messages.mutedHeadline("LexAid · Partnership renewal due"));
+  assert.ok(messages.mutedHeadline("LexAid · Partnership renewal due"));
   click("Dismiss");
   assert.equal(g.offers[0].state, "pending");
   assert.deepEqual(messages.readMutedMessages(), new Set(["oil", "offer"]));
@@ -110,7 +110,7 @@ test("muting affects future messages by type and replays the no-cost emergency r
   assert.deepEqual(played.cards, g.cards);
   assert.deepEqual(played.newsArchive, g.newsArchive);
   act(() => setLanguage("nl"));
-  fireEvent.click(ui.getByTitle("Spelinstellingen"));
+  fireEvent.click(ui.getByRole("button", { name: "Spelinstellingen" }));
   fireEvent.click(
     ui.getByLabelText("Berichten over ‘Olieaanvoer verstoord’ weer tonen"),
   );

@@ -25,8 +25,8 @@ test("the atlas selects a province only on a land click, including after panning
   const ui = render(createElement(Country));
   assert.equal(
     ui.container.querySelector(".layerButtons [aria-expanded]")?.textContent,
-    "Population",
-    "a new game starts with Population and no extra layers",
+    "Population + 1",
+    "a new game starts with Population and one overlay",
   );
   const terrain = ui.container.querySelector(".terrain")!;
   const selection = () =>
@@ -51,7 +51,7 @@ test("the atlas selects a province only on a land click, including after panning
     "offshore clicks leave the panel alone",
   );
 
-  // At minimum zoom, pull Brennick (842, 235) clear of the right panel.
+  // At the starting zoom, pull Brennick (842, 235) clear of the right panel.
   fireEvent.pointerDown(terrain, pointer(700, 400));
   fireEvent.pointerMove(terrain, { ...pointer(400, 400), buttons: 1 });
   fireEvent.pointerUp(terrain, pointer(400, 400));
@@ -61,6 +61,17 @@ test("the atlas selects a province only on a land click, including after panning
   fireEvent.click(ui.getByTitle("Fit country"));
   clickLand(620, 440);
   assert.equal(selection(), "Aurel province", "fit resets the horizontal pan");
+
+  // One extra zoom step moves the east coast inward. Further clicks stop there.
+  fireEvent.click(ui.getByTitle("Zoom out"));
+  clickLand(940, 235);
+  assert.equal(selection(), "Aurel province", "the old coast is now offshore");
+  fireEvent.click(ui.getByTitle("Zoom out"));
+  clickLand(862, 273);
+  assert.equal(selection(), "Brennick province", "the wider view is capped");
+  fireEvent.click(ui.getByTitle("Fit country"));
+  clickLand(620, 440);
+  assert.equal(selection(), "Aurel province");
 
   const town = ui.container.querySelector(".site.town")!;
   fireEvent.pointerDown(town, pointer(400, 200));
@@ -89,6 +100,9 @@ test("the atlas selects a province only on a land click, including after panning
   const layers = () =>
     w.document.querySelector(".layerButtons [aria-expanded]")!;
   fireEvent.click(layers());
+  fireEvent.click(
+    ui.getByRole("checkbox", { name: "Your policies", checked: true }),
+  );
   fireEvent.click(ui.getByRole("radio", { name: "Burglary" }));
   fireEvent.click(ui.getByRole("checkbox", { name: "Flood plains" }));
   ui.unmount();
@@ -98,10 +112,17 @@ test("the atlas selects a province only on a land click, including after panning
   assert.ok(
     returned.getByRole("checkbox", { name: "Flood plains", checked: true }),
   );
+  assert.ok(
+    returned.getByRole("checkbox", { name: "Your policies", checked: false }),
+  );
   returned.unmount();
 
   const store = await import("../src/stores/game");
   store.restart(store.game.seed);
-  render(createElement(Country));
-  assert.equal(layers().textContent, "Population");
+  const fresh = render(createElement(Country));
+  assert.equal(layers().textContent, "Population + 1");
+  fireEvent.click(layers());
+  assert.ok(
+    fresh.getByRole("checkbox", { name: "Your policies", checked: true }),
+  );
 });

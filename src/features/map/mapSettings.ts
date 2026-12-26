@@ -19,7 +19,7 @@ const defaults = {
     plains: false,
     tracks: false,
     hazards: false,
-    book: false,
+    book: true,
     rivals: false,
     fraudsters: false,
   },

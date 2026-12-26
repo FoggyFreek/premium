@@ -1,5 +1,7 @@
 import {
   Settings,
+  ChartGantt,
+  FileChartColumn,
   CalendarDays,
   Pause,
   Wallet,
@@ -162,13 +164,27 @@ export function Header({
           </div>
         </div>
       </div>
-      <button
-        className="settings"
-        title={tr("Game settings")}
-        onClick={() => show("Game settings")}
-      >
-        <Settings size={19} />
-      </button>
+      <div className="headerTools">
+        {(
+          [
+            ["Company timeline", ChartGantt],
+            ["Annual reports", FileChartColumn],
+            ["Game settings", Settings],
+          ] as const
+        ).map(([name, Icon]) => (
+          <button
+            key={name}
+            aria-label={tr(name)}
+            aria-haspopup="dialog"
+            onClick={() => show(name)}
+          >
+            <Icon size={19} />
+            {name === "Annual reports" && g.reports.length > 0 && (
+              <b>{g.reports.length}</b>
+            )}
+          </button>
+        ))}
+      </div>
     </header>
   );
 }

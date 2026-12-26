@@ -160,7 +160,7 @@ export function Terrain({
       const { x, y, s, zoom } = pending;
       camera.current.pending = null;
       map.position.set(x, y);
-      markers.classList.toggle("overview", phone && zoom === 1);
+      markers.classList.toggle("overview", phone && zoom <= 1);
       markers.classList.toggle("detailed", zoom >= 1.8);
       // On short screens the same zoom leaves less room between settlements.
       markers.classList.toggle("crowded", s < 1.7 && zoom < 3);

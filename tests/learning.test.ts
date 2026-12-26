@@ -169,6 +169,7 @@ test("first visits can be hidden or replayed and career awards survive a new com
   assert.ok(guide()?.textContent?.includes("Turn evidence into action"));
   assert.equal(store.game.products[2], null);
   click("Hide guide");
+  click("Game settings");
   click("Field guide");
   assert.ok(ui.getByText("Balance version " + store.game.balanceVersion));
   assert.ok(ui.getByText("Reach another province"));
@@ -206,9 +207,11 @@ test("first visits can be hidden or replayed and career awards survive a new com
   click("Show guide");
   assert.ok(ui.getByText("Acceptance rules"));
   click("Hide guide");
+  click("Game settings");
   click("Achievements");
   assert.ok(ui.getByRole("button", { name: /Open for business.*Earned/ }));
   click("Close");
+  click("Game settings");
   click("Field guide");
   assert.equal(
     (ui.getByLabelText("Show Kit on first visits") as HTMLInputElement).checked,
@@ -219,6 +222,7 @@ test("first visits can be hidden or replayed and career awards survive a new com
   click("Hide guide");
   assert.equal(ui.queryByText("Know your buffer"), null);
   click("Close");
+  click("Game settings");
   click("Field guide");
   click("Replay Products & pricing");
   assert.ok(guide());

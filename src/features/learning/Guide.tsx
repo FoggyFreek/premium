@@ -92,7 +92,7 @@ export function useGuide(screen: ScreenId, show: Show) {
   };
 }
 
-export function Preferences({ show }: { show?: Show }) {
+export function Preferences() {
   const { enabled, warning } = useCareer();
   return (
     <div className="kitPreferences">
@@ -115,12 +115,6 @@ export function Preferences({ show }: { show?: Show }) {
             "Couldn’t save guide settings and achievements. Check browser storage.",
           )}
         </p>
-      )}
-      {show && (
-        <button className="secondary" onClick={() => show("Field guide")}>
-          <BookOpen size={16} />
-          {tr("Field guide")}
-        </button>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { recordActivity } from "./activity";
 import { claimValueFactor } from "./applicationRisk";
 import { partnerCostFactor } from "./hr";
 import type { Contract } from "./insuredValue";
@@ -218,14 +219,20 @@ export function trackBook(g: Game, a: Person, n: number, terms?: Contract) {
     if (!cube.active[l][11 + a.segment]) cube.kClaims[l][i] = cube.kCost[l][i] = 0;
   });
 }
-export const trackNew = (g: Game, a: Person) =>
+export function trackNew(g: Game, a: Person) {
   add(g, a, M.added, a.count, g.contracts[a.id]?.partner ?? -1);
-export const trackLapse = (
+  recordActivity(g, a, "new", a.count);
+}
+export function trackLapse(
   g: Game,
   a: Person,
   count: number,
   partner = a.agency - 1,
-) => count > 0 && add(g, a, M.lapsed, count, partner);
+) {
+  if (count <= 0) return false;
+  add(g, a, M.lapsed, count, partner);
+  recordActivity(g, a, "lapse", count);
+}
 export function trackClaim(
   g: Game,
   a: Person,
@@ -235,6 +242,7 @@ export function trackClaim(
 ) {
   add(g, a, M.claims, 1, partner);
   add(g, a, M.claimed, amount, partner);
+  recordActivity(g, a, "claim", 1);
   if (
     partner >= 0 &&
     g.offers[partner].state === "signed" &&

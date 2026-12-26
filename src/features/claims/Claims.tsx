@@ -122,7 +122,7 @@ export function Claims() {
             </>
           )}
           <button className="secondary" onClick={() => go(Screen.Research)}>
-            {tr("Upgrade in R&D")} <ArrowUpRight size={14} />
+            {tr("Upgrade in ICT & projects")} <ArrowUpRight size={14} />
           </button>
         </Box>
         <Box title={tr("Review policy")}>

@@ -165,7 +165,7 @@ export function Workforce() {
                         "Compliance checks partner invoices and sales. It reduces partner commissions, complaints about delegated sales and the risk of regulatory action.",
                         "Each HR employee supports 20 staff. Skill and sick leave affect recruitment, retention, development and onboarding.",
                         "After {0} days on staff, each investment team member starts giving advice and helps make market forecasts more accurate.",
-                        "Adjust sprint capacity in R&D to change development speed and workload. Click Safe there to give the team time to recover.",
+                        "Adjust sprint capacity in ICT & projects to change development speed and workload. Click Safe there to give the team time to recover.",
                         "Jurists assess liability after coverage checks. Skill improves capacity and settlement accuracy.",
                       ][i],
                       consultantTrainingDays,

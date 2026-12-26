@@ -20,12 +20,14 @@
     line-height: 1.4;
   }
 }
+@media (max-width: 1300px) {
+  .stats svg {
+    display: none;
+  }
+}
 @media (max-width: 1180px) {
   :root {
     --side: 204px;
-  }
-  .stats svg {
-    display: none;
   }
   .stats > div:first-child {
     padding-left: 1.3vw;
@@ -49,8 +51,8 @@
     padding: 0 9px;
     gap: 9px;
   }
-  .settings {
-    width: 45px;
+  .headerTools button {
+    width: 32px;
   }
   .legend {
     font-size: 10px;
@@ -77,14 +79,21 @@
     font-size: calc(9 * var(--map-unit));
   }
 }
+@media (min-width: 761px) and (max-width: 1090px) {
+  .brand {
+    font-size: 0;
+    letter-spacing: 0;
+    width: auto;
+    padding-inline: 14px;
+    gap: 0;
+  }
+  .stats small {
+    letter-spacing: 0.5px;
+  }
+}
 @media (max-width: 960px) {
   :root {
     --side: 148px;
-  }
-  .brand {
-    font-size: 15px;
-    gap: 4px;
-    padding-left: 9px;
   }
   .brand :is(img, svg) {
     width: 23px;
@@ -112,10 +121,6 @@
   .speed button {
     min-width: 23px;
   }
-  .sideEnd button {
-    font-size: 11px;
-    padding: 0 6px;
-  }
   .legend {
     display: none;
   }
@@ -125,7 +130,6 @@
   }
 }
 @media (max-width: 760px) {
-
   header {
     flex-wrap: wrap;
     justify-content: space-around;
@@ -142,9 +146,6 @@
   }
   .date {
     border: 0;
-  }
-  .settings {
-    width: 30px;
   }
   .cartouche {
     left: 15px;

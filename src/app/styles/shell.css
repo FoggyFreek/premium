@@ -62,7 +62,8 @@ header {
 .speed button:not(.on):hover,
 .zoom button:hover,
 .layers button:hover,
-.sideEnd button:hover,
+.headerTools button:hover,
+.settingsLinks button:hover,
 nav button:not(.current):not(:disabled):hover {
   background: #263149;
 }
@@ -163,11 +164,50 @@ nav button:not(.current):not(:disabled):hover {
   vertical-align: middle;
   margin: 0 7px 3px 0;
 }
-.settings {
-  width: 60px;
-  height: 34px;
+.headerTools {
+  display: flex;
+  padding-inline: clamp(6px, 1vw, 18px);
   border-left: 1px solid var(--line);
   color: #c1cada;
+}
+.headerTools button {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 7px;
+}
+.headerTools button,
+.speed button,
+.management button {
+  transition-property: background-color, color, filter;
+}
+.settingsLinks {
+  border-radius: 10px;
+  border: 1px solid #35475e;
+  background: #162134;
+  overflow: hidden;
+}
+.settingsLinks button {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.settingsLinks button + button {
+  border-top: 1px solid var(--line);
+}
+.settingsLinks button:focus-visible {
+  outline-offset: -2px;
+}
+.settingsLinks span {
+  color: var(--text);
+  margin-right: auto;
+}
+.settingsLinks em,
+.settingsLinks svg:last-child {
+  color: var(--muted);
+  font-size: 12px;
 }
 aside {
   display: flex;
@@ -180,12 +220,7 @@ aside {
   background: linear-gradient(180deg, #161e2e, var(--bg));
   border-right: 1px solid #293447;
 }
-nav > small {
-  display: block;
-  padding: 0 13px 15px;
-}
-nav button,
-.sideEnd button {
+nav button {
   display: flex;
   justify-content: flex-start;
   width: 100%;
@@ -228,14 +263,6 @@ nav b {
   margin-left: auto;
   font-size: 11px;
   color: var(--gold);
-}
-.sideEnd {
-  margin-top: 16px;
-}
-.sideEnd button {
-  font-size: 13px;
-  height: 35px;
-  color: #a8b4c8;
 }
 .financialStat {
   text-align: left;

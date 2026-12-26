@@ -155,7 +155,7 @@ export function App() {
           show("Financial statement");
         }}
       />
-      <Sidebar show={show} />
+      <Sidebar />
       <div className="gameWorkspace">
         {screen === Screen.Country ? <InterviewModal /> : <InterviewNotice />}
         <Resignations g={g} />

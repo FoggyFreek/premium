@@ -18,19 +18,25 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
       closePath() {}
     },
   });
-  const company = startCompany({ mode: "sandbox", name: "Test", years: 5 }, 70, "nav");
+  const company = startCompany(
+    { mode: "sandbox", name: "Test", years: 5 },
+    70,
+    "nav",
+  );
   act(company, { kind: "office", city: 0 });
   window.localStorage.setItem(saveKey, serializeGame(company));
   window.sessionStorage.setItem("premium:panel", "10");
   const {
     render,
     fireEvent,
+    within,
     cleanup,
     act: updateUI,
   } = await import("@testing-library/react");
   t.after(cleanup);
   const { App } = await import("../src/app/App");
-  const { telemetry, reviewProduct, reviewClaims } = await import("../src/stores/game");
+  const { telemetry, reviewProduct, reviewClaims } =
+    await import("../src/stores/game");
   const ui = render(createElement(App));
   const heading = () => ui.getByRole("heading", { level: 1 }).textContent;
   assert.equal(heading(), "Campaigns");
@@ -44,14 +50,20 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
     "Investments",
     "Partners & offers",
     "Data room",
-    "Research & development",
+    "ICT & projects",
     "Reinsurance",
     "Campaigns",
   ];
-  const order = [0, 1, 6, 10, 2, 3, 9, 5, 4, 8, 7];
+  const order = [0, 7, 1, 6, 10, 2, 3, 9, 4, 8, 5];
   assert.deepEqual(
     Array.from(buttons, (b) => b.getAttribute("aria-label")),
     order.map((id) => labels[id]),
+  );
+  assert.deepEqual(
+    Array.from(buttons)
+      .filter((button) => button.hasAttribute("data-group-start"))
+      .map((button) => button.getAttribute("aria-label")),
+    ["Products & pricing", "Underwriting & compliance", "Workforce"],
   );
   for (let id = 1; id < labels.length; id++) {
     const button = buttons[order.indexOf(id)];
@@ -74,20 +86,42 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   assert.equal(ui.queryByLabelText("Complaints by cause"), null);
   updateUI(() => reviewProduct(2));
   assert.equal(heading(), "Products & pricing");
-  assert.equal(ui.container.querySelectorAll(".box.list button")[2].getAttribute("aria-pressed"), "true");
+  assert.equal(
+    ui.container
+      .querySelectorAll(".box.list button")[2]
+      .getAttribute("aria-pressed"),
+    "true",
+  );
   const metric = () => (ui.getByLabelText("Metric") as HTMLSelectElement).value;
   for (const area of [0, -1]) {
     updateUI(() => reviewClaims(2, area));
     assert.equal(heading(), "Data room");
     assert.equal(metric(), "frequency");
     assert.ok(ui.getByRole("button", { name: /^Product, Bike/ }));
-    assert.ok(ui.getByRole("button", { name: area === 0 ? /^Province, Aurel/ : "Province, All" }));
+    assert.ok(
+      ui.getByRole("button", {
+        name: area === 0 ? /^Province, Aurel/ : "Province, All",
+      }),
+    );
     fireEvent.click(buttons[order.indexOf(10)]);
   }
   fireEvent.click(buttons[order.indexOf(7)]);
   assert.ok(ui.getByRole("button", { name: "Product, All" }));
   assert.equal(metric(), "earned");
   fireEvent.click(buttons[order.indexOf(10)]);
+
+  const header = within(ui.getByRole("banner"));
+  for (const name of ["Company timeline", "Annual reports"]) {
+    fireEvent.click(header.getByRole("button", { name }));
+    assert.ok(ui.getByRole("dialog", { name }));
+    fireEvent.click(ui.getByRole("button", { name: "Close" }));
+  }
+  fireEvent.click(header.getByRole("button", { name: "Game settings" }));
+  const settings = within(ui.getByRole("dialog", { name: "Game settings" }));
+  for (const name of ["Leaderboards", "Achievements", "Field guide"]) {
+    assert.ok(settings.getByRole("button", { name }));
+  }
+  fireEvent.click(settings.getByRole("button", { name: "Close" }));
 
   // jsdom has no viewport or native modal implementation.
   const resize = (compact: boolean) =>
@@ -112,8 +146,8 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
     Array.from(screens, (b) => b.getAttribute("aria-label")),
     order.map((id) => labels[id]),
   );
-  assert.equal(menu.querySelectorAll(".sideEnd button").length, 5);
-  assert.ok(menu.querySelector('[aria-label="Achievements"]'));
+  assert.equal(menu.querySelectorAll("button").length, labels.length + 1);
+  assert.ok(header.getByRole("button", { name: "Annual reports" }));
   fireEvent.click(screens[order.indexOf(8)]);
   assert.equal(menu.open, false);
   assert.equal(heading(), labels[8]);
