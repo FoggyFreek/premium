@@ -12,12 +12,6 @@ import { createChartWindow } from "./chartWindow";
 test("muting affects future messages by type and replays the no-cost emergency response", async (t) => {
   const w = createChartWindow();
   t.after(() => w.close());
-  w.HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  w.HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-  };
   let now = 0;
   t.mock.method(performance, "now", () => now);
   let advance!: () => void;
@@ -111,6 +105,7 @@ test("muting affects future messages by type and replays the no-cost emergency r
   assert.deepEqual(played.newsArchive, g.newsArchive);
   act(() => setLanguage("nl"));
   fireEvent.click(ui.getByRole("button", { name: "Spelinstellingen" }));
+  click("Gedempte berichten");
   fireEvent.click(
     ui.getByLabelText("Berichten over ‘Olieaanvoer verstoord’ weer tonen"),
   );

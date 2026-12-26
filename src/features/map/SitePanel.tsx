@@ -45,7 +45,6 @@ export function SitePanel({
   g,
   site,
   whole,
-  setWhole,
   t,
   pub,
   stat,
@@ -59,7 +58,6 @@ export function SitePanel({
   g: Game;
   site: Site;
   whole: boolean;
-  setWhole: (b: boolean) => void;
   t: number;
   pub: number;
   stat: Stat;
@@ -176,22 +174,6 @@ export function SitePanel({
             : yearLabel(t)}
         </time>
       </p>
-      <div className="scope" role="group" aria-label={tr("Statistics area")}>
-        <button
-          aria-pressed={!whole}
-          className={!whole ? "on" : ""}
-          onClick={() => setWhole(false)}
-        >
-          {site.name}
-        </button>
-        <button
-          aria-pressed={whole}
-          className={whole ? "on" : ""}
-          onClick={() => setWhole(true)}
-        >
-          {tr("{0} province", info.name)}
-        </button>
-      </div>
       <div className="siteReading">
         {demographic ? (
           <DemographicReading data={demographic} scope={scope} />

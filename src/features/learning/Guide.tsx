@@ -92,11 +92,16 @@ export function useGuide(screen: ScreenId, show: Show) {
   };
 }
 
-export function Preferences() {
+export function Preferences({ compact = false }: { compact?: boolean }) {
   const { enabled, warning } = useCareer();
   return (
-    <div className="kitPreferences">
+    <div className={compact ? "kitSwitch" : "kitPreferences"}>
       <label>
+        {compact && (
+          <svg width="30" height="27" aria-hidden="true">
+            <use href="#kit-fox" />
+          </svg>
+        )}
         <input
           type="checkbox"
           checked={enabled}
@@ -106,7 +111,9 @@ export function Preferences() {
       </label>
       <p>
         {tr(
-          "Replay any introduction from the Field guide. Achievements stay on across companies in this browser.",
+          compact
+            ? "Replay introductions in the Field guide."
+            : "Replay any introduction from the Field guide. Achievements stay on across companies in this browser.",
         )}
       </p>
       {warning && (

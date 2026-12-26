@@ -25,11 +25,12 @@ export function initializeLanguage() {
   applyLanguage(english ? "en" : "nl");
 }
 
-export function LanguageSelect() {
+export function LanguageSelect({ showLabel = false }: { showLabel?: boolean }) {
   const language = useSyncExternalStore(subscribeLanguage, getLanguage);
   return (
     <label className="languageSelect">
-      <Languages size={16} aria-hidden />
+      <Languages size={showLabel ? 19 : 16} aria-hidden />
+      {showLabel && tr("Language")}
       <select
         aria-label={tr("Language")}
         value={language}

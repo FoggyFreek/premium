@@ -7,6 +7,13 @@ export function createChartWindow() {
     pretendToBeVisual: true,
   });
   const { window } = dom;
+  // jsdom supports the open attribute but does not implement modal dialogs.
+  window.HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  window.HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
   Object.assign(globalThis, {
     window,
     document: window.document,

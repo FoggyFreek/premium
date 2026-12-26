@@ -420,7 +420,6 @@ test("all seven layers have records, trends and consistent denominators across t
         rep,
         site,
         whole,
-        setWhole() {},
         t,
         pub: HISTORY,
         stat: "travelDisruption",

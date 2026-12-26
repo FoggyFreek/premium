@@ -485,16 +485,14 @@
   gap: 5px;
   justify-content: center;
 }
-.modes button,
-.scope button {
+.modes button {
   font-size: 12px;
   padding: 5px 12px;
   border-radius: 5px;
   border: 1px solid #455065;
   color: var(--muted);
 }
-.modes button.on,
-.scope button.on {
+.modes button.on {
   background: var(--gold);
   border-color: var(--gold);
   color: #131b2b;
@@ -632,12 +630,6 @@
   font-size: 11px;
   line-height: 1.45;
   margin-bottom: 6px;
-}
-.scope {
-  display: flex;
-  gap: 6px;
-  margin: 10px 0;
-  font-weight: 600;
 }
 .sitePanel .localRisks {
   display: flex;

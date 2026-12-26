@@ -30,7 +30,7 @@ test("the atlas selects a province only on a land click, including after panning
   );
   const terrain = ui.container.querySelector(".terrain")!;
   const selection = () =>
-    ui.container.querySelector('.scope [aria-pressed="true"]')?.textContent;
+    ui.container.querySelector(".sitePanel h2")?.textContent?.trim();
   const pointer = (x: number, y: number) => ({
     pointerId: 1,
     isPrimary: true,
@@ -43,11 +43,11 @@ test("the atlas selects a province only on a land click, including after panning
     fireEvent.pointerUp(terrain, pointer(x, y));
   }
   clickLand(620, 440);
-  assert.equal(selection(), "Aurel province");
+  assert.equal(selection(), "Aurel District");
   clickLand(1100, 600);
   assert.equal(
     selection(),
-    "Aurel province",
+    "Aurel District",
     "offshore clicks leave the panel alone",
   );
 
@@ -55,30 +55,37 @@ test("the atlas selects a province only on a land click, including after panning
   fireEvent.pointerDown(terrain, pointer(700, 400));
   fireEvent.pointerMove(terrain, { ...pointer(400, 400), buttons: 1 });
   fireEvent.pointerUp(terrain, pointer(400, 400));
-  assert.equal(selection(), "Aurel province", "panning keeps the panel open");
+  assert.equal(selection(), "Aurel District", "panning keeps the panel open");
   clickLand(542, 235);
-  assert.equal(selection(), "Brennick province");
+  assert.equal(selection(), "Brennick");
   fireEvent.click(ui.getByTitle("Fit country"));
   clickLand(620, 440);
-  assert.equal(selection(), "Aurel province", "fit resets the horizontal pan");
+  assert.equal(selection(), "Aurel District", "fit resets the horizontal pan");
 
   // One extra zoom step moves the east coast inward. Further clicks stop there.
   fireEvent.click(ui.getByTitle("Zoom out"));
   clickLand(940, 235);
-  assert.equal(selection(), "Aurel province", "the old coast is now offshore");
+  assert.equal(selection(), "Aurel District", "the old coast is now offshore");
   fireEvent.click(ui.getByTitle("Zoom out"));
   clickLand(862, 273);
-  assert.equal(selection(), "Brennick province", "the wider view is capped");
+  assert.equal(selection(), "Brennick", "the wider view is capped");
   fireEvent.click(ui.getByTitle("Fit country"));
   clickLand(620, 440);
-  assert.equal(selection(), "Aurel province");
+  assert.equal(selection(), "Aurel District");
+
+  assert.equal(ui.queryByRole("group", { name: "Statistics area" }), null);
+  const city = ui.getByRole("button", { name: "Aurel" });
+  fireEvent.click(city);
+  assert.equal(selection(), "Aurel");
+  clickLand(620, 440);
+  assert.equal(selection(), "Aurel District");
 
   const town = ui.container.querySelector(".site.town")!;
   fireEvent.pointerDown(town, pointer(400, 200));
   fireEvent.pointerUp(town, pointer(400, 200));
   assert.equal(
     selection(),
-    "Aurel province",
+    "Aurel District",
     "marker presses bypass province selection",
   );
   fireEvent.click(town);
@@ -95,7 +102,7 @@ test("the atlas selects a province only on a land click, including after panning
   );
   // At 1.3x with a 300px pan, the point (400, 200) is now at (640, 140).
   clickLand(640, 140);
-  assert.equal(selection(), "Highfold province");
+  assert.equal(selection(), "Highfold");
 
   const layers = () =>
     w.document.querySelector(".layerButtons [aria-expanded]")!;

@@ -1,6 +1,6 @@
 import { numberLocale } from "../../lib/i18n";
 import { useState } from "react";
-import { Clock, ChevronUp, ChevronDown } from "lucide-react";
+import { Clock, ChevronUp, ChevronDown, Repeat2 } from "lucide-react";
 import { events, type Card } from "../../engine/model";
 import { MuteMessage } from "../../components/EventMessages";
 import { useMutedMessages } from "../../stores/messages";
@@ -121,42 +121,59 @@ export function ResponseOptions({ card }: { card: Card }) {
 export function StandingResponses() {
   const g = useGame();
   const saved = Object.entries(g.standing);
-  if (!saved.length) return null;
   return (
-    <section className="standingResponses">
-      <h3>{tr("Routine decisions")}</h3>
-      {saved.map(([type, instruction]) => {
-        const spec = events.cards[+type];
-        const cost =
-          events.choices[instruction.choice].cost *
-          g.p.responseCost *
-          spec.impact;
-        return (
-          <div key={type}>
-            <div>
-              <strong>{tr(spec.title)}</strong>
-              <p>
-                {tr(spec.options[instruction.choice])} ·{" "}
-                {tr(
-                  cost === 0
-                    ? "No cost"
-                    : (cost > 0 ? "Pay " : "Earn ") +
-                        money(Math.abs(cost)) +
-                        " each time",
-                )}{" "}
-                {tr("· Repeated")} {instruction.uses}×
-              </p>
+    <details>
+      <summary>
+        <Repeat2 size={19} />
+        {tr("Routine decisions")}
+        <em>{saved.length || tr("None")}</em>
+        <ChevronDown size={17} />
+      </summary>
+      <div className="standingResponses">
+        {!saved.length && (
+          <p>
+            {tr(
+              "Choose to repeat a response when a routine request arrives. You can stop repeating it here.",
+            )}
+          </p>
+        )}
+        {saved.map(([type, instruction]) => {
+          const spec = events.cards[+type];
+          const cost =
+            events.choices[instruction.choice].cost *
+            g.p.responseCost *
+            spec.impact;
+          return (
+            <div key={type}>
+              <div id={`response-${type}`}>
+                <strong>{tr(spec.title)}</strong>
+                <p>
+                  {tr(spec.options[instruction.choice])} ·{" "}
+                  {cost === 0
+                    ? tr("No cost")
+                    : tr(
+                        cost > 0 ? "Pay {0} each time" : "Earn {0} each time",
+                        money(Math.abs(cost)),
+                      )}{" "}
+                  ·{" "}
+                  <span>{tr("Repeated {0}×", grouped(instruction.uses))}</span>
+                </p>
+              </div>
+              <button
+                className="secondary"
+                aria-describedby={`response-${type}`}
+                disabled={!!g.ending}
+                onClick={() =>
+                  dispatch({ kind: "forgetResponse", type: +type })
+                }
+              >
+                {tr("Ask next time")}
+              </button>
             </div>
-            <button
-              className="secondary"
-              onClick={() => dispatch({ kind: "forgetResponse", type: +type })}
-            >
-              {tr("Ask next time")}
-            </button>
-          </div>
-        );
-      })}
-    </section>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 

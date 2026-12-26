@@ -1,8 +1,7 @@
 import { Metrics } from "../components/Metrics";
-import { LanguageSelect } from "../components/LanguageSelect";
-import { MessageSettings } from "../components/EventMessages";
+import { GameSettings } from "./GameSettings";
 import { useState } from "react";
-import { Award, BookOpen, ChevronRight, Trophy, X } from "lucide-react";
+import { X } from "lucide-react";
 import {
   useGame,
   minutesPerYear,
@@ -11,71 +10,29 @@ import {
   dispatch,
   archiveStatus,
   retryArchive,
-  telemetry,
-  storageWarning,
 } from "../stores/game";
 import { money, date, scoreMoney, grouped } from "../lib/format";
 import { balance } from "../engine/model";
 import { NewsArchive } from "../features/news/NewsArchive";
 import { Findings } from "../components/Findings";
-import { StandingResponses } from "../features/news/Decisions";
 import { Statement, type Section } from "../features/finance/Statement";
 import { SolvencyBreakdown } from "../features/finance/SolvencyBreakdown";
-import { sections } from "../features/company/sections";
-import { totals, result } from "../engine/campaign";
+import { result } from "../engine/campaign";
 import { AnnualReports } from "../features/finance/AnnualReports";
 import { CompanyTimeline } from "../features/company/CompanyTimeline";
 import { ShareScore } from "../features/company/SharedScores";
 import { Collection } from "../features/learning/Collection";
 import {
   GuideIndex,
-  Preferences,
   FinanceGuide,
   BankruptcyLesson,
   type OpenTopic,
 } from "../features/learning/Guide";
 import { finance, type FinanceDialog } from "../features/learning/lessons";
-import { useCareer } from "../stores/career";
-import { milestones, type Badge, type Topic } from "../lib/achievements";
+import type { Badge, Topic } from "../lib/achievements";
 import { translator } from "../lib/i18n";
 
 const tr = translator("app");
-
-function SettingsLinks({ show }: { show: (name: string) => void }) {
-  const g = useGame();
-  const { earned } = useCareer();
-  return (
-    <div className="settingsLinks">
-      {(
-        [
-          [
-            "Leaderboards",
-            Trophy,
-            <em>
-              {g.campaign?.years}
-              {tr("y ·")} {money(totals(g).profit, true)} {tr("net")}
-            </em>,
-          ],
-          [
-            "Achievements",
-            Award,
-            <em>
-              {milestones.filter((id) => earned[id]).length}/{milestones.length}
-            </em>,
-          ],
-          ["Field guide", BookOpen],
-        ] as const
-      ).map(([name, Icon, detail]) => (
-        <button key={name} aria-label={tr(name)} onClick={() => show(name)}>
-          <Icon size={18} />
-          <span>{tr(name)}</span>
-          {detail}
-          <ChevronRight size={16} />
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function Dialog({
   show,
@@ -99,15 +56,8 @@ export function Dialog({
     [search, filter] = useState("");
   const financeTopic = finance[name as FinanceDialog];
   const finalScore = name === g.ending && g.campaign ? result(g) : undefined;
-  function download() {
-    const link = document.createElement("a");
-    link.download = "premium-" + g.seed + ".json";
-    link.href = URL.createObjectURL(
-      new Blob([telemetry()], { type: "application/json" }),
-    );
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  }
+  if (name === "Game settings")
+    return <GameSettings show={show} close={close} />;
   return (
     <div
       className="veil"
@@ -165,60 +115,6 @@ export function Dialog({
         )}
         {name === "Achievements" && (
           <Collection open={openTopic} initial={badge} />
-        )}
-        {name === "Game settings" && (
-          <>
-            <SettingsLinks show={show} />
-            <p>{tr(storageWarning || "Autosaved in this browser.")}</p>
-            <LanguageSelect />
-            <MessageSettings />
-            <Preferences />
-            <Metrics
-              items={[
-                [tr("Seed"), g.seed],
-                [tr("Balance version"), g.balanceVersion],
-                [tr("Game mode"), tr(g.campaign?.mode)],
-                [tr("Years"), g.p.years],
-              ]}
-            />
-            <button className="secondary" onClick={download}>
-              {tr("Export playtest telemetry")}
-            </button>
-            <StandingResponses />
-            <h3>{g.campaign?.name}</h3>
-            <Metrics
-              items={[
-                [tr("Cumulative net profit"), scoreMoney(totals(g).profit)],
-                [tr("Underwriting profit"), scoreMoney(totals(g).underwriting)],
-                [tr("Active policies"), grouped(g.policies)],
-              ]}
-            />
-            {g.campaign?.mode === "ranked" && (
-              <p>
-                {tr(
-                  g.reports.some((r) => r.premium <= 0)
-                    ? "Unranked · A year ended without earned premiums."
-                    : "Earn premiums each year and finish with active policies and positive underwriting profit to rank.",
-                )}
-              </p>
-            )}
-            <div className="endingActions">
-              {sections
-                .filter((key) => key !== "Leaderboards")
-                .map((key, i) => (
-                  <button
-                    key={key}
-                    className={i ? "secondary" : "primary"}
-                    onClick={() => show(key)}
-                  >
-                    {tr(key)}
-                  </button>
-                ))}
-            </div>
-            {import.meta.env?.DEV && g.campaign?.mode === "sandbox" && (
-              <p>{tr("Ctrl + Shift + B opens balance controls.")}</p>
-            )}
-          </>
         )}
         {name === "Field guide" && (
           <div className="kitGuideContent">

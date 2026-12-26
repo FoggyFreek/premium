@@ -203,9 +203,6 @@
 .dialog > h3 {
   overflow-wrap: anywhere;
 }
-.dialog .kitPreferences {
-  clear: both;
-}
 .responseOptions button {
   min-height: 46px;
 }

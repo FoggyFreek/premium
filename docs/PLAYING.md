@@ -2,7 +2,7 @@
 
 [Setup and ranked scoring](../README.md) · [Data room](#data-room) · [Partners](#partners-and-reviews) · [Prevention](#prevention-campaigns) · [Finances](#financial-statements)
 
-The figures below use standard settings. In Sandbox, check **Game settings** for your world seed and balance version.
+The figures below use standard settings. Open **Game settings → Game details** to see your company results, world seed and balance version.
 
 ## Field guide and achievements
 

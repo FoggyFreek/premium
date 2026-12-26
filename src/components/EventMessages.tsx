@@ -1,5 +1,5 @@
 import { translator } from "../lib/i18n";
-import { BellOff } from "lucide-react";
+import { BellOff, ChevronDown } from "lucide-react";
 import { usePhone } from "./usePhone";
 import {
   messageNames,
@@ -33,29 +33,42 @@ export function MuteMessage({ kind }: { kind: string }) {
 export function MessageSettings() {
   const muted = useMutedMessages();
   return (
-    <section className="mutedMessages">
-      <h3>{tr("Muted messages")}</h3>
-      {!muted.size && <p>{tr("No event messages are muted.")}</p>}
-      {[...muted].map((kind) => {
-        const name = tr(messageNames.get(kind)!);
-        return (
-          <div key={kind}>
-            {name}
-            <button
-              className="secondary"
-              aria-label={tr("Unmute {0}", name)}
-              onClick={() => setMuted(kind, false)}
-            >
-              {tr("Unmute")}
-            </button>
-          </div>
-        );
-      })}
+    <>
+      <details>
+        <summary>
+          <BellOff size={19} />
+          {tr("Muted messages")}
+          <em>{muted.size || tr("None")}</em>
+          <ChevronDown size={17} />
+        </summary>
+        <div className="mutedMessages">
+          {!muted.size && (
+            <p>
+              {tr("To mute a type of message, select Mute when it appears.")}
+            </p>
+          )}
+          {[...muted].map((kind) => {
+            const name = tr(messageNames.get(kind)!);
+            return (
+              <div key={kind}>
+                {name}
+                <button
+                  className="secondary"
+                  aria-label={tr("Unmute {0}", name)}
+                  onClick={() => setMuted(kind, false)}
+                >
+                  {tr("Unmute")}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </details>
       {messageWarning && (
         <p role="alert" className="bad">
           {tr("Couldn’t save message settings. Check browser storage.")}
         </p>
       )}
-    </section>
+    </>
   );
 }

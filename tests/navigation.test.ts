@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { createChartWindow } from "./chartWindow";
 import { act } from "../src/engine/actions";
 import { startCompany } from "../src/engine/campaign";
+import { events } from "../src/engine/model";
 import { saveKey, serializeGame } from "../src/stores/save";
 
 test("management panels restore the saved tab and retain their telemetry IDs", async (t) => {
@@ -24,6 +25,7 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
     "nav",
   );
   act(company, { kind: "office", city: 0 });
+  company.standing[0] = { choice: 0, uses: 3 };
   window.localStorage.setItem(saveKey, serializeGame(company));
   window.sessionStorage.setItem("premium:panel", "10");
   const {
@@ -35,7 +37,7 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   } = await import("@testing-library/react");
   t.after(cleanup);
   const { App } = await import("../src/app/App");
-  const { telemetry, reviewProduct, reviewClaims } =
+  const { game, telemetry, reviewProduct, reviewClaims } =
     await import("../src/stores/game");
   const ui = render(createElement(App));
   const heading = () => ui.getByRole("heading", { level: 1 }).textContent;
@@ -118,12 +120,38 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   }
   fireEvent.click(header.getByRole("button", { name: "Game settings" }));
   const settings = within(ui.getByRole("dialog", { name: "Game settings" }));
-  for (const name of ["Leaderboards", "Achievements", "Field guide"]) {
+  for (const name of [
+    "Leaderboards",
+    "Achievements",
+    "Field guide",
+    "Company history",
+    "New company",
+  ]) {
     assert.ok(settings.getByRole("button", { name }));
   }
+  const details = settings.getByText("Game details").closest("details")!;
+  assert.equal(details.open, false);
+  fireEvent.click(settings.getByText("Game details"));
+  assert.equal(details.open, true);
+  assert.ok(settings.getByText(String(company.seed)));
+  assert.ok(
+    settings.getByRole("button", { name: "Export playtest telemetry" }),
+  );
+  fireEvent.click(settings.getByText("Game details"));
+  fireEvent.click(settings.getByText("Routine decisions"));
+  assert.ok(settings.getByText(events.cards[0].title));
+  assert.ok(settings.getByText(/Repeated 3×/));
+  fireEvent.click(settings.getByRole("button", { name: "Ask next time" }));
+  assert.equal(settings.queryByText(events.cards[0].title), null);
+  assert.deepEqual(game.standing, {});
+  const { logs } = JSON.parse(telemetry());
+  const decision = logs.findLast(
+    (entry: { kind: string }) => entry.kind === "decision",
+  );
+  assert.deepEqual(decision.action, { kind: "forgetResponse", type: 0 });
   fireEvent.click(settings.getByRole("button", { name: "Close" }));
 
-  // jsdom has no viewport or native modal implementation.
+  // jsdom has no viewport.
   const resize = (compact: boolean) =>
     updateUI(() => {
       media.matches = compact;
@@ -133,12 +161,6 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   const dock = ui.getByRole("navigation", { name: "Quick access" });
   assert.equal(dock.querySelectorAll("button").length, 5);
   const menu = ui.container.querySelector("dialog")!;
-  menu.showModal = () => {
-    menu.open = true;
-  };
-  menu.close = () => {
-    menu.open = false;
-  };
   fireEvent.click(ui.getByRole("button", { name: "More" }));
   assert.equal(menu.open, true);
   const screens = menu.querySelectorAll("nav button");

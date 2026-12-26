@@ -366,13 +366,11 @@
   padding: 0;
   margin-top: 12px;
 }
-.dialog:has(> :is(.kitLoss, .kitPreferences, .kitFinanceHeader)):not(
-    .annualDialog
-  ),
+.dialog:has(> :is(.kitLoss, .kitFinanceHeader)):not(.annualDialog),
 .dialog.kitDialog {
   padding: 22px;
 }
-.dialog:has(> :is(.kitLoss, .kitPreferences)) > h2,
+.dialog:has(> .kitLoss) > h2,
 .kitDialog > h2 {
   margin: 0 32px 0 0;
 }
@@ -383,7 +381,7 @@
   max-height: 90dvh;
 }
 .kitDialog .close,
-.dialog:has(> :is(.kitLoss, .kitPreferences)) .close {
+.dialog:has(> .kitLoss) .close {
   top: 18px;
   right: 16px;
   height: 34px;

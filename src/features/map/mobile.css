@@ -346,10 +346,6 @@
 .capitalChoices button {
   font-size: clamp(11px, 3.2vw, 14px);
 }
-.sitePanel .scope button {
-  flex: 1;
-  min-height: 39px;
-}
 .sitePanel .officeBenefit {
   flex-wrap: nowrap;
   justify-content: start;

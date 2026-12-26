@@ -75,7 +75,7 @@ The active company autosaves in this browser and reloads paused. Starting over a
 
 Saves and local standings belong to the browser profile and site origin. A different port, including Vite's preview port, has separate storage. Clearing site data removes local records but leaves shared scores online.
 
-For a reproducible playtest, choose **Game settings → Export playtest telemetry**. Use that download with the matching engine version, replacing the example path below.
+For a reproducible playtest, choose **Game settings → Game details → Export playtest telemetry**. Use that download with the matching engine version, replacing the example path below.
 
 ```sh
 npm run playtest -- path/to/premium-42.json

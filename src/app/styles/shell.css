@@ -63,7 +63,6 @@ header {
 .zoom button:hover,
 .layers button:hover,
 .headerTools button:hover,
-.settingsLinks button:hover,
 nav button:not(.current):not(:disabled):hover {
   background: #263149;
 }
@@ -180,34 +179,6 @@ nav button:not(.current):not(:disabled):hover {
 .speed button,
 .management button {
   transition-property: background-color, color, filter;
-}
-.settingsLinks {
-  border-radius: 10px;
-  border: 1px solid #35475e;
-  background: #162134;
-  overflow: hidden;
-}
-.settingsLinks button {
-  width: 100%;
-  padding: 12px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gold);
-}
-.settingsLinks button + button {
-  border-top: 1px solid var(--line);
-}
-.settingsLinks button:focus-visible {
-  outline-offset: -2px;
-}
-.settingsLinks span {
-  color: var(--text);
-  margin-right: auto;
-}
-.settingsLinks em,
-.settingsLinks svg:last-child {
-  color: var(--muted);
-  font-size: 12px;
 }
 aside {
   display: flex;

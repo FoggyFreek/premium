@@ -998,7 +998,6 @@ export function Country() {
           g={g}
           site={rep.sites[selected]}
           whole={whole}
-          setWhole={setWhole}
           t={t}
           pub={pub}
           stat={statNow}
