@@ -60,7 +60,7 @@ export function advanceOffers(g: Game) {
   refreshOffers(g);
   let available = analysisPaused(g) ? 0 : g.teams[3].count;
   for (const [i, o] of g.offers.entries()) {
-    if (g.day === o.arrives) {
+    if (g.day === o.arrives && o.state === "pending") {
       publishOffer(g, i);
       news(g, world.partners[i].name + " · A new portfolio offer is available");
     }

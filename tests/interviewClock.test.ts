@@ -70,6 +70,8 @@ test("claim decisions and later findings resume their own clock speed only on cl
   assert.equal(store.speed, 0);
   store.closeInterviewFile();
   assert.equal(store.speed, 4);
+  // An offer can arrive on the same day and independently block the clock.
+  if (store.opportunity >= 0) store.closeOpportunity();
   now += 411;
   advance();
   assert.equal(g.day, coverage.claim.day + 1);

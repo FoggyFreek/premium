@@ -27,6 +27,11 @@ test("the reset retires prior autosaves and logs, then saves the new company", a
   storage.setItem("premium:save:6", raw);
   storage.setItem("premium:save:7", "lz:" + LZ.compressToUTF16(raw));
   storage.setItem("premium:log:7", '[{"kind":"decision","day":0}]');
+  storage.setItem(
+    "premium:save:15",
+    JSON.stringify({ ...old, saveVersion: 15 }),
+  );
+  storage.setItem("premium:log:15", '[{"kind":"decision","day":0}]');
   storage.setItem("premium:preferences", "keep");
   sessionStorage.setItem("premium:panel", "10");
   const store = await import("../src/stores/game");
@@ -34,7 +39,13 @@ test("the reset retires prior autosaves and logs, then saves the new company", a
   assert.equal(store.game.office, -1);
   assert.equal(store.game.day, 0);
   assert.equal(sessionStorage.getItem("premium:panel"), null);
-  for (const key of ["premium:save:6", "premium:save:7", "premium:log:7"])
+  for (const key of [
+    "premium:save:6",
+    "premium:save:7",
+    "premium:log:7",
+    "premium:save:15",
+    "premium:log:15",
+  ])
     assert.equal(storage.getItem(key), null);
   assert.equal(storage.getItem("premium:preferences"), "keep");
   assert.equal(

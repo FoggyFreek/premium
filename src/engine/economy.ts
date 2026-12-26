@@ -300,13 +300,19 @@ export function economicHistory(
   return archive;
 }
 
+export function yearCostPressure(
+  { index, pressure }: Readonly<Year>,
+  line: number,
+) {
+  return (
+    (index - 1) * 100 + (pressure.lines.includes(line) ? pressure.points : 0)
+  );
+}
+
 export function costPressure(
   g: { seed: number; period: number },
   line: number,
   period = g.period,
 ) {
-  const { index, pressure } = economicYear(g.seed, period);
-  return (
-    (index - 1) * 100 + (pressure.lines.includes(line) ? pressure.points : 0)
-  );
+  return yearCostPressure(economicYear(g.seed, period), line);
 }

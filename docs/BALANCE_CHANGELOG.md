@@ -1347,3 +1347,38 @@ Run `node scripts/bench.mjs --keep --seeds 24 --only "Sales offices|Managed, his
 | Liability, LexAid and training | 0.34 → 0.23 | −0.26 → −0.35 | 27,673 → 28,037 | 3 → 2 |
 
 The direct control matched exactly on net profit, underwriting and policy count across all seeds. The demand review bot follows Sales offices everywhere until the first plan choice. It compares estimated customer volume times the premium left after commission and estimated claims. It earned more net profit on 18 of 24 seeds, but median net profit remained negative. These trials measure bot choices and do not estimate human win rates.
+
+## 0.77.0 How sellers built their portfolios
+
+Previously the generator reserved a fixed share of eligible households, set a tariff to achieve the seller’s target loss ratio and sized groups to reach a premium budget. It reconstructed prior premiums with a fixed 0.96 multiplier per year. Inflation already applied to the tariff at publication.
+
+Each seller now samples potential buyers and competes for them in every year of its track record. The configured share and premium budget set the audience and group size at market parity. The seller passes through half of small gaps between its target and the market, tapering toward a 25% markup or discount for extreme targets. This calibration applies before the player’s reputation and plan adjustments. Sales and renewals use the same price response as live partners. The last year’s customers form the book, and their expected claims determine the loss ratio at the actual offer price. The target margin can be missed.
+
+The history uses archived inflation, claim cost pressures, demand and price sensitivity, the line’s cycle and risk forecasts from preceding years. The annual reconstruction uses a fixed sample of household risks. For initial offers arriving in 2026 the 2025 row uses known launch conditions. Later tenders use completed years. Historical claims still include sampling noise and seller reporting bias. The purchase price now follows general inflation too. Save version 16 includes historical policy counts and relative tariffs.
+
+### First offers over 50 seeds
+
+Run `node --import tsx scripts/partnerOrigins.ts` with the same script on 0.76.0 and 0.77.0. Open the Aurel office on seeds 1–50 with no products or purchases. Advance the normal daily simulation through the last first-round offer and use live rival prices on each arrival day. Each column gives the median except for the count of offers reaching the rejection threshold. No offer was empty in either run.
+
+| Seller | Tariff / market | At least 150% | Policies | Annual premium | Expected loss ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LexAid | 136.3% → 111.1% | 20 → 0 | 7,058.5 → 6,948 | €648,903 → €511,918 | 38.9% → 49.6% |
+| StudyGo | 182.5% → 115.7% | 38 → 0 | 1,885.5 → 2,512.5 | €418,271 → €356,239 | 45.6% → 69.0% |
+| Coast Guild | 132.6% → 110.7% | 18 → 0 | 1,824 → 1,506.5 | €696,276 → €461,629 | 56.5% → 69.4% |
+| Veritas | 127.4% → 107.3% | 15 → 0 | 590 → 612.5 | €540,133 → €475,705 | 82.7% → 95.7% |
+| Harbour Mutual | 104.2% → 103.9% | 0 → 0 | 3,425 → 3,265 | €419,527 → €395,234 | 77.3% → 78.5% |
+| Velora | 251.7% → 118.5% | 50 → 0 | 1,298 → 1,844 | €478,810 → €316,267 | 41.0% → 87.3% |
+
+### Three-year companies
+
+Run `node scripts/bench.mjs --keep --seeds 24 --only "Sales offices|Managed, history four|Liability, LexAid and training"` on each version. The 24 matched seeds per strategy start with the official challenge seed. The table shows medians and qualifying €1M finishes. The direct-only control changes because the households reserved by sellers also change. Households outside those books remain eligible for direct sales.
+
+| Strategy | Net €M | Underwriting €M | Final policies | Hits |
+| --- | ---: | ---: | ---: | ---: |
+| HQ only | −0.24 → 0.03 | −0.71 → −0.40 | 15,493 → 15,978 | 2 → 1 |
+| Managed, history four | 1.29 → 1.49 | 0.57 → 0.97 | 37,043 → 39,540 | 14 → 14 |
+| Sales offices everywhere | −0.24 → 0.03 | −0.71 → −0.45 | 15,493 → 15,978 | 1 → 0 |
+| Sales offices, demand review | −0.21 → 0.05 | −0.43 → −0.31 | 19,025 → 18,708 | 2 → 1 |
+| Sales offices, no partners | 0.03 → −0.13 | −0.43 → −0.42 | 16,992 → 16,974 | 2 → 1 |
+| Sales offices, negotiate | −0.23 → 0.04 | −0.65 → −0.43 | 15,621 → 15,937 | 1 → 0 |
+| Liability, LexAid and training | 0.23 → 0.25 | −0.35 → −0.36 | 28,037 → 29,084 | 2 → 2 |

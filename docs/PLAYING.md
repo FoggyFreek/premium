@@ -285,6 +285,10 @@ Compliance checks partner invoices and delegated sales. At full effectiveness, n
 
 You can earn premiums without launching a direct product. **Partners & offers** includes LexAid (liability), StudyGo (student travel), Coast Guild (Saltmere homes), Veritas (Brennick cars), Harbour Mutual (contents) and Velora (e-bikes).
 
+Open **Track records** to see how many policies the seller held each year and how its tariff compared with the market. Customers bought and renewed at those prices. The final row gives the number of policies you can buy. Compare the policy count with premium income to see whether growth came from new customers or higher prices. Inflation and the product’s market cycle can change the premium even when the customer count stays flat.
+
+Sellers balance expected claims and their target margin against competing tariffs. A seller facing high claims costs may have cut its margin to keep customers. Check the estimated loss ratio and commission before signing. Your opening tariff can differ from the last historical tariff because it reflects current market conditions and your reputation.
+
 LexAid approaches you on day one. At 50 reputation and default settings you pay 12% of the book's original annual premium once when you sign. LexAid also charges 8% of earned premium for distribution. Delegating acceptance adds 3 percentage points and delegating claims adds 5. If you use outside jurists and let LexAid handle acceptance alone, your commission starts at 11% before negotiation.
 
 Your game seed determines which other partner approaches you between days 14 and 28. After that, expect one offer every 120 days at most under default settings. A partner can skip its turn while an agreement or its policies are still active.

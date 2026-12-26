@@ -6,7 +6,7 @@ import { act } from "../src/engine/actions";
 import { create } from "../src/engine/model";
 import { partnerOutlook } from "../src/engine/partners";
 import { tick } from "../src/engine/tick";
-import { pct } from "../src/lib/format";
+import { grouped, pct } from "../src/lib/format";
 
 test("the partner desk lets an insurer review and change future terms without a direct product", async (t) => {
   const { window } = new JSDOM("<!doctype html><body></body>", {
@@ -113,6 +113,15 @@ test("the partner desk lets an insurer review and change future terms without a 
   assert.equal(document.activeElement, records);
   assert.ok(ui.getByRole("tabpanel", { name: "Track records" }));
   assert.ok(ui.getByRole("columnheader", { name: "Loss ratio" }));
+  assert.ok(ui.getByRole("columnheader", { name: "Policies" }));
+  const last = game.offers[0].history.at(-1)!;
+  const cells = ui.getByText(String(last.year)).closest("tr")!.cells;
+  assert.equal(cells[1].textContent, grouped(game.offers[0].policies));
+  assert.equal(cells[2].textContent, pct(100 * last.tariffRatio));
+  const seller = ui.getByRole("button", { name: "About Seller’s tariff" });
+  fireEvent.click(seller);
+  assert.match(ui.getByRole("tooltip").textContent!, /buy or renew/);
+  fireEvent.click(seller);
   fireEvent.keyDown(records, { key: "Home" });
   assert.equal(document.activeElement, services);
   assert.ok((acceptance() as HTMLInputElement).checked);

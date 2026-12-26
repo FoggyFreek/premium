@@ -67,7 +67,7 @@ Read [the simulation guide](docs/SIMULATION.md) for daily stage order, state own
 | Weather and events        | `weather`, `temperature`, `events`                                        | `weather`, `decisions`                                             |
 | Shared engine helpers     | `core`, `formulas`, `state`, `posting`                                    | `architecture`, `engine`, `refusals`                               |
 | Products and pricing      | `productResearch`, `coverage`, `moduleBook`, `underwriting`               | `pricing`, `coverage`, `specialist`, `demand`                      |
-| Applications and partners | `policies`, `renewals`, `partners`, `partnerReach`, `partnerDeals`, `partnerAnalysis` | `underwriting`, `partners`, `partnerDemand`, `partnerUI`, `accounting` |
+| Applications and partners | `policies`, `renewals`, `partners`, `partnerOrigins`, `partnerReach`, `partnerDeals`, `partnerAnalysis` | `underwriting`, `partners`, `partnerOrigins`, `partnerDemand`, `partnerUI`, `accounting` |
 | Claims and disputes       | `claims`, `settlement`, `assessment`, `interviews`, `interviewImpact`     | `claimStreams`, `coverage`, `interviews`, `interviewUI`            |
 | Accounts and treaties     | `accounts`, `performance`, `statement`, `reinsurance`, `review`           | `accounting`, `statement`, `reinsurance`, `performance`            |
 | Data room and studies     | `studies`, `analytics`, `cohorts`, `triangle`, `recommendations`          | `analytics`, `filters`, `triangle`, `dataRoom`                     |

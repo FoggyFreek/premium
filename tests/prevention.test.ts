@@ -179,6 +179,8 @@ test("all six partner-only portfolios support targeted prevention without changi
         g.book.find(
           (i) =>
             g.contracts[i].partner === id &&
+            // Compare the same contract throughout the two-week campaign.
+            (i % 365 < g.day || i % 365 >= g.day + 14) &&
             (r.segment < 0 || g.agents[i].segment === r.segment),
         )!
       ];

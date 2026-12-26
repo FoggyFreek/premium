@@ -570,13 +570,33 @@ function TrackRecords({ id }: { id: number }) {
             : !g.teams[3].count && tr("Hire an analyst for diligence.")}
         </p>
       )}
-      <Table head={["Year", "Premium", "Claims", "Loss ratio"]}>
+      <Table
+        head={[
+          "Year",
+          "Policies",
+          "Tariff / market",
+          "Premium",
+          "Claims",
+          "Loss ratio",
+        ]}
+        headerActions={{
+          "Tariff / market": (
+            <Help label={tr("Seller’s tariff")}>
+              {tr(
+                "The seller’s tariff compared with the market in that year. Customers chose whether to buy or renew at that price. The last row shows the policies offered to you.",
+              )}
+            </Help>
+          ),
+        }}
+      >
         {o.history.map((r) => (
           <tr key={r.year}>
             <td>{r.year}</td>
+            <td>{grouped(r.policies)}</td>
+            <td>{pct(100 * r.tariffRatio)}</td>
             <td>{money(r.premium)}</td>
             <td>{money(r.claims)}</td>
-            <td>{pct((100 * r.claims) / r.premium)}</td>
+            <td>{r.premium ? pct((100 * r.claims) / r.premium) : "—"}</td>
           </tr>
         ))}
       </Table>

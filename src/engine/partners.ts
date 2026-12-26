@@ -6,7 +6,6 @@ import { partnerCostFactor, partnerOversight } from "./hr";
 // them an authorised agent or managing general agent; every service adds commission.
 import type { Game, Person, Product, Claim } from "./model";
 import {
-  expectation,
   trackLapse,
   timeline,
   partnerVec,
@@ -42,8 +41,11 @@ import {
   roleOf,
   release,
 } from "./partnerAgreements";
-import { world, random, type Params, clamp, normal } from "./core";
+import { world, random, type Params } from "./core";
+import { costPressure, economicHistory } from "./economy";
 import { marketFrequency, quote } from "./formulas";
+import { sellerBook } from "./partnerOrigins";
+import { republic } from "./republic";
 import { news, complain, cost } from "./posting";
 import { underwrite, issue, adjustBook } from "./policies";
 import { settle } from "./settlement";
@@ -61,12 +63,6 @@ export type PartnerReview = {
   plan: PartnerPlan;
   decision?: PartnerPlan;
 };
-// Careful households with a clean record score high; the partner's selection leans on it.
-const quality = (a: Person) =>
-  (a.care - 1) / 0.2 -
-  0.6 * a.prior -
-  (a.missed >= 2 ? 0.5 : 0) -
-  (a.verified ? 1 : 0);
 
 // The partner's own product, as it stands in the offer or the signed agreement.
 export function partnerTerms(
@@ -102,106 +98,42 @@ function secondOffer(seed: number) {
 
 export function createOffers(seed: number, p: Params, agents: Person[]) {
   const rng = { rng: (seed ^ 0x2f6b1c3d) >>> 0 || 1 };
+  const archive = economicHistory(republic(seed), 0);
   const second = secondOffer(seed);
   const arrivals = world.partners.map((_, i) =>
     i === 0 ? 1 : second.day + Math.round((i - 1) * p.offerDays),
   );
   [arrivals[1], arrivals[second.id]] = [arrivals[second.id], arrivals[1]];
   return world.partners.map((_, i) =>
-    createOffer(
-      rng,
-      p,
-      agents,
-      i,
-      arrivals[i],
-      1,
-      marketFrequency(seed, world.partners[i].line, 0),
-    ),
+    createOffer(rng, seed, p, agents, i, arrivals[i], 1, archive),
   );
 }
 
 function createOffer(
   rng: { rng: number },
+  seed: number,
   p: Params,
   agents: Person[],
   i: number,
   arrives: number,
   round: number,
-  national: number,
+  archive: ReturnType<typeof economicHistory>,
 ) {
   const info = world.partners[i];
-  // Weighted sampling without replacement (Efraimidis–Spirakis).
-  const pool = agents.filter(
-    (a) => !a.agency && a.owner !== 0 && fits(info, a),
+  const book = sellerBook(
+    rng,
+    seed,
+    p,
+    agents,
+    i,
+    arrives,
+    partnerTerms(1, i),
+    archive,
   );
-  const n = Math.max(1, Math.round(info.share * pool.length));
-  const members = pool
-    .map((a) => ({
-      a,
-      k: Math.log(random(rng)) / Math.exp(1.5 * info.selection * quality(a)),
-    }))
-    .sort((x, y) => y.k - x.k)
-    .slice(0, n)
-    .map((x) => x.a);
-  // Quote at a unit base first: the partner prices its book to its target loss ratio.
-  const unit = partnerTerms(1, i);
-  let quoted = 0,
-    expCost = 0,
-    expClaims = 0;
-  for (const a of members) {
-    a.agency = i + 1;
-    a.owner = info.rival || 1 + Math.floor(random(rng) * 2);
-    const e = expectation(p, a, unit, national);
-    quoted += quote(p, unit, a);
-    expCost += e.cost.reduce((s, v) => s + v, 0);
-    expClaims += e.claims.reduce((s, v) => s + v, 0);
-  }
-  // Ongoing distributors leave room for commission and the insurer's expenses.
-  // A wide spread makes both unusually strong and overpriced books possible.
-  const loss = clamp(info.target + 0.14 * normal(rng), 0.26, 1.2),
-    base = quoted && loss ? expCost / (loss * quoted) : p["rate" + info.line];
-  quoted *= base;
-  // Each sampled household stands for a group of the partner's customers.
-  const size =
-      p.partnerBook *
-      info.size *
-      (info.migration ? 1 : 1.75) *
-      (0.85 + 0.3 * random(rng)),
-    count = clamp(
-      Math.round(size / Math.max(1, quoted)),
-      1,
-      Math.floor(p.population / p.samples),
-    );
-  const premium = count * quoted,
-    claimsPerYear = count * expClaims;
-  // A seller presents its record in a favourable light (flatter).
-  const history = Array.from({ length: info.years }, (_, y) => {
-    const revenue = Math.round(premium * Math.pow(0.96, info.years - 1 - y));
-    const noise =
-      2.2 /
-      Math.sqrt(
-        Math.max(4, claimsPerYear * Math.pow(0.96, info.years - 1 - y)),
-      );
-    return {
-      year: 2025 + Math.floor((arrives - 1) / 365) - info.years + y,
-      premium: revenue,
-      claims: Math.round(
-        revenue *
-          clamp(loss * (1 - info.flatter) * (1 + noise * normal(rng)), 0.1, 2),
-      ),
-    };
-  });
   return {
     line: info.line,
-    // The partner's tariff: base premium of its product.
-    base,
-    count,
-    members: members.length,
-    policies: count * members.length,
-    premium,
-    loss,
-    history,
-    price: Math.round(premium * p.acquisition * info.purchase),
+    ...book,
+    price: Math.round(book.premium * p.acquisition * info.purchase),
     arrives,
     round,
     previous: null as {
@@ -215,7 +147,8 @@ function createOffer(
     previousReviews: [] as PartnerReview[],
     analysis: 0,
     estimate: 0,
-    state: "pending" as "pending" | "signed" | "declined" | "ended" | "lapsed",
+    state: (book.members ? "pending" : "lapsed") as
+      "pending" | "signed" | "declined" | "ended" | "lapsed",
     services: resolve(info),
     deal: newDeal(standardFees(info)),
     commission: commissionOf(info, resolve(info)),
@@ -228,7 +161,7 @@ function createOffer(
 }
 
 // Price at arrival, then hold the quote fixed for the full decision window.
-// The seller's historic results remain on the old basis.
+// The seller's track record stays in each year's nominal euros.
 export function publishOffer(g: Game, i: number) {
   const o = g.offers[i];
   if (o.reputation != null || o.state !== "pending") return;
@@ -237,11 +170,20 @@ export function publishOffer(g: Game, i: number) {
   const bonus = trust > 0;
   const tariff = 1 + (bonus ? 0.2 : 0.12) * trust;
   const cycle = marketLevel(g.p, g.seed, o.line, g.day);
-  const factor = partnerIndex(g, g.day) * cycle * tariff;
-  o.price = Math.round(o.price * (1 - (bonus ? 0.5 : 0.35) * trust));
+  const index = partnerIndex(g, g.day);
+  const factor = index * cycle * tariff;
+  o.price = Math.round(o.price * index * (1 - (bonus ? 0.5 : 0.35) * trust));
   o.base *= factor;
   o.premium *= factor;
-  o.loss /= tariff * cycle;
+  // Some first-round books wait until year two. Refresh their risk forecast
+  // with the latest completed year. General inflation affects both sides.
+  const frequency =
+    o.round === 1 && g.period > 0
+      ? marketFrequency(g.seed, o.line, g.period) /
+        marketFrequency(g.seed, o.line, 0)
+      : 1;
+  const severity = (1 + costPressure(g, o.line) / 100) / index;
+  o.loss = (o.loss * frequency * severity) / (tariff * cycle);
 }
 
 // Recurring tenders use the same source ID for reporting. Wait for old
@@ -276,12 +218,13 @@ export function refreshOffers(g: Game) {
     };
     const next = createOffer(
       rng,
+      g.seed,
       g.p,
       g.agents.filter((a) => !pending.has(a.id)),
       i,
       g.day,
       o.round + 1,
-      marketFrequency(g.seed, world.partners[i].line, g.period),
+      economicHistory(republic(g.seed), g.period),
     );
     if (next.members) {
       next.previous = {

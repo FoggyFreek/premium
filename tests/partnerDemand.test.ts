@@ -193,7 +193,9 @@ test("a reviewed book replays and resumes across repricing and the first agreeme
     ],
   };
   const g = replay(run, { strict: true });
-  assert.ok(partnerPrice(g, id, "standard").ratio > 1.5);
+  const standard = partnerPrice(g, id, "standard");
+  assert.ok(standard.ratio > 1 && standard.ratio < 1.5);
+  assert.equal(partnerPrice(g, id).ratio, 1);
   const copy = deserializeGame(serializeGame(g));
   while (copy.day < 366 && !copy.ending) tick(copy);
   assert.ok(act(copy, { kind: "renewPartner", id }));

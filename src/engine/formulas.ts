@@ -52,6 +52,10 @@ export function marketFrequency(seed: number, line: number, period: number) {
 }
 
 // Competitors pass through part of a persistent change in claims costs.
+export function marketRate(p: Params, line: number, risk: number) {
+  return p["rate" + line] * clamp(1 + 0.65 * (risk - 1), 0.88, 1.18);
+}
+
 // Player tariffs remain under the player's control.
 export function marketBase(
   p: Params,
@@ -62,9 +66,8 @@ export function marketBase(
 ): number {
   const risk = marketFrequency(seed, line, period);
   return (
-    p["rate" + line] *
+    marketRate(p, line, risk) *
     economicYear(seed, period).index *
-    clamp(1 + 0.65 * (risk - 1), 0.88, 1.18) *
     marketLevel(p, seed, line, day)
   );
 }

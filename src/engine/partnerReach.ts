@@ -1,5 +1,5 @@
 // Which households a partner book fits and how likely each channel reaches them.
-import { world, clamp } from "./core";
+import { world, clamp, type Params } from "./core";
 import { economicYear } from "./economy";
 import { comparePrice, marketDemand } from "./formulas";
 import { caseModifier } from "./interviewImpact";
@@ -41,6 +41,39 @@ export function partnerIndex(g: Game, day: number) {
   return economicYear(g.seed, Math.floor((day - 1) / 365)).index;
 }
 
+// Sellers and signed partners face the same price response. Only the live
+// agreement gets the player's reputation, service and campaign adjustments.
+export function partnerDemand(
+  p: Params,
+  base: number,
+  average: number,
+  sensitivity: number,
+  reputation = 50,
+) {
+  const { perceived, willing } = comparePrice(p, base, average, reputation);
+  return {
+    base,
+    ratio: base / average,
+    perceived: perceived / average,
+    willing,
+    elasticity: p.elasticity * sensitivity,
+  };
+}
+
+type Price = ReturnType<typeof partnerDemand>;
+
+export function saleProbability(price: Price, a: Person, reach: number) {
+  const demand = Math.pow(price.perceived, price.elasticity * a.sensitivity);
+  return price.willing * clamp(reach * Math.min(1.75, demand));
+}
+
+export function renewalProbability(price: Price, a: Person, neutral: number) {
+  // Loyalty softens the decline above market but never bypasses the cutoff.
+  const odds = Math.pow(price.ratio, price.elasticity * a.sensitivity);
+  const stay = neutral * odds;
+  return (Math.sqrt(price.willing) * stay) / (1 - neutral + stay);
+}
+
 // Price the same household on the same terms. Age, location, history, value
 // and deductible multiply both quotes equally, so only the bases remain.
 export function partnerPrice(g: Game, i: number, plan = g.offers[i].plan) {
@@ -53,14 +86,13 @@ export function partnerPrice(g: Game, i: number, plan = g.offers[i].plan) {
   // Even a very expensive book can compete after a review, at the cost of
   // writing the same risks for potentially much less premium.
   const base = plan === "expand" ? Math.min(tariff, average) : tariff;
-  const { perceived, willing } = comparePrice(g.p, base, average, g.rep);
-  return {
+  return partnerDemand(
+    g.p,
     base,
-    ratio: base / average,
-    perceived: perceived / average,
-    willing,
-    elasticity: g.p.elasticity * economicYear(g.seed, g.period).sensitivity,
-  };
+    average,
+    economicYear(g.seed, g.period).sensitivity,
+    g.rep,
+  );
 }
 
 // At parity the distributor supplies its usual flow of leads. Cheap cover
@@ -74,16 +106,13 @@ export function salesChance(
 ) {
   const o = g.offers[i];
   if (!price.willing || excluded(o.deal, a.line, a.segment)) return 0;
-  const demand = Math.pow(price.perceived, price.elasticity * a.sensitivity);
-  return (
-    price.willing *
-    clamp(
-      reach *
-        Math.min(1.75, demand) *
-        demandFactor(o.deal, a.line, a.segment) *
-        marketDemand(g, a) *
-        (1 + customerEffect(g, a, i, "acquisition")),
-    )
+  return saleProbability(
+    price,
+    a,
+    reach *
+      demandFactor(o.deal, a.line, a.segment) *
+      marketDemand(g, a) *
+      (1 + customerEffect(g, a, i, "acquisition")),
   );
 }
 
@@ -108,10 +137,7 @@ export function partnerRenewal(
   );
   // Existing customers already count reputation in trust. Adjust the odds
   // of staying, so discounts have less room to help an already loyal book.
-  // Inertia softens the decline above market but never bypasses the cutoff.
-  const odds = Math.pow(price.ratio, price.elasticity * a.sensitivity);
-  const stay = neutral * odds;
-  const chance = (Math.sqrt(price.willing) * stay) / (1 - neutral + stay);
+  const chance = renewalProbability(price, a, neutral);
   return { chance, neutral, trust: trust + renewal };
 }
 
