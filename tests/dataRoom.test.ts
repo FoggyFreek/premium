@@ -126,6 +126,50 @@ test("quota fallback saves a readable game including the monthly groups", () => 
   }
 });
 
+test("partner-only reports keep showing lapses after the agreement ends", () => {
+  Object.assign(game, create(211));
+  game.p.rdIncident = -1;
+  act(game, { kind: "office", city: 0 });
+  tick(game);
+  const ui = render(createElement(DataRoom));
+  assert.ok(ui.getByText(/Launch a product and advance time/));
+  assert.ok(
+    act(game, {
+      kind: "accept",
+      id: 0,
+      services: { accept: true, claims: true },
+    }),
+  );
+  tick(game);
+  const initial = game.policies;
+  assert.ok(act(game, { kind: "terminate", id: 0 }));
+  for (let i = 2; i < 60; i++) tick(game);
+  assert.ok(game.policies > 0 && game.policies < initial);
+  assert.ok(!game.products.some(Boolean));
+  ui.rerender(createElement(DataRoom));
+  fireEvent.click(ui.getByRole("button", { name: /Lapsed policies/ }));
+  const lapsed = (initial - game.policies).toLocaleString("en-GB");
+  assert.ok(
+    ui.container.querySelector(".reportGraphic .recharts-bar-rectangle path"),
+  );
+  assert.equal(
+    ui.getByRole("button", { name: /^Liability/ }).querySelector("b")
+      ?.textContent,
+    lapsed,
+  );
+
+  for (let i = 60; i < 400; i++) tick(game);
+  assert.equal(game.policies, 0);
+  ui.rerender(createElement(DataRoom));
+  fireEvent.click(ui.getByRole("button", { name: "Table" }));
+  assert.ok(ui.getByRole("columnheader", { name: "Liability" }));
+  fireEvent.click(ui.getByRole("button", { name: "How do claims develop?" }));
+  assert.equal(
+    (ui.getByLabelText("Report product") as HTMLSelectElement).value,
+    String(game.offers[0].line),
+  );
+});
+
 test("the analyst desk keeps the period visible and puts guidance behind its info button", () => {
   Object.assign(game, create(211));
   act(game, { kind: "office", city: 0 });

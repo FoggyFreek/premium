@@ -115,6 +115,17 @@ export function recoverClaim(g: Game, q: Claim) {
   return recovery ? recovery.stop + recovery.xl : 0;
 }
 
+export function claimEvent(g: Game, q: Claim) {
+  if (q.hazard === undefined) return;
+  const impact = g.impact.current;
+  const origin = quarterOf(q.incidentDay ?? q.day);
+  const report =
+    origin === impact.quarter
+      ? impact
+      : g.impact.history.find((r) => r.quarter === origin);
+  return report?.hazards[q.hazard];
+}
+
 function recordEventSettlement(
   g: Game,
   q: Claim,
@@ -123,14 +134,7 @@ function recordEventSettlement(
 ) {
   // Follow each event's claims past the reporting boundary. The quarterly
   // totals above always belong to the quarter in which settlement happened.
-  if (q.hazard === undefined) return;
-  const impact = g.impact.current;
-  const origin = quarterOf(q.day);
-  const report =
-    origin === impact.quarter
-      ? impact
-      : g.impact.history.find((r) => r.quarter === origin);
-  const event = report?.hazards[q.hazard];
+  const event = claimEvent(g, q);
   if (event) {
     event.settled++;
     event.paid += paid;
@@ -195,18 +199,22 @@ export function processLegal(g: Game) {
     finishLegal(g, q, external);
   }
 }
-export function settle(g: Game, q: Claim, choice = "Auto") {
-  const before = g.rep,
-    { p, rules: r } = g,
-    a = g.agents[q.agent],
-    fraud = !!q.fraud;
+export function settlementChecks(g: Game, q: Claim, choice = "Auto") {
+  const { p, rules: r } = g;
   // A partner with claims authority settles on its own standards.
   const agent = choice === "Partner" ? world.partners[q.partner!] : null;
-  const flag = flagClaim(g, q.line, choice, agent, fraud);
-  if (choice === "Investigate") cost(g, p.audit, "investigations");
+  const flag = flagClaim(g, q.line, choice, agent, !!q.fraud);
   const abuse =
     choice === "Auto" &&
     ((r.deny && random(g) < p.denial) || (r.accuse && random(g) < p.mislabel));
+  return { agent, flag, abuse };
+}
+export function settle(g: Game, q: Claim, choice = "Auto") {
+  const before = g.rep,
+    a = g.agents[q.agent],
+    fraud = !!q.fraud;
+  const { agent, flag, abuse } = settlementChecks(g, q, choice);
+  if (choice === "Investigate") cost(g, g.p.audit, "investigations");
   if (q.line === 7 && q.amount > 0 && !(flag && fraud) && !abuse) {
     q.legal = referral(g, q, flag);
     if (agent) {

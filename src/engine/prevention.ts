@@ -630,12 +630,18 @@ function observe(r: Run, l: Loss, index: number) {
   r.observed[index].claims++;
   r.observed[index].gross += l.amount;
 }
-export function recordLoss(g: Game, a: Person, peril: number, amount: number) {
+export function recordLoss(
+  g: Game,
+  a: Person,
+  peril: number,
+  amount: number,
+  partner: number,
+) {
   const l = {
     day: g.day,
     line: a.line,
     area: a.area,
-    source: (g.contracts[a.id].partner ?? -1) + 1,
+    source: partner + 1,
     segment: a.segment,
     peril,
     amount,

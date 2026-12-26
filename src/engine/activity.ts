@@ -1,13 +1,35 @@
+import world from "../config/world.json";
 import type { Game, Person } from "./model";
 
+export const activityKinds = ["new", "claim", "renewal", "lapse"] as const;
 export type Activity = {
   line: number;
-  kind: "new" | "claim" | "lapse" | "renewal";
+  kind: (typeof activityKinds)[number];
   count: number;
 };
 
-// Only collect while someone is watching. Keep this out of Game so saves and
-// replays never carry a backlog of notifications.
+export const activityWindowDays = 31;
+const provinceCounts = () =>
+  world.cities.map(() => ({ new: 0, claim: 0, renewal: 0, lapse: 0 }));
+export type ActivityDay = {
+  day: number;
+  provinces: ReturnType<typeof provinceCounts>;
+};
+
+// Include today even when paused. Quiet days also age older activity out.
+export function provinceActivity(g: Game) {
+  const totals = provinceCounts();
+  for (const { day, provinces } of g.activityDays ?? []) {
+    if (day <= g.day - activityWindowDays) continue;
+    provinces.forEach((counts, area) => {
+      for (const kind of activityKinds) totals[area][kind] += counts[kind];
+    });
+  }
+  return totals;
+}
+
+// Only the daily counts belong to the company. Never save or replay the
+// queue of individual map animations.
 const pending = new WeakMap<Game, Map<number, Activity[]>>();
 
 export function watchActivity(g: Game) {
@@ -30,10 +52,20 @@ export function watchActivity(g: Game) {
 
 export function recordActivity(
   g: Game,
-  { site, line }: Pick<Person, "site" | "line">,
+  { area, site, line }: Pick<Person, "area" | "site" | "line">,
   kind: Activity["kind"],
   count: number,
 ) {
+  const days = (g.activityDays ??= []);
+  let today = days.at(-1);
+  if (today?.day !== g.day) {
+    while (days.length && days[0].day <= g.day - activityWindowDays)
+      days.shift();
+    today = { day: g.day, provinces: provinceCounts() };
+    days.push(today);
+  }
+  today.provinces[area][kind] += count;
+
   const sites = pending.get(g);
   if (!sites) return;
   const events = sites.get(site);

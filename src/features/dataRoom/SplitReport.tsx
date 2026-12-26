@@ -31,6 +31,7 @@ const tr = translator("dataRoom");
 
 export function SplitReport({
   g,
+  hasBusiness,
   all,
   from,
   scope,
@@ -45,6 +46,7 @@ export function SplitReport({
   setFocus,
 }: {
   g: Game;
+  hasBusiness: boolean;
   all: Month[];
   from: number;
   scope: number;
@@ -105,9 +107,7 @@ export function SplitReport({
         open={open}
       />
     );
-  const sold =
-    g.products.some(Boolean) || g.offers.some((o) => o.state === "signed");
-  if (!sold)
+  if (!hasBusiness)
     return (
       <p>{tr("Launch a product and advance time to see monthly results.")}</p>
     );

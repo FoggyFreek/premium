@@ -100,13 +100,18 @@ export function bind(g: Game) {
 }
 
 // Attribute a catastrophe to its start year even when it crosses New Year.
-// Fix each claim's covered share at notification so growth cannot turn
+// Fix each claim's covered share when the loss is sampled so growth cannot turn
 // a small opening book into cheap stop-loss for a much larger portfolio.
-export function notifyClaim(g: Game, q: Claim, year: number) {
+export function lockClaimCover(g: Game, q: Claim, year: number) {
   const t = g.reinsurance.years[year];
   if (!t) return;
   q.treatyYear = year;
   q.coveredShare = Math.min(1, t.base / Math.max(1, g.annual));
+}
+export function notifyClaim(g: Game, q: Claim, year: number) {
+  if (q.treatyYear === undefined) lockClaimCover(g, q, year);
+  if (q.treatyYear === undefined) return;
+  const t = g.reinsurance.years[q.treatyYear];
   updateLoss(t, t.incurred, q, q.amount);
   refreshCredit(g);
 }

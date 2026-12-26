@@ -191,6 +191,8 @@ Winter brings more car collisions and burst pipes. Riding, cycling and caravan l
 
 The [seasonal weights](../src/engine/seasonality.ts) shift the timing of ordinary claims while preserving expected annual counts and costs for a stable book with fixed risks. The Data room and prevention planner account for timing. Storms, floods, wildfires and theft waves retain their own effects. Separate incidents can hit multiple policies at once.
 
+After a motorway pile-up, coordinated theft spree or epidemic, claims can arrive on the incident day and over the next six days. Most come in early. The policy and reinsurance in force on the incident date apply even if a customer leaves before reporting. Handling time starts when the claim arrives.
+
 Temperatures follow the seasons. Highfold is cooler and Saltmere's coast softens the winter cold and summer heat. Each year brings two cold snaps and two heatwaves lasting four to six days in one or two provinces. Risk can rise even without a warning. Lows below −1 °C raise ordinary water damage risk for buildings and contents by 30% per degree, up to 3.4×. Highs above 28 °C raise ordinary building fire risk by 40% per degree, up to 4.6×. These multipliers compare with mild weather at the same time of year. Ordinary rates adjust across the year to preserve the annual average.
 
 A catastrophe takes priority for the same peril. Temperatures in the main affected province influence its strength on arrival. Frost intensifies storms, heat intensifies wildfires and a thaw after a freezing night can worsen river floods.

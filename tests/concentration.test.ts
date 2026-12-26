@@ -1,6 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { create, world, standard, defaults, openInterview } from "../src/engine/model";
+import LZ from "lz-string";
+import {
+  create,
+  world,
+  standard,
+  defaults,
+  type Action,
+} from "../src/engine/model";
+import { replay } from "../src/engine/replay";
+import { deserializeGame, serializeGame } from "../src/stores/save";
+import { watchActivity } from "../src/engine/activity";
+import { fileLoss, reportIncidents } from "../src/engine/claims";
+import { hazardImpact } from "../src/engine/impact";
+import { adjustBook } from "../src/engine/policies";
+import { schedule } from "../src/engine/coverage";
+import { partnerSettlements } from "../src/engine/partners";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
 import { hazardPeril } from "../src/engine/localRisk";
@@ -34,22 +49,25 @@ test("one-off incidents strike existing policies once and group claims under the
     tick(g);
     for (const e of g.active) {
       if (!e.incident || e.hazard === undefined) continue;
-      const qs = g.queue.filter((q) => q.hazard === e.hazard);
-      const interview = openInterview(g);
-      if (interview?.claim.hazard === e.hazard) qs.push(interview.claim);
-      assert.ok(qs.length > 1);
-      assert.equal(new Set(qs.map((q) => q.day)).size, 1);
       if (e.end !== g.day + 7) continue;
+      const reported = g.queue.filter((q) => q.hazard === e.hazard);
+      const pending = g.incidentReports
+        .map((r) => r.claim)
+        .filter((q) => q.hazard === e.hazard);
+      const qs = [...reported, ...pending];
+      assert.ok(reported.length && pending.length);
       assert.ok(!observed.has(e.kind));
       observed.add(e.kind);
       assert.ok(e.hazard < 0);
       assert.ok(g.cards.some((c) => c.hazard === e.hazard));
-      assert.equal(qs.length, g.impact.current.hazards[e.hazard].claims);
+      assert.equal(reported.length, g.impact.current.hazards[e.hazard].claims);
       assert.equal(new Set(qs.map((q) => q.id)).size, qs.length);
       assert.ok(g.reinsurance.years[1].incurred.events[e.hazard] > 0);
       if (e.kind === "pileup") assert.ok(qs.length <= 40);
       if (e.kind === "epidemic") assert.ok(qs.length > 100);
       for (const q of qs) {
+        assert.equal(q.incidentDay, g.day);
+        assert.ok(q.day >= g.day && q.day < e.end);
         assert.equal(q.treatyYear, 1);
         assert.ok(e.sites?.includes(q.site!));
         assert.equal(q.peril, hazardPeril(e.kind, q.line));
@@ -58,8 +76,154 @@ test("one-off incidents strike existing policies once and group claims under the
     }
   }
   assert.equal(observed.size, 3);
+  assert.equal(g.incidentReports.length, 0);
   assert.ok(g.reinsurance.credit > 0);
 });
+
+function travelRun(
+  seed: number,
+  day: number,
+  samples = defaults.samples,
+  years = defaults.years,
+) {
+  const initial = { ...defaults, cash: 3e7, samples, years };
+  const actions: Action[] = [
+    { kind: "office", city: 0 },
+    { kind: "staff", team: 0, delta: 1 },
+    { kind: "staff", team: 1, delta: 2 },
+    { kind: "product", line: 3, value: standard(initial, 3) },
+  ];
+  const logs = actions.map((action) => ({ day: 0, kind: "decision", action }));
+  return replay({ seed, day, initial, logs }, { strict: true });
+}
+
+test("Oreby's 21 cancellations retain the original losses across a week of reports", () => {
+  const g = travelRun(356, 489);
+  const watch = watchActivity(g);
+  const arrivals = [];
+  for (let day = 490; day <= 496; day++) {
+    tick(g);
+    const items = watch.take(Infinity).find((row) => row.site === 24)?.items;
+    arrivals.push(items?.find((i) => i.kind === "claim")?.count ?? 0);
+    assert.ok(g.queue.every((q) => q.day <= day));
+    assert.ok(g.incidentReports.every((r) => r.claim.day > day));
+  }
+  assert.deepEqual(arrivals, [5, 2, 6, 2, 3, 2, 1]);
+  const event = g.impact.current.hazards[-6];
+  assert.equal(event.claims, 5495);
+  assert.equal(event.gross, 6209003);
+  const oreby = g.queue.filter((q) => q.hazard === -6 && q.site === 24);
+  assert.ok(oreby.every((q) => q.incidentDay === 490));
+  // Recorded before introducing reporting delays, in original sampling order.
+  assert.deepEqual(
+    oreby.sort((a, b) => a.id - b.id).map((q) => q.amount),
+    [
+      143, 228, 158, 217, 1632, 448, 1220, 532, 379, 102, 906, 260, 918, 345,
+      50, 216, 210, 1305, 186, 317, 45,
+    ],
+  );
+});
+
+test("December losses survive both save formats, keep their treaty and settle against the original event", () => {
+  const g = travelRun(293, 365, 1500);
+  assert.ok(
+    act(g, { kind: "reinsurance", year: 1, choice: { xl: 3, stop: 0 } }),
+  );
+  while (g.day < 730 && !g.ending) tick(g);
+  const event = g.impact.current.hazards[-6];
+  const pending = g.incidentReports.map((r) => r.claim);
+  assert.ok(pending.length > 0);
+  const total = event.gross + pending.reduce((n, q) => n + q.amount, 0);
+  const count = event.claims + pending.length;
+  const raw = serializeGame(g);
+  for (const run of [
+    g,
+    deserializeGame(raw),
+    deserializeGame("lz:" + LZ.compressToUTF16(raw)),
+  ]) {
+    for (let i = 0; i < 6; i++) tick(run);
+    assert.equal(run.incidentReports.length, 0);
+    const prior = run.impact.history[0].hazards[-6];
+    assert.equal(prior.claims, count);
+    assert.equal(prior.gross, total);
+    assert.equal(run.impact.current.hazards[-6], undefined);
+    const late = run.queue.filter((q) => q.hazard === -6 && q.day > 730);
+    assert.equal(late.length, pending.length);
+    assert.ok(late.every((q) => q.incidentDay === 730 && q.treatyYear === 1));
+    const q = late[0];
+    const before = prior.settled;
+    assert.ok(act(run, { kind: "claim", id: q.id, choice: "Pay" }));
+    assert.equal(prior.settled, before + 1);
+    assert.equal(serializeGame(run), serializeGame(g));
+  }
+});
+
+test("an early failure and the final campaign day recognise every incident loss", () => {
+  const failed = travelRun(293, 730, 1500);
+  assert.ok(failed.incidentReports.length);
+  failed.cash = 0;
+  tick(failed);
+  assert.equal(failed.ending, "Bankrupt");
+  assert.equal(failed.incidentReports.length, 0);
+  const final = travelRun(293, 730, 1500, 2);
+  assert.equal(final.incidentReports.length, 0);
+  assert.ok(final.ending);
+  const a = failed.impact.history[0].hazards[-6],
+    b = final.impact.current.hazards[-6];
+  assert.equal(a.claims, b.claims);
+  assert.equal(a.gross, b.gross);
+});
+
+test("delays preserve delegated and automatic draws and original terms after lapse", () => {
+  for (const delegated of [true, false]) {
+    const g = create(42, { ...defaults, samples: 500, sigma: 0 });
+    g.day = 10;
+    g.rng = 2;
+    g.rd.done.instant = 1;
+    const a = g.agents.find((a) => a.line === 2)!;
+    a.count = 1;
+    const x = {
+      ...schedule(g.p, a.line),
+      excess: 0,
+      partner: delegated ? 5 : undefined,
+      settles: delegated,
+    };
+    adjustBook(g, a, 1, g.day, x);
+    g.impact.current.hazards[-2] = hazardImpact("Theft spree");
+    const immediate = structuredClone(g);
+    fileLoss(immediate, immediate.agents[a.id], 0, 0.2, 1, false, -2);
+    fileLoss(g, a, 0, 0.2, 1, false, -2, 3);
+    const expected = delegated
+      ? immediate.partnerQueue[0]
+      : immediate.recent[0];
+    assert.ok(expected.amount > 0);
+    assert.equal(g.rng, immediate.rng);
+    assert.equal(g.y.claimCount, 0);
+    assert.equal(g.y.reserveChange, 0);
+    assert.equal(a.history, 0);
+    const row = g.moduleRows[expected.allocation!.main];
+    assert.equal(row.reports, 0);
+    adjustBook(g, a, -1);
+    a.count = 0;
+    g.day += 3;
+    reportIncidents(g);
+    assert.equal(g.y.claimCount, 1);
+    assert.equal(row.reports, 1);
+    assert.equal(g.recentLosses[0].source, delegated ? 6 : 0);
+    if (delegated) {
+      assert.equal(g.y.reserveChange, expected.amount);
+      assert.equal(g.partnerQueue[0].due, expected.due! + 3);
+      g.day = g.partnerQueue[0].due!;
+      partnerSettlements(g);
+    } else assert.ok(g.recent[0].instant);
+    assert.equal(g.recent[0].amount, expected.amount);
+    assert.equal(g.recent[0].incidentDay, 10);
+    assert.equal(g.recent[0].day, 13);
+    assert.equal(g.y.reserveChange, 0);
+    assert.equal(g.impact.current.hazards[-2].days, g.day - 13);
+  }
+});
+
 test("controlled economies suppress clustered losses", () => {
   const g = create(121, {
     ...defaults,

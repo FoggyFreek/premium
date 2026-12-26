@@ -1,5 +1,6 @@
 import { accrue } from "./analytics";
 import { publishStatistics } from "./calendar";
+import { reportIncidents } from "./claims";
 import { world } from "./core";
 import { overhead } from "./growth";
 import { brokerFees, partnerCostFactor } from "./hr";
@@ -134,6 +135,8 @@ export function closeAccounts(g: Game, dayOfYear: number) {
   const { p } = g;
   if (g.cash < required(g) * p.buffer) g.buffered = false;
   if (!g.ending && ratio(g) < p.solvency) g.ending = "Bankrupt";
+  // An early failure leaves no later ticks to recognise outstanding losses.
+  if (g.ending) reportIncidents(g, true);
   if (dayOfYear === 364) endYear(g);
   else if (g.ending) g.reports.push(report(g));
 }

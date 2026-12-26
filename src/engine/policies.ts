@@ -1,5 +1,5 @@
 // Issuing policies and keeping the book totals in step with them.
-import { recordActivity } from "./activity";
+import { recordActivity, type ActivityDay } from "./activity";
 import { trackBook, trackLapse, trackNew } from "./analytics";
 import {
   applicationRisk,
@@ -31,6 +31,7 @@ import {
 export function createPolicyBook() {
   return {
     book: [] as number[],
+    activityDays: undefined as ActivityDay[] | undefined,
     policies: 0,
     annual: 0,
     fees: 0,

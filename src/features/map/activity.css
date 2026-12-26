@@ -44,17 +44,92 @@
 .activitySign svg {
   stroke-width: 3.5;
 }
+.provinceTotals {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(2.6em, auto));
+  gap: 5px 0;
+  padding: 6px 5px 5px;
+  border: 1px solid #756348;
+  border-radius: 6px;
+  background: #fcf3ddf2;
+  box-shadow: 0 2px 6px #372e2233;
+  color: #372e22;
+  text-align: center;
+  font:
+    600 calc(13 * var(--map-unit)) / 1.1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.provinceTotals strong,
+.provinceTotals small {
+  grid-column: 1 / -1;
+}
+.provinceTotals strong {
+  font-family: "Space Grotesk", sans-serif;
+}
+.provinceTotals small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px;
+  color: #645338;
+  font-size: 0.81em;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+.provinceTotals small::before,
+.provinceTotals small::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid #75634866;
+}
+.provinceTotals > span {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding-inline: 3px;
+}
+.provinceTotals > span + span {
+  border-left: 1px solid #75634833;
+}
+.activityLabel {
+  position: absolute;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@container (width < 1100px) {
+  .provinceTotals {
+    font-size: calc(12 * var(--map-unit));
+    grid-template-columns: repeat(4, minmax(2.25em, auto));
+  }
+}
 .activityRow {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 4;
   pointer-events: none;
+  width: max-content;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  translate: var(--origin-x) var(--origin-y);
+  transform: translate(-50%, -50%);
+}
+.activityFlight {
   display: flex;
+  justify-content: center;
   align-items: center;
-  gap: 9px;
-  transform-origin: 50% 100%;
-  animation: activityRise linear both;
+  padding-inline: 5px;
+  animation: activityTravel var(--duration) cubic-bezier(0.42, 0, 0.42, 1) both;
 }
 .activityBlip {
   display: flex;
@@ -69,6 +144,7 @@
   font-weight: 700;
   line-height: 1;
   box-shadow: 0 2px 5px #27180466;
+  animation: activityArc var(--duration) ease-in-out both;
 }
 .activityBlip > svg {
   stroke-width: 2.2;
@@ -79,26 +155,50 @@
   left: -0.45em;
   box-shadow: 0 0 0 1px #fff4d8;
 }
-@keyframes activityRise {
+/* The outer motion connects the pin to the summary. The inner motion lifts
+   the product above the pin, then tapers into the destination symbol. */
+@keyframes activityTravel {
+  0%,
+  26% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(
+      calc(var(--target-x) - var(--origin-x) + var(--center)),
+      calc(var(--target-y) - var(--origin-y))
+    );
+  }
+}
+@keyframes activityArc {
   0% {
-    transform: translate(-50%, calc(-100% - 6px)) scale(0.65);
+    transform: translateY(-10px) scale(0.65);
     opacity: 0;
   }
   12% {
-    transform: translate(-50%, calc(-100% - 20px));
+    transform: translateY(-34px) scale(1);
     opacity: 1;
   }
-  65% {
+  30% {
+    transform: translateY(-40px) scale(1);
+  }
+  57% {
+    transform: translateY(-64px) scale(0.92);
+  }
+  82% {
+    transform: translateY(-20px) scale(0.68);
     opacity: 1;
   }
   100% {
-    transform: translate(-50%, calc(-100% - 118px));
+    transform: translateY(0) scale(0.18);
     opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .activityRow {
-    transform: translate(-50%, calc(-100% - 20px));
+  .activityFlight {
+    animation: none;
+  }
+  .activityBlip {
+    transform: translateY(-34px);
     animation-name: activityFade;
   }
   @keyframes activityFade {

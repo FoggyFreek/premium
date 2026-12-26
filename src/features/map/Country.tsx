@@ -29,7 +29,8 @@ import {
   officeNames,
 } from "../../engine/offices";
 import { ClaimPin } from "./ClaimPin";
-import { ActivityBlips } from "./ActivityBlips";
+import { ActivityBlips, ProvinceTotals } from "./ActivityBlips";
+import { overviewScale, watchProvinceTotals } from "./mapLayout";
 import { useWeather, WeatherControls, WeatherLayer } from "./Weather";
 import { interviewDue, world } from "../../engine/model";
 import { province } from "../../engine/geo";
@@ -120,11 +121,7 @@ export function Country({ background = false }: { background?: boolean } = {}) {
   }, [app, background]);
   const frame = () => {
     const { zoom, pan, w, h } = view.current,
-      base = view.current.phone
-        ? Math.min(w / 1010, h / 785)
-        : view.current.preview
-          ? Math.min(w / 860, h / 630)
-          : w / 1200,
+      base = overviewScale(w, h, view.current.phone, view.current.preview),
       s = base * zoom;
     return {
       base,
@@ -353,6 +350,11 @@ export function Country({ background = false }: { background?: boolean } = {}) {
       ) + "px";
   }, [tip, look, g.day]);
   const actions = selected >= 0 && g.office >= 0 && !claim;
+  const showActivity = !!policies && !background;
+  const compactKey = actions || preview;
+  useLayoutEffect(() => {
+    if (showActivity) return watchProvinceTotals(el.current!, phone);
+  }, [showActivity, phone, compactKey]);
   const statsHidden = actions && (hideStats || (small && !hideActions));
   const active = overlay && look.extra[overlay] ? overlay : undefined;
   function closeForWeather() {
@@ -572,8 +574,11 @@ export function Country({ background = false }: { background?: boolean } = {}) {
           <WeatherLayer forecast={weather} closeOthers={closeForWeather} />
         )}
         {claim && town && <ClaimPin site={town} file={claim} />}
-        {policies && !background && (
-          <ActivityBlips key={g.campaign?.id} g={g} sites={rep.sites} />
+        {showActivity && (
+          <>
+            <ProvinceTotals g={g} />
+            <ActivityBlips key={g.campaign?.id} g={g} sites={rep.sites} />
+          </>
         )}
         {rep.sites.map((site) => {
           const capital = site.kind === "city";
@@ -862,8 +867,8 @@ export function Country({ background = false }: { background?: boolean } = {}) {
         </button>
       </div>
       <Legend
-        key={String(actions || preview)}
-        compact={actions || preview}
+        key={String(compactKey)}
+        compact={compactKey}
         stat={statNow}
         mode={mode}
         t={t}

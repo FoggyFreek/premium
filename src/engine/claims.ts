@@ -1,10 +1,10 @@
 import { claimValueFactor, fraudMultiplier } from "./applicationRisk";
 import { ordinaryPressure } from "./bookRisk";
 import { repairFactor } from "./weatherExposure";
-import {modulePayment,moduleReport} from "./moduleBook";
-import {assessment,canAssess,lossDetail,sample} from "./assessment";
-import {limitOf} from "./coverage";
-import {activeMeasures,perils} from "./risk";
+import { modulePayment, moduleReport, valueModules } from "./moduleBook";
+import { assessment, canAssess, lossDetail, sample } from "./assessment";
+import { limitOf } from "./coverage";
+import { activeMeasures, perils } from "./risk";
 import { trackClaim } from "./analytics";
 import { preventionEstimate } from "./impact";
 import { hazardPeril, localFrequency } from "./localRisk";
@@ -12,7 +12,7 @@ import type { Game, Person, Claim } from "./model";
 import { partnerClaim, partnerSeverity } from "./partners";
 import { changeReserve } from "./performance";
 import { protection, recordLoss } from "./prevention";
-import { notifyClaim } from "./reinsurance";
+import { lockClaimCover, notifyClaim } from "./reinsurance";
 import {
   republic,
   yearOf,
@@ -25,7 +25,7 @@ import { claimSeason } from "./seasonality";
 import { stpLimit } from "./systems";
 import { startInterview } from "./interviews";
 import { recordStp } from "./stp";
-import { clamp, random, normal, stream, world } from "./core";
+import { clamp, random, normal, stream, streamSeed, world } from "./core";
 import {
   fraudFactors,
   fraudLevel,
@@ -37,7 +37,12 @@ import {
 import { baseFrequency } from "./formulas";
 import { costPressure } from "./economy";
 import { news, cost, reput } from "./posting";
-import { settle, processLegal } from "./settlement";
+import {
+  claimEvent,
+  settle,
+  settlementChecks,
+  processLegal,
+} from "./settlement";
 import { overdueClaims, longWaitDays, dailyReputationLoss } from "./state";
 
 // Claim multiplier of a hazard at one settlement.
@@ -65,7 +70,12 @@ export function damageFactor(power: number, extra: number) {
   return 1 + extra * clamp((power - 1.6) / 0.9) ** 2;
 }
 
-export function localPerils(g: Game, rep: Republic, a: Person, season = claimSeason(rep, g.p, g.day)) {
+export function localPerils(
+  g: Game,
+  rep: Republic,
+  a: Person,
+  season = claimSeason(rep, g.p, g.day),
+) {
   const { p } = g;
   const { line } = a;
   const risk = perilProfile(
@@ -84,9 +94,10 @@ export function localPerils(g: Game, rep: Republic, a: Person, season = claimSea
   for (let k = 0; k < risk.weights.length; k++) {
     // Overlapping events use the strongest applicable lift, keeping the
     // thinning ceiling valid. The selected peril uses these same weights.
-    let shock = 1, event = false;
+    let shock = 1,
+      event = false;
     for (const e of g.active) {
-      if (e.incident) continue; // One-off losses were already filed on arrival.
+      if (e.incident) continue; // One-off losses were already sampled on arrival.
       if (e.kind === "conflict" && line === 3)
         shock = Math.max(shock, p.conflictFactor);
       else if (e.sites?.includes(a.site) && hazardPeril(e.kind, line) === k) {
@@ -110,11 +121,19 @@ export function localPerils(g: Game, rep: Republic, a: Person, season = claimSea
     const ordinary = event
       ? 1
       : season.rates[line][i] * (scales?.[i] ?? 1) * weather;
-    local[k] = localFrequency(a.local.history[k], current[k]) * (ordinary + (shock - 1));
+    local[k] =
+      localFrequency(a.local.history[k], current[k]) * (ordinary + (shock - 1));
     // For modular policies generate the physical loss first. Contract
     // exclusions are then applied once to the actual case facts.
-    if(g.contracts[a.id]?.modules) for(const m of activeMeasures(g.contracts[a.id],line,a.segment))
-      if(m.kind==="Exclusion"&&!m.exclude&&m.peril===perils[line][k]&&m.freq>0) risk.weights[k]/=m.freq;
+    if (g.contracts[a.id]?.modules)
+      for (const m of activeMeasures(g.contracts[a.id], line, a.segment))
+        if (
+          m.kind === "Exclusion" &&
+          !m.exclude &&
+          m.peril === perils[line][k] &&
+          m.freq > 0
+        )
+          risk.weights[k] /= m.freq;
     risk.weights[k] *= local[k];
     totalWeight += risk.weights[k];
   }
@@ -140,11 +159,11 @@ export function generateClaims(g: Game) {
     0.23 *
     Math.max(
       season.peak,
-      ...g.active.map(
-        (e) =>
-          e.kind === "conflict" ? season.peak + p.conflictFactor - 1 :
-          (p[e.kind + "Factor"] || 1) *
-          damageFactor(e.power ?? 1, p.catSeverity ?? 0),
+      ...g.active.map((e) =>
+        e.kind === "conflict"
+          ? season.peak + p.conflictFactor - 1
+          : (p[e.kind + "Factor"] || 1) *
+            damageFactor(e.power ?? 1, p.catSeverity ?? 0),
       ),
     ) *
     rep.peak[t] *
@@ -236,6 +255,7 @@ export function fileLoss(
   damage: number,
   fraud: boolean,
   id?: number,
+  delay = 0,
 ) {
   const { p } = g,
     l = a.line,
@@ -284,24 +304,7 @@ export function fileLoss(
     (!detail || fraud || sample(g, a.id, peril, 3) >= 0.08)
   )
     return;
-  const impact = g.impact.current;
-  impact.reported++;
-  impact.gross += amount;
-  if (id !== undefined) {
-    impact.hazards[id].claims++;
-    impact.hazards[id].gross += amount;
-  }
   if (fraud && g.ring && a.area === 1 && random(g) < p.fraudShop) a.shop = 4;
-  if (amount && !featured) a.history++;
-  a.claims++;
-  g.y.claimCount++;
-  if (fraud) {
-    g.y.frauds++;
-    a.frauds++;
-  }
-  changeReserve(g, a, amount);
-  recordLoss(g, a, peril, amount);
-  trackClaim(g, a, peril, amount, x.partner ?? -1);
   const claim: Claim = {
     ...(detail && {
       filed: Math.round(detail.gross),
@@ -349,14 +352,94 @@ export function fileLoss(
     fraud: fraud ? world.frauds[g.ring ? 2 : Math.floor(random(g) * 4)] : "",
     partner: x.partner,
   };
+  if (detail) valueModules(a, x, claim, detail.item);
+  if (id !== undefined && id < 0) {
+    claim.incidentDay = g.day;
+    if (delay) {
+      claim.day += delay;
+      lockClaimCover(g, claim, g.period);
+      // Partner turnaround and instant screening historically draw from the
+      // incident stream between hits. Preserve those draws for the next loss.
+      // Automation enabled after the loss gets its own stream.
+      let rng = g.rng;
+      if (amount && x.settles) random(g);
+      else if (amount && !operationsPaused(g) && instantEligible(g, claim))
+        settlementChecks(g, claim);
+      else rng = streamSeed(g, 16, claim.id);
+      g.incidentReports.push({ claim, delegated: !!x.settles, rng });
+      return;
+    }
+  }
+  reportLoss(
+    g,
+    claim,
+    !!x.settles,
+    featured ? detail : undefined,
+    investigateCoverage ? undefined : covered / x.cover,
+  );
+}
+
+function instantEligible(g: Game, q: Claim) {
+  return (
+    q.score < 50 &&
+    q.amount <= stpLimit(g, q.line) &&
+    !fraudDown(g)
+  );
+}
+
+export function reportIncidents(g: Game, closing = false) {
+  if (!g.incidentReports.length) return;
+  const previous = g.rng;
+  g.incidentReports = g.incidentReports.filter(({ claim, delegated, rng }) => {
+    if (!closing && claim.day > g.day) return true;
+    claim.day = g.day;
+    g.rng = rng;
+    reportLoss(g, claim, delegated);
+    return false;
+  });
+  g.rng = previous;
+}
+
+function reportLoss(
+  g: Game,
+  claim: Claim,
+  delegated: boolean,
+  review?: ReturnType<typeof lossDetail>,
+  interviewLoss?: number,
+) {
+  const { amount, hazard: id, line: l, fraud } = claim;
+  const a = g.agents[claim.agent],
+    peril = claim.peril!,
+    partner = claim.partner ?? -1;
+  const impact = g.impact.current;
+  impact.reported++;
+  impact.gross += amount;
+  const event = claimEvent(g, claim);
+  if (event) {
+    event.claims++;
+    event.gross += amount;
+  }
+  if (amount && !review) a.history++;
+  a.claims++;
+  g.y.claimCount++;
+  if (fraud) {
+    g.y.frauds++;
+    a.frauds++;
+  }
+  changeReserve(g, a, amount);
+  recordLoss(g, a, peril, amount, partner);
+  trackClaim(g, a, peril, amount, partner);
+  moduleReport(g, claim);
   const origin =
-    id === undefined || id < 0
+    id === undefined
       ? g.period
-      : Math.floor((hazardDay(republic(g.seed).hazards[id]) - 1) / 365);
-  if (detail) moduleReport(g, a, x, claim, detail.item);
+      : Math.floor(
+          ((claim.incidentDay ?? hazardDay(republic(g.seed).hazards[id])) - 1) /
+            365,
+        );
   notifyClaim(g, claim, origin);
-  if (featured && detail) {
-    g.interviews!.unshift(assessment(g, claim, detail));
+  if (review) {
+    g.interviews!.unshift(assessment(g, claim, review));
     if (fraud) a.frauds--;
     news(
       g,
@@ -370,15 +453,15 @@ export function fileLoss(
     g.recent.unshift(claim);
     if (g.recent.length > 80) g.recent.pop();
     impact.settled++;
-    if (id !== undefined) impact.hazards[id].settled++;
-  } else if (x.settles) partnerClaim(g, claim);
+    if (event) event.settled++;
+  } else if (delegated) partnerClaim(g, claim);
   else if (operationsPaused(g)) g.queue.push(claim);
-  else if (claim.score < 50 && amount <= stpLimit(g, l) && !fraudDown(g)) {
+  else if (instantEligible(g, claim)) {
     claim.instant = true;
     settle(g, claim);
   } else if (
-    !investigateCoverage &&
-    startInterview(g, claim, covered / x.cover)
+    interviewLoss !== undefined &&
+    startInterview(g, claim, interviewLoss)
   ) {
     // Keep the map's fraud overlay blind until the file closes.
     if (fraud) a.frauds--;
@@ -388,7 +471,7 @@ export function fileLoss(
       claim.id,
     );
   } else g.queue.push(claim);
-  if (!x.settles) recordStp(g, !!claim.instant);
+  if (!delegated) recordStp(g, !!claim.instant);
 }
 
 export const investigationScore = 70;

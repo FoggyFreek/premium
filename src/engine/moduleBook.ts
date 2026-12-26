@@ -49,13 +49,7 @@ export function moduleBook(g: Game, a: Person, x: Product, n: number) {
       : 0;
   }
 }
-export function moduleReport(
-  g: Game,
-  a: Person,
-  x: Product,
-  q: Claim,
-  item?: string,
-) {
+export function valueModules(a: Person, x: Product, q: Claim, item?: string) {
   if (!x.modules || q.peril === undefined) return;
   const k = q.peril,
     id = "p" + k;
@@ -96,7 +90,11 @@ export function moduleReport(
         ? key(a, ext.id)
         : undefined,
   };
-  for (const target of [main, q.allocation.extra]) {
+}
+
+export function moduleReport(g: Game, q: Claim) {
+  if (!q.allocation) return;
+  for (const target of [q.allocation.main, q.allocation.extra]) {
     const row = target && g.moduleRows?.[target];
     if (!row) continue;
     row.reports++;

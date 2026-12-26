@@ -150,18 +150,18 @@ export function Room() {
   const choices = filters.product?.length
     ? filters.product
     : world.lines.map((_, i) => i);
+  const productFrom = range ? Math.max(0, raw.length - range) : 0;
+  const productMonths = raw.slice(productFrom);
+  const offered = (i: number) =>
+    g.products[i] || g.offers.some((o) => o.state === "signed" && o.line === i);
+  // Partner policies can remain in force and leave at renewal after a deal ends.
   const line = choices.includes(product)
     ? product
-    : (choices.find(
-        (i) =>
-          g.products[i] ||
-          g.offers.some(
-            (o, j) => o.state === "signed" && world.partners[j].line === i,
-          ),
-      ) ?? choices[0]);
-  const productFrom = range ? Math.max(0, raw.length - range) : 0;
+    : (choices.find(offered) ??
+      choices.find((i) => productMonths.some((m) => m.l[i])) ??
+      choices[0]);
   const shown = productPanel
-    ? raw.slice(productFrom)
+    ? productMonths
     : id === "radar"
       ? raw.slice(-6)
       : months;
@@ -479,6 +479,10 @@ export function Room() {
               <SplitReport
                 key={JSON.stringify([dim, filters])}
                 g={g}
+                hasBusiness={
+                  world.lines.some((_, i) => offered(i)) ||
+                  raw.some((m) => m.l.some(Boolean))
+                }
                 all={all}
                 from={from}
                 scope={scope}

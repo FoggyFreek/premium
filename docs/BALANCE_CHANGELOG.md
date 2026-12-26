@@ -1382,3 +1382,21 @@ Run `node scripts/bench.mjs --keep --seeds 24 --only "Sales offices|Managed, his
 | Sales offices, no partners | 0.03 → −0.13 | −0.43 → −0.42 | 16,992 → 16,974 | 2 → 1 |
 | Sales offices, negotiate | −0.23 → 0.04 | −0.65 → −0.43 | 15,621 → 15,937 | 1 → 0 |
 | Liability, LexAid and training | 0.23 → 0.25 | −0.35 → −0.36 | 28,037 → 29,084 | 2 → 2 |
+
+## 0.78.0 · Mass incident reporting
+
+Reports from pile-ups, coordinated thefts and epidemic cancellations arrive over up to seven days, weighted towards the incident date. Losses are fixed before renewals. Reserves and handling time start on report. Save version 17 stores outstanding reports.
+
+Run `node --import tsx --test tests/concentration.test.ts` for the seeded comparison. Seed 356 uses Aurel, standard travel cover, one additional acceptance employee, two additional handlers and €30M opening cash to survive the week. The epidemic starts on day 490 in both versions.
+
+| Measure | 0.77.0 | 0.78.0 |
+| --- | ---: | ---: |
+| Oreby reports on days 490–496 | 21, 0, 0, 0, 0, 0, 0 | 5, 2, 6, 2, 3, 2, 1 |
+| National incident claims | 5,495 | 5,495 |
+| National incident gross | €6,209,003 | €6,209,003 |
+
+Run `node scripts/bench.mjs --keep --only "HQ only" --seeds 12` on both versions. The three-year comparison uses the same 12 seeds, including the official seed.
+
+| Strategy | Median net €M | Median underwriting €M | Median policies | €1M hits |
+| --- | ---: | ---: | ---: | ---: |
+| HQ only | −0.09 → −0.09 | −0.42 → −0.42 | 15,878 → 15,878 | 1/12 → 1/12 |

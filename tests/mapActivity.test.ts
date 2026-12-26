@@ -2,11 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { act } from "../src/engine/actions";
-import { recordActivity, watchActivity } from "../src/engine/activity";
+import {
+  provinceActivity,
+  recordActivity,
+  watchActivity,
+} from "../src/engine/activity";
 import { lineTotal, M, period, timeline } from "../src/engine/analytics";
 import { create, defaults, standard, world } from "../src/engine/model";
 import { tick } from "../src/engine/tick";
-import { serializeGame } from "../src/stores/save";
+import { deserializeGame, serializeGame } from "../src/stores/save";
 import { createChartWindow } from "./chartWindow";
 
 test("activity counts agree with the book and reported claims, including delegated business", () => {
@@ -47,8 +51,7 @@ test("activity counts agree with the book and reported claims, including delegat
 
 test("only pending events with the same settlement, product and kind combine", () => {
   const g = create(51, { ...defaults, samples: 100 });
-  const a = { site: 0, line: 0 };
-  const before = serializeGame(g);
+  const a = { area: 0, site: 0, line: 0 };
   recordActivity(g, a, "new", 10);
   const watch = watchActivity(g);
   assert.deepEqual(watch.take(3), [], "no earlier activity on opening the map");
@@ -56,8 +59,14 @@ test("only pending events with the same settlement, product and kind combine", (
   recordActivity(g, a, "new", 4);
   recordActivity(g, a, "claim", 1);
   recordActivity(g, { ...a, line: 1 }, "claim", 1);
-  recordActivity(g, { ...a, site: a.site + 1 }, "new", 2);
+  recordActivity(g, { ...a, area: 1, site: a.site + 1 }, "new", 2);
+  const before = serializeGame(g);
   const first = watch.take(2);
+  assert.equal(
+    serializeGame(g),
+    before,
+    "displaying blips leaves the game untouched",
+  );
   assert.deepEqual(first, [
     {
       site: a.site,
@@ -77,7 +86,44 @@ test("only pending events with the same settlement, product and kind combine", (
   watch.disconnect();
   recordActivity(g, a, "lapse", 7);
   assert.deepEqual(watch.take(2), []);
-  assert.equal(serializeGame(g), before);
+});
+
+test("province totals cover today and 30 previous days across year-end, saves and quiet days", () => {
+  const g = create(51, { ...defaults, samples: 100 });
+  const a = { area: 0, site: 0, line: 0 };
+  const empty = { new: 0, claim: 0, renewal: 0, lapse: 0 };
+  assert.deepEqual(
+    provinceActivity(g),
+    world.cities.map(() => empty),
+  );
+  for (g.day = 301; g.day <= 337; g.day++) recordActivity(g, a, "new", 12);
+  assert.equal(g.activityDays!.length, 31);
+  g.day = 365;
+  recordActivity(g, { ...a, site: 4, line: 2 }, "new", 3);
+  recordActivity(g, a, "renewal", 24);
+  recordActivity(g, { ...a, area: 1, site: 1 }, "claim", 1);
+  const resumed = deserializeGame(serializeGame(g));
+  const watch = watchActivity(resumed);
+  assert.deepEqual(watch.take(3), []);
+  resumed.day = 367;
+  recordActivity(resumed, { ...a, area: 3, site: 3 }, "lapse", 9);
+  assert.deepEqual(provinceActivity(resumed), [
+    { ...empty, new: 15, renewal: 24 },
+    { ...empty, claim: 1 },
+    empty,
+    { ...empty, lapse: 9 },
+  ]);
+  assert.equal(resumed.activityDays![0].day, 337);
+  resumed.day = 368;
+  assert.equal(provinceActivity(resumed)[0].new, 3);
+  resumed.day = 397;
+  assert.equal(provinceActivity(resumed)[3].lapse, 9);
+  resumed.day = 398;
+  assert.deepEqual(
+    provinceActivity(resumed),
+    world.cities.map(() => empty),
+  );
+  watch.disconnect();
 });
 
 test("Your policies controls live blips across statistics without replaying missed events", async (t) => {
@@ -101,13 +147,23 @@ test("Your policies controls live blips across statistics without replaying miss
   const ui = render(createElement(Country));
   const markers = () =>
     ui.container.querySelectorAll<HTMLElement>(".activityBlip");
-  const a = { site: 0, line: 0 };
+  const a = { area: 0, site: 0, line: 0 };
   assert.ok(ui.getByText("Live activity"));
+  assert.equal(ui.getAllByText("Last 31 days").length, 4);
+  const aurel = () =>
+    ui.getByRole("group", { name: "Aurel District · Last 31 days" });
   assert.equal(markers().length, 0);
   recordActivity(g, a, "new", 12);
   recordActivity(g, a, "claim", 1);
   ui.rerender(createElement(Country));
   const [sale, claim] = markers();
+  assert.deepEqual(
+    Array.from(
+      aurel().querySelectorAll("[data-activity]"),
+      (item) => item.lastChild?.textContent,
+    ),
+    ["12", "1", "0", "0"],
+  );
   assert.equal(
     sale.getAttribute("aria-label"),
     "Aurel · Car · New policies · 12",
@@ -115,6 +171,26 @@ test("Your policies controls live blips across statistics without replaying miss
   assert.equal(claim.getAttribute("aria-label"), "Aurel · Car · Claims · 1");
   assert.ok(sale.querySelector("svg.lucide-car-front"));
   assert.notEqual(sale.style.fontSize, claim.style.fontSize);
+  const flights = [sale, claim].map((item) => item.parentElement!);
+  assert.deepEqual(
+    flights.map((item) => item.style.getPropertyValue("--target-x")),
+    ["var(--target-0-new-x)", "var(--target-0-claim-x)"],
+  );
+  assert.deepEqual(
+    flights.map((item) => item.style.getPropertyValue("--center")),
+    ["50%", "-50%"],
+  );
+  let arrivals = 0;
+  const sign = aurel().querySelector('[data-activity="claim"] .activitySign')!;
+  Object.assign(sign, {
+    getAnimations: () => (arrivals ? [{}] : []),
+    animate: () => arrivals++,
+  });
+  fireEvent.animationEnd(claim);
+  assert.equal(arrivals, 0, "the product's fade does not pulse the counter");
+  fireEvent.animationEnd(flights[1]);
+  fireEvent.animationEnd(flights[1]);
+  assert.equal(arrivals, 1, "simultaneous arrivals share a pulse");
   fireEvent.click(ui.getByRole("button", { name: "Population + 1" }));
   const overlay = ui.getByRole("checkbox", {
     name: "Your policies",
@@ -126,15 +202,21 @@ test("Your policies controls live blips across statistics without replaying miss
   fireEvent.click(overlay);
   assert.equal(markers().length, 0);
   assert.equal(ui.queryByText("Live activity"), null);
+  assert.equal(ui.queryByText("Last 31 days"), null);
   fireEvent.click(ui.getByRole("radio", { name: "Population" }));
   recordActivity(g, a, "lapse", 12);
   ui.rerender(createElement(Country));
   assert.equal(markers().length, 0);
   fireEvent.click(overlay);
   assert.equal(markers().length, 0);
+  assert.match(aurel().textContent!, /Customers leaving 12/);
   fireEvent.click(ui.getByRole("button", { name: "Demographics" }));
-  recordActivity(g, a, "claim", 1);
+  recordActivity(g, { ...a, site: 3, area: 3 }, "claim", 1);
   ui.rerender(createElement(Country));
   assert.equal(markers().length, 1);
+  assert.equal(
+    markers()[0].parentElement!.style.getPropertyValue("--target-y"),
+    "var(--target-3-claim-y)",
+  );
   assert.ok(ui.getByText("Live activity"));
 });

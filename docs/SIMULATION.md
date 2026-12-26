@@ -12,7 +12,7 @@ The browser clock lives in [game.ts](../src/stores/game.ts). [day.ts](../src/sto
 | --- | --- |
 | Open the day | Advance the date. [Calendar](../src/engine/calendar.ts) handles period changes, treaty charges, research progress and opening prices. Resolve due claim reviews, then process [events and hazards](../src/engine/events.ts). |
 | Update the book | [Reprice rivals and renew policies](../src/engine/renewals.ts) before accruing earnings and exposure on the active book. Advance studies, collect premiums and update [partner offers](../src/engine/partnerAnalysis.ts). |
-| Report losses | [Generate household claims](../src/engine/claims.ts), process [partner settlements](../src/engine/partners.ts) and expire offers. Incidents can also file losses earlier, during the hazard stage. |
+| Report losses | [Generate household claims](../src/engine/claims.ts), process [partner settlements](../src/engine/partners.ts) and expire offers. Reports from mass incidents arrive earlier, during the hazard stage. |
 | Run operations | [Workforce](../src/engine/workforce.ts) calculates pay and processes resignations. Process the in-house claims queue, post operating costs and advance consultant experience. |
 | Review the company | Update [investments](../src/engine/investments.ts) and announce trends. On the last day of the month, apply reputation decay, flag loss trends and [review conduct](../src/engine/regulation.ts). |
 | Close the day | Close prevention activity and [check solvency and close accounts](../src/engine/accounts.ts). Open [completed offices](../src/engine/offices.ts) only if the company is still running. |
@@ -22,6 +22,12 @@ Three timing details matter when moving code between stages.
 - **Resignation day.** Payroll and commission rates use the opening staff. Claims use the staff who remain. Moving payroll calculation after resignations would drop a day's pay for departing employees.
 - **Month end.** The first monthly review runs on day 31. [Analytics](../src/engine/analytics.ts) archives that month at the start of day 32, before new accruals. Use `isMonthEnd` for last-day work and `beginDay` for rollover.
 - **Year end.** Bankruptcy on day 364 produces a partial report and leaves the ledger open. On day 365 the full year rolls over even if the company fails. [`totals`](../src/engine/state.ts) counts closed years and the open ledger once.
+
+## Mass incident reports
+
+[Pile-ups, theft sprees and epidemics](../src/engine/concentration.ts) sample the opening book once, before renewals. Each resulting claim keeps its ID, incident day, original valuation, delegation and treaty terms. A separate date draw on channel 15 picks the earlier of two dates in the seven days starting on the incident day. The window ends at the campaign deadline. If the company fails early, the remaining reports enter the closing accounts.
+
+`incidentReports` holds the unreported files. Reporting starts the handling clock, adds reserves and updates the map and Data room. The original event keeps its claims and settlements across quarter boundaries. Partner turnaround and instant screening still consume their original draws during sampling so the next loss stays reproducible. Automation enabled after the incident uses channel 16.
 
 ## Where to change state
 

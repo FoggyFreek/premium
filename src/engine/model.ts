@@ -151,6 +151,8 @@ export type Active = {
   incident?: string;
 };
 export type Claim = {
+  // For mass incidents, day is the report date and incidentDay is the loss date.
+  incidentDay?: number;
   legal?: {
     units: number;
     flag: boolean;
@@ -354,6 +356,11 @@ export function create(seed: number, params = defaults) {
 
     // Events in progress. Hazards from the republic's calendar name their settlements.
     active: [] as Active[],
+    incidentReports: [] as {
+      claim: Claim;
+      delegated: boolean;
+      rng: number;
+    }[],
     queue: [] as Claim[],
     // Newest first. Offline trials can disable interviews for their control run.
     interviews: [] as Interview[] | null,

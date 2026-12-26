@@ -1,6 +1,6 @@
-import { damageFactor, fileLoss } from "./claims";
+import { damageFactor, fileLoss, reportIncidents } from "./claims";
 import { incidentLosses, incidents } from "./concentration";
-import { clamp, events, random, stream, world } from "./core";
+import { clamp, events, random, stream, streamSeed, world } from "./core";
 import { hazardImpact } from "./impact";
 import { marketImpact } from "./marketNews";
 import type { ActionOf, Game } from "./model";
@@ -211,6 +211,7 @@ export function advanceEvents(g: Game, dayOfYear: number) {
 
 export function advanceHazards(g: Game) {
   const day = g.day;
+  reportIncidents(g);
   stream(g, 5);
   const rep = republic(g.seed);
   for (const h of calendar(rep).get(day) ?? []) strike(g, rep, h);
@@ -224,9 +225,14 @@ export function advanceHazards(g: Game) {
     g.active.push(e);
     g.impact.current.hazards[e.hazard] = hazardImpact(e.incident);
     raiseCard(g, events.cards.length - 1, e.incident, e.hazard);
-    incidentLosses(g, e, (a, peril, severity) =>
-      fileLoss(g, a, peril, severity, 1, false, e.hazard),
-    );
+    // Taking the earlier of two dates favours prompt reports. Shorten the
+    // window at campaign end so every loss reaches the final accounts.
+    const dates = { rng: streamSeed(g, 15, e.hazard) };
+    const days = Math.min(e.end - day, g.p.years * 365 - day + 1);
+    incidentLosses(g, e, (a, peril, severity) => {
+      const delay = Math.floor(days * Math.min(random(dates), random(dates)));
+      fileLoss(g, a, peril, severity, 1, false, e.hazard, delay);
+    });
   }
 }
 
