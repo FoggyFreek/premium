@@ -10,10 +10,10 @@ export function partnerProgress(g: Game, id: number) {
   if (!o.analysis)
     return (
       partnerAnalysisBlock(g, id) ||
-      partnerAnalysisDays(g, id) + " workdays · 1 analyst"
+      partnerAnalysisDays(g, id) + " workdays with 1 analyst"
     );
-  if (dataDown(g)) return "Paused · Data warehouse offline";
-  if (!g.teams[3].count) return "Paused · Hire an analyst";
+  if (dataDown(g)) return "Paused (data warehouse offline)";
+  if (!g.teams[3].count) return "Hire an analyst to resume";
   if (
     g.offers.slice(0, id).filter((x) => x.analysis > 0).length >=
     g.teams[3].count

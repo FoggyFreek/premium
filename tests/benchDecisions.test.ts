@@ -4,19 +4,45 @@ import {
   communityPlan,
   expansion,
   negotiate,
+  reviewPartnerPrice,
   reviewPrices,
   targetedPlan,
   tariff,
 } from "../scripts/benchDecisions";
 import { act } from "../src/engine/actions";
 import { schedule } from "../src/engine/coverage";
-import { create, defaults, world, type Action } from "../src/engine/model";
+import {
+  create,
+  defaults,
+  market,
+  world,
+  type Action,
+} from "../src/engine/model";
 import { reportedLoss } from "../src/engine/partnerDeals";
 import { resolve } from "../src/engine/partners";
 import { quotePlan } from "../src/engine/prevention";
 import { productResearch } from "../src/engine/productResearch";
 import { tick } from "../src/engine/tick";
 import { serializeGame } from "../src/stores/save";
+
+test("price reviews trade the analyst's margin against demand without reading hidden losses", () => {
+  const g = create(23);
+  act(g, { kind: "office", city: 0 });
+  tick(g);
+  act(g, { kind: "accept", id: 0 });
+  const o = g.offers[0];
+  o.base = 1.8 * market(g, o.line);
+  o.estimate = 0.35;
+  const before = serializeGame(g);
+  assert.equal(reviewPartnerPrice(g, 0), "expand");
+  assert.equal(serializeGame(g), before);
+  o.loss = 1.2;
+  assert.equal(reviewPartnerPrice(g, 0), "expand");
+  o.estimate = 0.75;
+  assert.equal(reviewPartnerPrice(g, 0), "standard");
+  o.base = 0.8 * market(g, o.line);
+  assert.equal(reviewPartnerPrice(g, 0), "repair");
+});
 
 test("a tariff uses published trends and credible local reports without compounding past changes", () => {
   const g = create(537);

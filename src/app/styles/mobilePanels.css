@@ -218,9 +218,6 @@
 .kitWorkspace .page:has(.tariff, .pvPlan) {
   padding-bottom: 0;
 }
-.kitWorkspace .page:has(.pvFilters) .pageHeading {
-  padding-top: 0;
-}
 .page .pv .pvFilters {
   position: static;
 }
@@ -621,7 +618,7 @@ td[data-label]:before {
 .partnerOffers + .stack .statTiles > div:first-child strong {
   font-size: 15px;
 }
-.partnerOffers + .stack .actions > button {
+.partnerOffers + .stack .actions > button:not(.declineOffer) {
   flex: 1 1 115px;
 }
 .offerTabs button {
@@ -630,14 +627,6 @@ td[data-label]:before {
 }
 .offerTabs {
   flex-wrap: wrap;
-}
-.service {
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.service .fee {
-  flex-direction: row;
-  align-items: center;
 }
 .partnerDeal header {
   justify-content: space-between;

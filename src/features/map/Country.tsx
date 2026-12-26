@@ -1,6 +1,7 @@
 import { useMapSetting } from "./mapSettings";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Application, type ApplicationRef } from "@pixi/react";
+import { Application } from "@pixi/react";
+import type { Application as PixiApplication } from "pixi.js";
 import {
   Layers,
   UsersRound,
@@ -56,14 +57,14 @@ const dragThreshold = 4;
 const zoomStep = 1.3;
 const minZoom = 1 / zoomStep;
 
-export function Country() {
+export function Country({ background = false }: { background?: boolean } = {}) {
   const phone = usePhone();
   const [timeline, showTimeline] = useState(false);
   const pinch = useRef(0);
   const g = useGame(),
     weather = useWeather(g),
     rep = useMemo(() => countryStatistics(g), [g, g.period, g.seed]),
-    pixi = useRef<ApplicationRef>(null),
+    [app, setApp] = useState<PixiApplication | null>(null),
     el = useRef<HTMLDivElement>(null),
     terrain = useRef<HTMLDivElement>(null);
   const view = useRef({
@@ -91,6 +92,15 @@ export function Country() {
     [selected, select] = useState(officeFocus),
     [hover, setHover] = useState(-1),
     [whole, setWhole] = useState(false);
+  // Office links can now target a map that is already mounted.
+  useLayoutEffect(() => {
+    if (officeFocus < 0) return;
+    select(officeFocus);
+    setWhole(false);
+    setOpen(false);
+    setHideActions(false);
+    setHideStats(false);
+  }, [officeFocus]);
   const candidate =
     g.office === -1 && !whole && rep.sites[selected]?.kind === "city"
       ? rep.sites[selected]
@@ -104,6 +114,10 @@ export function Country() {
     moved: boolean;
   } | null>(null);
   const [ready, setReady] = useState(false);
+  useLayoutEffect(() => {
+    // Keep the backdrop in sync with the simulation without animating at full speed.
+    if (app) app.ticker.maxFPS = background ? 10 : 0;
+  }, [app, background]);
   const frame = () => {
     const { zoom, pan, w, h } = view.current,
       base = view.current.phone
@@ -182,7 +196,6 @@ export function Country() {
     const obs = new ResizeObserver(() => {
       // Pixi's resizeTo listens to window resize, but closing the guide can
       // change just the workspace. Keep its backing canvas in sync as well.
-      const app = pixi.current?.getApplication();
       const atlas = el.current!;
       if (
         app &&
@@ -205,12 +218,14 @@ export function Country() {
       queueView();
     });
     obs.observe(box);
+    return () => obs.disconnect();
+  }, [app]);
+  useEffect(() => {
     Promise.all(
       ['20px "Special Elite"', '24px "IM Fell English SC"'].map((f) =>
         document.fonts.load(f),
       ),
     ).then(() => setReady(true));
-    return () => obs.disconnect();
   }, []);
   const latest = g.interviews?.[0];
   const claim =
@@ -492,7 +507,7 @@ export function Country() {
       <div className="terrain" ref={terrain}>
         {ready && (
           <Application
-            ref={pixi}
+            onInit={setApp}
             resizeTo={el}
             resolution={Math.min(devicePixelRatio, 2)}
             autoDensity
@@ -557,7 +572,7 @@ export function Country() {
           <WeatherLayer forecast={weather} closeOthers={closeForWeather} />
         )}
         {claim && town && <ClaimPin site={town} file={claim} />}
-        {policies && (
+        {policies && !background && (
           <ActivityBlips key={g.campaign?.id} g={g} sites={rep.sites} />
         )}
         {rep.sites.map((site) => {
@@ -698,7 +713,7 @@ export function Country() {
           {policies && <PolicyMix byLine={policies.byLine[tip.id]} />}
         </div>
       )}
-      {!claim && (
+      {!claim && !background && (
         <WeatherControls
           g={g}
           forecast={weather}

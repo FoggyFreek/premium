@@ -70,7 +70,6 @@ const product = shape({
   proof: flag,
   frame: flag,
   wait: flag,
-  bundle: flag,
   measures: optional(measures),
   regions: optional(list(regionalPrice, world.cities.length)),
   // Ranked companies start without legacy per-object prices.

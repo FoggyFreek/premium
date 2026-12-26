@@ -17,7 +17,6 @@ export function standard(p: Params, line: number): Product {
     proof: false,
     frame: false,
     wait: false,
-    bundle: false,
     measures: [],
   };
 }
@@ -91,8 +90,7 @@ export function quote(p: Params, x: Product, a: Person) {
     (a.age < 25 ? p.younger : a.age > 69 ? p.older : 1) *
     (0.5 + 0.5 * a.value) *
     (a.history ? 1 + p.historyRate * Math.min(3, a.history) : 1 - p.noClaim) *
-    (1 - p.excessDiscount * clamp(x.excess / p["sev" + a.line])) *
-    (x.bundle && a.owns.filter(Boolean).length > 3 ? 1 - p.bundle : 1)
+    (1 - p.excessDiscount * clamp(x.excess / p["sev" + a.line]))
   );
 }
 export function hazard(

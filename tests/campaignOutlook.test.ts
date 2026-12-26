@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { act } from "../src/engine/actions";
 import { campaignOutlook } from "../src/engine/campaignOutlook";
-import { create, standard } from "../src/engine/model";
+import { create, market, standard } from "../src/engine/model";
 import {
   defaultPlan,
   quotePlan,
@@ -23,11 +23,23 @@ test("a partner-only forecast uses partner sales and renewal terms", () => {
     const plan = { ...defaultPlan(g, key), source: 1 };
     return campaignOutlook(g, plan, quotePlan(g, plan))!;
   };
+  // Beyond the close-price window reputation cannot lift new sales.
+  const average = market(g, g.offers[0].line);
+  g.offers[0].base = average * 1.2;
   const loyalty = forecast("here");
   const outreach = forecast("local");
   assert.equal(loyalty.applications, 0);
   assert.ok(loyalty.renewals > outreach.renewals);
   assert.ok(outreach.applications > 0 && outreach.premium > 0);
+  g.offers[0].base = average;
+  assert.ok(forecast("here").applications > 0);
+  g.offers[0].base = average * 1.5;
+  for (const key of ["here", "local"]) {
+    const closed = forecast(key);
+    assert.equal(closed.applications, 0);
+    assert.equal(closed.renewals, 0);
+    assert.equal(closed.premium, 0);
+  }
 });
 
 test("public workshops create shoppers even if only rivals have a product, including across replay", () => {

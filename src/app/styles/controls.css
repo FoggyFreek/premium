@@ -84,7 +84,9 @@
   width: 100%;
   justify-content: space-between;
   text-align: left;
-  font: 500 13px Inter, sans-serif;
+  font:
+    500 13px Inter,
+    sans-serif;
   margin-top: 8px;
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -126,7 +128,10 @@
   height: 100%;
   overflow: auto;
   background: #111827;
-  padding: 29px clamp(22px, 3vw, 54px) 65px;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  padding: 20px var(--page-gutter) 50px;
 }
 .pageHeading {
   display: flex;

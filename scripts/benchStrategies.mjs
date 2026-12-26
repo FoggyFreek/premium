@@ -81,6 +81,12 @@ export const strategies = [
     studies: false,
   },
   { name: "Sales offices everywhere", city: 1, offices: "111" },
+  {
+    name: "Sales offices, demand review",
+    city: 1,
+    offices: "111",
+    priceReviews: true,
+  },
   { name: "Regional branches everywhere", city: 1, offices: "222" },
   { name: "Branches, in-house legal", city: 1, offices: "222", legal: 2 },
   {

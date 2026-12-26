@@ -4,7 +4,9 @@ import { createElement } from "react";
 import { JSDOM } from "jsdom";
 import { act } from "../src/engine/actions";
 import { create } from "../src/engine/model";
+import { partnerOutlook } from "../src/engine/partners";
 import { tick } from "../src/engine/tick";
+import { pct } from "../src/lib/format";
 
 test("the partner desk lets an insurer review and change future terms without a direct product", async (t) => {
   const { window } = new JSDOM("<!doctype html><body></body>", {
@@ -30,21 +32,84 @@ test("the partner desk lets an insurer review and change future terms without a 
   assert.equal(ui.queryByText("Effects on solvency"), null);
   assert.equal(ui.queryByText(/have your analysts grade these services/), null);
   assert.equal(ui.queryByText(/solvency minimum after purchase/), null);
-  const services = ui.getByRole("tab", { name: "Services", selected: true });
-  const commission = ui.getByRole("tab", { name: "Commission" });
+  const services = ui.getByRole("tab", {
+    name: "Services & commission",
+    selected: true,
+  });
+  assert.equal(ui.getAllByRole("tab").length, 2);
   const records = ui.getByRole("tab", { name: "Track records" });
   const acceptance = () => ui.getByRole("checkbox", { name: /acceptance/ });
-  fireEvent.click(acceptance());
-  fireEvent.click(commission);
-  assert.ok(ui.getByText("Extra legal units / year"));
-  assert.ok(ui.getByText("LexAid / year"));
-  assert.equal(ui.getAllByRole("tabpanel").length, 1);
-  assert.match(
-    ui.getByRole("tabpanel", { name: "Commission" }).textContent!,
-    /Acceptance.*3\.0%/,
+  const claims = () => ui.getByRole("checkbox", { name: /claims handling/ });
+  const rows = ui.container.querySelector(".services")!;
+  assert.doesNotMatch(rows.textContent!, /€|·|retention|annual growth/i);
+  const outlook = partnerOutlook(game, 0);
+  assert.ok(
+    outlook.ratio > 1 && outlook.retention! < 0.9 && outlook.acquisition < 0.24,
   );
+  const tariff = ui.getByRole("button", { name: "About Tariff / market" });
+  fireEvent.click(tariff);
+  assert.match(ui.getByRole("tooltip").textContent!, /150% or more/);
+  fireEvent.click(tariff);
+  const renewals = ui.getByRole("button", {
+    name: "About Renewals " + pct(100 * outlook.retention!),
+  });
+  const sales = ui.getByRole("button", {
+    name: "About Annual applications " + pct(100 * outlook.acquisition),
+  });
+  fireEvent.click(renewals);
+  assert.match(ui.getByRole("tooltip").textContent!, /90 in 100 renew/);
+  fireEvent.keyDown(document, { key: "Escape" });
+  assert.equal(ui.queryByRole("tooltip"), null);
+  fireEvent.click(sales);
+  assert.match(ui.getByRole("tooltip").textContent!, /24 per 100 policies/);
+  fireEvent.click(sales);
+  const claimsHelp = ui.getByRole("button", { name: "About Claims handling" });
+  assert.equal(
+    ui.queryByText(
+      /After purchase|Extra capital required|Extra claims \/ month/,
+    ),
+    null,
+  );
+  const price = ui.getByRole("button", { name: "About Purchase price" });
+  fireEvent.click(price);
+  assert.match(
+    ui.getByRole("tooltip").textContent!,
+    /Collection fees add .*capital requirement/,
+  );
+  fireEvent.click(price);
+  const premium = ui.getByRole("button", { name: "About Opening premium" });
+  fireEvent.click(premium);
+  assert.match(
+    ui.getByRole("tooltip").textContent!,
+    /Liability would account for 100.0%/,
+  );
+  fireEvent.click(premium);
+  fireEvent.click(claimsHelp);
+  assert.match(ui.getByRole("tooltip").textContent!, /You pay the claims/);
+  assert.match(ui.getByRole("tooltip").textContent!, /legal units a year/);
+  assert.match(
+    ui.getByRole("tooltip").textContent!,
+    /rules out the shared case discount/,
+  );
+  assert.equal((claims() as HTMLInputElement).checked, false);
+  fireEvent.click(claimsHelp);
+  assert.equal(ui.queryByRole("table"), null);
+  assert.ok(ui.getByText("of earned premium"));
+  assert.ok(ui.getByText(/No referrals for your team/));
+  assert.ok(ui.getByText(/fewer claims to handle per year/));
+  assert.ok(ui.getByText("8.0%", { selector: ".commission strong" }));
+  assert.ok(ui.getByText("+3.0%"));
+  assert.ok(ui.getByText("+5.0%"));
+  fireEvent.click(acceptance());
+  assert.equal(ui.getAllByRole("tabpanel").length, 1);
   assert.ok(ui.getByText("11.0%"));
-  fireEvent.keyDown(commission, { key: "ArrowRight" });
+  fireEvent.click(claims());
+  assert.ok(ui.getByText("16.0%"));
+  assert.equal(ui.queryByText(/legal units a year/), null);
+  assert.deepEqual(game.offers[0].services, { accept: false, claims: false });
+  fireEvent.click(claims());
+  assert.ok(ui.getByText("11.0%"));
+  fireEvent.keyDown(services, { key: "ArrowRight" });
   assert.equal(document.activeElement, records);
   assert.ok(ui.getByRole("tabpanel", { name: "Track records" }));
   assert.ok(ui.getByRole("columnheader", { name: "Loss ratio" }));
@@ -93,8 +158,24 @@ test("the partner desk lets an insurer review and change future terms without a 
   assert.ok(game.offers[0].analysis);
   for (let i = 0; i < 130 && game.offers[0].analysis; i++) tick(game);
   ui.rerender(createElement(Partners));
-  fireEvent.click(ui.getByRole("button", { name: /Restore margin/ }));
+  const repair = ui.getByRole("button", { name: /Restore margin/ });
+  const offer = partnerOutlook(game, 0, "repair");
+  assert.ok(repair.textContent!.includes(pct(100 * offer.ratio)));
+  assert.ok(repair.textContent!.includes(pct(100 * offer.retention!)));
+  assert.ok(repair.textContent!.includes(pct(100 * offer.acquisition)));
+  assert.ok(
+    ui
+      .getByRole("button", { name: /Grow the book/ })
+      .textContent!.includes("100.0%"),
+  );
+  fireEvent.click(repair);
   assert.equal(game.offers[0].plan, "repair");
+  fireEvent.click(ui.getByRole("tab", { name: "Services & commission" }));
+  assert.ok(
+    ui.getByRole("button", {
+      name: "About Renewals " + pct(100 * offer.retention!),
+    }),
+  );
   assert.equal(ui.queryByRole("button", { name: /Grow the book/ }), null);
   fireEvent.click(ui.getByRole("tab", { name: "Track records" }));
   assert.ok(ui.getByText(/Review history/));

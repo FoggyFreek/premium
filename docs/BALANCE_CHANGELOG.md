@@ -1300,3 +1300,50 @@ Run `node scripts/bench.mjs --keep --seeds 6 --only "History four"` on 0.73.0 an
 | Managed, history four | 3.28 → 3.33 | 2.18 → 2.23 | 6 → 6 |
 
 This small comparison includes both the discovery rules and the bot changes. The two strategies without studies serve as controls.
+
+## 0.75.0 Remove the bundle discount
+
+Direct quotes and renewals no longer give an 8% reduction for owning four or more insurable items. Automatic claim-free and excess discounts remain. Save version 15 starts fresh.
+
+Run `node scripts/bench.mjs --keep --seeds 3 --only "History four, fixed"` on 0.74.0 and 0.75.0. Both strategies left the discount off. Their three-year medians were unchanged.
+
+| Strategy | Net €M before / after | Underwriting €M before / after | Final policies before / after |
+| --- | ---: | ---: | ---: |
+| HQ only | −0.40 / −0.40 | −1.02 / −1.02 | 19,988 / 19,988 |
+| History four, fixed | −0.53 / −0.53 | −1.28 / −1.28 | 8,064 / 8,064 |
+
+## 0.76.0 Partner customers compare premiums
+
+The full portfolio transfers at purchase. On each household anniversary, new buyers and existing customers compare the distributor’s indexed price with the current rival average on that line. At market price the partner keeps its underlying distribution reach and retention. The household’s price sensitivity and the economic climate scale the response to a price gap. Acquisition uses the direct channel’s willingness curve and caps the price-driven increase at 75%. Renewals adjust the odds of staying and apply the square root of that willingness. Both stop at 150% of market. Service, reputation, campaigns, underwriting and exclusions still matter.
+
+The three plans now work through prices alone. Grow the book charges the lower of 94% of the indexed tariff and the rival average. This lets a distributor recover from a high opening price at the risk of taking on losses. Restore margin still charges 118% and Standard charges 100%. Offer generation, direct pricing, random stream IDs and challenge rules stay unchanged.
+
+### One renewal cycle at fixed prices
+
+Run `node --import tsx scripts/partnerDemand.ts` on both versions, copying the script to 0.75.0 for the comparison. The script brings StudyGo forward to day one and buys the full book for each of seeds 1–50. It holds the market and service fixed and processes each household once at each test tariff. The same 100,576 opening policies are represented at every price. Values are issued policies after underwriting, as percentages of the opening count.
+
+| Tariff / market | Renewed before | Renewed after | New before | New after |
+| ---: | ---: | ---: | ---: | ---: |
+| 90% | 66.3% | 69.5% | 47.1% | 54.7% |
+| 100% | 66.3% | 66.3% | 47.1% | 46.9% |
+| 110% | 66.3% | 61.4% | 47.1% | 37.2% |
+| 125% | 66.3% | 45.4% | 47.1% | 18.4% |
+| 140% | 66.3% | 19.9% | 47.1% | 3.6% |
+| 150% | 66.3% | 0% | 47.1% | 0% |
+| 182.5% | 66.3% | 0% | 47.1% | 0% |
+
+### Three-year companies
+
+Run `node scripts/bench.mjs --keep --seeds 24 --only "Sales offices|Managed, history four|Liability, LexAid and training"` on 0.75.0 and 0.76.0. Each strategy uses the same 24 seeds, starting with the official challenge seed. The table shows medians across all companies and qualifying €1M finishes. The new strategy only runs on 0.76.0.
+
+| Strategy | Net €M | Underwriting €M | Final policies | Hits |
+| --- | ---: | ---: | ---: | ---: |
+| HQ only | 0.77 → −0.24 | 0.44 → −0.71 | 19,552 → 15,493 | 10 → 2 |
+| Managed, history four | 3.24 → 1.29 | 2.15 → 0.57 | 41,588 → 37,043 | 21 → 14 |
+| Sales offices everywhere | 0.53 → −0.24 | 0.29 → −0.71 | 20,341 → 15,493 | 9 → 1 |
+| Sales offices, demand review | −0.21 | −0.43 | 19,025 | 2 |
+| Sales offices, no partners | 0.03 → 0.03 | −0.43 → −0.43 | 16,992 → 16,992 | 2 → 2 |
+| Sales offices, negotiate | 0.93 → −0.23 | 0.39 → −0.65 | 20,652 → 15,621 | 11 → 1 |
+| Liability, LexAid and training | 0.34 → 0.23 | −0.26 → −0.35 | 27,673 → 28,037 | 3 → 2 |
+
+The direct control matched exactly on net profit, underwriting and policy count across all seeds. The demand review bot follows Sales offices everywhere until the first plan choice. It compares estimated customer volume times the premium left after commission and estimated claims. It earned more net profit on 18 of 24 seeds, but median net profit remained negative. These trials measure bot choices and do not estimate human win rates.

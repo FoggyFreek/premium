@@ -399,7 +399,7 @@
   }
 }
 @container (height < 402px) and (width < 660px) {
-  main:has(+ .kitRail) .atlas div.prompt {
+  .countryWorkspace:has(.kitRail) .atlas div.prompt {
     display: none;
   }
 }

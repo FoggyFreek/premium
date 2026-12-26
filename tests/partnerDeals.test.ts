@@ -129,8 +129,8 @@ test("malformed actions, two refusals and a withdrawal cannot produce a third bi
 });
 
 test("renewal freezes the contract year, grants partner research and applies valid demands only on future policies", () => {
-  // Preserve the profitable first contract year that earns the +1 point offer.
-  const g = company(50, 1);
+  // A profitable first year with renewals left to test the new terms.
+  const g = company(50, 23);
   advance(g, 37);
   act(g, { kind: "accept", id: 0, services: { accept: true, claims: false } });
   const o = g.offers[0],

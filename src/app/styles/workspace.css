@@ -1,0 +1,96 @@
+/* The page owns its scroll area. Its frame and controls stay in reach, even
+   when the guide or a sticky control takes up part of the window. */
+.pageLayer {
+  --rail: 0px;
+  --page-gutter: clamp(16px, 2vw, 36px);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding: clamp(12px, 4vh, 60px) clamp(14px, 3vw, 68px);
+  background: #101c304d;
+}
+:where(.management + .gameWorkspace) .pageLayer {
+  --rail: var(--toolbar-width);
+  left: calc(-1 * var(--rail));
+  padding-left: calc(var(--rail) + clamp(6px, 1vw, 22px));
+}
+.pageWindow {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: min(100%, 1500px);
+  margin: 0 auto;
+  overflow: clip;
+  border-radius: 14px;
+  border: 1px solid #495a71;
+  background: #111827;
+  box-shadow:
+    0 18px 56px #07111f78,
+    0 3px 10px #07111f55;
+}
+.pageLayer[data-maximized] {
+  padding: 0 0 0 var(--rail);
+  background: var(--bg);
+}
+.pageLayer[data-maximized] .pageWindow {
+  border: 0;
+  border-radius: 0;
+  width: 100%;
+  box-shadow: none;
+}
+.pageWindow > .pageHeading {
+  flex: none;
+  flex-wrap: nowrap;
+  margin: 0;
+  gap: 12px;
+  padding: 10px 12px 10px var(--page-gutter);
+  background: #1c273a;
+  border-bottom: 1px solid #344359;
+}
+.pageWindow > .pageHeading > svg {
+  color: var(--gold);
+}
+.pageWindow > .pageHeading h1 {
+  margin-right: auto;
+  font-size: clamp(21px, 1.65vw, 27px);
+  line-height: 1.15;
+}
+.pageHeading h1:focus {
+  outline: none;
+}
+.pageTools {
+  display: flex;
+  gap: 3px;
+  padding-left: 12px;
+  border-left: 1px solid #3b4960;
+}
+.pageTools button {
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+  color: #d3deef;
+}
+.pageTools button:hover {
+  background: #334159;
+}
+.pageTools button:last-child:hover {
+  background: #773a38;
+  color: white;
+}
+.pageWindow .kitRail {
+  padding-top: 18px;
+}
+@media (max-width: 1200px), (max-height: 620px) {
+  .pageWindow .kitRail {
+    padding-top: 8px;
+  }
+  .pageWindow > .pageHeading {
+    padding-block: 6px;
+  }
+}
+@media (max-width: 1080px) {
+  .pageWindow > .pageHeading span {
+    display: none;
+  }
+}

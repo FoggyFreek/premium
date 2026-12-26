@@ -52,7 +52,8 @@ const advance = (g: ReturnType<typeof create>, n: number) => {
 };
 
 test("monthly cube reconciles with the ledgers; partner books sit inside their line", () => {
-  const g = start();
+  // Keep a competitively priced partner book active past the first year.
+  const g = start(2);
   advance(g, 1);
   act(g, { kind: "accept", id: 0, services: { accept: true, claims: true } });
   advance(g, 420);

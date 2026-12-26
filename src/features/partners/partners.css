@@ -183,6 +183,7 @@
   gap: 6px 12px;
 }
 .offerDetails {
+  container-type: inline-size;
   padding-top: 6px;
 }
 .offerTabs {
@@ -229,70 +230,196 @@
   flex-wrap: wrap;
   row-gap: 4px;
 }
-.partnerPlan.secondary {
+.partnerPlans {
+  container-type: inline-size;
   display: grid;
-  gap: 4px;
-  text-align: left;
-  justify-content: start;
+  gap: 6px;
+}
+.partnerPlans > * {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, 1fr) 1.25fr;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: right;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
   white-space: normal;
 }
-.partnerPlan small {
+.partnerPlans > * > :first-child {
+  text-align: left;
+}
+.partnerPlans .planHead {
+  padding-block: 0;
   color: var(--muted);
+  font-size: 12px;
+}
+.partnerPlan[aria-current="true"] strong {
+  color: var(--gold);
+}
+.partnerPlan:hover {
+  border-color: var(--gold);
+}
+.partnerPlan small {
+  display: grid;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: normal;
+}
+@container (min-width: 555px) {
+  .partnerPlan small {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+@container (max-width: 554px) {
+  .partnerPlans .planHead {
+    display: none;
+  }
+  .partnerPlans .partnerPlan {
+    grid-template-columns: repeat(2, 1fr);
+    text-align: left;
+  }
+  .partnerPlan strong {
+    grid-column: 1 / -1;
+  }
 }
 .services {
   display: grid;
   gap: 8px;
 }
 .service {
-  display: flex;
-  gap: 14px;
-  justify-content: space-between;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-content: start;
+  align-items: center;
+  gap: 4px 12px;
   padding: 10px 12px;
+  font-size: 14px;
   border: 1px solid #36415a;
   border-radius: 6px;
+}
+.service label.fee::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.service .gameHelp,
+.service .fee input {
+  position: relative;
+  z-index: 1;
+}
+.service:has(label.fee):is(:hover, :focus-within) {
+  border-color: var(--gold);
 }
 .service.on {
   border-color: #f2b33d66;
   background: #f2b33d0d;
 }
-.service small {
-  display: block;
-  color: var(--muted);
-  margin-top: 2px;
+.serviceTitle,
+.service .fee {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
 }
-.service p {
-  margin: 6px 0 0;
+.serviceTitle {
+  gap: 4px;
+}
+.service small {
+  color: var(--muted);
+  letter-spacing: 0.6px;
+}
+.serviceEffect {
+  grid-column: 1/-1;
   font-size: 13px;
+  line-height: 1.45;
+  color: #bdcbe0;
+}
+.serviceEffect .gameHelp {
+  width: auto;
+  border-radius: 5px;
+  gap: 6px;
+  padding: 0 6px;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.serviceEffect .gameHelp svg {
+  color: var(--teal);
+}
+.serviceEffect .gameHelp + .gameHelp {
+  margin-left: 8px;
 }
 .service .grade {
+  display: block;
   color: var(--teal);
 }
 .service .fee {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.service .fee em {
-  color: var(--muted);
-  font-style: normal;
-  font-size: 12px;
+.service.on .fee {
+  color: var(--gold);
+}
+.service .fee input {
+  margin: 0;
+}
+@container (min-width: 520px) {
+  .offerDetails .services {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .service {
+    grid-template-columns: 1fr auto;
+    padding: 8px clamp(8px, 1.5cqi, 14px);
+    gap: 6px 4px;
+  }
+  .serviceTitle {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+  .service .fee {
+    font-size: 16px;
+    gap: 6px;
+  }
+  .serviceEffect .gameHelp {
+    padding: 0;
+  }
+}
+@container (max-width: 360px) {
+  .service {
+    grid-template-columns: 1fr auto;
+  }
+  .service .fee {
+    grid-area: 1 / 2;
+  }
 }
 .commission {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 12px;
-  margin: 14px 0 4px;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: 13px;
 }
 .commission strong {
   font-size: 22px;
   color: var(--gold);
+  font-variant-numeric: tabular-nums;
 }
-.commission span {
-  color: var(--muted);
-  font-size: 13px;
+.annualCommission {
+  margin-left: auto;
+}
+.offerDetails .declineOffer {
+  margin-inline-start: auto;
+}
+@container (390px <= width <= 600px) {
+  .offerDetails .actions:has(.declineOffer) small {
+    order: 1;
+    flex-basis: 100%;
+  }
 }
 .tag {
   display: inline-block;

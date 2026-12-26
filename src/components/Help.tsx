@@ -14,11 +14,13 @@ const tr = translator("common");
 export function Help({
   label,
   icon: Icon = Info,
+  value,
   children,
   descriptionId,
 }: {
   label: string;
   icon?: LucideIcon;
+  value?: string;
   children: ReactNode;
   descriptionId?: string;
 }) {
@@ -26,7 +28,7 @@ export function Help({
   const id = descriptionId ?? generated;
   const trigger = useRef<HTMLButtonElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<"hover" | "pinned" | null>(null);
+  const [mode, setMode] = useState<"hover" | "focus" | "pinned" | null>(null);
 
   useLayoutEffect(() => {
     if (!mode) return;
@@ -77,7 +79,7 @@ export function Help({
         ref={trigger}
         type="button"
         className="gameHelp"
-        aria-label={tr("About {0}", label)}
+        aria-label={tr("About {0}", label) + (value ? " " + value : "")}
         aria-expanded={!!mode}
         aria-describedby={mode ? id : undefined}
         onPointerEnter={(e) => {
@@ -86,10 +88,14 @@ export function Help({
         onPointerLeave={() => {
           if (mode === "hover") setMode(null);
         }}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) setMode("focus");
+        }}
         onClick={() => setMode(mode === "pinned" ? null : "pinned")}
         onBlur={() => setMode(null)}
       >
         <Icon size={16} />
+        {value}
       </button>
       {mode &&
         createPortal(

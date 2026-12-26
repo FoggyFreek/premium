@@ -12,7 +12,6 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   t.after(() => window.close());
   const media = Object.assign(new window.EventTarget(), { matches: false });
   Object.defineProperty(window, "matchMedia", { value: () => media });
-  // The atlas creates province outlines on import. The map itself stays closed.
   Object.assign(globalThis, {
     Path2D: class {
       lineTo() {}
@@ -37,7 +36,7 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   } = await import("@testing-library/react");
   t.after(cleanup);
   const { App } = await import("../src/app/App");
-  const { game, telemetry, reviewProduct, reviewClaims } =
+  const { game, telemetry, reviewProduct, reviewClaims, reviewOffice } =
     await import("../src/stores/game");
   const ui = render(createElement(App));
   const heading = () => ui.getByRole("heading", { level: 1 }).textContent;
@@ -56,7 +55,18 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
     "Reinsurance",
     "Campaigns",
   ];
-  const order = [0, 7, 1, 6, 10, 2, 3, 9, 4, 8, 5];
+  const order = [7, 1, 6, 10, 2, 3, 9, 4, 8, 5];
+  const map = ui.container.querySelector(".atlas")!;
+  const layer = () => ui.container.querySelector(".pageLayer");
+  const resizePage = (name = "Maximize page") =>
+    fireEvent.click(ui.getByRole("button", { name }));
+  const closePage = () =>
+    fireEvent.click(
+      ui.getByRole("button", { name: "Close page and return to map" }),
+    );
+  assert.ok(map.closest("[inert]"));
+  resizePage();
+  assert.ok(layer()?.hasAttribute("data-maximized"));
   assert.deepEqual(
     Array.from(buttons, (b) => b.getAttribute("aria-label")),
     order.map((id) => labels[id]),
@@ -70,6 +80,9 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   for (let id = 1; id < labels.length; id++) {
     const button = buttons[order.indexOf(id)];
     fireEvent.click(button);
+    assert.equal(ui.container.querySelector(".atlas"), map);
+    assert.equal(ui.container.querySelectorAll(".page").length, 1);
+    assert.equal(layer()?.hasAttribute("data-maximized"), false);
     assert.equal(button.getAttribute("aria-current"), "page");
     assert.equal(heading(), labels[id]);
     assert.equal(window.sessionStorage.getItem("premium:panel"), String(id));
@@ -78,10 +91,40 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
       const tab = ui.getByRole("button", { name: "Underwriter" });
       assert.equal(tab.getAttribute("aria-pressed"), "true");
       fireEvent.click(ui.getByRole("button", { name: "Compliance" }));
+      const page = ui.container.querySelector(".page")!;
+      page.scrollTop = 90;
+      resizePage();
+      resizePage("Restore page");
+      assert.equal(ui.container.querySelector(".page"), page);
+      assert.equal(page.scrollTop, 90);
       assert.ok(ui.getByLabelText("Complaints by cause"));
       assert.equal(JSON.parse(telemetry()).screen, id);
     }
   }
+
+  resizePage();
+  closePage();
+  assert.equal(layer(), null);
+  assert.equal(ui.container.querySelector(".atlas"), map);
+  assert.equal(map.closest("[inert]"), null);
+  assert.equal(window.sessionStorage.getItem("premium:panel"), "0");
+  assert.equal(JSON.parse(telemetry()).screen, 0);
+  assert.equal(document.activeElement, buttons[order.indexOf(10)]);
+  fireEvent.click(ui.getByRole("button", { name: "Aurel" }));
+  fireEvent.click(buttons[order.indexOf(1)]);
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  assert.equal(layer(), null);
+  assert.equal(
+    map.querySelector(".sitePanel h2")?.textContent?.trim(),
+    "Aurel",
+  );
+  fireEvent.click(buttons[order.indexOf(5)]);
+  updateUI(() => reviewOffice(1));
+  assert.equal(layer(), null);
+  assert.equal(
+    map.querySelector(".sitePanel h2")?.textContent?.trim(),
+    "Brennick",
+  );
 
   fireEvent.click(buttons[order.indexOf(2)]);
   assert.ok(ui.getByText("Acceptance rules"));
@@ -108,15 +151,24 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
     fireEvent.click(buttons[order.indexOf(10)]);
   }
   fireEvent.click(buttons[order.indexOf(7)]);
-  assert.ok(ui.getByRole("button", { name: "Product, All" }));
+  const product = ui.getByRole("button", { name: "Product, All" });
+  fireEvent.click(product);
+  assert.equal(product.getAttribute("aria-expanded"), "true");
+  fireEvent.keyDown(product, { key: "Escape" });
+  assert.equal(product.getAttribute("aria-expanded"), "false");
+  assert.equal(heading(), "Data room");
   assert.equal(metric(), "earned");
+  fireEvent.click(layer()!);
+  assert.equal(layer(), null);
   fireEvent.click(buttons[order.indexOf(10)]);
 
   const header = within(ui.getByRole("banner"));
   for (const name of ["Company timeline", "Annual reports"]) {
     fireEvent.click(header.getByRole("button", { name }));
     assert.ok(ui.getByRole("dialog", { name }));
-    fireEvent.click(ui.getByRole("button", { name: "Close" }));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    assert.equal(ui.queryByRole("dialog", { name }), null);
+    assert.equal(heading(), "Campaigns");
   }
   fireEvent.click(header.getByRole("button", { name: "Game settings" }));
   const settings = within(ui.getByRole("dialog", { name: "Game settings" }));
@@ -158,19 +210,25 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
       media.dispatchEvent(new window.Event("change"));
     });
   resize(true);
+  assert.equal(ui.container.querySelector(".atlas"), null);
+  assert.equal(ui.queryByRole("button", { name: "Maximize page" }), null);
   const dock = ui.getByRole("navigation", { name: "Quick access" });
   assert.equal(dock.querySelectorAll("button").length, 5);
+  fireEvent.click(within(dock).getByRole("button", { name: "Country" }));
+  assert.ok(ui.container.querySelector(".atlas"));
+  assert.equal(layer(), null);
   const menu = ui.container.querySelector("dialog")!;
   fireEvent.click(ui.getByRole("button", { name: "More" }));
   assert.equal(menu.open, true);
   const screens = menu.querySelectorAll("nav button");
+  const mobileOrder = [0, ...order];
   assert.deepEqual(
     Array.from(screens, (b) => b.getAttribute("aria-label")),
-    order.map((id) => labels[id]),
+    mobileOrder.map((id) => labels[id]),
   );
   assert.equal(menu.querySelectorAll("button").length, labels.length + 1);
   assert.ok(header.getByRole("button", { name: "Annual reports" }));
-  fireEvent.click(screens[order.indexOf(8)]);
+  fireEvent.click(screens[mobileOrder.indexOf(8)]);
   assert.equal(menu.open, false);
   assert.equal(heading(), labels[8]);
   fireEvent.click(ui.getByRole("button", { name: labels[3] }));

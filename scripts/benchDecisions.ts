@@ -1,5 +1,5 @@
 import { studyLeads } from "../src/engine/analystAdvice";
-import { runningStudies } from "../src/engine/analytics";
+import { partnerPolicies, runningStudies } from "../src/engine/analytics";
 import { initiatives } from "../src/engine/initiatives";
 import { economicYear } from "../src/engine/economy";
 import {
@@ -19,7 +19,13 @@ import {
   dealReputation,
   reportedLoss,
 } from "../src/engine/partnerDeals";
-import type { Offer, Services } from "../src/engine/partners";
+import {
+  partnerOutlook,
+  partnerPrice,
+  type Offer,
+  type PartnerPlan,
+  type Services,
+} from "../src/engine/partners";
 import {
   capacity,
   defaultPlan,
@@ -35,6 +41,27 @@ import { opportunity } from "../src/engine/underwriting";
 type Send = (action: Action) => void;
 type Line = Research["lines"][number];
 const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+
+// Compare the plans on the same risk mix. Index the analyst's original
+// claims estimate with Standard, then allow for commission and lost volume.
+export function reviewPartnerPrice(g: Game, id: number) {
+  const o = g.offers[id];
+  const claims = partnerPrice(g, id, "standard").base * o.estimate;
+  const current = partnerPolicies(g, id);
+  let best: PartnerPlan = "standard";
+  let highest = -Infinity;
+  for (const plan of ["standard", "repair", "expand"] as const) {
+    const next = partnerOutlook(g, id, plan);
+    const policies =
+      current * (next.retention ?? 0) + o.policies * next.acquisition;
+    const contribution = policies * (next.base * (1 - o.commission) - claims);
+    if (contribution > highest) {
+      highest = contribution;
+      best = plan;
+    }
+  }
+  return best;
+}
 
 // Prefer lines with low recent local risk relative to the national rate.
 // Ratios let us compare hazards measured in different units without an analyst.

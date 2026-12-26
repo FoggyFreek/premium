@@ -133,7 +133,10 @@ export function ProjectCard({
       bubble = tip.current!;
     const position = () => placePreview(card, bubble);
     function dismiss(e: KeyboardEvent) {
-      if (e.key === "Escape") show();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        show();
+      }
     }
     position();
     window.addEventListener("resize", position);

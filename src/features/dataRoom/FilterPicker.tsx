@@ -48,7 +48,8 @@ export function FilterPicker({
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape") {
+        if (open && e.key === "Escape") {
+          e.preventDefault();
           setOpen(false);
           e.currentTarget.querySelector("button")?.focus();
         }

@@ -1,10 +1,9 @@
 import { CarrierText } from "../components/Carrier";
 import { getLanguage, subscribeLanguage, translator } from "../lib/i18n";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { Radio, History, Building2, BookOpen } from "lucide-react";
+import { Radio, History } from "lucide-react";
 import { Artwork } from "../features/learning/Art";
-import { Guide, AwardNotice, useGuide } from "../features/learning/Guide";
-import { byScreen } from "../features/learning/lessons";
+import { AwardNotice, useGuide } from "../features/learning/Guide";
 import { useCareer } from "../stores/career";
 import {
   mutedHeadline,
@@ -23,8 +22,7 @@ import {
   editionDue,
   reviewing,
 } from "../stores/game";
-import { city, grouped } from "../lib/format";
-import { Screen, screenNames } from "../lib/screens";
+import { Screen } from "../lib/screens";
 import { DailyPaper } from "../features/news/DailyPaper";
 import { InterviewNotice, InterviewModal } from "../features/claims/Interview";
 import { AuditNotice } from "../features/audit/AuditNotice";
@@ -32,7 +30,7 @@ import { RoutineDecision } from "../features/news/Decisions";
 import type { Section } from "../features/finance/Statement";
 import { CampaignCenter } from "../features/company/CampaignCenter";
 import { sections } from "../features/company/sections";
-import { panels } from "./panels";
+import { closePage, Workspace } from "./Workspace";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { Resignations } from "../features/workforce/Resignations";
@@ -92,8 +90,7 @@ export function App() {
     yearEnd = annualReportPause !== undefined,
     dialog = yearEnd ? "Annual reports" : requestedDialog,
     [focus, setFocus] = useState<Section>(),
-    [badge, setBadge] = useState<Badge>(),
-    { component: Panel, heading } = panels[screen];
+    [badge, setBadge] = useState<Badge>();
   function show(name: string, selected?: Badge) {
     if (yearEnd && !name) {
       if (requestedDialog === "Annual reports") setDialog("");
@@ -122,11 +119,17 @@ export function App() {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (sections.includes(dialog)) return;
-      if (e.key === "Escape") show("");
+      if (e.key === "Escape" && !e.defaultPrevented && !e.repeat) {
+        if (document.querySelector("dialog[open], [popover]:popover-open"))
+          return;
+        if (dialog) show("");
+        else if (screen !== Screen.Country) closePage();
+        return;
+      }
       if (
         g.campaign?.mode === "sandbox" &&
         !g.ending &&
-        import.meta.env.DEV &&
+        import.meta.env?.DEV &&
         e.ctrlKey &&
         e.shiftKey &&
         e.code === "KeyB"
@@ -134,7 +137,11 @@ export function App() {
         e.preventDefault();
         show("Balance controls");
       }
-      if (e.code === "Space" && e.target === document.body) {
+      if (
+        e.code === "Space" &&
+        (e.target === document.body ||
+          e.target === document.getElementById("pageTitle"))
+      ) {
         e.preventDefault();
         changeSpeed(speed ? 0 : 1);
       }
@@ -159,55 +166,7 @@ export function App() {
       <div className="gameWorkspace">
         {screen === Screen.Country ? <InterviewModal /> : <InterviewNotice />}
         <Resignations g={g} />
-        <div className="kitWorkspace">
-          <main
-            onClickCapture={(e) => {
-              if (
-                e.target instanceof Element &&
-                e.target.closest('[data-guide="measures"] .ruleRow')
-              )
-                guide.riskIntroduction();
-            }}
-          >
-            {screen === Screen.Country ? (
-              <Panel key={g.campaign?.id ?? g.seed} />
-            ) : (
-              <div className="page" key={screen}>
-                <div className="pageHeading">
-                  <h1>{tr(heading ?? screenNames[screen])}</h1>
-                  <span>
-                    <Building2 size={16} /> {city(g.office)} {tr("HQ ·")}{" "}
-                    {grouped(g.policies)}{" "}
-                    {tr(g.policies === 1 ? "policy" : "policies")}
-                  </span>
-                  {!guide.topic && (
-                    <button
-                      className="kitToggle"
-                      onClick={() => guide.open(byScreen[screen])}
-                    >
-                      <BookOpen size={15} /> {tr("Show guide")}
-                    </button>
-                  )}
-                </div>
-                <Panel />
-              </div>
-            )}
-            {g.ending && (
-              <button className="end" onClick={() => show("New company")}>
-                {tr(g.ending)} {tr("· Start new game")}
-              </button>
-            )}
-          </main>
-          {guide.topic && (
-            <Guide
-              key={guide.topic + guide.replay}
-              topic={guide.topic}
-              open={guide.open}
-              hide={guide.hide}
-              show={show}
-            />
-          )}
-        </div>
+        <Workspace guide={guide} show={show} />
       </div>
       {notice &&
         !dialog &&

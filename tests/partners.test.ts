@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   create,
   standard,
+  market,
   world,
   defaults,
   type Game,
@@ -199,11 +200,14 @@ test("partners sell new policies, and ending the agreement takes the book away a
   const velora = 5;
   advance(g, g.offers[velora].arrives);
   act(g, { kind: "accept", id: velora });
-  // Allow time for new sales in year two.
+  // Isolate sales from the initial transfer, which also counts as added.
+  const o = g.offers[velora];
+  const transferred = partnerResults(g, 2)[velora].added;
+  o.base = market(g, o.line);
   advance(g, 600);
   assert.ok(g.offers[velora].reach > 0);
   assert.ok(
-    partnerResults(g, 2)[velora].added > 0,
+    partnerResults(g, 2)[velora].added > transferred,
     "new business through the partner",
   );
   act(g, { kind: "terminate", id: velora });

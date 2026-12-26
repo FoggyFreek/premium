@@ -4,6 +4,8 @@
 
 The figures below use standard settings. Open **Game settings → Game details** to see your company results, world seed and balance version.
 
+On desktop, the country map is your home screen. Choose a toolbar icon to open a management page over the map. **Maximize page** fills the workspace and **Restore page** brings the map edges back into view. Choose another icon to replace the page. Use **×** in the page title bar or press **Escape** to return to the map. On mobile, pages fill the screen and **Country** stays in the bottom bar.
+
 ## Field guide and achievements
 
 Kit introduces each management screen on your first visit. Choose a step to highlight its controls. Close the guide with **×** to give the game the full workspace. To stop automatic introductions, uncheck **Show Kit on first visits** in **Game settings** or **Field guide**. Open **Game settings → Field guide** to replay any introduction, even with automatic tips off. **Achievements** and **Leaderboards** are also in **Game settings**.
@@ -70,7 +72,7 @@ With products on sale, expand **Estimate return and workload**. Compare extra po
 
 You can stay entirely in liability. Start with a direct policy and evaluate LexAid separately. Highfold can deliver a small IT programme quickly. Saltmere saves on overhead. Check the published history of property damage and personal accidents, then revisit the price by province as reported claims accumulate. If injuries drive the losses, compare **Early Resolution Helpline** with **A Safer Home for Visitors** in Campaigns.
 
-1. **Compare the first offer.** In **Partners & offers → LexAid → Commission**, compare the claims fee with outside legal costs and your spare capacity. LexAid can bind policies while your team handles claims. Switch off partner claims handling if you want to negotiate a shared case discount later. Signing the agreement keeps your company liability-only.
+1. **Compare the first offer.** In **Partners & offers → LexAid → Services & commission**, compare the share of earned premium for each service with the work it saves. Open the info beside **Claims handling** to compare outsourcing costs with spare legal capacity. LexAid can bind policies while your team handles claims. Switch off partner claims handling if you want to negotiate a shared case discount later. Signing the agreement keeps your company liability-only.
 2. **Staff the work.** In **Workforce → Legal handling**, outside jurists charge €500 per unit. A €55,000 salary equals 110 outsourced units before training. A jurist at normal productivity can handle 220 units a year. Hybrid sends excess work out. In-house keeps it in the queue, where delays can damage reputation. Check the backlog as well as annual demand.
 3. **Build the Legal advice desk.** Queue **Ticket system**, then **Legal advice desk** under Policy administration. The desk costs €65,000 and eight developer-weeks. It raises jurist efficiency by 50%. With your own liability product and a staffed Hybrid or In-house team, up to 55 spare units a year go to advice. At full capacity each winning group brings about 50% more new direct policies. Existing renewals keep their size. Workload and the current gain appear in Workforce.
 4. **Negotiate each renewal.** Have the desk and at least one current jurist in place 90 days before the anniversary. Handle cases internally and keep up with the work. With earned premium on the agreement, LexAid may allow a cut of up to 20% in its distribution fee without reducing partner happiness. The offer shows the available reduction. A 20% cut turns a 9% fee into 7.2%. Set **Distribution**, send the counterbid, then sign. Ordinary negotiation rules apply to any extra demand. Issued policies keep their original terms.
@@ -79,7 +81,7 @@ If LexAid's claims and fees leave too little margin, you can grow through direct
 
 ### Set terms and prices
 
-**Products & pricing** offers car, motorbike/moped, bike/e-bike, travel, caravan/camper, home buildings, home contents and liability. Compare projected direct premium and renewals as you adjust the base price, cover, excess and bundle discount. Open **Performance & loyalty** to compare actual results.
+**Products & pricing** offers car, motorbike/moped, bike/e-bike, travel, caravan/camper, home buildings, home contents and liability. Compare projected direct premium and renewals as you adjust the base price, cover and excess. Open **Performance & loyalty** to compare actual results.
 
 The **Daily Paper** pauses play 30 days before a product’s first renewal month of the year. It shows how many policies are up for renewal that month and the first renewal date. Choose **Review** to check that product’s prices and coverage while time stays paused. Each policy keeps its current terms until it renews.
 
@@ -287,7 +289,11 @@ LexAid approaches you on day one. At 50 reputation and default settings you pay 
 
 Your game seed determines which other partner approaches you between days 14 and 28. After that, expect one offer every 120 days at most under default settings. A partner can skip its turn while an agreement or its policies are still active.
 
-A stronger reputation when the offer arrives improves the tariff and lowers the opening price. At 100 reputation, the same book earns 20% more premium and costs half as much to buy as at 50. Acceptance and claims delegation reduce your workload and add commission.
+A stronger reputation when the offer arrives raises the opening tariff and lowers the purchase price. At 100 reputation, the same book starts with 20% more annual premium and costs half as much to buy as at 50. Acceptance and claims delegation reduce your workload and add commission.
+
+Check **Tariff / market** before buying. The full book transfers on its quoted terms. At each anniversary, customers compare the distributor’s current tariff with the average of Veritas and Harbour Mutual for the same risk. A lower price attracts more applications and helps keep existing customers. Established partners retain their reach and customer loyalty at market price. As the premium rises above market, new sales fall faster than renewals. **At 150% of market or more, both stop.** Each policy stays in force until its own renewal date.
+
+Under **Services & commission**, the circular arrows show the percentage of current customers willing to renew. The rising line shows expected annual applications as a percentage of the original book. Both estimates use today’s prices before underwriting. Competitor prices, demand, service and reputation can change before the anniversary.
 
 Choose **Negotiate purchase** to buy at the asking price or submit up to two counterbids. Pick your services first. You can bid without an analyst. Each bid combines your price and commission changes. A 5% reduction on a 10% fee brings it to 9.50%. The partner responds after you send the bid. A refusal leaves the standing offer open, but the partner can also withdraw. An accepted bid locks the services and rates and still needs your signature.
 
@@ -301,11 +307,13 @@ At renewal you can require measures you’ve unlocked for that product line. Rev
 
 Choose one replacement plan within 180 days of a completed review. Another review becomes available after that window. Changes apply to new sales and renewals. Tariffs follow general inflation from year two. New offers and running agreements also move with the product’s market cycle, so a book bought in a hard market can earn less when rates soften.
 
-| Plan | Indexed premium | Retention change | Sales reach |
-| --- | ---: | ---: | ---: |
-| Standard | 100% | None | 100% |
-| Restore margin | 118% | −7 percentage points | 70% |
-| Grow the book | 94% | +4 percentage points | 135% |
+| Plan | Premium for new and renewing customers |
+| --- | --- |
+| Standard | 100% of the indexed tariff |
+| Restore margin | 118% of the indexed tariff |
+| Grow the book | The lower of 94% of the indexed tariff and the current rival average |
+
+Compare the base premium, renewals and applications side by side. For a book priced at 180% of market, **Grow the book** brings the tariff down to 100%. That gives up about 44% of the premium per policy. Check whether the lower premium still covers claims and commission before committing.
 
 See the [partner turnaround](research/PARTNER_MANAGEMENT.md) and the [ten-year CEO playbook](research/PARTNER_CEO.md) with its [campaign calendar](research/PARTNER_CEO.csv).
 

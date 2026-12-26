@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Ellipsis, LockKeyhole, X } from "lucide-react";
+import { Ellipsis, LockKeyhole, Map as MapIcon, X } from "lucide-react";
+import { usePhone } from "../components/usePhone";
+import { weatherForecast } from "../engine/weather";
 import { useGame, screen, go } from "../stores/game";
 import { Screen, screenNames, type ScreenId } from "../lib/screens";
 import { panels } from "./panels";
@@ -8,7 +10,6 @@ import { translator } from "../lib/i18n";
 const tr = translator("app");
 
 const navigationOrder = [
-  Screen.Country,
   Screen.DataRoom,
 
   Screen.Products,
@@ -25,7 +26,6 @@ const navigationOrder = [
 ];
 
 const shortcuts = new Map<ScreenId, string>([
-  [Screen.Country, "Country"],
   [Screen.Products, "Products"],
   [Screen.Claims, "Claims"],
   [Screen.Workforce, "Staff"],
@@ -36,6 +36,7 @@ const compactNav = window.matchMedia?.(
 
 export function Sidebar() {
   const g = useGame();
+  const phone = usePhone();
   const [compact, setCompact] = useState(compactNav?.matches ?? false);
   const menu = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -44,11 +45,13 @@ export function Sidebar() {
     return () => compactNav?.removeEventListener("change", resize);
   }, []);
 
-  const counts = new Map(
+  const counts = new Map<ScreenId, number>(
     navigationOrder.map((id) => [id, panels[id].alerts?.(g) ?? 0]),
   );
+  if (phone && g.office >= 0 && !g.ending)
+    counts.set(Screen.Country, weatherForecast(g).length);
   function destination(id: ScreenId, short = false) {
-    const Icon = panels[id].icon;
+    const Icon = id === Screen.Country ? MapIcon : panels[id].icon;
     const name = screenNames[id];
     const count = counts.get(id) ?? 0;
     const locked = id !== Screen.Country && g.office === -1;
@@ -88,6 +91,7 @@ export function Sidebar() {
   }
   const links = (
     <nav aria-label={tr("Management")}>
+      {phone && destination(Screen.Country)}
       {navigationOrder.map((id) => destination(id))}
     </nav>
   );
@@ -100,12 +104,15 @@ export function Sidebar() {
   return (
     <aside className="dock">
       <nav aria-label={tr("Quick access")}>
+        {phone && destination(Screen.Country)}
         {Array.from(shortcuts.keys(), (id) => destination(id, true))}
         <button
           aria-haspopup="dialog"
           aria-label={tr("More")}
           aria-description={tr(alerts ? `${alerts} alerts` : undefined)}
-          className={shortcuts.has(screen) ? "" : "current"}
+          className={
+            screen === Screen.Country || shortcuts.has(screen) ? "" : "current"
+          }
           onClick={() => menu.current?.showModal()}
         >
           <Ellipsis />

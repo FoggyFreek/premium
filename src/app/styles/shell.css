@@ -421,5 +421,19 @@ main {
   flex: 1;
   position: relative;
   min-height: 0;
-  overflow: hidden;
+  isolation: isolate;
+}
+.countryWorkspace {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.mapSurface {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.countryWorkspace[inert] .atlas > :not(.terrain, .mapMarkers) {
+  display: none;
 }

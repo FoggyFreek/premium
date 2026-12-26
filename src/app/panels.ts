@@ -1,8 +1,7 @@
-import {readyRequests} from "../engine/underwriting";
+import { readyRequests } from "../engine/underwriting";
 import type { ComponentType } from "react";
 import {
   type LucideIcon,
-  Map as MapIcon,
   Tags,
   SlidersHorizontal,
   FileSearch,
@@ -17,8 +16,6 @@ import {
 import { canAdjust } from "../engine/partners";
 import { interviewDue, type Game } from "../engine/model";
 import { Screen, type ScreenId } from "../lib/screens";
-import { Country } from "../features/map/Country";
-import { weatherForecast } from "../engine/weather";
 import { openAlerts } from "../engine/analytics";
 import { Products } from "../features/products/Products";
 import { Underwriting } from "../features/underwriting/Underwriting";
@@ -36,16 +33,12 @@ import { Reinsurance } from "../features/reinsurance/Reinsurance";
 type ManagementPanel = {
   icon: LucideIcon;
   component: ComponentType;
-  heading?: string;
   alerts?: (game: Game) => number;
 };
 
-export const panels: Record<ScreenId, ManagementPanel> = {
-  [Screen.Country]: {
-    icon: MapIcon,
-    component: Country,
-    alerts: (g) => (g.office < 0 || g.ending ? 0 : weatherForecast(g).length),
-  },
+export type PageId = Exclude<ScreenId, typeof Screen.Country>;
+
+export const panels: Record<PageId, ManagementPanel> = {
   [Screen.Products]: { icon: Tags, component: Products },
   [Screen.Underwriting]: {
     icon: SlidersHorizontal,
@@ -80,7 +73,8 @@ export const panels: Record<ScreenId, ManagementPanel> = {
     icon: Hammer,
     component: Research,
     alerts: (g) =>
-      Number(["cash", "staff"].includes(developmentBlock(g))) + g.rd.systems.filter((s) => s.outage).length,
+      Number(["cash", "staff"].includes(developmentBlock(g))) +
+      g.rd.systems.filter((s) => s.outage).length,
   },
   [Screen.Reinsurance]: {
     icon: ShieldPlus,

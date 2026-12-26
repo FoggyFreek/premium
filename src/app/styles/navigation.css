@@ -1,6 +1,6 @@
 /* Let the atlas extend behind the toolbar. Keep its controls and other
    management screens in the free space beside it. */
-.management + .gameWorkspace main:has(> .atlas) {
+.management + .gameWorkspace .mapSurface {
   margin-left: calc(-1 * var(--toolbar-width));
 }
 .management
@@ -45,7 +45,7 @@
   justify-content: center;
   padding: 0;
   width: 42px;
-  height: min(44px, calc((100cqh - 41px) / 11));
+  height: min(44px, calc((100cqh - 41px) / 10));
 }
 .management [data-group-start] {
   margin-top: 9px;
@@ -138,7 +138,8 @@
 }
 .dock > nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   height: 100%;
 }
 .dock > nav button {

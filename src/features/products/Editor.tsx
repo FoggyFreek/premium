@@ -203,7 +203,6 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     (x.base !== current.base ||
       x.cover !== current.cover ||
       x.excess !== current.excess ||
-      x.bundle !== current.bundle ||
       world.cities.some(
         (_, i) => regionFactor(x, i) !== regionFactor(current, i),
       ) ||
@@ -941,14 +940,6 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                 {tr("The provider network unlocks one more service option.")}
               </p>
             )}
-          </section>
-          <section>
-            <h3>{tr("Discounts")}</h3>
-            <Toggle
-              title={tr("Bundle · −{0} for 4+ products", pct(g.p.bundle * 100))}
-              value={x.bundle}
-              set={(bundle) => update({ bundle })}
-            />
           </section>
         </div>
       </div>

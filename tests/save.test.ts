@@ -66,6 +66,7 @@ test("old formats and incomplete agent rows cannot resume", () => {
     { ...saved, saveVersion: 9 },
     { ...saved, saveVersion: 10 },
     { ...saved, saveVersion: 11 },
+    { ...saved, saveVersion: 14 },
   ]) {
     const raw = JSON.stringify(version);
     assert.throws(() => deserializeGame(raw), /save version/i);

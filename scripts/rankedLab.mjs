@@ -11,6 +11,7 @@ import {
   expansion,
   indexPrices,
   negotiate,
+  reviewPartnerPrice,
   reviewPrices,
   targetedPlan,
 } from "./benchDecisions.ts";
@@ -60,6 +61,7 @@ function partners(
   allowedLines,
   retainClaims,
   stopReviews,
+  priceReviews,
 ) {
   g.offers.forEach((o, id) => {
     const p = world.partners[id];
@@ -112,8 +114,9 @@ function partners(
           doIt({
             kind: "adjustPartner",
             id,
-            plan:
-              last.combined > 95
+            plan: priceReviews
+              ? reviewPartnerPrice(g, id)
+              : last.combined > 95
                 ? "repair"
                 : last.combined < 75
                   ? "expand"
@@ -504,6 +507,7 @@ function play(job) {
         has("sameLines") ? lines : undefined,
         has("retainClaims"),
         job.stopReviews && g.day >= manageDay,
+        job.priceReviews,
       );
     if (has("awareness") && g.day % 182 === 28) {
       // Alternate a broad invitation with workshops, resting each audience.
@@ -711,6 +715,7 @@ for (const challenge of challenges) {
         costWatch: strategy.costWatch,
         manageFrom: strategy.manageFrom,
         stopReviews: strategy.stopReviews,
+        priceReviews: strategy.priceReviews,
         outageHelp: strategy.outageHelp,
         portfolio: strategy.trading || strategy.idle ? "" : base.portfolio,
         name,

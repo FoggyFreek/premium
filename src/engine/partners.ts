@@ -1,5 +1,4 @@
 import { partnerCostFactor, partnerOversight } from "./hr";
-import { economicYear } from "./economy";
 // Partner portfolios. Each offer is a real book of households on one product line.
 // Signing buys the book: its policies join the company register with the partner's
 // terms, and claims, renewals, fraud and analytics run through the normal engine.
@@ -21,16 +20,17 @@ import { underwritingRatio } from "./performance";
 import { customerReason, recordReview } from "./renewalReviews";
 import { flags, type Request } from "./underwriting";
 
-import { customerEffect } from "./prevention";
 import { advanceDeal, newDeal, signDeal } from "./partnerDeals";
-import { tightness } from "./marketCycle";
-import { demandFactor, excluded, flagMeasure } from "./risk";
-import { caseModifier } from "./interviewImpact";
+import { marketLevel } from "./marketCycle";
+import { excluded, flagMeasure } from "./risk";
 import {
   type PartnerPlan,
   fits,
   active,
-  partnerPlans,
+  distributionReach,
+  partnerIndex,
+  partnerPrice,
+  partnerRenewal,
   type Offer,
   salesChance,
 } from "./partnerReach";
@@ -83,7 +83,6 @@ export function partnerTerms(
     proof: false,
     frame: false,
     wait: false,
-    bundle: false,
     measures: [],
     partner: i,
     commission: commissionOf(info, services, fees),
@@ -105,8 +104,7 @@ export function createOffers(seed: number, p: Params, agents: Person[]) {
   const rng = { rng: (seed ^ 0x2f6b1c3d) >>> 0 || 1 };
   const second = secondOffer(seed);
   const arrivals = world.partners.map((_, i) =>
-    i === 0 ? 1
-      : second.day + Math.round((i - 1) * p.offerDays),
+    i === 0 ? 1 : second.day + Math.round((i - 1) * p.offerDays),
   );
   [arrivals[1], arrivals[second.id]] = [arrivals[second.id], arrivals[1]];
   return world.partners.map((_, i) =>
@@ -206,13 +204,11 @@ function createOffer(
     price: Math.round(premium * p.acquisition * info.purchase),
     arrives,
     round,
-    previous: null as
-      | {
-          outcome: "declined" | "lapsed" | "signed" | "ended";
-          policies: number;
-          streak: number;
-        }
-      | null,
+    previous: null as {
+      outcome: "declined" | "lapsed" | "signed" | "ended";
+      policies: number;
+      streak: number;
+    } | null,
     reputation: null as number | null,
     plan: "standard" as PartnerPlan,
     reviews: [] as PartnerReview[],
@@ -240,7 +236,7 @@ export function publishOffer(g: Game, i: number) {
   const trust = (g.rep - 50) / 50;
   const bonus = trust > 0;
   const tariff = 1 + (bonus ? 0.2 : 0.12) * trust;
-  const cycle = partnerCycle(g, o.line, g.day);
+  const cycle = marketLevel(g.p, g.seed, o.line, g.day);
   const factor = partnerIndex(g, g.day) * cycle * tariff;
   o.price = Math.round(o.price * (1 - (bonus ? 0.5 : 0.35) * trust));
   o.base *= factor;
@@ -259,9 +255,10 @@ export function refreshOffers(g: Game) {
     );
     // Only the opening pair is close together. Give LexAid the slot before
     // the second partner on subsequent rotations.
-    const anchor = o.arrives === 1
-      ? secondOffer(g.seed).day - Math.round(g.p.offerDays)
-      : o.arrives;
+    const anchor =
+      o.arrives === 1
+        ? secondOffer(g.seed).day - Math.round(g.p.offerDays)
+        : o.arrives;
     if (
       g.day < anchor + cadence ||
       (g.day - anchor) % cadence !== 0 ||
@@ -298,16 +295,6 @@ export function refreshOffers(g: Game) {
   });
 }
 
-// Shared long-run inflation is indexed at renewal. Local shocks still matter.
-function partnerIndex(g: Game, day: number) {
-  return economicYear(g.seed, Math.floor((day - 1) / 365)).index;
-}
-
-// Partners sell in the same market. A book bought in a hard year earns less
-// once rates soften, so its terms need another look at review time.
-const partnerCycle = (g: Game, line: number, day: number) =>
-  1 + (g.p.cycle ?? 0) * tightness(g.seed, line, day);
-
 // Independent of the order in which offers are inspected or signed.
 export function partnerSeverity(seed: number, i: number, day: number) {
   const year = Math.floor((day - 1) / 365);
@@ -324,18 +311,9 @@ export function partnerSeverity(seed: number, i: number, day: number) {
 }
 
 // Live terms of a signed agreement.
-export function agreementTerms(g: Game, i: number) {
+export function agreementTerms(g: Game, i: number, price = partnerPrice(g, i)) {
   const o = g.offers[i];
-  const terms = partnerTerms(
-    (o.base *
-      partnerPlans[o.plan].rate *
-      partnerIndex(g, g.day) *
-      partnerCycle(g, o.line, g.day)) /
-      (partnerIndex(g, o.arrives) * partnerCycle(g, o.line, o.arrives)),
-    i,
-    o.services,
-    o.deal.fees,
-  );
+  const terms = partnerTerms(price.base, i, o.services, o.deal.fees);
   terms.measures = [...o.deal.measures];
   for (const flag of ["proof", "wait", "frame"] as const) {
     const m = flagMeasure(o.line, flag);
@@ -490,9 +468,7 @@ export function transfer(g: Game, i: number) {
       );
     } else if (!a.agency && a.owner !== 0 && fits(info, a)) prospects++;
   }
-  o.reach = info.growth
-    ? clamp((info.growth * Math.max(1, members)) / Math.max(1, prospects), 0, 1)
-    : 0;
+  o.reach = distributionReach(info, members, prospects);
 }
 // Unanswered offers lapse; the partner takes its book elsewhere.
 export function lapseOffers(g: Game) {
@@ -508,25 +484,6 @@ export function lapseOffers(g: Game) {
     release(g, i);
     news(g, world.partners[i].name + " · Offer lapsed");
   });
-}
-
-export function partnerRenewal(g: Game, a: Person, i: number) {
-  const o = g.offers[i], info = world.partners[i];
-  const keep =
-    g.suspended > g.day
-      ? 0
-      : info.retention +
-        partnerPlans[o.plan].keep +
-        0.5 * a.service +
-        (g.rep - 50) / 400;
-  const renewal = g.suspended > g.day ? 0 : caseModifier(g, "renewal", a.line);
-  const chance =
-    clamp(
-      keep *
-        demandFactor(o.deal, a.line, a.segment) *
-        (1 + customerEffect(g, a, i, "retention")),
-    ) + renewal;
-  return { chance, renewal };
 }
 
 // Anniversary turn for a household a partner holds or could sell to.
@@ -549,9 +506,10 @@ export function partnerTurn(g: Game, a: Person): boolean {
     a.agency = 0;
     return false;
   }
+  const price = partnerPrice(g, i);
   if (!ours) {
-    if (random(g) < salesChance(g, a, i) && fits(info, a)) {
-      place(g, a, agreementTerms(g, i), o.count, false);
+    if (random(g) < salesChance(g, a, i, price) && fits(info, a)) {
+      place(g, a, agreementTerms(g, i, price), o.count, false);
     }
     return true;
   }
@@ -563,21 +521,20 @@ export function partnerTurn(g: Game, a: Person): boolean {
     return true;
   }
   const count = a.count;
-  const { chance, renewal } = partnerRenewal(g, a, i);
+  const { chance, neutral, trust } = partnerRenewal(g, a, i, price);
   const roll = random(g);
-  const trust = (g.rep - 50) / 400 + renewal;
   const issued =
-    roll < chance && place(g, a, agreementTerms(g, i), count, true, condition);
-  recordReview(
-    g,
-    a.line,
-    count,
-    g.suspended > g.day
-      ? "suspended"
-      : roll < chance && !issued
-        ? "declined"
-        : customerReason(roll, chance, 0.5 * a.service, trust),
-  );
+    roll < chance &&
+    place(g, a, agreementTerms(g, i, price), count, true, condition);
+  // The same draw at market price tells us when price changed the decision.
+  const reason = () => {
+    if (g.suspended > g.day) return "suspended";
+    if (roll < chance && !issued) return "declined";
+    if (!price.willing || (!issued && roll < neutral)) return "expensive";
+    if (issued && roll >= neutral) return "price";
+    return customerReason(roll, neutral, 0.5 * a.service, trust);
+  };
+  recordReview(g, a.line, count, reason());
   if (!issued) drop(g, a, i, count);
   a.service *= 0.5;
   return true;
@@ -602,9 +559,10 @@ function prospect(g: Game, a: Person) {
     const o = g.offers[i],
       info = world.partners[i];
     if (!o.reach || !active(g, i) || !fits(info, a)) continue;
-    if (random(g) >= salesChance(g, a, i)) continue;
+    const price = partnerPrice(g, i);
+    if (random(g) >= salesChance(g, a, i, price)) continue;
     a.agency = i + 1;
-    place(g, a, agreementTerms(g, i), o.count, false);
+    place(g, a, agreementTerms(g, i, price), o.count, false);
     return true;
   }
   return false;

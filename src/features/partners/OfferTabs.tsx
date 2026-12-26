@@ -3,7 +3,7 @@ import { translator } from "../../lib/i18n";
 
 const tr = translator("partners");
 
-const labels = ["Services", "Commission", "Track records"] as const;
+const labels = ["Services & commission", "Track records"] as const;
 
 export function OfferTabs({
   panels,

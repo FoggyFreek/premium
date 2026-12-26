@@ -50,7 +50,6 @@ export type Product = {
   proof: boolean;
   frame: boolean;
   wait: boolean;
-  bundle: boolean;
   measures?: string[];
   // Optional price factor per province (index = area), 1 when unset.
   regions?: number[];

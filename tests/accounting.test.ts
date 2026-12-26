@@ -10,8 +10,8 @@ import {
   policyYear,
 } from "../src/engine/performance";
 
-function start() {
-  const g = create(1);
+function start(seed = 1) {
+  const g = create(seed);
   act(g, { kind: "office", city: 1 });
   act(g, { kind: "staff", team: 0, delta: 1 });
   act(g, { kind: "product", line: 0, value: standard(g.p, 0) });
@@ -88,7 +88,8 @@ test("catalog edits leave claims on existing contracts unchanged until renewal",
   assert.deepEqual(terms, changed);
 });
 test("policy and product ledgers reconcile after renewals, lapses, partner books, migration and retirement", () => {
-  const g = start();
+  // Use a book with customers still paying commission in year two.
+  const g = start(23);
   advance(g, 1);
   act(g, { kind: "accept", id: 0 });
   act(g, { kind: "staff", team: 1, delta: 3 });

@@ -7,6 +7,11 @@ export function createChartWindow() {
     pretendToBeVisual: true,
   });
   const { window } = dom;
+  // The desktop workspace always mounts Country. Keep WebGL off in jsdom.
+  Object.assign(window.document, {
+    fonts: { load: () => new Promise(() => {}) },
+  });
+  Object.assign(window, { matchMedia: () => new window.EventTarget() });
   // jsdom supports the open attribute but does not implement modal dialogs.
   window.HTMLDialogElement.prototype.showModal = function () {
     this.open = true;

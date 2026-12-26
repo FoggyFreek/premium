@@ -261,8 +261,7 @@ export function buyer(
   const current = a.owner > 0 ? g.rivals[a.owner - 1][l] : 0;
   const incumbent =
     market.rival * market.tolerance < current ? market.rival : current;
-  const bundle = x.bundle && a.owns.filter(Boolean).length > 3;
-  const factor = regionFactor(x, a.area) * adjust * (bundle ? 1 - p.bundle : 1);
+  const factor = regionFactor(x, a.area) * adjust;
   // Keep the baseline take-up of an established insurer. Reputation now
   // influences close comparisons instead of adding sales at every price.
   const propensity = buying[l].propensity + 0.07;

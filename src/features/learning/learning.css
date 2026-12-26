@@ -6,9 +6,6 @@
   min-height: 0;
   min-width: 0;
 }
-.kitWorkspace main {
-  min-width: 0;
-}
 .kitWorkspace:has(.kitRail) .page {
   padding-inline: clamp(16px, 1.8vw, 32px);
 }
@@ -16,7 +13,7 @@
   .kitWorkspace {
     --guide-gap: clamp(22px, 1.8vw, 32px);
   }
-  .kitWorkspace main:has(> .atlas) + .kitRail {
+  .countryWorkspace .kitRail {
     margin-left: var(--guide-gap);
   }
   .kitWorkspace:has(.kitRail) .page {
@@ -635,7 +632,7 @@
   .kitWorkspace {
     flex-direction: column;
   }
-  .kitWorkspace main:has(> .atlas) + .kitRail {
+  .countryWorkspace .kitRail {
     padding-bottom: 12px;
   }
   .kitRail {

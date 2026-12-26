@@ -35,7 +35,7 @@ function setup(seed = 42) {
 function simulate(g: ReturnType<typeof create>, n: number) {
   for (let i = 0; i < n; i++) tick(g);
 }
-test("pricing includes location, age, object value, claims, excess and bundle discounts", () => {
+test("pricing includes location, age, object value, claims and excess", () => {
   const a = {
     ...create(42).agents[0],
     value: 1,
@@ -56,7 +56,8 @@ test("pricing includes location, age, object value, claims, excess and bundle di
   assert.ok(quote(p, x, { ...flat, history: 1 }) > base);
   assert.ok(quote(p, x, { ...flat, value: 1.2 }) > base);
   assert.ok(quote(p, { ...x, excess: 200 }, flat) < base);
-  assert.ok(quote(p, { ...x, bundle: true }, flat) < base);
+  const single = { ...flat, owns: flat.owns.map((_, i) => i === flat.line) };
+  assert.equal(quote(p, x, single), base);
   assert.ok(demand(p, 200, 210, 50, 1) > demand(p, 240, 210, 50, 1));
 });
 test("claim probability follows the settlement's risk basis", () => {

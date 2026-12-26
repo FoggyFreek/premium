@@ -335,11 +335,7 @@
 
 /* Catalogue */
 .page:has(.pvFilters) {
-  padding-top: 0;
   scroll-padding-top: 110px;
-}
-.page:has(.pvFilters) .pageHeading {
-  padding-top: 29px;
 }
 .pv .pvFilters {
   position: sticky;

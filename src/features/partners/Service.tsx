@@ -1,3 +1,6 @@
+import { useId, type ReactNode } from "react";
+import { Help } from "../../components/Help";
+import type { Terms } from "../../engine/partners";
 import { decimal } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
@@ -16,49 +19,65 @@ export function Service({
   on,
   set,
   effect,
+  help,
+  retained,
   grade,
 }: {
   name: string;
-  terms: string;
+  terms: Terms;
   fee: number;
   on: boolean;
   set?: (v: boolean) => void;
-  effect: string;
+  effect: ReactNode;
+  help: string;
+  retained?: string;
   grade?: string;
 }) {
+  const description = useId();
+  const choose = terms === "offered" && set;
+  const Fee = choose ? "label" : "span";
   return (
     <div className={"service " + (on ? "on" : "")}>
-      <div>
-        <b>{tr(name)}</b>
-        <small>
-          {tr(
-            terms === "none"
-              ? "Not offered · you do this yourself"
-              : terms === "required"
-                ? "Required by the partner"
-                : set
-                  ? "Optional"
-                  : on
-                    ? "Chosen"
-                    : "Not chosen",
-          )}
-        </small>
-        {terms !== "none" && <p>{effect}</p>}
-        {terms !== "none" && grade && <p className="grade">{grade}</p>}
-      </div>
-      <div className="fee">
-        {terms !== "none" && <span>+{partnerRate(fee)}</span>}
-        {terms === "offered" && set ? (
+      <span className="serviceTitle">
+        <strong>{tr(name)}</strong>
+        {terms !== "none" && <Help label={tr(name)}>{help}</Help>}
+      </span>
+      <small>
+        {tr(
+          terms === "none"
+            ? "Not offered"
+            : terms === "required"
+              ? "Required"
+              : choose
+                ? "Optional"
+                : on
+                  ? "Chosen"
+                  : "Not chosen",
+        )}
+      </small>
+      <Fee className="fee">
+        {(on || choose) && (
+          <strong id={description + "-rate"}>
+            {!on && "+"}
+            {partnerRate(fee)}
+          </strong>
+        )}
+        {choose && (
           <input
             type="checkbox"
             aria-label={tr("Use the partner's {0}", tr(name).toLowerCase())}
+            aria-describedby={description + "-rate " + description}
             checked={on}
-            onChange={(e) => set(e.target.checked)}
+            onChange={(e) => choose(e.target.checked)}
           />
-        ) : (
-          terms !== "none" && <em>{tr(on ? "Included" : "—")}</em>
         )}
-      </div>
+      </Fee>
+      {terms !== "none" && (
+        <span className="serviceEffect" id={description}>
+          {on || choose ? effect : retained}
+          {grade && <span className="grade">{grade}</span>}
+        </span>
+      )}
     </div>
   );
 }

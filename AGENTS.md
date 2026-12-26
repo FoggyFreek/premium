@@ -1,8 +1,13 @@
 # Working on PREMIUM
 
-A browser insurance-company game. The UI, replay and bots share one mutable, seeded TypeScript simulation (React 19, Vite 7, PixiJS 8, Node test runner). [Setup and experiments](README.md) · [Game rules](docs/PLAYING.md)
+A browser insurance-company game. The UI, replay and bots share one mutable, seeded TypeScript simulation (React 19, Vite 7, PixiJS 8, Node test runner).
+
+- [Setup and experiments](README.md)
+- [Game rules](docs/PLAYING.md)
 
 It is a game: when realism and fun conflict, choose clear choices and player levers over strict real-world accuracy.
+
+Keep visible text in the game UI to a minimum. Always prefer stats and icons over prose. Separate items with spacing, rows or columns. Never use a middle dot (`·`) as a separator. Use (i) buttons and hover tooltips for explanations. Make tooltips available on keyboard focus and tap too.
 
 ## Commands
 
@@ -62,7 +67,7 @@ Read [the simulation guide](docs/SIMULATION.md) for daily stage order, state own
 | Weather and events        | `weather`, `temperature`, `events`                                        | `weather`, `decisions`                                             |
 | Shared engine helpers     | `core`, `formulas`, `state`, `posting`                                    | `architecture`, `engine`, `refusals`                               |
 | Products and pricing      | `productResearch`, `coverage`, `moduleBook`, `underwriting`               | `pricing`, `coverage`, `specialist`, `demand`                      |
-| Applications and partners | `policies`, `renewals`, `partners`, `partnerDeals`, `partnerAnalysis`     | `underwriting`, `partners`, `partnerUI`, `accounting`              |
+| Applications and partners | `policies`, `renewals`, `partners`, `partnerReach`, `partnerDeals`, `partnerAnalysis` | `underwriting`, `partners`, `partnerDemand`, `partnerUI`, `accounting` |
 | Claims and disputes       | `claims`, `settlement`, `assessment`, `interviews`, `interviewImpact`     | `claimStreams`, `coverage`, `interviews`, `interviewUI`            |
 | Accounts and treaties     | `accounts`, `performance`, `statement`, `reinsurance`, `review`           | `accounting`, `statement`, `reinsurance`, `performance`            |
 | Data room and studies     | `studies`, `analytics`, `cohorts`, `triangle`, `recommendations`          | `analytics`, `filters`, `triangle`, `dataRoom`                     |
@@ -86,7 +91,7 @@ Read [the simulation guide](docs/SIMULATION.md) for daily stage order, state own
 
 ## Balance benchmarks
 
-`node scripts/bench.mjs` plays 36 named strategies on the three-year ranked challenge. Use `--years 7` for 11 strategies or `--years 15` for 13. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
+`node scripts/bench.mjs` plays 38 named strategies on the three-year ranked challenge. Use `--years 7` for 11 strategies or `--years 15` for 13. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
 
 ### Configure strategies
 
@@ -102,6 +107,7 @@ Edit [scripts/benchStrategies.mjs](scripts/benchStrategies.mjs). Each term has i
 | `lines`    | Product indices such as `"0567"`, or `"historyFour"` for four low local risk ratios                                                                 | all     |
 | `idle` | Take no actions after launch | `false` |
 | `partners` | Use `true` for any book, `false` for direct only or `"sameLines"` for books matching `lines` | `true` |
+| `priceReviews` | Compare plans using projected customer demand and the analyst’s estimate of claims at review | `false` |
 | `retainClaims` | Keep claims unless the partner requires delegation. Acceptance remains delegated where offered | `false` |
 | `roadmap` | Omit for general development. `"lean"` uses one developer and a short list. `"legal"` starts with two developers for Ticket system and Legal advice desk, then keeps one | omitted |
 | `training` | Fund company-wide skill maintenance at launch. Community also funds it | `false` |

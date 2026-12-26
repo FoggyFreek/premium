@@ -274,7 +274,7 @@ test("strong loyalty and sales incentives cannot retain a book priced 50% above 
   assert.ok(oldBook.every((id) => g.agents[id].owner > 0));
 });
 
-test("customer-specific discounts and regional prices apply before the cutoff", () => {
+test("regional prices apply before the cutoff regardless of household ownership", () => {
   const g = start(),
     x = { ...standard(g.p, 0), base: market(g, 0) };
   const a = g.agents.find((a) => a.line === 0 && a.owns[0] && !a.agency)!;
@@ -283,9 +283,10 @@ test("customer-specific discounts and regional prices apply before the cutoff", 
   a.owner = 1;
   const expensive = { ...x, base: 1.5 * x.base };
   assert.equal(opportunity(g, 0, expensive).expectedPolicies, 0);
-  assert.ok(
-    opportunity(g, 0, { ...expensive, bundle: true }).expectedPolicies > 0,
-  );
+  const demand = opportunity(g, 0, x).expectedPolicies;
+  a.owns.fill(false);
+  a.owns[0] = true;
+  assert.equal(opportunity(g, 0, x).expectedPolicies, demand);
   assert.ok(
     opportunity(g, 0, { ...expensive, regions: world.cities.map(() => 0.8) })
       .expectedPolicies > 0,

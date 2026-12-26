@@ -33,7 +33,7 @@ import { translator } from "../../lib/i18n";
 const tr = translator("learning");
 
 export type OpenTopic = (t: Topic) => void;
-type Show = (name: string, badge?: Badge) => void;
+export type Show = (name: string, badge?: Badge) => void;
 
 // Navigation stays in the app. A manual replay works even with automatic tips off.
 export function useGuide(screen: ScreenId, show: Show) {

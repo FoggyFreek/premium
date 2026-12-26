@@ -207,7 +207,6 @@ footer > button:last-child {
 }
 
 /* One short hint leaves the working controls in view. All steps expands in place. */
-.kitWorkspace main:has(> .atlas) + .kitRail,
 .kitWorkspace .kitRail {
   padding: 5px 8px;
 }
@@ -294,10 +293,10 @@ footer > button:last-child {
 /* The guide needs its own reading space on short screens. Keep the
    active form mounted so collapsing the guide preserves the draft. */
 @media (max-height: 690px) {
-  .kitWorkspace:has(.kitExpanded) {
+  .pageWindow .kitWorkspace:has(.kitExpanded) {
     position: relative;
   }
-  .kitWorkspace:has(.kitExpanded) main {
+  .kitWorkspace:has(.kitExpanded) > :is(.mapSurface, .page) {
     visibility: hidden;
   }
   .kitRail.kitExpanded {

@@ -28,7 +28,7 @@ const defaults = {
   weather: false,
 };
 
-// Navigation unmounts Country. A new game gets a new identity even with the same seed.
+// Mobile navigation unmounts Country. A new game gets a new identity even with the same seed.
 type Settings = typeof defaults;
 const views = new WeakMap<Game, Settings>();
 
