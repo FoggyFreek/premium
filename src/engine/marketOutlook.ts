@@ -19,7 +19,7 @@ export const yearlyChange = (g: Game, line: number) =>
 // Rates against this product's claims costs, relative to an average product in
 // the same year. Broad cost inflation hits every product, so without that
 // comparison every late market would look soft.
-export function marketRoom(g: Game, line: number) {
+function marketRoom(g: Game, line: number) {
   const costs =
     (1 + costPressure(g, line) / 100) / economicYear(g.seed, g.period).index;
   return marketLevel(g.p, g.seed, line, g.day) / costs;

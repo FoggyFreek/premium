@@ -290,7 +290,7 @@ export type Action =
 export type ActionOf<K extends Action["kind"]> = Extract<Action, { kind: K }>;
 
 type Headline = { day: number; headline: string; interview?: number };
-export type Campaign = {
+type Campaign = {
   productLicences?: boolean;
   id: string;
   name: string;

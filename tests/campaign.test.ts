@@ -32,10 +32,21 @@ test("official starts lock rules, seeds and three horizons", () => {
     assert.equal(g.p.years, years);
     assert.equal(g.seed, rankedSeed(years));
     act(g, { kind: "tune", key: "cash", value: 10000000 });
-    assert.equal(g.cash, defaults.cash);
-    assert.equal(g.p.cash, defaults.cash);
+    const cash = years === 3 ? 4_000_000 : defaults.cash;
+    assert.equal(g.cash, cash);
+    assert.equal(g.p.cash, cash);
+    assert.equal(g.initial.cash, cash);
     assert.equal(g.campaign?.mode, "ranked");
   }
+});
+
+test("three-year sandbox keeps the standard opening cash", () => {
+  const g = startCompany(
+    { name: "Atlas", years: 3, mode: "sandbox" },
+    1,
+    "sandbox",
+  );
+  assert.equal(g.cash, defaults.cash);
 });
 
 test("negative scores qualify, empty insurers, modified rules and non-official seeds do not", () => {
@@ -48,7 +59,7 @@ test("negative scores qualify, empty insurers, modified rules and non-official s
     ...report(g),
     premium: i === 0 ? 60 : 20,
   }));
-  g.policies = 1;
+  g.policies = 10_000;
   g.y.costs = 140;
   g.y.claims = 28;
   g.y.reserveChange = 20;
@@ -62,12 +73,18 @@ test("negative scores qualify, empty insurers, modified rules and non-official s
   g.y.investments = -88;
   g.policies = 0;
   assert.equal(result(g).eligible, false);
-  g.policies = 1;
+  g.policies = 9_999;
+  assert.equal(result(g).eligible, false);
+  assert.equal(result(g).reason, "Fewer than 10,000 active policies at finish");
+  g.policies = 10_000;
   g.reports[2].premium = 0;
   g.reports[1].premium = 40;
   assert.equal(result(g).eligible, false);
   g.reports[2].premium = g.reports[1].premium = 20;
   assert.equal(result(g).profit, -86);
+  assert.equal(result(g).eligible, true);
+  g.y.costs = 51.99;
+  assert.equal(result(g).underwriting, 0.01);
   assert.equal(result(g).eligible, true);
   const r = result(g);
   const rows = [
@@ -133,7 +150,7 @@ test("a full campaign uses the closed ledger, and failures include the following
   assert.equal(
     result(g).eligible,
     totals(g).underwriting > 0 &&
-      g.policies > 0 &&
+      g.policies >= 10_000 &&
       g.reports.every((r) => r.premium > 0),
   );
   assert.ok(Math.abs(g.totalProfit - totals(g).profit) < 0.01);

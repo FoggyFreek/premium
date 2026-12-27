@@ -16,8 +16,8 @@ export const POLICY = 0,
 export const juristTeam = world.teams.indexOf("Jurists");
 export const ictTeam = world.teams.indexOf("Product & ICT");
 export const QUARTER = 365 / 4,
-  BASE_QUALITY = 20,
-  BASE_MOOD = 70;
+  BASE_QUALITY = 20;
+const BASE_MOOD = 70;
 
 export type Project = {
   id: string;
@@ -85,7 +85,7 @@ export function bonus(g: Game, key: string) {
 // ---- Load and performance ------------------------------------------------
 // Data volume: policies in force plus part of the archive.
 export const volume = (g: Game) => g.policies + g.p.rdArchive * g.rd.records;
-export const capacityOf = (g: Game, i: number) =>
+const capacityOf = (g: Game, i: number) =>
   g.p.rdVolume *
   2 ** ((g.rd.systems[i].quality - BASE_QUALITY) / 20) *
   (1 + bonus(g, "scale"));
@@ -93,7 +93,7 @@ export const loadOf = (g: Game, i: number) => volume(g) / capacityOf(g, i);
 // A system keeps its speed up to full capacity and slows down beyond it.
 export const performanceOf = (g: Game, i: number) =>
   clamp(loadOf(g, i) ** -0.5, 0.4, 1);
-export const outageOf = (g: Game, i: number) => g.rd.systems[i].outage;
+const outageOf = (g: Game, i: number) => g.rd.systems[i].outage;
 const down = (g: Game, i: number, ...kinds: Outage["kind"][]) =>
   kinds.includes(outageOf(g, i)?.kind as Outage["kind"]);
 function architectureIncident(g: Game) {

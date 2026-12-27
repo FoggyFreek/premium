@@ -18,7 +18,7 @@ const score = {
   mode: "ranked",
   day: 1095,
   eligible: true,
-  policies: 1,
+  policies: 10_000,
   premium: 100,
   claims: 48,
   costs: 50,
@@ -141,7 +141,7 @@ test(
       assert.equal((await call({ method: "POST", body })).status, 201);
     }
     const reported: string[] = [];
-    t.mock.method(console, "log", (label: string, name?: string) => {
+    t.mock.method(console, "log", (_label: string, name?: string) => {
       if (name) reported.push(JSON.parse(name));
     });
     t.mock.method(
@@ -222,6 +222,8 @@ test(
       { eligible: false },
       { day: 1094 },
       { policies: 0 },
+      { policies: 9_999 },
+      { policies: 10_000.5 },
       { costs: 52 },
       { investments: "1" },
       { investments: 1e30 },
@@ -237,7 +239,18 @@ test(
     assert.equal((await call(null)).status, 400);
     assert.equal((await call({ junk: "a".repeat(600_000) })).status, 413);
     assert.equal((await call(undefined, "?years=5")).status, 400);
-    await call(score);
+    for (const years of [3, 7, 15]) {
+      const response = await call({
+        ...score,
+        id: crypto.randomUUID(),
+        years,
+        day: years * 365,
+        seed: rankedSeed(years),
+        policies: years === 3 ? 10_000 : 1,
+        costs: 51.99,
+      });
+      assert.equal(response.status, 201);
+    }
     const old = await call(undefined, "?years=3&version=0.1.0");
     assert.deepEqual((await old.json()).scores, []);
   },

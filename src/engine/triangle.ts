@@ -44,7 +44,7 @@ export type Triangle = {
   clipped: boolean;
 };
 
-export const triangleSize = (months: number) =>
+const triangleSize = (months: number) =>
   months <= 12 ? 1 : months <= 36 ? 3 : 12;
 
 // Follow the claims reported in the last `count` months. A longer window widens the
@@ -121,7 +121,7 @@ export function triangle(
 export type Field = { period: number; dev: number };
 export const fieldKey = ({ period, dev }: Field) => period + ":" + dev;
 
-export type Lead = {
+type Lead = {
   peril: number;
   paid: number;
   // Part of all payments in the selected fields.

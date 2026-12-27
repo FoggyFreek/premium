@@ -14,7 +14,7 @@ import { random } from "../../engine/model";
 import { getLanguage, translator, type Language } from "../../lib/i18n";
 const tr = translator("map");
 
-export const fills = ["#dba898", "#debb79", "#a9b88e", "#96b2bd"];
+const fills = ["#dba898", "#debb79", "#a9b88e", "#96b2bd"];
 // Extra sea east of Valdoria lets players pull Brennick clear of the details panel.
 export const atlasBounds = { x: -200, y: -150, width: 1700, height: 1100 };
 
@@ -30,7 +30,7 @@ function shape(points: Point[], close = true) {
 function path(...keys: string[]) {
   return shape(ring(...keys), false);
 }
-export const provinces = provinceRings.map((r) => shape(r));
+const provinces = provinceRings.map((r) => shape(r));
 
 const mainland = path("land", "north", "east", "south");
 mainland.closePath();

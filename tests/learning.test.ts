@@ -133,12 +133,16 @@ test("first visits can be hidden or replayed and career awards survive a new com
   store.changeSpeed(0);
   store.go(1);
   let ui = render(createElement(App));
+  await refresh(async () => {
+    await import("../src/features/products/Products");
+  });
   const click = (name: string) =>
     fireEvent.click(ui.getByRole("button", { name }));
   const guide = () => ui.queryByRole("region", { name: "Kit’s guide" });
   assert.ok(guide());
   assert.ok(guide()!.textContent!.includes("v" + store.game.balanceVersion));
   const editor = ui.container.querySelector(".sliderRow input");
+  assert.ok(editor);
   click("Hide guide");
   assert.equal(guide(), null);
   assert.equal(ui.container.querySelector(".sliderRow input"), editor);

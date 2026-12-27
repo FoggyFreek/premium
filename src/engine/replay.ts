@@ -1,6 +1,7 @@
 import { create, type Action } from "./model";
 import { tick } from "./tick";
 import { act } from "./actions";
+import { rankedParams } from "./campaign";
 import type { Params } from "./core";
 
 export interface Playtest {
@@ -19,7 +20,12 @@ export interface Playtest {
 // Historical playtests can contain refused attempts. Ranked score logs contain
 // only accepted decisions, so any refusal there means the replay diverged.
 export function replay(run: Playtest, { strict = false } = {}) {
-  const g = create(run.seed, run.initial);
+  const initial =
+    run.initial ??
+    (run.campaign?.mode === "ranked"
+      ? rankedParams(run.campaign.years)
+      : undefined);
+  const g = create(run.seed, initial);
   g.campaign = run.campaign ?? null;
   function advance(to: number) {
     if (!Number.isSafeInteger(to) || to < g.day || to > 365 * 100)

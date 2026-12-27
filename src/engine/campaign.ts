@@ -1,5 +1,5 @@
 import { create, type Game } from "./model";
-import { horizons, rankedSeed } from "../config/challenges";
+import { horizons, rankedChallenge, rankedSeed } from "../config/challenges";
 import type { CompanyLogo } from "../config/logos";
 import { type Params, defaults, balance } from "./core";
 import { totals, capital, invested, required, ratio } from "./state";
@@ -62,6 +62,14 @@ export type Setup = {
   logo?: CompanyLogo;
   settings?: Params;
 };
+export function rankedCash(years: number) {
+  return years === 3 ? balance.rankedThreeYearCash : defaults.cash;
+}
+
+export function rankedParams(years: number): Params {
+  return { ...defaults, years, cash: rankedCash(years) };
+}
+
 export function startCompany(setup: Setup, seed: number, id: string) {
   const { mode, years } = setup;
   if (!Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff || !id)
@@ -73,7 +81,8 @@ export function startCompany(setup: Setup, seed: number, id: string) {
     (mode === "ranked" && !horizons.some((n) => n === years))
   )
     throw Error("Invalid campaign length.");
-  const params: Params = { ...defaults, years };
+  const params: Params =
+    mode === "ranked" ? rankedParams(years) : { ...defaults, years };
   if (mode === "sandbox")
     for (const k of sandboxFields) {
       const value = setup.settings?.[k] ?? defaults[k],
@@ -115,10 +124,8 @@ export function result(g: Game) {
     horizons.some((n) => n === c.years) &&
     g.seed === rankedSeed(c.years) &&
     g.balanceVersion === balance.version &&
-    Object.entries(defaults).every(
-      ([k, v]) =>
-        g.initial[k] === (k === "years" ? c.years : v) &&
-        g.p[k] === g.initial[k],
+    Object.entries(rankedParams(c.years)).every(
+      ([k, v]) => g.initial[k] === v && g.p[k] === g.initial[k],
     );
   const reason = !completed
     ? g.ending || "Retired"
@@ -130,8 +137,10 @@ export function result(g: Game) {
           g.reports.length !== c.years ||
           g.reports.some((r) => !(r.premium > 0))
         ? "Earn premiums every year"
-        : !g.policies
-          ? "No active policies at finish"
+        : g.policies < rankedChallenge(c.years).minPolicies
+          ? c.years === 3
+            ? "Fewer than 10,000 active policies at finish"
+            : "No active policies at finish"
           : !(t.underwriting > 0)
             ? "No underwriting profit before investment returns"
             : "";

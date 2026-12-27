@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "analyze:unused": "knip",
+    "lint": "oxlint --react-plugin src tests scripts functions vite.config.ts",
     "sim:initiatives": "tsx scripts/preventionTrials.ts",
     "sim:prevention": "tsx scripts/prevention.ts",
     "sim": "tsx scripts/sim.ts",
@@ -40,6 +42,8 @@
     "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^27.4.0",
+    "knip": "^6.58.0",
+    "oxlint": "^1.99.0",
     "prettier": "^3.10.3"
   }
 }

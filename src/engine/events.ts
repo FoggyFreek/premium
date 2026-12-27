@@ -10,7 +10,7 @@ import { trendTemplates } from "./risk";
 import { hazardDuration } from "./seasonality";
 import { weatherPower } from "./temperature";
 
-export function respond(
+function respond(
   g: Game,
   id: number,
   choice: number,

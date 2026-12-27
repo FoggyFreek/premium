@@ -13,13 +13,15 @@ import { balance, defaults, type Params } from "../../engine/model";
 import { initialProducts } from "../../engine/productLicences";
 import {
   challenges,
+  rankedCash,
   rankedSeed,
   extremes,
   horizons,
   sandboxFields,
 } from "../../engine/campaign";
 import { archiveStatus, launch, useGame } from "../../stores/game";
-import { money } from "../../lib/format";
+import { grouped, money } from "../../lib/format";
+import { RankedGoal } from "./RankedGoal";
 import { LessonPicker } from "../../components/LessonPicker";
 import { translator } from "../../lib/i18n";
 import { logos, type CompanyLogo } from "../../config/logos";
@@ -196,8 +198,7 @@ export function SetupForm({ close }: { close: () => void }) {
                 <Skyline level={i} />
                 <strong>{tr(challenges[i].title)}</strong>
                 <p>
-                  {tr("Net profit target")}{" "}
-                  <b className="targetValue">{money(challenges[i].target)}</b>
+                  <RankedGoal years={n} />
                 </p>
                 <small>
                   {tr("Seed")} {rankedSeed(n)}
@@ -211,14 +212,19 @@ export function SetupForm({ close }: { close: () => void }) {
               <b>{tr("Ranked scoring")}</b>{" "}
               <Help label={tr("ranked scoring")}>
                 {tr(
-                  "Scores below target count too. Underwriting profit excludes investments.",
+                  "Any positive underwriting profit counts. Investments only affect your score.",
                 )}{" "}
                 {tr(challenge.brief)}
               </Help>
               <br />
-              {tr(
-                "Earn premiums every year. Finish with active policies and positive cumulative underwriting profit.",
-              )}
+              {challenge.minPolicies > 1
+                ? tr(
+                    "Earn premiums every year. Finish with at least {0} active policies and positive cumulative underwriting profit.",
+                    grouped(challenge.minPolicies),
+                  )
+                : tr(
+                    "Earn premiums every year. Finish with active policies and positive cumulative underwriting profit.",
+                  )}
             </p>
           </div>
         </>
@@ -248,7 +254,7 @@ export function SetupForm({ close }: { close: () => void }) {
               onClick={() => {
                 setSeed(challenge.seed);
                 setSandboxYears(years);
-                setSettings({});
+                setSettings({ cash: rankedCash(years) });
                 setProductLicences(true);
               }}
             >
@@ -358,7 +364,7 @@ export function SetupForm({ close }: { close: () => void }) {
               [
                 tr("Starting capital"),
                 money(
-                  custom ? (settings.cash ?? defaults.cash) : defaults.cash,
+                  custom ? (settings.cash ?? defaults.cash) : rankedCash(years),
                 ),
               ],
               [tr("Years"), length],

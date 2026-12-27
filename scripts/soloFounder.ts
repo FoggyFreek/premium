@@ -320,7 +320,9 @@ function serviceTeam(
           )
         : Math.max(
             0,
-            Math.ceil((demand - annualSalary(g, juristTeam) / legalFee) / capacity),
+            Math.ceil(
+              (demand - annualSalary(g, juristTeam) / legalFee) / capacity,
+            ),
           );
     staff(juristTeam, g.day % 28 === 0 ? needed : Math.max(needed, team.count));
   }
@@ -458,7 +460,8 @@ export function founder(
     for (const q of readyRequests(g))
       send({ kind: "decide", id: q.id, accept: true, condition: true });
     if (g.day % 7 === 0 || introLine(g) === line) investigate(g, line, send);
-    if (g.day % 182 === 0 && g.day + 56 <= g.p.years * 365) campaign(g, line, send);
+    if (g.day % 182 === 0 && g.day + 56 <= g.p.years * 365)
+      campaign(g, line, send);
     const headcount = g.teams.reduce((s, t) => s + t.count, 0);
     peak = Math.max(peak, headcount);
     days += headcount;
@@ -549,9 +552,9 @@ export function writeResults(dir: string, runs: Run[]) {
       team +
       " Claims staffing follows workload. The bot compares 12 offers before launch and at quarterly reviews when the data room is available. It schedules an eight-week campaign every 182 days and adopts all unlocked measures, including exclusions.",
     "",
-    "A hit requires ranked eligibility and €" +
-      board.target.toLocaleString("en-US") +
-      " net profit. All runs were replayed locally.",
+    "A hit requires premiums every year, positive underwriting profit and at least " +
+      board.minPolicies.toLocaleString("en-US") +
+      " active policies at finish. All runs were replayed locally.",
     "",
     "|Product|Net €|Hit|Policies|Mean staff|Peak|Reputation|Reviews|Studies completed|Campaigns launched|Measures|",
     "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -577,11 +580,7 @@ export function writeResults(dir: string, runs: Run[]) {
         [
           f.name,
           f.profit.toFixed(2),
-          f.eligible
-            ? f.profit >= board.target
-              ? "Yes"
-              : "Below target"
-            : f.reason,
+          f.eligible ? "Yes" : f.reason,
           f.policies,
           r.average.toFixed(2),
           r.peak,

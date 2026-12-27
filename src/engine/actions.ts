@@ -68,8 +68,6 @@ import {
 import { canReview, record } from "./underwriting";
 import { changeStaff, dismissResignation } from "./workforce";
 
-export { coverShort } from "./allocation";
-export { respond } from "./events";
 export {
   finishAnalysis,
   partnerAnalysisBlock,

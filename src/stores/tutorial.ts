@@ -58,7 +58,7 @@ export function useTutorial() {
   return tutorialState();
 }
 
-export const fastForward = 40;
+const fastForward = 40;
 const chartValue = (s: Session, g: Game) =>
   metric(s.lesson.compare!.metric).value(g);
 

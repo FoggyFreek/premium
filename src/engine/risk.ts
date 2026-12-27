@@ -78,7 +78,7 @@ export const segmentShares = risks.lines.map(l => l.segments.map(s => s.share));
 export const incidentShares = profile.map((p, l) =>
   p.segF.map((f, i) => f * segmentShares[l][i]));
 export const lossShares = profile.map(p => p.share.map((w, k) => w * p.sev[k]));
-export const maxSegment = Math.max(...profile.flatMap((p) => p.segF));
+const maxSegment = Math.max(...profile.flatMap((p) => p.segF));
 
 function draw(g: { rng: number }) {
   let x = g.rng | 0;
@@ -120,9 +120,9 @@ export const demandFactor = (x: Terms | null | undefined, line: number, segment:
   activeMeasures(x, line, segment).reduce((f, m) => f * m.demand, 1);
 export const deviceCost = (x: Terms | null | undefined, line: number, segment: number) =>
   activeMeasures(x, line, segment).reduce((c, m) => c + m.cost, 0);
-export const trendProgress = (t: Trend, day: number) =>
+const trendProgress = (t: Trend, day: number) =>
   Math.max(0, Math.min(1, (day - t.start) / t.ramp));
-export const trendFactor = (t: Trend, day: number) =>
+const trendFactor = (t: Trend, day: number) =>
   1 + (t.factor - 1) * trendProgress(t, day);
 
 // Frequency weights and severity multipliers per peril for one insured object.

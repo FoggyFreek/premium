@@ -38,13 +38,13 @@ Pick one of 12 two-color logos when you found a company. Each starts with its ow
 
 ## Ranked challenges
 
-| Challenge | Term | World seed | Net profit target |
+| Challenge | Term | World seed | Goal |
 | --- | ---: | ---: | ---: |
-| The Founder | 3 years | 36489 | €1 million |
+| The Founder | 3 years | 36489 | 10,000 active policies at finish |
 | The CEO | 7 years | 91 | €12 million |
 | The Tycoon | 15 years | 501 | €90 million |
 
-Finish the official term, earn premiums every year, keep active policies at the end and make a positive total underwriting profit before investments. The score adds investment results to underwriting profit and rounds once to cents. Even a negative score or one below target can qualify. Local boards group results by term and balance version. Earlier finishes win ties.
+Finish the official term, earn premiums every year and make a positive cumulative underwriting profit before investments. The Founder requires at least 10,000 active policies at the finish. The CEO and The Tycoon require at least one. The score adds investment results to underwriting profit and rounds once to cents. Even a negative score can qualify. Local boards group results by term and balance version. Earlier finishes win ties.
 
 To practise The Founder, select its ranked card, switch to **Sandbox** and click **Practice 3y challenge**. The practice button copies the selected seed and term and enables [ranked product licences](docs/PLAYING.md#product-licences). You can turn licences off again before starting. Sandbox keeps its own trading and capital rules. In development, **Ctrl+Shift+B** opens balance controls during an unfinished Sandbox run.
 
@@ -86,6 +86,8 @@ npm run playtest -- path/to/premium-42.json
 Replay applies decisions in order and reports screen time, responses, studies, projects, audits and financial milestones. The full company export has a different format.
 
 ## Development
+
+Run `npm run analyze:unused` to find unused files, exports and dependencies. Run `npm run lint` to check the code with Oxlint.
 
 ### Leaderboard storage
 
@@ -146,7 +148,7 @@ node scripts/bench.mjs --years 15
 
 | Challenge | Years | Strategies | Official seed | Target | Reference | Full timeline |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| The Founder (default) | 3 | 40 | 36489 | €1M | `bench3-last.json` | `benchmark3.html` |
+| The Founder (default) | 3 | 43 | 36489 | 10,000 policies | `bench3-last.json` | `benchmark3.html` |
 | The CEO | 7 | 12 | 91 | €12M | `bench7-last.json` | `benchmark7.html` |
 | The Tycoon | 15 | 14 | 501 | €90M | `bench15-last.json` | `benchmark15.html` |
 
@@ -154,7 +156,9 @@ Use `node scripts/bench.mjs --years 15 --keep --only "Integrated, none|cost watc
 
 To refresh all three-year timelines on the official seed without changing the comparison reference, run `node scripts/bench.mjs --keep --seeds 1` and open `reports/benchmark3.html`. The report works offline in English and Dutch. Each strategy pairs financial results with staffing. Hover over a month to compare it across charts, or select one strategy and expand its yearly figures and events.
 
-Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The three-year benchmark includes these four and 36 more comparisons. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
+Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The three-year benchmark includes these four and 39 more comparisons. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
+
+Compare **Direct, targeted campaigns** with the three early ICT strategies using `node scripts/bench.mjs --keep --only "Direct, targeted campaigns|Early ICT"`. Efficiency starts with tickets and policy automation, then digital claims intake. Data prioritizes the claims data mart, customer and channel view, historical archive and early-warning models. The mixed strategy starts with tickets, the data mart, automation and the customer view. Each returns to the general backlog after those projects finish. Focus or tap a monthly marker to see completed ICT projects and risk measures added or removed.
 
 Ranked bots launch the first two products in their list and add the rest in order as licences become available. Set `openingPair` to put two product indices first, as in **Licensed, car and bike** (`"02"`). Idle strategies take no further actions.
 
@@ -174,7 +178,7 @@ Open **Yearly figures and events** in a benchmark timeline to compare economic p
 
 Run `node scripts/bench.mjs --keep --only liability` to compare [liability specialists](docs/PLAYING.md#running-a-liability-specialist). These companies can stay direct or sign LexAid. The comparisons cover who handles claims, the Legal advice desk, negotiated fees, training and headquarters location. Use `--only outsourced` to compare paying LexAid's asking price with negotiating while using outside jurists.
 
-The table compares profit on matching seeds with the first strategy and your last run for that term. It also reports median underwriting profit, final policies, how many companies built offices and the median first order day among those that built. A hit requires reaching the [challenge target](src/config/challenges.ts) in net profit, completing the term, earning premiums every year, finishing with active policies and making a positive underwriting profit. Only the official world can submit a ranked score. See [the balance notebook](docs/BALANCE_CHANGELOG.md) for results and [strategy settings](AGENTS.md#configure-strategies) to add a comparison.
+The table compares profit on matching seeds with the first strategy and your last run for that term. It also reports median underwriting profit, final policies, how many companies built offices and the median first order day among those that built. The Founder counts every qualifying business as a win. The longer benchmarks also require reaching their [net profit targets](src/config/challenges.ts). Only the official world can submit a ranked score. See [the balance notebook](docs/BALANCE_CHANGELOG.md) for results and [strategy settings](AGENTS.md#configure-strategies) to add a comparison.
 
 `--seeds 8` gives a quicker, rougher answer, `--only branches` runs the baseline and matching strategies, `--set rate7=70` overrides a balance value, and `--keep` holds the reference while you try several changes.
 

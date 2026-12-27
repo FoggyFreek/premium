@@ -262,7 +262,7 @@ function run(index: number, mode: string) {
     underwriting: r.underwriting,
     eligible: r.eligible,
     target,
-    hit: r.eligible && r.profit >= target,
+    hit: r.eligible && (target === null || r.profit >= target),
     completed: r.completed,
     ending: r.ending,
     policies: r.policies,

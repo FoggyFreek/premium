@@ -4,9 +4,9 @@ import type { Person } from "./model";
 // reporting a claim cannot change the terms in the middle of a policy year.
 export const conditionFee = 12;
 export const staffCheckFee = 4;
-export const repeatFactor = 1.2;
-export const valueFactor = 1.15;
-export const unpaidShare = 0.25;
+const repeatFactor = 1.2;
+const valueFactor = 1.15;
+const unpaidShare = 0.25;
 export function applicationFlags(a: Person) {
   return [
     a.verified || a.caught > 0,
@@ -16,7 +16,7 @@ export function applicationFlags(a: Person) {
   ];
 }
 // An underwriter verifies that the agreed precautions are actually in place.
-export const verifiedPrevention = 0.1;
+const verifiedPrevention = 0.1;
 export function applicationRisk(
   a: Person,
   condition: boolean,

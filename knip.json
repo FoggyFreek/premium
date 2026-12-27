@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "src/main.tsx",
+    "src/stores/saveWorker.ts",
+    "functions/api/**/*.ts",
+    "scripts/*.{ts,mjs}",
+    "tests/*.test.ts",
+    "tests/*.html"
+  ],
+  "project": ["{src,functions,scripts,tests}/**/*.{ts,tsx,mjs}"]
+}

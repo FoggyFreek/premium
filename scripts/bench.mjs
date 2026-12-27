@@ -110,7 +110,8 @@ console.table(
       "combined %": Math.round(
         (100 * (sum("claims") + sum("costs"))) / sum("premium"),
       ),
-      [`€${target / 1e6}M hits`]: hits + "/" + group.length,
+      [target === null ? "Qualified" : `€${target / 1e6}M hits`]:
+        hits + "/" + group.length,
       "win %": Math.round((1000 * hits) / group.length) / 10,
       "net losses": group.filter((r) => r.profit < 0).length,
       ["vs " + names[0]]: name === names[0] ? "" : delta(name, now[names[0]]),

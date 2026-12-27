@@ -12,7 +12,7 @@ function rnd() {
   rng.rng = x >>> 0;
   return rng.rng / 4294967296;
 }
-export const chains: Record<string, Point[]> = {};
+const chains: Record<string, Point[]> = {};
 function trace(key: string, points: Point[], rough = 0.13) {
   const out: Point[] = [];
   function part(a: Point, b: Point) {
@@ -84,7 +84,7 @@ export function ring(...keys: string[]): Point[] {
   );
 }
 // Province order follows world.cities: Aurel, Brennick, Highfold, Saltmere.
-export const provinceKeys = [
+const provinceKeys = [
   ["mid", "east", "-delta", "high"],
   ["north", "-mid", "-divide"],
   ["west", "divide", "-high", "-lower"],
@@ -92,7 +92,7 @@ export const provinceKeys = [
 ];
 export const provinceRings = provinceKeys.map((k) => ring(...k));
 export const borderKeys = ["lower", "mid", "delta", "divide", "high"];
-export const coast = [chains.north, chains.east, chains.south];
+const coast = [chains.north, chains.east, chains.south];
 
 export const islands: Point[][] = [];
 for (const [x, y, size] of [
@@ -223,7 +223,7 @@ function sample(d: string): Point[] {
   return out;
 }
 
-export function inside([x, y]: Point, poly: Point[]) {
+function inside([x, y]: Point, poly: Point[]) {
   let hit = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [xi, yi] = poly[i],
@@ -243,7 +243,7 @@ function segment([x, y]: Point, [ax, ay]: Point, [bx, by]: Point) {
   const t = len ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) : 0;
   return Math.hypot(x - ax - t * dx, y - ay - t * dy);
 }
-export function distance(p: Point, line: Point[]) {
+function distance(p: Point, line: Point[]) {
   let best = Infinity;
   for (let i = 1; i < line.length; i++)
     best = Math.min(best, segment(p, line[i - 1], line[i]));

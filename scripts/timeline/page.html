@@ -191,6 +191,12 @@
         fill: var(--muted);
         font-size: 11px;
       }
+      svg text[tabindex] {
+        cursor: help;
+      }
+      svg text[tabindex]:focus-visible {
+        outline: 2px solid currentColor;
+      }
       summary {
         cursor: pointer;
         color: var(--muted);
@@ -298,6 +304,8 @@
         ["office", "Office", "■"],
         ["partner", "Partner", "◆"],
         ["legal", "Legal handling", "✚"],
+        ["measure", "Risk measure", "⬟", "Risk"],
+        ["ict", "ICT project", "★", "ICT"],
       ];
       const decimal = (n, digits) =>
         n.toLocaleString(locale, {
@@ -394,8 +402,8 @@
       strategy.setAttribute("aria-label", tr("Strategy"));
       const label = (r) =>
         sameSeed || r.seed == null
-          ? r.name
-          : r.name + " · " + tr("Seed") + " " + r.seed;
+          ? tr(r.name)
+          : tr(r.name) + " · " + tr("Seed") + " " + r.seed;
       strategy.add(new Option(tr("All strategies"), ""));
       runs.forEach((r, i) => strategy.add(new Option(label(r), i)));
       const selected = url.searchParams.get("strategy");
@@ -488,6 +496,9 @@
         }
         return { root, x, y, width };
       }
+      const inMonth = (m, day) =>
+        (day > m.day - m.length || (day === 0 && m.day === m.length)) &&
+        day <= m.day;
       function hover(chart, run, describe) {
         if (!run.months.length) return;
         const cursor = svg(
@@ -502,10 +513,16 @@
           chart.root,
         );
         charts.push({ ...chart, cursor });
-        chart.root.addEventListener("pointermove", (e) => {
+        function show(e) {
           const box = chart.root.getBoundingClientRect();
-          const px = ((e.clientX - box.left) / box.width) * chart.width;
-          const day = ((px - left) / (chart.width - left - right)) * horizon;
+          const mark = e.target.closest("[data-day]");
+          const anchor = mark?.getBoundingClientRect();
+          const x = anchor ? anchor.right : e.clientX;
+          const y = anchor ? anchor.top : e.clientY;
+          const px = ((x - box.left) / box.width) * chart.width;
+          const day = mark
+            ? Number(mark.dataset.day)
+            : ((px - left) / (chart.width - left - right)) * horizon;
           const month =
             run.months.find((m) => m.day >= day) ?? run.months.at(-1);
           for (const c of charts) {
@@ -534,17 +551,24 @@
           }
           describe(month);
           for (const ev of run.events)
-            if (ev.day > month.day - month.length && ev.day <= month.day)
-              text("em", tr(ev.label), tip);
+            if (inMonth(month, ev.day)) text("em", tr(ev.label), tip);
           tip.style.display = "block";
           tip.style.left =
-            Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px";
+            Math.min(x + 14, innerWidth - tip.offsetWidth - 8) + "px";
           tip.style.top =
-            Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + "px";
-        });
-        chart.root.addEventListener("pointerleave", () => {
+            Math.min(y + 14, innerHeight - tip.offsetHeight - 8) + "px";
+        }
+        function hide() {
           tip.style.display = "none";
           for (const c of charts) c.cursor.setAttribute("visibility", "hidden");
+        }
+        chart.root.addEventListener("pointermove", show);
+        chart.root.addEventListener("click", show);
+        chart.root.addEventListener("focusin", show);
+        chart.root.addEventListener("pointerleave", hide);
+        chart.root.addEventListener("focusout", hide);
+        chart.root.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") hide();
         });
       }
       const line = (name, value) => {
@@ -622,14 +646,12 @@
           },
           chart.root,
         );
-        marks.forEach(([type, name, glyph], row) => {
+        marks.forEach(([type, name, glyph, short], row) => {
           const at = height.plot + 28 + row * 13;
           // One marker per month and type, numbered when several coincide.
           const byMonth = new Map();
           for (const ev of run.events.filter((e) => e.type === type)) {
-            const slot = run.months.find(
-              (m) => ev.day > m.day - m.length && ev.day <= m.day,
-            );
+            const slot = run.months.find((m) => inMonth(m, ev.day));
             if (!slot) continue;
             byMonth.set(slot, [...(byMonth.get(slot) ?? []), ev]);
           }
@@ -638,13 +660,16 @@
             "text",
             { x: left - 12, y: at, "text-anchor": "end" },
             chart.root,
-          ).textContent = tr(type === "legal" ? "Jurists" : name);
+          ).textContent = tr(short ?? (type === "legal" ? "Jurists" : name));
           for (const [month, list] of byMonth) {
             const mark = svg(
               "text",
               {
                 x: chart.x(month.day - month.length / 2),
                 y: at,
+                tabindex: 0,
+                "data-day": month.day,
+                "aria-label": list.map((e) => tr(e.label)).join(", "),
                 "text-anchor": "middle",
                 style: "fill: var(--ink)",
               },

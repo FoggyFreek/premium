@@ -5,7 +5,7 @@ import world from "../config/world.json";
 import { incurred } from "./state";
 
 // Cost categories recorded by cost() in engine/actions.ts, grouped for the statement.
-export const costGroups: { label: string; items: [string, string][] }[] = [
+const costGroups: { label: string; items: [string, string][] }[] = [
   {
     label: "Campaigns",
     items: [

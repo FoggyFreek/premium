@@ -25,16 +25,23 @@ import {
   underwritingStatus,
   workforceStatus,
 } from "./navigationStatus";
-import { Products } from "../features/products/Products";
 import { Underwriting } from "../features/underwriting/Underwriting";
 import { Claims } from "../features/claims/Claims";
 import { Workforce } from "../features/workforce/Workforce";
 import { Investments } from "../features/investments/Investments";
 import { Partners } from "../features/partners/Partners";
-import { DataRoom } from "../features/dataRoom/DataRoom";
 import { Research } from "../features/research/Research";
 import { Prevention } from "../features/prevention/Prevention";
 import { Reinsurance } from "../features/reinsurance/Reinsurance";
+import { loadPanel } from "./loadPanel";
+
+// Keep both Recharts consumers out of the initial map download.
+const Products = loadPanel(
+  async () => (await import("../features/products/Products")).Products,
+);
+const DataRoom = loadPanel(
+  async () => (await import("../features/dataRoom/DataRoom")).DataRoom,
+);
 
 type ManagementPanel = {
   icon: LucideIcon;

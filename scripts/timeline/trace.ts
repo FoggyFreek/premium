@@ -8,17 +8,20 @@ import { world, type Game } from "../../src/engine/model";
 import { totals } from "../../src/engine/campaign";
 import { initiatives } from "../../src/engine/initiatives";
 import { economicYear } from "../../src/engine/economy";
+import { measureById } from "../../src/engine/risk";
+import { projectById } from "../../src/engine/systemStatus";
 
-export function economicTimeline(seed: number, days: number) {
+function economicTimeline(seed: number, days: number) {
   return Array.from({ length: Math.ceil(days / 365) }, (_, period) => {
     const { climate, inflation, index, wages } = economicYear(seed, period);
     return { climate: period ? climate : "Launch", inflation, index, wages };
   });
 }
 
-export type EventType = "product" | "campaign" | "office" | "partner" | "legal";
-export type TimelineEvent = { day: number; type: EventType; label: string };
-export type Month = {
+export type EventType =
+  "product" | "campaign" | "office" | "partner" | "legal" | "measure" | "ict";
+type TimelineEvent = { day: number; type: EventType; label: string };
+type Month = {
   day: number;
   length: number;
   premium: number;
@@ -136,11 +139,27 @@ export function tracer(g: Game) {
     done(): Timeline {
       if (length) close();
       const t = totals(g);
+      const changes: TimelineEvent[] = g.measureLog.map(
+        ({ day, line, id, on }) => ({
+          day,
+          type: "measure",
+          label:
+            world.lines[line] +
+            (on ? " added " : " removed ") +
+            (measureById.get(id)?.name ?? id),
+        }),
+      );
+      for (const [id, day] of Object.entries(g.rd.done))
+        changes.push({
+          day,
+          type: "ict",
+          label: "Completed " + (projectById(id)?.name ?? id),
+        });
       return {
         economy: economicTimeline(g.seed, g.day),
         teams: world.teams,
         months,
-        events,
+        events: events.concat(changes).sort((a, b) => a.day - b.day),
         total: {
           premium: t.premium,
           claims: t.claims,

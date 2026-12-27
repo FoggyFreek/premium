@@ -4,7 +4,6 @@ import { ArrowRight, ArrowLeft, Trophy, Download } from "lucide-react";
 import { Help } from "../../components/Help";
 import { balance, world, openInterview, type Game } from "../../engine/model";
 import {
-  challenges,
   rankedSeed,
   horizons,
   leaderboard,
@@ -16,6 +15,7 @@ import { report } from "../../engine/tick";
 import { snapshot } from "../../stores/archive";
 import { CompanyTimeline } from "./CompanyTimeline";
 import { GlobalBoard } from "./SharedScores";
+import { RankedGoal } from "./RankedGoal";
 import { translator } from "../../lib/i18n";
 import { CompanyLogo } from "../../components/CompanyLogo";
 
@@ -243,8 +243,12 @@ export function Results({ history }: { history: boolean }) {
       )}
       {!history && version === balance.version && (
         <p className="boardTarget">
-          {tr("Seed")} {rankedSeed(years)} {tr("· Challenge target")}{" "}
-          {money(challenges.find((c) => c.years === years)!.target)}
+          <span>
+            {tr("Seed")} {rankedSeed(years)}
+          </span>
+          <span>
+            <RankedGoal years={years} />
+          </span>
         </p>
       )}
       {global ? (

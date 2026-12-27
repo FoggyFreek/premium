@@ -2,12 +2,7 @@
 // history (1995–2024), continued for the years the game plays. Every statistic
 // comes from one latent process per settlement. Players can use this history
 // to set prices. The same process, run forward, sets the claims in play.
-import {
-  localModel,
-  localFrequency,
-  lineWeights,
-  hazardLines,
-} from "./localRisk";
+import { localModel, localFrequency, lineWeights } from "./localRisk";
 import { perilShares } from "./risk";
 import { historySeed, nationalHistory } from "./eras";
 import { regionalCalendar } from "./regionalEvents";
@@ -23,8 +18,8 @@ import {
   rivers,
 } from "./geo";
 
-export const START_YEAR = 1995,
-  HISTORY = 30,
+const START_YEAR = 1995;
+export const HISTORY = 30,
   HORIZON = 56;
 // Annual simulation rates per 1,000 exposed units, before local variation.
 const additionalRates = {
@@ -111,7 +106,7 @@ export type Site = {
   plain: number;
   road: number;
 };
-export type Story = {
+type Story = {
   site: number;
   kind: string;
   t: number;
@@ -136,7 +131,7 @@ export type Hazard = {
   width?: number;
   river?: number;
 };
-export type Road = { a: number; b: number; trunk: boolean; path: Point[] };
+type Road = { a: number; b: number; trunk: boolean; path: Point[] };
 
 const capitals: Point[] = [
   [630, 437],
@@ -909,12 +904,8 @@ export const yearLabel = (t: number) => START_YEAR + t;
 export const hazardDay = (h: Hazard) => (h.t - HISTORY) * 365 + h.doy + 1;
 // Years whose statistics are published: the history plus each completed game year.
 export const published = (period: number) => Math.min(HORIZON, HISTORY + period);
-// How far the true location risk has moved from the historical estimate.
-export const drift = (rep: Republic, site: number, line: number, day: number) =>
-  rep.factor[yearOf(day)][site][line] / rep.basis[site][line];
 export const fraudFactor = (rep: Republic, site: number, day: number) =>
   0.5 + 0.5 * rep.rel[F.fraud][site][yearOf(day)];
-export { hazardLines } from "./localRisk";
 // Statistic for a province: totals over its settlements, as a rate.
 export function provinceRate(rep: Republic, f: number, area: number, t: number) {
   let n = 0,

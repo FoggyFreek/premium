@@ -7,6 +7,7 @@ import {
 } from "../src/engine/campaign";
 import { tick } from "../src/engine/tick";
 import { bot } from "./strategy";
+import { rankedChallenge } from "../src/config/challenges";
 // Only the matching official seed is eligible in each horizon. Other seeds
 // exercise the same economics without submitting a score to any browser.
 const scenarios = ["All lines", "Motor", "Mixed", ...Object.keys(extremes)];
@@ -37,7 +38,9 @@ for (const seed of process.argv.slice(2).map(Number))
           (!settings &&
             seed === rankedSeed(years) &&
             row.completed &&
-            row.underwriting > 0 && row.policies > 0 && g.reports.every(r => r.premium > 0))
+            row.underwriting > 0 &&
+            row.policies >= rankedChallenge(years).minPolicies &&
+            g.reports.every((r) => r.premium > 0))
       )
         throw Error("Scoring mismatch " + row.id);
       console.log(

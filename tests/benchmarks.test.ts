@@ -15,7 +15,7 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
   for (const benchmark of benchmarks) {
     const challenge = challenges.find((c) => c.years === benchmark.years)!;
     const runs = challenges.flatMap((c) => [...benchmarkRuns(benchmark, c, 2)]);
-    const count = challenge.years === 3 ? 40 : challenge.years === 7 ? 12 : 14;
+    const count = challenge.years === 3 ? 43 : challenge.years === 7 ? 12 : 14;
     assert.equal(runs[count - 5].strategy.openingPair, "02");
     assert.equal(runs.length, count * 2);
     const names = runs.slice(0, count).map((r) => r.strategy.name);
@@ -46,6 +46,7 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
     );
     for (const [i, run] of runs.entries()) {
       assert.equal(run.target, challenge.target);
+      assert.equal(run.minPolicies, challenge.minPolicies);
       assert.equal(run.official, i < count);
       assert.equal(
         run.seed,
@@ -53,6 +54,23 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
       );
     }
     if (challenge.years === 3) {
+      const control = runs.find(
+        (r) => r.strategy.name === "Direct, targeted campaigns",
+      )!.strategy;
+      const ict = runs
+        .slice(0, count)
+        .map((r) => r.strategy)
+        .filter((s) => s.earlyICT);
+      assert.deepEqual(
+        ict.map((s) => s.earlyICT),
+        [
+          ["tickets", "stp", "claimsapp"],
+          ["mart", "segments", "archive", "radar"],
+          ["tickets", "mart", "stp", "segments"],
+        ],
+      );
+      for (const { name, earlyICT, ...strategy } of ict)
+        assert.deepEqual({ ...strategy, name: control.name }, control);
       const awareness = runs
         .slice(0, count)
         .map((r) => r.strategy)
@@ -183,23 +201,26 @@ test("each term owns its reports without overwriting five-year references", () =
   }
 });
 
-test("hits use each net profit target and require a qualifying insurance business", () => {
-  for (const { target } of challenges) {
+test("Founder accepts a cent of underwriting profit, longer benchmarks keep net targets", () => {
+  for (const { target, minPolicies, years } of challenges) {
+    assert.equal(minPolicies, years === 3 ? 10_000 : 1);
+    assert.equal(target === null, years === 3);
     const row = {
       target,
-      profit: target,
+      minPolicies,
+      profit: target ?? -100,
       completed: true,
       premiumsEveryYear: true,
-      policies: 1,
-      underwriting: 1,
+      policies: minPolicies,
+      underwriting: 0.01,
       official: false,
     };
     assert.equal(targetHit(row), true);
     for (const change of [
-      { profit: target - 1 },
+      ...(target === null ? [] : [{ profit: target - 1 }]),
       { completed: false },
       { premiumsEveryYear: false },
-      { policies: 0 },
+      { policies: minPolicies - 1 },
       { underwriting: 0 },
     ])
       assert.equal(targetHit({ ...row, ...change }), false);

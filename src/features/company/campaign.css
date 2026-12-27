@@ -448,6 +448,9 @@
   color: var(--gold);
 }
 .boardTarget {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   margin: 14px 0 6px;
 }
 .globalCaption,

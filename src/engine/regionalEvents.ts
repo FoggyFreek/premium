@@ -62,7 +62,7 @@ const scenarios: Scenario[] = [
   },
 ];
 
-export type RegionalEvent = Scenario & { area: number; t: number };
+type RegionalEvent = Scenario & { area: number; t: number };
 
 // Shuffle without replacement so a long campaign sees all seven risks.
 export function regionalCalendar(

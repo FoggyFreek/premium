@@ -115,6 +115,21 @@ export const strategies = [
   { name: "Direct, history and Data room", ...direct, pricing: "research" },
   targetedDirect,
   {
+    ...targetedDirect,
+    name: "Early ICT, efficiency",
+    earlyICT: ["tickets", "stp", "claimsapp"],
+  },
+  {
+    ...targetedDirect,
+    name: "Early ICT, data",
+    earlyICT: ["mart", "segments", "archive", "radar"],
+  },
+  {
+    ...targetedDirect,
+    name: "Early ICT, efficiency and data",
+    earlyICT: ["tickets", "mart", "stp", "segments"],
+  },
+  {
     name: "Direct, history and Data room with market awareness",
     ...direct,
     pricing: "research",
@@ -279,7 +294,13 @@ export function* benchmarkRuns(benchmark, challenge, seeds, only = "") {
   for (let i = 0; i < seeds; i++) {
     const seed = (challenge.seed + Math.imul(i, 0x9e3779b1)) >>> 0;
     for (const strategy of selected)
-      yield { strategy, seed, official: i === 0, target: challenge.target };
+      yield {
+        strategy,
+        seed,
+        official: i === 0,
+        target: challenge.target,
+        minPolicies: challenge.minPolicies,
+      };
   }
 }
 
@@ -288,8 +309,8 @@ export function targetHit(r) {
   return (
     r.completed &&
     r.premiumsEveryYear &&
-    r.policies > 0 &&
+    r.policies >= r.minPolicies &&
     r.underwriting > 0 &&
-    r.profit >= r.target
+    (r.target === null || r.profit >= r.target)
   );
 }

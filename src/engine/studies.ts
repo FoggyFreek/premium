@@ -1,5 +1,4 @@
 import {
-  LINES,
   alerts,
   causeMeasures,
   diagnose,
@@ -79,7 +78,7 @@ export function startStudy(g: Game, a: ActionOf<"study">): boolean {
     running.length >= studySlots(g) ||
     g.cash < p.studyFee ||
     focus.line < -1 ||
-    focus.line >= LINES ||
+    focus.line >= world.lines.length ||
     a.from > a.to ||
     a.to > monthOf(g.day) ||
     running.some((s) => s.metric === metric && sameFocus(s.focus, focus))

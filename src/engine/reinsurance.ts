@@ -6,7 +6,7 @@ export const prices = {
   stop: { 85: 2.7, 95: 0.95, 105: 0.4 },
 };
 export type Election = { xl: number; stop: number };
-export const uninsured = (): Election => ({ xl: 0, stop: 0 });
+const uninsured = (): Election => ({ xl: 0, stop: 0 });
 export const renewalYear = (day: number) => Math.ceil(day / 365);
 // Day 335 opens the reminder window for next January's cover.
 export const renewalReminderDay = 335;

@@ -21,7 +21,7 @@ import {
 } from "./state";
 
 // Internal covers bypass the order lock without restarting it.
-export function coverShort(
+function coverShort(
   g: Pick<Game, "stocks" | "cash" | "shortBook" | "month" | "y">,
   sector: number,
   amount: number,

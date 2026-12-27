@@ -1541,3 +1541,20 @@ Run `node scripts/bench.mjs --keep --years 3 --seeds 4 --only "History four, res
 | Licensed, car and bike (new) | 2.27 | 1.41 | 4/4 |
 
 Both history strategies lost underwriting profit in this small sample. The integrated strategy improved. Car and bike reached five products on the official seed. Four seeds give an initial check of the new rules, with too little evidence to rank the opening pairs.
+
+## 0.86.0 — The Founder requires 10,000 active policies
+
+The three-year board requires at least 10,000 active policies at the finish, earned premiums every year and positive cumulative underwriting profit. The €1M goal previously affected benchmark wins only. Any qualifying business now counts as a Founder win, even if investments bring its net score below zero. Longer challenges keep their existing goals and entry rules.
+
+Run `node scripts/bench.mjs --keep --years 3 --seeds 24` with the same 43 strategies on each version. The 1,032 paired games matched exactly on net profit, underwriting profit, final policy count, completion and annual premium coverage. The business tests below apply across all seeds. Only seed 36489 can enter the board.
+
+| Sample | Games | 0.85 business tests | 0.85 wins at €1M | 0.86 business tests and wins |
+| --- | ---: | ---: | ---: | ---: |
+| All strategies | 1,032 | 631 | 482 | 606 |
+| Official seed | 43 | 11 | 11 | 11 |
+| Direct, targeted campaigns | 24 | 24 | 23 | 24 |
+| Early ICT, efficiency | 24 | 24 | 23 | 24 |
+| Early ICT, data | 24 | 23 | 20 | 23 |
+| Early ICT, efficiency and data | 24 | 24 | 23 | 24 |
+
+The policy minimum excluded 25 previously qualifying businesses, including 14 that reached €1M. Removing the profit goal counted 138 additional wins below €1M.

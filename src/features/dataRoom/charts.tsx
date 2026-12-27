@@ -29,7 +29,7 @@ export const slots = [
   "#9887ef",
   "#eb6263",
 ];
-export const neutral = "#7d8799";
+const neutral = "#7d8799";
 export const colour = (slot: number) =>
   slot < 0 ? neutral : slots[slot % slots.length];
 

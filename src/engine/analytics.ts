@@ -29,12 +29,12 @@ import { baseFrequency, marketFrequency } from "./formulas";
 // types and the source book (own book, then one cell per partner portfolio).
 // Each dimension partitions the line, so any one of them sums to the line total.
 // Object type × peril claims are kept separately (k rows) with their own benchmark.
-export const LINES = world.lines.length,
-  OWN = 15,
-  PARTNERS = world.partners.length,
-  CELLS = OWN + 1 + PARTNERS,
-  PORTFOLIOS = LINES,
-  ALL = -1;
+const LINES = world.lines.length;
+export const OWN = 15;
+const CELLS = OWN + 1 + world.partners.length;
+// The scope immediately after the last product selects all partner books.
+export const PORTFOLIOS = LINES;
+export const ALL = -1;
 export const M = {
   earned: 0,
   exposure: 1,
@@ -71,7 +71,7 @@ export type Month = {
 };
 export const ageIndex = (age: number) =>
   age < 25 ? 0 : age < 40 ? 1 : age < 60 ? 2 : 3;
-export const ageLabels = ["18–24", "25–39", "40–59", "60+"];
+const ageLabels = ["18–24", "25–39", "40–59", "60+"];
 type Profile = Pick<Person, "area" | "channel" | "age" | "segment" | "line">;
 // Partner policies sell through the partner channel, except books bought from a carrier.
 export const cellsOf = (a: Profile, partner = -1) => [
@@ -641,7 +641,7 @@ export const metricById = (id: string) =>
   metrics.find((m) => m.id === id) ?? metrics[0];
 
 // ---- Scorecard -----------------------------------------------------------
-export type Row = {
+type Row = {
   key: string;
   label: string;
   scope: number;
@@ -749,7 +749,7 @@ export function filteredFocus(filters: Filters): Focus {
 export function jointFocus(f: Focus) {
   return !!f.multi || [f.area, f.channel, f.age, f.partner ?? -1].filter(n => n >= 0).length > 1;
 }
-export const demographic = (f: Focus) =>
+const demographic = (f: Focus) =>
   f.area >= 0
     ? 0 + f.area
     : f.channel >= 0

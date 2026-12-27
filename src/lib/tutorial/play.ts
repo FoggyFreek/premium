@@ -12,7 +12,7 @@ export const stepDone = (g: Game, step: Step, since: number) =>
     : step.days !== undefined && g.day >= since + step.days;
 
 export const sampleDays = (days: number) => Math.max(1, Math.round(days / 40));
-export type Trace = { values: number[]; day: number; ending: string };
+type Trace = { values: number[]; day: number; ending: string };
 
 // Play one side of a comparison. With `steps` the lesson's own answers are
 // given as soon as each step asks for them. Without, nobody intervenes.

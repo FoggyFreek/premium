@@ -9,7 +9,6 @@ import {
   householdFactor,
   validLocalPrices,
 } from "./formulas";
-export { extraPrice } from "./formulas";
 
 export type Module = {
   id: string;

@@ -67,7 +67,7 @@ export function policyYear(g: Game, a: Person, through = g.day) {
   };
 }
 
-export function costPerDay(g: Game, year?: LineYear) {
+function costPerDay(g: Game, year?: LineYear) {
   const lines = year?.lines ?? g.lines;
   const total = lines.reduce((s, l) => s + l.policyDays, 0);
   const premium = year?.premium ?? g.y.premium;

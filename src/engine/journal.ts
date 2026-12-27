@@ -28,7 +28,7 @@ function sample(g: Game) {
     +g.ethics.toFixed(1),
   ];
 }
-export type Entry = { day: number; label: string };
+type Entry = { day: number; label: string };
 export type Journal = { days: number[][]; entries: Entry[] };
 function journal(g: Game) {
   return (g.journal ??= { days: [], entries: [] });

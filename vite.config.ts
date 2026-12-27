@@ -48,7 +48,12 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("/src/lib/locales/nl/engine/")) return "nl-simulation";
+          // Interview stories belong with generated simulation text.
+          if (
+            id.includes("/src/lib/locales/nl/engine/") ||
+            id.endsWith("/src/lib/locales/nl/stories.json")
+          )
+            return "nl-simulation";
           if (id.includes("/src/lib/locales/nl/")) return "nl";
           if (id.includes("/node_modules/")) {
             // Group Pixi's shared map code, leaving its renderer selection
@@ -68,6 +73,11 @@ export default defineConfig({
               id.includes("/scheduler/")
             )
               return "react";
+          } else {
+            // Follow the import layers. Leave feature modules to Rollup so
+            // Products and Data Room can share charts on demand.
+            if (id.includes("/src/engine/")) return "simulation";
+            if (/\/src\/(lib|stores|components)\//.test(id)) return "shared";
           }
         },
       },

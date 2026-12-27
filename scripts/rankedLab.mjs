@@ -30,6 +30,7 @@ import {
 import { juristTeam, bonus } from "../src/engine/systems.ts";
 import { annualSalary, sectorReturn } from "../src/engine/markets.ts";
 import {
+  balance,
   defaults,
   standard,
   world,
@@ -101,7 +102,7 @@ function partners(
         negotiate(o, id, services, yearsLeft, doIt);
       if (o.state !== "pending") return;
       const buy = expectedCost() < 0.95;
-      doIt({ kind: buy ? "accept" : "decline", id, services });
+      doIt(buy ? { kind: "accept", id, services } : { kind: "decline", id });
     } else if (!stopReviews && o.state === "signed" && !o.analysis) {
       const last = o.reviews.at(-1);
       if (last && !last.decision) {
@@ -307,6 +308,8 @@ function play(job) {
   // Sensitivity runs replace balance values without editing balance.json. Set
   // them first: market prices and households are built with the company.
   if (job.params) Object.assign(defaults, job.params);
+  if (job.params?.cash !== undefined)
+    balance.rankedThreeYearCash = job.params.cash;
   const g = startCompany(
     { years, name: "Lab", mode: "ranked" },
     seed,
@@ -463,15 +466,14 @@ function play(job) {
           ? 2
           : 1,
       ];
-      for (const team of [6, 0, 1, 2, 3, 4, 5, 7, 8]) {
-        const delta = counts[team] - g.teams[team].count;
-        if (delta) doIt({ kind: "staff", team, delta });
+      // Ranked logs accept one hire or dismissal per decision.
+      function staff(team, target) {
+        const change = target - g.teams[team].count;
+        for (let i = 0; i < Math.abs(change); i++)
+          if (!doIt({ kind: "staff", team, delta: Math.sign(change) })) break;
       }
-      if (g.rules.legal) {
-        const count = jurists(g);
-        const delta = count - g.teams[juristTeam].count;
-        if (delta) doIt({ kind: "staff", team: juristTeam, delta });
-      }
+      for (const team of [6, 0, 1, 2, 3, 4, 5, 7, 8]) staff(team, counts[team]);
+      if (g.rules.legal) staff(juristTeam, jurists(g));
       if (counts[3] && !has("noStudies")) {
         if (job.costWatch && g.day >= manageDay) {
           for (const w of costWatch(g))
@@ -485,13 +487,15 @@ function play(job) {
         }
         research(g, has("furtherResearch"));
       }
-      if (job.roadmap) {
+      const early = job.earlyICT?.filter((id) => g.rd.done[id] === undefined);
+      if (job.roadmap || early?.length) {
         // Finish the advice desk before general upgrades, then retain one developer.
         if (!g.rd.active && !g.rd.backlog.length) {
           const priorities =
-            advice && g.rd.done.legalDesk === undefined
+            early ??
+            (advice && g.rd.done.legalDesk === undefined
               ? ["tickets", "legalDesk"]
-              : ["tickets", "rules", "mart", "mfa", "stp"];
+              : ["tickets", "rules", "mart", "mfa", "stp"]);
           const projects = developmentBatch(
             g,
             priorities,
@@ -736,6 +740,7 @@ for (const challenge of challenges) {
         ...base,
         ...run,
         openingPair: strategy.openingPair,
+        earlyICT: strategy.earlyICT,
         reinsurance: strategy.reinsurance,
         strategy: strategy.trading,
         idle: strategy.idle,

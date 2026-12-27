@@ -24,7 +24,7 @@ export function sample(g: Game, agent: number, k: number, salt: number) {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
-export type Finding = { option: number; source: string };
+type Finding = { option: number; source: string };
 export type Ruling = {
   lines: Finding[];
   reason: "pay" | "exclude" | "fraud";

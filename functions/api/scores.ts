@@ -61,7 +61,7 @@ function validate(data: unknown) {
     s.eligible !== true ||
     !s.policies ||
     !Number.isSafeInteger(s.policies) ||
-    s.policies < 1 ||
+    s.policies < challenge.minPolicies ||
     typeof s.run !== "string" ||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(s.run)
   )

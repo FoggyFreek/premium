@@ -1,8 +1,6 @@
 import { money, pct, rounded, decimal } from "../../lib/format";
-import { world } from "../../engine/model";
 import {
   ALL,
-  PORTFOLIOS,
   buckets,
   focusFilters,
   focusLabel,
@@ -51,10 +49,3 @@ export function format(unit: Metric["unit"], n: number | null | undefined) {
   if (unit === "freq") return decimal(n, 1) + "%";
   return rounded(n);
 }
-
-export const scopeName = (scope: number) =>
-  scope === ALL
-    ? "All products"
-    : scope === PORTFOLIOS
-      ? "Partner portfolios"
-      : world.lines[scope];

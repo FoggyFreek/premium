@@ -188,7 +188,7 @@ const portfolio = (
   });
 
 // The e-bike theft wave of every country, brought forward to the first months.
-export function theftWave(day: number) {
+function theftWave(day: number) {
   const g = company(
     5,
     City.Aurel,
@@ -208,7 +208,7 @@ export function theftWave(day: number) {
   insure(g, Line.Bike, 20000);
   return runTo(g, day);
 }
-export function stormBook(day: number, cash: number, handlers = 14) {
+function stormBook(day: number, cash: number, handlers = 14) {
   const g = company(
     35,
     City.Saltmere,

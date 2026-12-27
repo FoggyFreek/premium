@@ -1,5 +1,5 @@
 import type { Game } from "./model";
-import { economicYear, costPressure } from "./economy";
+import { economicYear } from "./economy";
 export { costPressure } from "./economy";
 import { hrSupport, hrTeam } from "./hr";
 import world from "../config/world.json";

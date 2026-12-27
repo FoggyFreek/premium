@@ -16,6 +16,11 @@ import { tracer } from "../scripts/timeline/trace";
 test("the offline benchmark pairs both charts, filters runs and groups events by actual month", (t) => {
   const game = create(23);
   const trace = tracer(game);
+  game.measureLog.push(
+    { day: 0, line: 2, id: "bike-frame", on: true },
+    { day: 30, line: 2, id: "bike-frame", on: false },
+  );
+  game.rd.done.tickets = 31;
   for (let day = 1; day <= 366; day++) {
     game.day = day;
     trace.day();
@@ -24,11 +29,21 @@ test("the offline benchmark pairs both charts, filters runs and groups events by
   assert.ok(timeline.economy);
   assert.equal(timeline.economy.length, 2);
   assert.ok(timeline.economy[1].index > 1);
-  timeline.events = [331, 365, 366].map((day) => ({
-    day,
-    type: "partner",
-    label: "Partner signed: LexAid",
-  }));
+  assert.deepEqual(
+    timeline.events.map(({ day, type }) => [day, type]),
+    [
+      [0, "measure"],
+      [30, "measure"],
+      [31, "ict"],
+    ],
+  );
+  timeline.events.push(
+    ...[331, 365, 366].map((day) => ({
+      day,
+      type: "partner" as const,
+      label: "Partner signed: LexAid",
+    })),
+  );
   const rows = ["HQ only", "Liability"].map((name) => ({
     name,
     seed: 23,
@@ -83,7 +98,30 @@ test("the offline benchmark pairs both charts, filters runs and groups events by
       /Wage index|Loonindex/,
     );
     const events = doc.querySelectorAll("svg title");
-    assert.equal(events.length, 2);
+    assert.equal(events.length, 4);
+    const measure =
+      lang === "en" ? "Register frame numbers" : "Framenummers registreren";
+    assert.equal(events[2].textContent!.split(measure).length, 3);
+    assert.match(
+      events[2].textContent!,
+      lang === "en" ? /added.*\n.*removed/ : /voegde.*\n.*verwijderde/,
+    );
+    assert.equal(
+      events[3].textContent,
+      lang === "en" ? "Completed Ticket system" : "Ticketsysteem voltooid",
+    );
+    const mark = events[2].parentElement!;
+    assert.equal(mark.getAttribute("data-day"), "30");
+    for (const event of ["focusin", "click"]) {
+      mark.dispatchEvent(new window.Event(event, { bubbles: true }));
+      const tip = doc.getElementById("tip")!;
+      assert.equal(tip.style.display, "block");
+      assert.ok(tip.textContent!.includes(measure));
+      mark.dispatchEvent(
+        new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      assert.equal(tip.style.display, "none");
+    }
     const label =
       lang === "en"
         ? "Partner signed: LexAid"

@@ -23,7 +23,6 @@ import {
   operationsPaused,
   BASE_QUALITY,
 } from "./systemStatus";
-import type { StpDay } from "./stp";
 import { required, skill } from "./state";
 import { news, cost, reput, complain } from "./posting";
 export * from "./systemStatus";
@@ -65,7 +64,7 @@ export const quarterOf = (day: number) =>
 export const quarterLabel = (q: number) => "Q" + ((q % 4) + 1) + " " + (2025 + Math.floor(q / 4));
 const quarterEnd = (q: number) =>
   Math.floor(q / 4) * 365 + Math.ceil((((q % 4) + 1) * 365) / 4);
-export const daysLeft = (g: Game) => Math.max(0, quarterEnd(g.rd.quarter) - g.day);
+const daysLeft = (g: Game) => Math.max(0, quarterEnd(g.rd.quarter) - g.day);
 // Claims handling is a company rule, independent of the customer's issued terms.
 export const stpKeys = world.lines.map((_, line) => "stp" + line);
 export const stpReady = (g: Game) => bonus(g, "instant") > 0;
@@ -188,7 +187,7 @@ export function quarterWeeks(g: Game) {
 }
 export const weeksOf = (g: Game, x: Project) =>
   x.weeks * (1 - bonus(g, "effort"));
-export const missing = (g: Game, x: Project) =>
+const missing = (g: Game, x: Project) =>
   x.requires.filter((id) => g.rd.done[id] === undefined);
 export const discoveriesNeeded = (g: Game, x: Project) =>
   Math.max(0, (x.insights ?? 0) - g.insights);
@@ -397,9 +396,9 @@ export const ictWork = (g: Game) =>
     : 0;
 
 // ---- Daily turn ----------------------------------------------------------
-export const PAYDOWN = 3;
+const PAYDOWN = 3;
 // Routine maintenance stays on one system this long, unless its debt is gone sooner.
-export const MAINTENANCE_DAYS = 14;
+const MAINTENANCE_DAYS = 14;
 const highestDebt = (g: Game) =>
   g.rd.systems.reduce(
     (best, s, i, list) => (s.debt > list[best].debt ? i : best),

@@ -168,7 +168,7 @@ export function matchesPlan(
   );
 }
 const ramp = (progress: number) => 1 - (1 - clamp(progress)) ** 1.8;
-export const recoveryDays = 52 * 7;
+const recoveryDays = 52 * 7;
 const restDays = (p: Plan) => (initiative[p.key].weather ? 21 : recoveryDays);
 // A repeat the day after a full run reaches 25% of the same audience.
 // Each past run recovers independently. Count only the delivered part of a
@@ -238,7 +238,7 @@ export function forecastStrength(r: Run, today: number, day: number) {
     : r.peak * projectedReach(day - r.start + 1, r.weeks * 7, r.half);
   return day > r.end && power < r.peak / 128 ? 0 : power;
 }
-export function problem(g: Game, p: Plan) {
+function problem(g: Game, p: Plan) {
   const x = initiative[p.key];
   if (
     !Object.hasOwn(initiative, p.key) ||

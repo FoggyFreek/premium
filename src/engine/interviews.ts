@@ -2,20 +2,18 @@ import { incidents, type RecordEntry } from "../config/interviewScenes";
 import { makeStory, selectCase } from "./interviewStory";
 import type { Game, Claim, Product } from "./model";
 import { republic } from "./republic";
-import type { Assessment } from "./assessment";
-import type { CaseEffect } from "./interviewImpact";
 import { openInterview, skill } from "./state";
 import { fraudDown } from "./systemStatus";
 
-export const questionLimit = 3;
+const questionLimit = 3;
 export const interviewSpacing = 365;
 export const modularInterview = { severity: 1.3, chance: 0.35 };
 // Suspicious losses reach the desk twice as often, so a fair share of the
 // interviews is worth doubting. Honest filings keep their original odds.
-export const suspicion = 2;
-export const extraTurns = 1;
+const suspicion = 2;
+const extraTurns = 1;
 export const boardFine = (q: Claim) => Math.round(q.amount / 2);
-export type Attachment =
+type Attachment =
   | { kind: "register"; entries: RecordEntry[] }
   | { kind: "identity"; label: string; value: string }
   | { kind: "receipt" | "valuation" };

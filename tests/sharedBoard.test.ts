@@ -32,7 +32,7 @@ test(
       ...report(g),
       premium: 20,
     }));
-    g.policies = 1;
+    g.policies = 10_000;
     await archive(g, [[0, { kind: "office", city: 0 }]]);
     const db = localScores(":memory:");
     t.after(() => db.close());

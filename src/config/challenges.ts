@@ -7,13 +7,15 @@ export const challenges = [
     seed: 36489,
     title: "The Founder",
     brief: "Keep early costs low as theft and travel claims rise.",
-    target: 1000000,
+    minPolicies: 10_000,
+    target: null,
   },
   {
     years: 7,
     seed: 91,
     title: "The CEO",
     brief: "Manage motor losses and storm exposure as you expand.",
+    minPolicies: 1,
     target: 12000000,
   },
   {
@@ -21,11 +23,15 @@ export const challenges = [
     seed: 501,
     title: "The Tycoon",
     brief: "Protect long-term profits against repeated shocks.",
+    minPolicies: 1,
     target: 90000000,
   },
 ] as const;
-export function rankedSeed(years: number) {
+export function rankedChallenge(years: number) {
   const challenge = challenges.find((c) => c.years === years);
   if (!challenge) throw Error("Invalid ranked horizon");
-  return challenge.seed;
+  return challenge;
+}
+export function rankedSeed(years: number) {
+  return rankedChallenge(years).seed;
 }

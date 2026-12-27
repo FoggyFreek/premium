@@ -1,10 +1,9 @@
 // Read-only questions about a game: capital, limits, reserves, skill and mood.
 import balance from "../../balance.json";
-import world from "../config/world.json";
 import { clamp } from "./core";
 import { solvency, detection } from "./formulas";
 import { caseModifier } from "./interviewImpact";
-import type { Game, Claim, Person } from "./model";
+import type { Game, Claim } from "./model";
 import { underwritingRatio } from "./performance";
 import { operationsPaused, fraudDown, fraudLevel } from "./systemStatus";
 
@@ -198,43 +197,6 @@ export const market = (g: Game, l: number) =>
   (g.rivals[0][l] + g.rivals[1][l]) / 2;
 export const ageBand = (n: number) =>
   n < 25 ? "18–24" : n < 40 ? "25–39" : n < 60 ? "40–59" : "60+";
-export const dimensions = [
-  "Province",
-  "Product",
-  "Age group",
-  "Channel",
-  "Broker",
-  "Repair shop",
-  "Month",
-];
-export function split(a: Person, d: string) {
-  return [
-    world.cities[a.area].label,
-    world.lines[a.line],
-    ageBand(a.age),
-    world.channels[a.channel],
-    world.brokers[a.broker],
-    world.shops[a.shop],
-    [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ][
-      new Date(
-        Date.UTC(2025, 0, 1 + (Math.max(0, a.joined - 1) % 365)),
-      ).getUTCMonth()
-    ],
-  ][dimensions.indexOf(d)];
-}
 export function lastDay(g: Pick<Game, "day" | "ending">) {
   return Math.max(0, g.day - Number(!!g.ending && g.ending !== "Retired"));
 }

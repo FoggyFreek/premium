@@ -18,6 +18,7 @@ import { CompanyLogo } from "../components/CompanyLogo";
 import { MessageSettings } from "../components/EventMessages";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { totals } from "../engine/campaign";
+import { rankedChallenge } from "../config/challenges";
 import { Preferences } from "../features/learning/Guide";
 import { StandingResponses } from "../features/news/Decisions";
 import { milestones } from "../lib/achievements";
@@ -87,11 +88,16 @@ function GameDetails() {
           </dl>
           {ranked && (
             <p>
-              {tr(
-                g.reports.some((r) => r.premium <= 0)
-                  ? "Unranked · A year ended without earned premiums."
-                  : "Earn premiums each year and finish with active policies and positive underwriting profit to rank.",
-              )}
+              {g.reports.some((r) => r.premium <= 0)
+                ? tr("Unranked · A year ended without earned premiums.")
+                : g.campaign?.years === 3
+                  ? tr(
+                      "Earn premiums every year. Finish with at least {0} active policies and positive cumulative underwriting profit.",
+                      grouped(rankedChallenge(3).minPolicies),
+                    )
+                  : tr(
+                      "Earn premiums each year and finish with active policies and positive underwriting profit to rank.",
+                    )}
             </p>
           )}
         </section>

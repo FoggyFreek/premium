@@ -99,6 +99,21 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
     assert.equal(heading(), labels[id]);
     assert.equal(window.sessionStorage.getItem("premium:panel"), String(id));
     assert.equal(JSON.parse(telemetry()).screen, id);
+    if (id === 1 || id === 7) {
+      const title = ui.container.querySelector("#pageTitle");
+      assert.equal(document.activeElement, title);
+      assert.equal(
+        ui.container.querySelector(".page [role=status]")?.textContent,
+        "Loading…",
+      );
+      await updateUI(async () => {
+        if (id === 1) await import("../src/features/products/Products");
+        else await import("../src/features/dataRoom/DataRoom");
+      });
+      assert.ok(ui.getByLabelText(id === 1 ? "Product view" : "Metric"));
+      assert.equal(document.activeElement, title);
+      assert.equal(ui.container.querySelector(".atlas"), map);
+    }
     if (id === 2) {
       const tab = ui.getByRole("button", { name: "Underwriter" });
       assert.equal(tab.getAttribute("aria-pressed"), "true");

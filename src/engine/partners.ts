@@ -51,7 +51,7 @@ import { underwrite, issue, adjustBook } from "./policies";
 import { settle } from "./settlement";
 export * from "./partnerReach";
 export * from "./partnerAgreements";
-export type PartnerReview = {
+type PartnerReview = {
   day: number;
   from: number;
   through: number;
@@ -392,7 +392,7 @@ export function sign(g: Game, i: number, wanted?: Partial<Services>) {
   return true;
 }
 // The book moves over on the partner's terms; renewal dates stay as they were.
-export function transfer(g: Game, i: number) {
+function transfer(g: Game, i: number) {
   const o = g.offers[i],
     info = world.partners[i],
     // Honour the quote even if the purchase window crosses an index date.
