@@ -136,6 +136,72 @@ test("automatic checks cap weekly volume, preserve rules, and survive saving", (
   g.rules.repeated = 0;
   assert.ok(underwrite(g, g.agents[3], request(g, 3), false));
 });
+test("hiring immediately takes weekly overflow but preserves explicit reviews", () => {
+  const g = book();
+  g.policies = 5000;
+  const manual = request(g, 20),
+    queued = request(g, 21);
+  g.rules.repeated = 1;
+  underwrite(g, g.agents[20], manual, false);
+  g.rules.repeated = 0;
+  underwrite(g, g.agents[21], queued, false);
+  assert.ok(act(g, { kind: "staff", team: 0, delta: 1 }));
+  assert.deepEqual(g.desk.pending, [manual]);
+  assert.deepEqual(readyRequests(g), [manual]);
+  assert.equal(queued.automated, true);
+  assert.equal(g.agents[21].joined, 2);
+  assert.equal(g.y.items.checks, 28);
+  assert.equal(g.desk.checks?.used, 7);
+});
+
+test("suspension blocks pickup and enabling checks resumes the queue immediately", () => {
+  const g = book();
+  g.policies = 5000;
+  const q = request(g, 20);
+  underwrite(g, g.agents[20], q, false);
+  g.suspended = 7;
+  act(g, { kind: "staff", team: 0, delta: 1 });
+  assert.equal(q.decision, "Pending");
+  assert.equal(g.desk.checks, undefined);
+  act(g, { kind: "rule", key: "skipConditions", value: 1 });
+  g.day = 7;
+  assert.deepEqual(readyRequests(g), [q]);
+  act(g, { kind: "rule", key: "skipConditions", value: 0 });
+  assert.equal(q.decision, "Accepted");
+  assert.equal(g.desk.pending.length, 0);
+  assert.equal(g.y.items.checks, 28);
+});
+
+test("weekly checks go to oldest fitting overflow before new business after restore", () => {
+  const g = book();
+  g.day = 6;
+  act(g, { kind: "staff", team: 0, delta: 1 });
+  const capacity = weeklyChecks(g);
+  g.desk.checks = { week: 7, used: capacity };
+  for (const id of [30, 29, 28]) {
+    const q = request(g, id);
+    q.count = id === 30 ? capacity * 2 : capacity;
+    underwrite(g, g.agents[id], q, false);
+  }
+  g.day = 7;
+  const saved = deserializeGame(serializeGame(g));
+  for (const game of [g, saved]) {
+    assert.deepEqual(readyRequests(game), []);
+    assert.equal(
+      act(game, { kind: "decide", id: game.desk.pending[1].id, accept: true }),
+      false,
+    );
+    tick(game);
+    assert.equal(game.agents[29].joined, 8);
+    assert.ok(game.contracts[29].screening?.condition);
+    assert.deepEqual(
+      game.desk.pending.slice(0, 2).map((q) => q.agent),
+      [30, 28],
+    );
+    assert.equal(game.desk.checks?.week, 14);
+  }
+});
+
 test("empty service reduces direct renewal chances by nine points at scale", () => {
   const g = book(),
     a = g.agents[0],

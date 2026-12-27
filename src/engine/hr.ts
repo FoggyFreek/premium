@@ -83,7 +83,9 @@ export function brokerFees(g: Game) {
 }
 
 // Customer service handles routine broker administration in-house.
-export const brokerCostFactor = (g: Game) => 1 - 0.4 * supportCoverage(g, 4);
+export const customerServiceCoverage = (g: Game) => supportCoverage(g, 4);
+export const brokerCostFactor = (g: Game) =>
+  1 - 0.4 * customerServiceCoverage(g);
 
 /** Compliance verifies partner invoices and checks delegated sales. */
 export const partnerOversight = (g: Game) => supportCoverage(g, 5);

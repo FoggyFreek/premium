@@ -268,34 +268,19 @@
   }
 }
 
-/* Inspect one location at a time. Tabs stay reachable while reading or editing. */
-.atlas .siteTabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr 44px;
-  gap: 5px;
-  position: absolute;
-  inset: 0 0 auto;
-  padding: 5px 8px;
-  background: #101725;
-  color: var(--muted);
-  z-index: 7;
-}
-.siteTabs button,
 .capitalChoices button {
   border-radius: 8px;
   min-height: 42px;
   font-weight: 600;
   font-size: 13px;
 }
-.siteTabs button[aria-pressed="true"],
 .capitalChoices button[aria-pressed="true"] {
   background: #403225;
   color: var(--gold);
 }
 .atlas .sitePanel,
-.atlas:has(.mapActions) .sitePanel,
-.atlas .mapActions:has(.actionTitle[aria-expanded="true"]) {
-  display: block;
+.atlas[data-office-selection] .sitePanel,
+.atlas .mapActions {
   inset: 0;
   height: auto;
   max-height: none;
@@ -307,16 +292,8 @@
   scrollbar-gutter: auto;
   overscroll-behavior: contain;
 }
-.atlas:has(.mapActions) .sitePanel,
-.atlas .mapActions:has(.actionTitle[aria-expanded="true"]) {
-  top: 52px;
-}
-.atlas:has(.mapActions) .sitePanel > .close,
-.atlas .mapActions:has(.actionTitle[aria-expanded="false"]),
-.atlas .mapActions .actionTitle {
-  display: none;
-}
 .atlas .sitePanel {
+  display: block;
   padding: 0 var(--gutter) 18px;
 }
 .atlas .sitePanel h2 {
@@ -356,12 +333,9 @@
 .sitePanel .localRisks {
   font-size: 13px;
 }
-.atlas .mapActions .actionRow {
-  min-height: 50px;
-  font-size: 14px;
-}
-.atlas .actionContext {
-  padding-top: 12px;
+.atlas .actionTitle button {
+  width: 42px;
+  height: 42px;
 }
 .atlas .historyArchive {
   inset: 0;
@@ -428,24 +402,4 @@
   .atlas .prompt h2 {
     font-size: 12px;
   }
-}
-.atlas .mapActions :is(select, input) {
-  min-height: 42px;
-}
-.priceList {
-  display: grid;
-  gap: 8px;
-}
-.priceList label {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  padding: 10px;
-  gap: 2px;
-  border-radius: 9px;
-  background: var(--bg);
-}
-.priceList :is(input[type="range"], small) {
-  grid-column: 1 / -1;
-  width: 100%;
-  margin: 0;
 }

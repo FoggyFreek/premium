@@ -148,21 +148,50 @@ test("Your policies controls live blips across statistics without replaying miss
   const markers = () =>
     ui.container.querySelectorAll<HTMLElement>(".activityBlip");
   const a = { area: 0, site: 0, line: 0 };
-  assert.ok(ui.getByText("Live activity"));
-  assert.equal(ui.getAllByText("Last 31 days").length, 4);
+  assert.equal(ui.queryByText("Live activity"), null);
+  assert.ok(ui.getByText("No active policies in towns or cities"));
+  assert.equal(ui.container.querySelector(".legend [data-activity]"), null);
+  assert.ok(ui.getByText("Last 31 days"));
+  const panel = () => ui.getByRole("region", { name: "Portfolio activity" });
   const aurel = () =>
-    ui.getByRole("group", { name: "Aurel District · Last 31 days" });
+    ui.getByRole("button", { name: /^Aurel District · Events/ });
+  const weights = () =>
+    Array.from(
+      aurel().querySelectorAll<HTMLElement>(".activityBar [data-activity]"),
+      (segment) => Number(segment.style.flexGrow),
+    );
+  const total = () => panel().querySelector(".activityHeading b")!.textContent;
+  const net = () => panel().querySelector(".activitySummary b")!.textContent;
+  assert.equal(panel().querySelectorAll(".activityBar").length, 4);
+  assert.deepEqual(
+    Array.from(
+      panel().querySelectorAll<HTMLElement>("[data-province]"),
+      (node) => node.dataset.province,
+    ),
+    ["Saltmere", "Highfold", "Aurel", "Brennick"],
+  );
+  const midpoint = (kind: string) =>
+    Number(
+      ui.container
+        .querySelector<HTMLElement>(".activityFlights")!
+        .style.getPropertyValue(`--midpoint-0-${kind}`),
+    );
+  assert.equal(total(), "0");
+  assert.deepEqual(weights(), [0, 0, 0, 0]);
+  assert.equal(midpoint("claim"), 0);
   assert.equal(markers().length, 0);
   recordActivity(g, a, "new", 12);
   recordActivity(g, a, "claim", 1);
   ui.rerender(createElement(Country));
   const [sale, claim] = markers();
+  assert.equal(total(), "13");
+  assert.equal(net(), "+12");
+  assert.deepEqual(weights(), [12, 1, 0, 0]);
   assert.deepEqual(
-    Array.from(
-      aurel().querySelectorAll("[data-activity]"),
-      (item) => item.lastChild?.textContent,
+    Array.from(panel().querySelectorAll(".activityBreakdown > span"), (item) =>
+      item.textContent?.replace(/^!/, ""),
     ),
-    ["12", "1", "0", "0"],
+    ["New policies 12", "Claims 1", "Renewals 0", "Customers leaving 0"],
   );
   assert.equal(
     sale.getAttribute("aria-label"),
@@ -172,22 +201,31 @@ test("Your policies controls live blips across statistics without replaying miss
   assert.ok(sale.querySelector("svg.lucide-car-front"));
   assert.notEqual(sale.style.fontSize, claim.style.fontSize);
   const flights = [sale, claim].map((item) => item.parentElement!);
-  assert.deepEqual(
-    flights.map((item) => item.style.getPropertyValue("--target-x")),
-    ["var(--target-0-new-x)", "var(--target-0-claim-x)"],
+  assert.equal(midpoint("new"), 6 / 13);
+  assert.equal(midpoint("claim"), 12.5 / 13);
+  assert.match(
+    flights[0].style.getPropertyValue("--target-y"),
+    /--midpoint-0-new/,
+  );
+  assert.match(
+    flights[1].style.getPropertyValue("--target-y"),
+    /--midpoint-0-claim/,
   );
   assert.deepEqual(
     flights.map((item) => item.style.getPropertyValue("--center")),
     ["50%", "-50%"],
   );
   let arrivals = 0;
-  const sign = aurel().querySelector('[data-activity="claim"] .activitySign')!;
-  Object.assign(sign, {
+  const segment = aurel().querySelector(
+    '.activityBar [data-activity="claim"]',
+  )!;
+  Object.assign(segment, {
     getAnimations: () => (arrivals ? [{}] : []),
     animate: () => arrivals++,
   });
-  fireEvent.animationEnd(claim);
-  assert.equal(arrivals, 0, "the product's fade does not pulse the counter");
+  fireEvent.animationEnd(sale);
+  assert.equal(arrivals, 0, "the product's fade does not pulse the segment");
+  assert.equal(markers().length, 2, "the first fade leaves the row intact");
   fireEvent.animationEnd(flights[1]);
   fireEvent.animationEnd(flights[1]);
   assert.equal(arrivals, 1, "simultaneous arrivals share a pulse");
@@ -198,25 +236,54 @@ test("Your policies controls live blips across statistics without replaying miss
   });
   fireEvent.click(ui.getByRole("radio", { name: "Burglary" }));
   assert.equal(markers().length, 2);
-  assert.ok(ui.getByText("Live activity"));
+  assert.ok(panel());
   fireEvent.click(overlay);
   assert.equal(markers().length, 0);
-  assert.equal(ui.queryByText("Live activity"), null);
+  assert.equal(ui.queryByRole("region", { name: "Portfolio activity" }), null);
   assert.equal(ui.queryByText("Last 31 days"), null);
   fireEvent.click(ui.getByRole("radio", { name: "Population" }));
+  recordActivity(g, a, "renewal", 24);
   recordActivity(g, a, "lapse", 12);
   ui.rerender(createElement(Country));
   assert.equal(markers().length, 0);
   fireEvent.click(overlay);
   assert.equal(markers().length, 0);
-  assert.match(aurel().textContent!, /Customers leaving 12/);
+  assert.equal(total(), "49");
+  assert.deepEqual(weights(), [12, 1, 24, 12]);
+  assert.equal(midpoint("renewal"), 25 / 49);
+  assert.equal(net(), "0");
+  assert.match(panel().textContent!, /Customers leaving 12/);
   fireEvent.click(ui.getByRole("button", { name: "Demographics" }));
-  recordActivity(g, { ...a, site: 3, area: 3 }, "claim", 1);
+  recordActivity(g, { ...a, site: 3, area: 3 }, "claim", 98);
   ui.rerender(createElement(Country));
   assert.equal(markers().length, 1);
+  assert.equal(total(), "147");
+  assert.equal(midpoint("renewal"), 25 / 98);
   assert.equal(
-    markers()[0].parentElement!.style.getPropertyValue("--target-y"),
-    "var(--target-3-claim-y)",
+    aurel().querySelector<HTMLElement>(".activityBar")!.style.height,
+    "50%",
   );
-  assert.ok(ui.getByText("Live activity"));
+  const claims = () =>
+    panel().querySelector('.activityBreakdown [data-activity="claim"] b')!
+      .textContent;
+  fireEvent.click(aurel());
+  assert.equal(aurel().getAttribute("aria-pressed"), "true");
+  assert.equal(claims(), "1");
+  fireEvent.click(aurel());
+  assert.equal(claims(), "99");
+  assert.equal(
+    markers()[0].parentElement!.style.getPropertyValue("--target-x"),
+    "var(--bar-3-x)",
+  );
+  assert.match(
+    markers()[0].parentElement!.style.getPropertyValue("--target-y"),
+    /--midpoint-3-claim/,
+  );
+  fireEvent.animationEnd(markers()[0]);
+  assert.equal(
+    markers().length,
+    0,
+    "the last fade clears the batch even without travel",
+  );
+  assert.ok(panel());
 });

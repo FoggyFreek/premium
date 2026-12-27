@@ -63,6 +63,11 @@ test("a tariff uses published trends and credible local reports without compound
   assert.equal(tariff(r, prior).regions?.[0], 1);
   p.claims = 30;
   assert.ok(tariff(r, prior).regions![0] > 1);
+  p.localRisk = { city: 1.3, towns: 0.9 };
+  const split = tariff(r, prior, true);
+  assert.deepEqual(split.localPrices?.[0], { city: 1.3, towns: 1.1 });
+  assert.deepEqual(tariff(r, split, true), split);
+  assert.equal(tariff(r, prior).localPrices, undefined);
 });
 
 test("counteroffers adjust after a refusal and leave signature and renewal to the player", () => {

@@ -1,4 +1,3 @@
-import { readyRequests } from "../engine/underwriting";
 import type { ComponentType } from "react";
 import {
   type LucideIcon,
@@ -13,10 +12,19 @@ import {
   ShieldPlus,
   Megaphone,
 } from "lucide-react";
-import { canAdjust } from "../engine/partners";
-import { interviewDue, type Game } from "../engine/model";
+import type { Game } from "../engine/model";
 import { Screen, type ScreenId } from "../lib/screens";
-import { openAlerts } from "../engine/analytics";
+import {
+  type NavigationStatus,
+  claimsStatus,
+  dataRoomStatus,
+  investmentStatus,
+  partnerStatus,
+  reinsuranceStatus,
+  researchStatus,
+  underwritingStatus,
+  workforceStatus,
+} from "./navigationStatus";
 import { Products } from "../features/products/Products";
 import { Underwriting } from "../features/underwriting/Underwriting";
 import { Claims } from "../features/claims/Claims";
@@ -25,15 +33,13 @@ import { Investments } from "../features/investments/Investments";
 import { Partners } from "../features/partners/Partners";
 import { DataRoom } from "../features/dataRoom/DataRoom";
 import { Research } from "../features/research/Research";
-import { dataDown, developmentBlock } from "../engine/systems";
 import { Prevention } from "../features/prevention/Prevention";
-import { needsRenewal, renewalReminderDay } from "../engine/reinsurance";
 import { Reinsurance } from "../features/reinsurance/Reinsurance";
 
 type ManagementPanel = {
   icon: LucideIcon;
   component: ComponentType;
-  alerts?: (game: Game) => number;
+  status?: (game: Game) => NavigationStatus;
 };
 
 export type PageId = Exclude<ScreenId, typeof Screen.Country>;
@@ -43,48 +49,48 @@ export const panels: Record<PageId, ManagementPanel> = {
   [Screen.Underwriting]: {
     icon: SlidersHorizontal,
     component: Underwriting,
-    alerts: (g) => readyRequests(g).length,
+    status: underwritingStatus,
   },
   [Screen.Claims]: {
     icon: FileSearch,
     component: Claims,
-    alerts: (g) => g.queue.length + Number(interviewDue(g)),
+    status: claimsStatus,
   },
-  [Screen.Workforce]: { icon: UsersRound, component: Workforce },
-  [Screen.Investments]: { icon: ChartNoAxesCombined, component: Investments },
+  [Screen.Workforce]: {
+    icon: UsersRound,
+    component: Workforce,
+    status: workforceStatus,
+  },
+  [Screen.Investments]: {
+    icon: ChartNoAxesCombined,
+    component: Investments,
+    status: investmentStatus,
+  },
   [Screen.Partners]: {
     icon: Handshake,
     component: Partners,
-    alerts: (g) =>
-      g.offers.filter(
-        (o, i) =>
-          o.deal.renewal ||
-          (o.arrives <= g.day && o.state === "pending") ||
-          canAdjust(g, i),
-      ).length,
+    status: partnerStatus,
   },
   [Screen.DataRoom]: {
     icon: Database,
     component: DataRoom,
-    alerts: (g) =>
-      g.teams[3].count && !dataDown(g) ? openAlerts(g).length : 0,
+    status: dataRoomStatus,
   },
   [Screen.Research]: {
     icon: Hammer,
     component: Research,
-    alerts: (g) =>
-      Number(["cash", "staff"].includes(developmentBlock(g))) +
-      g.rd.systems.filter((s) => s.outage).length,
+    status: researchStatus,
   },
   [Screen.Reinsurance]: {
     icon: ShieldPlus,
     component: Reinsurance,
-    alerts: (g) =>
-      Number(!g.ending && g.day % 365 >= renewalReminderDay && needsRenewal(g)),
+    status: reinsuranceStatus,
   },
   [Screen.Campaigns]: {
     icon: Megaphone,
     component: Prevention,
-    alerts: (g) => g.prevention.filter((r) => r.launched && !r.finished).length,
+    status: (g) => ({
+      count: g.prevention.filter((r) => r.launched && !r.finished).length,
+    }),
   },
 };

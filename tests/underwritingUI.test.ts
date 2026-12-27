@@ -90,6 +90,7 @@ test("underwriting updates rule choices, violations and quote urgency", async (t
   assert.equal(ui.queryByText("2 days left"), null);
   checkHelp([
     ["About Regulator audits", /evidence/],
+    ["About Complaint threshold", /100 or more.*warning.*licence/],
     ["About Discriminatory exclusions", /one violation/],
     ["About Customer treatment", /1 ethics point/],
     ["About Illegal practices", /2 ethics points/],
@@ -149,7 +150,7 @@ test("underwriting updates rule choices, violations and quote urgency", async (t
   assert.equal(ui.queryByText("2 days left"), null);
 
   const { inspectRecords } = await import("../src/engine/audit");
-  const { AuditNotice } = await import("../src/features/audit/AuditNotice");
+  const { DailyPaper } = await import("../src/features/news/DailyPaper");
   window.HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
@@ -160,7 +161,7 @@ test("underwriting updates rule choices, violations and quote urgency", async (t
   game.p.investigate = 100;
   assert.equal(inspectRecords(game), "Warning");
   assert.equal(ui.queryByText(/Audit history/), null);
-  const notice = render(createElement(AuditNotice, { close() {} }));
+  const notice = render(createElement(DailyPaper));
   fireEvent.click(notice.getByRole("button", { name: "Review compliance" }));
   assert.equal(store.screen, 2);
   assert.equal(game.audit.pending, false);

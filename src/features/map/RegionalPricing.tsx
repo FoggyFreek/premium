@@ -1,8 +1,14 @@
+import { Building2, House } from "lucide-react";
 import { Help } from "../../components/Help";
-import { regionFactor, world, type Game } from "../../engine/model";
+import {
+  regionFactor,
+  world,
+  type Game,
+  type LocalPrices,
+} from "../../engine/model";
 import { basisOf, observedFactor, type Republic } from "../../engine/republic";
 import { perilShares } from "../../engine/risk";
-import { decimal, rounded } from "../../lib/format";
+import { decimal } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("map");
@@ -24,6 +30,12 @@ export function RegionalPricing({
   const from = Math.max(0, pub - 3);
   const population = ids.reduce((n, id) => n + rep.sites[id].pop, 0);
   const heading = tr("Regional risk and pricing");
+  const zone =
+    ids.length > 1
+      ? undefined
+      : rep.sites[ids[0]].kind === "city"
+        ? "city"
+        : "towns";
   return (
     <section className="regionalPricing">
       <h3>
@@ -39,8 +51,7 @@ export function RegionalPricing({
             <>
               {" "}
               {tr(
-                "Your price then adjusts the premium for new policies and renewals throughout {0}.",
-                tr(world.cities[area].label),
+                "Your price applies to new policies and renewals. When prices differ, the province shows the capital first, then the surrounding towns and villages.",
               )}
             </>
           )}
@@ -54,12 +65,6 @@ export function RegionalPricing({
           )}
         </Help>
       </h3>
-      <p className="hint">
-        {tr(
-          "Premiums automatically reflect {0}% of the difference between historical risk and the national average. Your regional price adjustment applies on top.",
-          rounded(100 * g.p.locationRating),
-        )}
-      </p>
       <div className="pricingScroll">
         <table aria-label={heading}>
           <thead>
@@ -100,7 +105,7 @@ export function RegionalPricing({
                   <td>{multiple(demand)}</td>
                   {g.office >= 0 && (
                     <td>
-                      <RegionPrice g={g} line={l} area={area} />
+                      <RegionPrice g={g} line={l} area={area} zone={zone} />
                     </td>
                   )}
                 </tr>
@@ -113,15 +118,16 @@ export function RegionalPricing({
   );
 }
 
-// A product's price factor for one province, in 5% steps.
 function RegionPrice({
   g,
   line,
   area,
+  zone,
 }: {
   g: Game;
   line: number;
   area: number;
+  zone?: keyof LocalPrices;
 }) {
   const x = g.products[line];
   if (!x)
@@ -133,17 +139,38 @@ function RegionPrice({
         —
       </span>
     );
-  const f = regionFactor(x, area),
-    pct = Math.round((f - 1) * 100),
-    product = tr(world.lines[line]),
-    province = tr(world.cities[area].label);
+  const province = tr(world.cities[area].label);
+  const city = regionFactor(x, area, "city");
+  const towns = regionFactor(x, area, "towns");
+  const split = !zone && city !== towns;
+  function adjustment(factor: number, capital: boolean) {
+    const pct = Math.round((factor - 1) * 100);
+    const Icon = capital ? Building2 : House;
+    const product = tr(world.lines[line]);
+    const label =
+      !split && !zone
+        ? tr("{0} price in {1}", product, province)
+        : capital
+          ? tr("{0} city price in {1}", product, province)
+          : tr("{0} outskirts price in {1}", product, province);
+    return (
+      <span
+        className={"regionPrice" + (pct > 0 ? " up" : pct < 0 ? " down" : "")}
+      >
+        {split && <Icon aria-hidden="true" size={12} />}
+        <output aria-label={label}>
+          {tr(pct > 0 ? "+" + pct : pct < 0 ? "−" + -pct : "±0")}%
+        </output>
+      </span>
+    );
+  }
+  if (!split)
+    return zone === "towns" ? adjustment(towns, false) : adjustment(city, true);
   return (
-    <span
-      className={"regionPrice" + (pct > 0 ? " up" : pct < 0 ? " down" : "")}
-    >
-      <output aria-label={tr("{0} price in {1}", product, province)}>
-        {tr(pct > 0 ? "+" + pct : pct < 0 ? "−" + -pct : "±0")}%
-      </output>
-    </span>
+    <>
+      {adjustment(city, true)}
+      <br />
+      {adjustment(towns, false)}
+    </>
   );
 }

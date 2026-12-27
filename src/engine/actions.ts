@@ -13,7 +13,7 @@ import { recordComplaint } from "./audit";
 import { balance, clamp, world } from "./core";
 import { validSchedule } from "./coverage";
 import { forgetResponse, reinforceEvent, respondToCard } from "./events";
-import { snapRegion } from "./formulas";
+import { changeRegion, snapRegion, validLocalPrices } from "./formulas";
 import { caseEffect, streakBonus } from "./interviewImpact";
 import {
   availableQuestions,
@@ -23,14 +23,20 @@ import {
   refusalReasons,
   type Interview,
 } from "./interviews";
-import { create, type Action, type ActionOf, type Game } from "./model";
+import {
+  create,
+  type Action,
+  type ActionOf,
+  type Game,
+  type Product,
+} from "./model";
 import { openOffice, orderOffice } from "./offices";
 import { decline, terminate } from "./partnerAgreements";
 import { startPartnerAnalysis } from "./partnerAnalysis";
 import { counterPartner, renewPartner } from "./partnerDeals";
 import { partnerPlans } from "./partnerReach";
 import { canAdjust, sign } from "./partners";
-import { issue, retireProduct } from "./policies";
+import { issue, processOverflow, retireProduct } from "./policies";
 import { complain, cost, news, recordInside, reput } from "./posting";
 import { schedule, stop } from "./prevention";
 import { elect } from "./reinsurance";
@@ -53,7 +59,7 @@ import {
   stpKeys,
   stpReady,
 } from "./systems";
-import { record, reviewStart } from "./underwriting";
+import { canReview, record } from "./underwriting";
 import { changeStaff, dismissResignation } from "./workforce";
 
 export { coverShort } from "./allocation";
@@ -316,10 +322,19 @@ function interviewAction(
   return true;
 }
 
-// Province price factors in 5% steps; none when every province is at 1.
-function regionsOf(regions?: number[]) {
+// Store only adjustments, without retaining references to the action.
+function pricedTerms({ regions, localPrices, ...terms }: Product): Product {
   const r = world.cities.map((_, i) => snapRegion(regions?.[i] ?? 1));
-  return r.some((v) => v !== 1) ? r : undefined;
+  const prices: Product["localPrices"] = {};
+  r.forEach((v, i) => {
+    const pair = localPrices?.[i];
+    if (pair && (pair.city !== v || pair.towns !== v)) prices[i] = { ...pair };
+  });
+  return {
+    ...terms,
+    ...(r.some((v) => v !== 1) && { regions: r }),
+    ...(Object.keys(prices).length && { localPrices: prices }),
+  };
 }
 
 function tuneBalance(g: Game, a: ActionOf<"tune">): boolean {
@@ -345,7 +360,11 @@ function updateProduct(g: Game, a: ActionOf<"product">): boolean {
     if (!validSchedule(line, value) || value.excess >= g.p["sev" + line])
       return false;
     value = structuredClone(value);
-  }
+  } else if (
+    value?.localPrices !== undefined &&
+    !validLocalPrices(value.localPrices)
+  )
+    return false;
   if (!value) retireProduct(g, line);
   let status = "Retired";
   if (value) status = g.products[line] ? "Terms updated" : "Now on sale";
@@ -359,9 +378,7 @@ function updateProduct(g: Game, a: ActionOf<"product">): boolean {
       (g.unlocked.includes(id) || before.includes(id)),
   );
   if (value) {
-    const { regions, ...terms } = value;
-    const priced = regionsOf(regions);
-    value = { ...terms, measures: after, ...(priced && { regions: priced }) };
+    value = { ...pricedTerms(value), measures: after };
     for (const flag of ["proof", "wait", "frame"] as const) {
       const m = flagMeasure(line, flag);
       value[flag] = !!m && after.includes(m.id);
@@ -377,12 +394,10 @@ function updateProduct(g: Game, a: ActionOf<"product">): boolean {
 function updateRegion(g: Game, a: ActionOf<"region">): boolean {
   const x = g.products[a.line];
   if (!x || x.partner !== undefined || !world.cities[a.area]) return false;
-  const regions = world.cities.map((_, i) => x.regions?.[i] ?? 1);
-  regions[a.area] = snapRegion(a.value);
-  const terms = { ...x };
-  delete terms.regions;
-  const priced = regionsOf(regions);
-  g.products[a.line] = { ...terms, ...(priced && { regions: priced }) };
+  g.products[a.line] = pricedTerms({
+    ...x,
+    ...changeRegion(x, a.area, a.value),
+  });
   return true;
 }
 
@@ -390,7 +405,7 @@ function decideRequest(g: Game, a: ActionOf<"decide">): boolean {
   const index = g.desk.pending.findIndex((q) => q.id === a.id);
   if (index < 0) return false;
   const q = g.desk.pending[index];
-  if (g.day < reviewStart(q)) return false;
+  if (!canReview(g, q)) return false;
   if (a.accept && !q.renewal && operationsPaused(g)) return false;
   if (
     a.accept &&
@@ -467,9 +482,12 @@ export function act(g: Game, a: Action): boolean {
         recordInside(g);
       }
       g.rules[a.key] = a.value;
+      if (a.key === "skipConditions" && !a.value) processOverflow(g, g.day + 1);
       return true;
     case "staff":
-      return changeStaff(g, a);
+      if (!changeStaff(g, a)) return false;
+      if (a.team === 0) processOverflow(g, g.day + 1);
+      return true;
     case "dismissResignation":
       return dismissResignation(g, a.team, a.day);
     case "sprintCapacity":

@@ -11,7 +11,11 @@ import { Help } from "../../components/Help";
 import { Acceptance } from "./Acceptance";
 import { Findings } from "../../components/Findings";
 import { Pagination } from "../../components/Pagination";
-import { complaintSources, recentComplaints } from "../../engine/audit";
+import {
+  complaintFinding,
+  complaintSources,
+  recentComplaints,
+} from "../../engine/audit";
 import { biased } from "../../engine/underwriting";
 import { operationsPaused, operationsResume } from "../../engine/systems";
 import {
@@ -192,7 +196,8 @@ function Compliance() {
     r = g.rules;
   const exclusions = biased(r);
   const practices = world.illegal.filter(([k]) => r[k]).length;
-  const recent = Math.round(recentComplaints(g));
+  const recent = Math.floor(recentComplaints(g));
+  const finding = complaintFinding(g);
   const violations = practices + Number(exclusions);
   const warned =
     !g.ending && g.audit.reports.some((report) => report.outcome === "Warning");
@@ -216,9 +221,18 @@ function Compliance() {
             <span>{tr("Complaints · all time")}</span>
             <strong>{grouped(g.complaints)}</strong>
           </div>
-          <div className={recent ? "amber" : ""}>
+          <div className={finding.excessive ? "bad" : recent ? "amber" : ""}>
             <CalendarDays size={19} />
-            <span>{tr("Complaints · last 12 months")}</span>
+            <span>
+              {tr("Complaints in 12 months")}
+              <Help label={tr("Complaint threshold")}>
+                {tr(
+                  "About {0} recent complaints have not yet been reviewed. At {1} or more, the auditor issues a formal warning to protect trust in the sector. If you already have a warning, you lose your licence.",
+                  grouped(finding.count),
+                  grouped(finding.threshold),
+                )}
+              </Help>
+            </span>
             <strong>≈ {grouped(recent)}</strong>
           </div>
           <div

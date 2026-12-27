@@ -3,6 +3,8 @@ import world from "../config/world.json";
 import type { Game } from "./model";
 import { economicYear } from "./economy";
 import { cyberOutage } from "./systemStatus";
+import { lastDay } from "./state";
+import { regulatorFine } from "./formulas";
 
 // Immediate moves in percentage points. The first pair is good news for
 // the featured sector, the second pair bad. Secondary moves can diverge.
@@ -177,15 +179,42 @@ export function cyberReport(g: Game) {
   return outage?.start === g.day && outage.impact ? outage : null;
 }
 
+// A warning can change the regulator's level without an intervention. Read
+// the actual announcement, including when a later audit changes the level again.
+export function regulatorNews(g: Game) {
+  const latest = g.audit.reports.at(-1);
+  const audit = latest?.day === g.day ? latest : undefined;
+  const prefix = "Regulator · ";
+  const end = lastDay(g);
+  let intervention: { outcome: string; fine: number } | undefined;
+  for (let i = g.newsArchive.length - 1; i >= 0; i--) {
+    const { day, headline } = g.newsArchive[i];
+    if (day < end) break;
+    if (!headline.startsWith(prefix)) continue;
+    const outcome = headline.slice(prefix.length);
+    // Revocation ends play before its headline is posted.
+    if (day === (outcome === "Licence revoked" ? end : g.day)) {
+      intervention = {
+        outcome,
+        fine: regulatorFine(g, world.steps.indexOf(outcome)),
+      };
+      break;
+    }
+  }
+  return audit || intervention ? { audit, intervention } : undefined;
+}
+
 export function paperDue(g: Game) {
   return (
-    g.marketNews.readDay !== g.day &&
-    (g.audit.complaintStats?.noticeDay === g.day ||
-      cyberReport(g) !== null ||
-      g.marketNews.headlines.some(
-        (item) => item.day === g.day && item.article,
-      ) ||
-      g.rd.history.some((item) => item.day === g.day && !item.delay))
+    g.audit.pending ||
+    (g.marketNews.readDay !== g.day &&
+      (regulatorNews(g) !== undefined ||
+        g.audit.complaintStats?.noticeDay === g.day ||
+        cyberReport(g) !== null ||
+        g.marketNews.headlines.some(
+          (item) => item.day === g.day && item.article,
+        ) ||
+        g.rd.history.some((item) => item.day === g.day && !item.delay)))
   );
 }
 

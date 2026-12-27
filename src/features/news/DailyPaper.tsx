@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { date, decimal, money, grouped } from "../../lib/format";
 import { Screen } from "../../lib/screens";
 import {
+  acknowledgeAudit,
   closeOpportunity,
   dispatch,
   go,
@@ -24,6 +25,7 @@ import {
 import { emergencyKind } from "../../stores/messages";
 import { ResponseOptions } from "./Decisions";
 import { events, world } from "../../engine/model";
+import { lastDay } from "../../engine/journal";
 import { renewalDays } from "../../engine/partnerDeals";
 import {
   ARCHITECTURE,
@@ -34,6 +36,7 @@ import {
   systems,
 } from "../../engine/systems";
 import { brokerMessage } from "./brokerMessages";
+import { RegulatorNews } from "./RegulatorNews";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("news");
@@ -96,17 +99,27 @@ function Opportunity({ id }: { id: number }) {
   );
 }
 
-export function DailyPaper() {
+export function DailyPaper({ onNavigate }: { onNavigate?: () => void }) {
   const g = useGame();
   const pending = g.ending ? [] : emergencyCards(g);
   const current = pending[0];
+  const warning = !g.ending && g.audit.pending;
   const renewals = current ? [] : renewalReminders(g);
   const departures = missedPartnerRenewals(g);
-  const { deliveries, stories, cyber, serviceComplaints } = paperContent(g);
+  const { deliveries, stories, cyber, serviceComplaints, regulator } =
+    paperContent(g);
   const kinds = new Set(stories.map((story) => story.kind));
   if (current) kinds.add(emergencyKind(g, current));
   const response = events.cards.find((spec) => spec.emergency)!;
-  const showOffer = opportunity >= 0 && !newsDue(g);
+  const showOffer = !g.ending && opportunity >= 0 && !newsDue(g);
+  function reviewCompliance() {
+    if (warning) acknowledgeAudit();
+    else dismissPaper(true);
+    onNavigate?.();
+    openUnderwriting("Compliance");
+    // The player may already be further down the Compliance tab.
+    document.querySelector(".page")?.scrollTo?.(0, 0);
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const paper = dialog.current!;
@@ -121,11 +134,12 @@ export function DailyPaper() {
       onCancel={(event) => {
         event.preventDefault();
         if (showOffer) closeOpportunity();
-        else if (!current) dismissPaper();
+        else if (!current && !warning) dismissPaper();
       }}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (current && event.key === "Escape") event.preventDefault();
+        if ((current || warning) && event.key === "Escape")
+          event.preventDefault();
       }}
     >
       {showOffer ? (
@@ -136,8 +150,9 @@ export function DailyPaper() {
           <div className="edition">
             <span>{tr("Valdoria")}</span>
             <b>{tr("Breaking news")}</b>
-            <time>{date(g.day)}</time>
+            <time>{date(lastDay(g))}</time>
           </div>
+          {regulator && <RegulatorNews {...regulator} />}
           {!current && serviceComplaints > 0 && (
             <article>
               <h2 tabIndex={-1}>{tr("Customers struggle to get help")}</h2>
@@ -147,26 +162,21 @@ export function DailyPaper() {
                   grouped(serviceComplaints),
                 )}
               </p>
-              <div className="paperActions">
-                <button
-                  onClick={() => {
-                    dismissPaper(true);
-                    openUnderwriting("Compliance");
-                    // The player may already be further down the Compliance tab.
-                    document.querySelector(".page")?.scrollTo?.(0, 0);
-                  }}
-                >
-                  {tr("Review complaints")}
-                </button>
-                <button
-                  onClick={() => {
-                    dismissPaper(true);
-                    go(Screen.Workforce);
-                  }}
-                >
-                  {tr("Review staffing")}
-                </button>
-              </div>
+              {!warning && (
+                <div className="paperActions">
+                  <button onClick={reviewCompliance}>
+                    {tr("Review complaints")}
+                  </button>
+                  <button
+                    onClick={() => {
+                      dismissPaper(true);
+                      go(Screen.Workforce);
+                    }}
+                  >
+                    {tr("Review staffing")}
+                  </button>
+                </div>
+              )}
             </article>
           )}
           {cyber?.impact && (
@@ -261,18 +271,20 @@ export function DailyPaper() {
                           )}
                         </span>
                       </div>
-                      <button
-                        aria-label={tr(
-                          "Review prices and coverage for {0}",
-                          name,
-                        )}
-                        onClick={() => {
-                          dismissPaper(true);
-                          reviewProduct(line);
-                        }}
-                      >
-                        {tr("Review")}
-                      </button>
+                      {!warning && (
+                        <button
+                          aria-label={tr(
+                            "Review prices and coverage for {0}",
+                            name,
+                          )}
+                          onClick={() => {
+                            dismissPaper(true);
+                            reviewProduct(line);
+                          }}
+                        >
+                          {tr("Review")}
+                        </button>
+                      )}
                     </div>
                   );
                 })}
@@ -372,16 +384,25 @@ export function DailyPaper() {
           )}
           {!current && (
             <div className="paperActions">
-              {speed > 0 && (
+              {regulator && !g.ending && (
+                <button onClick={reviewCompliance}>
+                  {tr("Review compliance")}
+                </button>
+              )}
+              {!warning && speed > 0 && (
                 <button onClick={() => dismissPaper(true)}>
                   {tr("Stay paused")}
                 </button>
               )}
-              <button onClick={() => dismissPaper()}>
-                {speed > 0
-                  ? tr("Continue at {0}×", speed)
-                  : tr("Close edition")}
-              </button>
+              {!warning && (
+                <button onClick={() => dismissPaper()}>
+                  {g.ending
+                    ? tr("View results")
+                    : speed > 0
+                      ? tr("Continue at {0}×", speed)
+                      : tr("Close edition")}
+                </button>
+              )}
             </div>
           )}
         </>

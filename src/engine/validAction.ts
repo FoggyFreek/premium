@@ -1,6 +1,6 @@
 import { defaults, world } from "./core";
 import { catalogue, validSchedule } from "./coverage";
-import { snapRegion } from "./formulas";
+import { snapRegion, validLocalPrices } from "./formulas";
 import { maxTraining, trainingStep } from "./hr";
 import { measureById } from "./risk";
 import type { Action, Product } from "./model";
@@ -72,6 +72,7 @@ const product = shape({
   wait: flag,
   measures: optional(measures),
   regions: optional(list(regionalPrice, world.cities.length)),
+  localPrices: optional(validLocalPrices),
   // Ranked companies start without legacy per-object prices.
   modules: list(
     shape({

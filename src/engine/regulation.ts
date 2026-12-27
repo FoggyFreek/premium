@@ -6,7 +6,7 @@ import {
   inspectRecords,
 } from "./audit";
 import { clamp, random, type Params, world } from "./core";
-import { detection, nextStep } from "./formulas";
+import { detection, nextStep, regulatorFine } from "./formulas";
 import type { Game } from "./model";
 import { complain, cost, news, reput } from "./posting";
 import { capital, ratio, skill } from "./state";
@@ -72,12 +72,7 @@ export function reviewConduct(g: Game) {
   ) {
     g.step = nextStep(g.step);
     g.cooldown = Math.round(p.escalate);
-    if (g.step >= 2)
-      cost(
-        g,
-        g.annual * Math.min(p.fineHigh, p.fineLow * (g.step - 1)),
-        "fines",
-      );
+    if (g.step >= 2) cost(g, regulatorFine(g, g.step), "fines");
     if (g.step >= 3) reput(g, p.scandal);
     if (g.step === 4) g.suspended = g.day + p.suspension;
     if (g.step === 5) g.ending = "Licence revoked";

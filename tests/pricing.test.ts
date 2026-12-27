@@ -339,6 +339,59 @@ test("reset discards the whole pricing draft and uses the latest saved premium",
   }
 });
 
+test("regional sliders move both local prices while separate edits preview, save and reset independently", () => {
+  const prior = game.products[0];
+  const office = game.office;
+  game.office = 0;
+  const product = schedule(game.p, 0);
+  product.base = 674.25;
+  product.modules[1].mode = "optional";
+  product.modules[1].byObject = [1, 2, 3, 4];
+  game.products[0] = product;
+  try {
+    const ui = editor();
+    const slider = (name: string) =>
+      ui.getByRole("slider", { name }) as HTMLInputElement;
+    const region = slider("Aurel District");
+    const city = slider("City in Aurel District");
+    const towns = slider("Outskirts in Aurel District");
+    const adjust = (input: HTMLInputElement, value: number) =>
+      fireEvent.input(input, { target: { value } });
+    const values = () => [region, city, towns].map((input) => +input.value);
+    const before = ui.path();
+    adjust(city, 10);
+    assert.deepEqual(values(), [0, 10, 0]);
+    assert.notEqual(ui.path(), before);
+    assert.ok(ui.getByTitle("Reset to saved pricing"));
+    adjust(towns, -5);
+    adjust(region, 15);
+    assert.deepEqual(values(), [15, 25, 10]);
+    assert.equal(slider("City in Brennick").value, "0");
+    assert.equal(game.products[0].localPrices, undefined);
+    const expected = {
+      ...product,
+      regions: [1.15, 1, 1, 1],
+      localPrices: { 0: { city: 1.25, towns: 1.1 } },
+    };
+    const demand = opportunity(game, 0, expected).demandAt(expected.base);
+    assert.ok(
+      ui.container.textContent?.includes(
+        "Estimated demand " + pct(100 * demand),
+      ),
+    );
+    fireEvent.click(ui.getByRole("button", { name: "Save pricing" }));
+    assert.deepEqual(game.products[0], expected);
+    assert.equal(ui.queryByTitle("Reset to saved pricing"), null);
+    fireEvent.click(ui.getByRole("button", { name: "Reset regional prices" }));
+    assert.deepEqual(values(), [0, 0, 0]);
+    fireEvent.click(ui.getByTitle("Reset to saved pricing"));
+    assert.deepEqual(values(), [15, 25, 10]);
+  } finally {
+    game.products[0] = prior;
+    game.office = office;
+  }
+});
+
 test("launch skips the renewal forecast and a later price change opens it", () => {
   const prior = game.products[0];
   const office = game.office;

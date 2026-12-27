@@ -66,7 +66,7 @@ Read [the simulation guide](docs/SIMULATION.md) for daily stage order, state own
 | Perils                    | `risk`, `localRisk`, `seasonality`, `regionalEvents`, `concentration`     | `localRisk`, `seasonality`, `concentration`                        |
 | Weather and events        | `weather`, `temperature`, `events`                                        | `weather`, `decisions`                                             |
 | Shared engine helpers     | `core`, `formulas`, `state`, `posting`                                    | `architecture`, `engine`, `refusals`                               |
-| Products and pricing      | `productResearch`, `coverage`, `moduleBook`, `underwriting`               | `pricing`, `coverage`, `specialist`, `demand`                      |
+| Products and pricing      | `productResearch`, `coverage`, `moduleBook`, `underwriting`               | `pricing`, `regionalPricing`, `coverage`, `specialist`, `demand`     |
 | Applications and partners | `policies`, `renewals`, `partners`, `partnerOrigins`, `partnerReach`, `partnerDeals`, `partnerAnalysis` | `underwriting`, `partners`, `partnerOrigins`, `partnerDemand`, `partnerUI`, `accounting` |
 | Claims and disputes       | `claims`, `settlement`, `assessment`, `interviews`, `interviewImpact`     | `claimStreams`, `coverage`, `interviews`, `interviewUI`            |
 | Accounts and treaties     | `accounts`, `performance`, `statement`, `reinsurance`, `review`           | `accounting`, `statement`, `reinsurance`, `performance`            |
@@ -91,7 +91,7 @@ Read [the simulation guide](docs/SIMULATION.md) for daily stage order, state own
 
 ## Balance benchmarks
 
-`node scripts/bench.mjs` plays 38 named strategies on the three-year ranked challenge. Use `--years 7` for 11 strategies or `--years 15` for 13. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
+`node scripts/bench.mjs` plays 39 named strategies on the three-year ranked challenge. Use `--years 7` for 11 strategies or `--years 15` for 13. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
 
 ### Configure strategies
 
@@ -112,6 +112,7 @@ Edit [scripts/benchStrategies.mjs](scripts/benchStrategies.mjs). Each term has i
 | `roadmap` | Omit for general development. `"lean"` uses one developer and a short list. `"legal"` starts with two developers for Ticket system and Legal advice desk, then keeps one | omitted |
 | `training` | Fund company-wide skill maintenance at launch. Community also funds it | `false` |
 | `pricing` | Omit for the original tariff. `"fixed"` and `"research"` use the editor's included modules. Research revisits prices twice a year | omitted |
+| `splitPricing` | With research pricing, adjust capital and outskirts rates separately using their published three-year risks | `false` |
 | `annualPricing` | Adjust direct base prices each January using general inflation since launch. Use with a fixed tariff. Research already follows market rates | `false` |
 | `studies` | Commission studies, including analyst leads with research pricing | `true` |
 | `manageFrom` | First year for the optional study, outage and partner review changes below | 4 |

@@ -62,10 +62,8 @@ import {
   world,
   clamp,
   regionFactor,
-  snapRegion,
-  REGION_MIN,
-  REGION_MAX,
-  REGION_STEP,
+  changeRegion,
+  sameRegionalPrices,
   market,
   protection,
 } from "../../engine/model";
@@ -75,6 +73,7 @@ import { translator } from "../../lib/i18n";
 import { Repricing } from "../../components/Repricing";
 import { repricingSchedule } from "../../engine/repricing";
 import { openingSchedule } from "./openingSchedule";
+import { RegionalSliders } from "./RegionalSliders";
 
 const tr = translator("products");
 
@@ -198,14 +197,13 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     base: clamp(Math.round(baseline.base), min, max),
   };
   const [x, set] = useState(current);
+  const pricesChanged = !sameRegionalPrices(x, current);
   const changed =
     product &&
     (x.base !== current.base ||
       x.cover !== current.cover ||
       x.excess !== current.excess ||
-      world.cities.some(
-        (_, i) => regionFactor(x, i) !== regionFactor(current, i),
-      ) ||
+      pricesChanged ||
       JSON.stringify(x.modules) !== JSON.stringify(current.modules) ||
       JSON.stringify(x.measures ?? []) !==
         JSON.stringify(current.measures ?? []));
@@ -227,7 +225,8 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
   // A regional adjustment alone must preserve older schedules and exact base prices.
   const termsEdited = useRef(false);
   const update = (patch: Partial<Product>) => {
-    if (!("regions" in patch)) termsEdited.current = true;
+    if (!("regions" in patch || "localPrices" in patch))
+      termsEdited.current = true;
     set({ ...x, ...patch, modules: patch.modules ?? x.modules });
     notify("");
   };
@@ -241,12 +240,20 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     x.base >= min &&
     x.base <= max;
   const budget = operatingBudget(g);
-  const forecast = opportunity(g, line, x),
+  const regionalOnly =
+    product &&
+    !termsEdited.current &&
+    (pricesChanged ||
+      (productFocus.line === line && productFocus.area !== undefined));
+  const draftTerms = regionalOnly
+    ? { ...product, regions: x.regions, localPrices: x.localPrices }
+    : x;
+  const forecast = opportunity(g, line, draftTerms),
     previous = opportunity(g, line, baseline);
   const prices = new Set(
     Array.from({ length: 31 }, (_, i) => avg * (0.5 + i / 30)),
   );
-  prices.add(x.base);
+  prices.add(draftTerms.base);
   prices.add(baseline.base);
   for (const rates of g.rivals) {
     prices.add(rates[line] * 0.95);
@@ -261,7 +268,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
       demand: 100 * forecast.demandAt(price),
       saved: 100 * previous.demandAt(price),
     }));
-  const draft = curve.find((v) => v.price === x.base)!;
+  const draft = curve.find((v) => v.price === draftTerms.base)!;
   const measures = lineMeasures(line),
     available = measures.filter(
       (m) => g.unlocked.includes(m.id) || x.measures?.includes(m.id),
@@ -311,16 +318,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
   }
   function save() {
     if (!ok) return;
-    const regionalOnly =
-      product &&
-      productFocus.line === line &&
-      productFocus.area !== undefined &&
-      !termsEdited.current;
-    dispatch({
-      kind: "product",
-      line,
-      value: regionalOnly ? { ...product, regions: x.regions } : x,
-    });
+    dispatch({ kind: "product", line, value: draftTerms });
     if (product) setRenewals(repricingSchedule(g, line));
     notify(product ? "Changes saved" : "Product launched");
   }
@@ -808,12 +806,22 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
             <div className="tariffTitle">
               <h3>
                 <MapPin size={17} /> {tr("Regional prices")}
+                <Help label={tr("Regional prices")}>
+                  {tr(
+                    "City covers the provincial capital. Outskirts covers all towns and villages. The regional slider moves both rates in five-point steps, up to each limit.",
+                  )}{" "}
+                  {tr(
+                    "A risk of 1.20× means claim frequency was 20% above the national benchmark over the last three published years.",
+                  )}
+                </Help>
               </h3>
               <button
                 className="sliderReset"
                 aria-label={tr("Reset regional prices")}
                 title={tr("Reset regional prices")}
-                onClick={() => update({ regions: undefined })}
+                onClick={() =>
+                  update({ regions: undefined, localPrices: undefined })
+                }
               >
                 <RotateCcw size={13} />
               </button>
@@ -827,7 +835,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                       : "Market concentration",
                   ),
                   world.cities[forecast.region].name +
-                    " · " +
+                    " " +
                     pct(forecast.share * 100),
                   forecast.share,
                 ],
@@ -852,11 +860,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                   className="secondary small"
                   disabled={regionFactor(x, lead.area) === lead.target}
                   onClick={() =>
-                    update({
-                      regions: world.cities.map((_, j) =>
-                        j === lead.area ? lead.target : regionFactor(x, j),
-                      ),
-                    })
+                    update(changeRegion(x, lead.area, lead.target))
                   }
                 >
                   {tr(
@@ -867,26 +871,12 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                 </button>
               </div>
             )}
-            {world.cities.map((c, i) => (
-              <div className="localPrice" key={i}>
-                <Slider
-                  title={tr(c.label)}
-                  min={Math.round((REGION_MIN - 1) * 100)}
-                  max={Math.round((REGION_MAX - 1) * 100)}
-                  step={REGION_STEP * 100}
-                  value={Math.round((regionFactor(x, i) - 1) * 100)}
-                  unit="%"
-                  set={(v) =>
-                    update({
-                      regions: world.cities.map((_, j) =>
-                        i === j ? snapRegion(1 + v / 100) : regionFactor(x, j),
-                      ),
-                    })
-                  }
-                />
-                <b>{money(x.base * regionFactor(x, i))}</b>
-              </div>
-            ))}
+            <RegionalSliders
+              g={g}
+              line={line}
+              product={draftTerms}
+              update={update}
+            />
           </section>
           <section data-guide="measures">
             <div className="tariffTitle">

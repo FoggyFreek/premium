@@ -41,6 +41,7 @@ import { createWorkforce } from "./workforce";
 export * from "./core";
 export * from "./formulas";
 export * from "./state";
+export type LocalPrices = { city: number; towns: number };
 export type Product = {
   modules?: Module[];
   declined?: string[];
@@ -51,8 +52,9 @@ export type Product = {
   frame: boolean;
   wait: boolean;
   measures?: string[];
-  // Optional price factor per province (index = area), 1 when unset.
+  // Province slider, plus absolute factors for areas with separate prices.
   regions?: number[];
+  localPrices?: Partial<Record<number, LocalPrices>>;
   // Partner portfolios: the partner's own terms, commission and delegated authority.
   partner?: number;
   commission?: number;
@@ -103,6 +105,7 @@ export function people(seed: number, p: Params) {
       renewed: 0,
       area,
       site,
+      city: rep.sites[site].kind === "city",
       ratings,
       local: rep.local[site][line],
       age,

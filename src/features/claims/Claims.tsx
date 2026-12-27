@@ -168,7 +168,7 @@ export function Claims() {
         className="claimsDesk"
         title={tr("Claims desk")}
         help={tr(
-          "After {0} days each open claim costs {1}/day. After {2} days it also costs reputation daily.",
+          "After {0} days each open claim costs {1}/day. The longer customers wait, the more likely they are to complain. Customer service can halve this risk. After {2} days you also lose reputation daily.",
           g.p.late,
           money(g.p.lateCaseCost),
           longWaitDays,

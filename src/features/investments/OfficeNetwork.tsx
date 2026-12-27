@@ -35,7 +35,7 @@ export function OfficeNetwork({ g }: { g: Game }) {
             "Each office needs enough cash and underwriting profit to cover construction. Building reduces both.",
           )}{" "}
           {tr(
-            "Year to date across direct and partner policies. Select a capital to build or upgrade in Country → Actions.",
+            "Year to date across direct and partner policies. Select a capital, then choose Regional office to build or upgrade.",
           )}
         </Help>
       </div>

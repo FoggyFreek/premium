@@ -4,6 +4,7 @@ import { create, defaults, type Claim } from "../src/engine/model";
 import { act, settle } from "../src/engine/actions";
 import {
   auditChance,
+  complaintFinding,
   complaintPressure,
   inspectRecords,
   recentComplaints,
@@ -11,14 +12,14 @@ import {
 import { report, tick } from "../src/engine/tick";
 import { replay } from "../src/engine/replay";
 
-test("scrutiny raises audit odds but complaints alone cannot prove wrongdoing", () => {
+test("complaints below the threshold raise audit odds without a finding", () => {
   const g = create(22);
   const calm = auditChance(g);
   g.step = 1;
   assert.ok(auditChance(g) > calm);
   const watched = auditChance(g);
   g.ethics = 15;
-  g.complaints = 120;
+  g.complaints = 99;
   assert.ok(auditChance(g) > watched);
   g.step = 0;
   g.p.investigate = 1;
@@ -26,6 +27,30 @@ test("scrutiny raises audit odds but complaints alone cannot prove wrongdoing", 
   assert.equal(inspectRecords(g), "Clear");
   assert.equal(g.step, 0);
   assert.equal(g.audit.pending, false);
+});
+
+test("excessive complaints alone warrant a warning and only fresh findings cost the licence", () => {
+  const g = create(22);
+  g.p.investigate = 10;
+  g.day = 31;
+  g.complaints = 100;
+  assert.equal(complaintFinding(g).excessive, true);
+  assert.equal(inspectRecords(g), "Warning");
+  assert.equal(g.audit.pending, true);
+  assert.equal(g.step, 1);
+  assert.equal(g.audit.reports[0].evidence.complaints, 100);
+  assert.equal(complaintFinding(g).count, 0);
+  assert.equal(complaintPressure(g), 3);
+  g.day += 200;
+  g.complaints += 99;
+  assert.equal(inspectRecords(g), "Clear");
+  assert.equal(g.ending, "");
+  g.day = 365;
+  g.complaints += 120;
+  assert.equal(inspectRecords(g), undefined);
+  assert.equal(inspectRecords(g, { insiderDays: 0, fine: 0 }), "Licence revoked");
+  assert.equal(g.audit.reports.at(-1)!.evidence.complaints, 120);
+  assert.equal(g.ending, "Licence revoked");
 });
 
 test("complaints fade from regulatory risk over the following year", () => {
@@ -42,9 +67,11 @@ test("complaints fade from regulatory risk over the following year", () => {
   close(100);
   // The annual close itself changes nothing.
   assert.equal(recentComplaints(g), 100);
+  assert.equal(complaintFinding(g).excessive, true);
   assert.equal(complaintPressure(g), 1 + 100 / g.p.complaints);
   g.day += 73;
   assert.ok(Math.abs(recentComplaints(g) - 80) < 1e-9);
+  assert.equal(complaintFinding(g).excessive, false);
   g.complaints += 10;
   assert.ok(Math.abs(recentComplaints(g) - 90) < 1e-9);
   close(110);

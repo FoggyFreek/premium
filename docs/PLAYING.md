@@ -47,7 +47,7 @@ Try Sandbox seed **3698163126**. Inspect the cycling boom and theft figures, the
 
 ### Regional offices
 
-Select a city, town or province in **Country**, then expand **Actions → Regional office**. The first selection opens the panel with all sections closed. Once you expand a section, it stays open as you switch locations. The office is built in the provincial capital and serves the whole province. You can build in different provinces at the same time.
+Select a settlement or province in **Country** to enable **Regional office**, the building icon at the top of the main navigation. The panel stays open as you switch locations. Select the same icon again to close it. The office is built in the provincial capital and serves the whole province. You can build in different provinces at the same time.
 
 First, earn enough **underwriting profit** to cover construction. Add up earned premiums across all years, including the current year, then subtract incurred claims (including outstanding reserves) and operating costs. Earlier losses count. Starting capital and investment returns cannot unlock an office. You also need enough cash to pay for it.
 
@@ -103,7 +103,8 @@ Rivals ignore low prices from a small company. Once you insure about 0.4% of the
 
 A claim uses the customer’s purchased cover. Apply exclusions and item sublimits first, then the reimbursement percentage, the incident maximum and one excess. The limit resets for the next incident. A valid claim below the excess can pay zero. Pending applications keep their quoted premium and terms, even after you edit the product.
 
-- Set provincial prices from −30% to +50% in 5% steps in the editor or on the map. The local tariff table compares the location factor used for pricing with the last three years.
+- Under **Regional prices**, use **City** for the provincial capital and **Outskirts** for all towns and villages. The figures beside them compare claim frequency over the last three published years with the national benchmark. The map also shows historical risk for each settlement.
+- Move the province slider to shift both rates in five-point steps. For example, raising it by five points moves a city surcharge from +10% to +15% and a town discount from −5% to 0%. Each stops at −30% or +50%. Saved prices apply to new quotes and renewals.
 - Direct customers compare your price with the average for Veritas and Harbour Mutual. Regional adjustments, individual surcharges and eligible discounts count. A good reputation helps you attract rivals’ customers and keep your own at renewal. A poor reputation makes both harder. The effect is strongest at the market price and fades to zero at 15% above or below it. At equal prices, a reputation of 100 is worth a 6% discount and 75 is worth 3%. Below 50 it counts against you by the same amounts. At 50% above market or more, direct applications and renewals stop.
 - Changes take effect on new contracts and at renewal. Select **Retire** at the top right of Pricing to review the reputation loss before confirming. **Retiring a product immediately removes its direct policies** and closes pending direct applications. Partner policies keep their own terms.
 - From the second year, open **Compare economic periods** in the annual report. The opening price index is 100. Each January’s inflation compounds on the previous year. Review replacement costs beside the estimated loss ratio in **Products & pricing** before adjusting your premium.
@@ -118,7 +119,7 @@ By default, 20,000 sampled households represent groups in a population of 4.2 mi
 
 In **Underwriting & compliance → Underwriter**, Decline takes priority. Explicit Review rules send new requests straight to your desk. Otherwise, clean requests pass automatically. Without an underwriter, flagged requests also pass automatically until you have 5,000 policies. After that they arrive together every seven days. The batch expires seven days after release. Approve one request or the whole batch. Cover starts the day after manual approval. Renewals skip the queue. Partners with delegated acceptance use their own rules. Blanket age or province bans can generate complaints and audit evidence.
 
-**Accept with conditions** applies all relevant checks for a one-time €12 per policy. Underwriters can apply them automatically for €4 per policy within their weekly capacity. Overflow goes to your next weekly batch. An automatic check also verifies precautions, cutting claim frequency on that flagged policy by 10% for the term. A manual check removes the flag penalties. At renewal, existing conditions continue and an underwriter with automatic checks enabled verifies them again, even if you originally applied them manually. Open each rule’s help to see what the check prevents.
+**Accept with conditions** applies all relevant checks for a one-time €12 per policy. Underwriters can apply them automatically for €4 per policy within their weekly capacity. With automatic checks on, underwriters pick up waiting applications as soon as capacity allows, including when you hire. They take the oldest whole request that fits first. Only explicit Review requests need your decision. Overflow can still expire seven days after its weekly release. An automatic check also verifies precautions, cutting claim frequency on that flagged policy by 10% for the term. A manual check removes the flag penalties. At renewal, existing conditions continue and an underwriter with automatic checks enabled verifies them again, even if you originally applied them manually. Open each rule’s help to see what the check prevents.
 
 - Identity verification prevents the doubled fraud risk for confirmed offenders.
 - Direct debit prevents a 25% premium shortfall and a €25 collection fee per new policy after two missed payments.
@@ -150,7 +151,9 @@ Compare estimated staffing before the research path, after the prerequisites and
 
 The full path requires 77 developer-weeks before efficiency bonuses. At standard prices, the final project costs €210,000 and the full path costs €655,000 including STP. If the prerequisites save one handler and STP saves another, the full path saves €110,000 in annual salaries less €32,750 in upkeep. At that rate it takes 8.5 years after delivery to recover the project fees. Saving only one handler across the path takes 29.4 years. These estimates exclude developer pay, training, severance and benefits outside claims staffing.
 
-Each in-house claim still open after seven days costs €2 per day. After 30 days, daily reputation loss is 0.025 times the square root of the number of such claims, capped at 0.5 points. Clearing the backlog stops the daily loss. A late payment can still carry a service penalty.
+Each in-house claim still open after seven days costs €2 per day. From day eight, customers can complain each day they wait. The daily chance rises with the delay. At 30 days overdue it reaches 1% per claim without Customer service, or 0.5% with a fully effective team. Check **Claims handling** under **Complaints by cause** in Compliance. Add claims handlers to clear the queue.
+
+After 30 days from the report, daily reputation loss is 0.025 times the square root of the number of such claims, capped at 0.5 points. Clearing the backlog stops the daily loss and further complaints about waiting. A late payment can still trigger a separate complaint and service penalty.
 
 ### Resolve a coverage dispute
 
@@ -365,7 +368,11 @@ For background on the accounting concepts, see [EIOPA's combined ratio note](htt
 
 Under standard rules, solvency below 100% causes bankruptcy. A company with less than 5% market share and solvency between 100% and 110% for twelve consecutive monthly checks faces takeover.
 
-Misleading sales, discrimination, wrongful refusals, understated reserves and insider access can leave audit evidence. Complaints from roughly the last 12 months raise the chance of an audit and of active violations being caught. Fifty double it and one hundred or more triple it. Older complaints stay in your total but no longer count. A warning followed by fresh findings can cost the licence. The final audit checks outstanding evidence even during a cooldown. Each insider access day costs 1% of closing capital before the fine, capped at 30%. Thirty days across the term revoke the licence at the final audit.
+Misleading sales, discrimination, wrongful refusals, understated reserves and insider access can leave audit evidence. Complaints from roughly the last 12 months raise the chance of an audit and of active violations being caught. Fifty double it and one hundred or more triple it. Older complaints stay in your total but no longer count.
+
+Excessive complaints undermine trust in the whole sector. At each audit, including the final one, **100 or more recent complaints since the previous audit** count as a violation on their own. All causes count. The first finding brings a formal warning. Any fresh finding at a later audit costs you your licence. Open the info button beside **Complaints in 12 months** in Compliance to check how many complaints still await review.
+
+The final audit checks outstanding evidence even during a cooldown. Each insider access day costs 1% of closing capital before the fine, capped at 30%. Thirty days across the term revoke the licence at the final audit.
 
 ## Reinsurance
 

@@ -194,7 +194,7 @@ footer > button:last-child {
 .screenMenu nav .current:before {
   display: none;
 }
-.screenMenu nav button:first-child {
+.screenMenu nav .navItem:first-child {
   grid-column: 1 / -1;
 }
 .screenMenu nav button:has(b) {

@@ -27,7 +27,7 @@ import {
 import {
   extraPrice,
   protection,
-  regionFactor,
+  householdFactor,
   marketDemand,
   comparePrice,
   baseDemand,
@@ -112,8 +112,10 @@ export function newBusinessSize(g: Game, line: number) {
 export const reviewDays = 7;
 export const manualThreshold = 5000;
 export const reviewStart = (q: Request) => q.reviewDay ?? q.day;
+export const canReview = (g: Game, q: Request) =>
+  (q.reviewDay === undefined || !autoConditions(g)) && reviewStart(q) <= g.day;
 export const readyRequests = (g: Game) =>
-  g.desk.pending.filter((q) => reviewStart(q) <= g.day);
+  g.desk.pending.filter((q) => canReview(g, q));
 export const reviewBatch = (day: number) =>
   Math.ceil(day / reviewDays) * reviewDays;
 export const autoConditions = (g: Game) =>
@@ -261,7 +263,7 @@ export function buyer(
   const current = a.owner > 0 ? g.rivals[a.owner - 1][l] : 0;
   const incumbent =
     market.rival * market.tolerance < current ? market.rival : current;
-  const factor = regionFactor(x, a.area) * adjust;
+  const factor = householdFactor(x, a) * adjust;
   // Keep the baseline take-up of an established insurer. Reputation now
   // influences close comparisons instead of adding sales at every price.
   const propensity = buying[l].propensity + 0.07;

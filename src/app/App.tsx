@@ -1,4 +1,5 @@
 import { CarrierText } from "../components/Carrier";
+import { ActionSlot } from "../components/Toolbar";
 import { getLanguage, subscribeLanguage, translator } from "../lib/i18n";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Radio, History } from "lucide-react";
@@ -25,7 +26,6 @@ import {
 import { Screen } from "../lib/screens";
 import { DailyPaper } from "../features/news/DailyPaper";
 import { InterviewNotice, InterviewModal } from "../features/claims/Interview";
-import { AuditNotice } from "../features/audit/AuditNotice";
 import { RoutineDecision } from "../features/news/Decisions";
 import type { Section } from "../features/finance/Statement";
 import { CampaignCenter } from "../features/company/CampaignCenter";
@@ -85,10 +85,16 @@ function NewsFeed({ news }: { news: string[] }) {
 
 export function App() {
   useSyncExternalStore(subscribeLanguage, getLanguage);
+  const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const g = useGame(),
     [requestedDialog, setDialog] = useState(g.campaign ? "" : "New company"),
     yearEnd = annualReportPause !== undefined,
-    dialog = yearEnd ? "Annual reports" : requestedDialog,
+    edition = editionDue(g),
+    dialog = yearEnd
+      ? "Annual reports"
+      : g.ending && edition
+        ? ""
+        : requestedDialog,
     [focus, setFocus] = useState<Section>(),
     [badge, setBadge] = useState<Badge>();
   function show(name: string, selected?: Badge) {
@@ -162,24 +168,24 @@ export function App() {
           show("Financial statement");
         }}
       />
-      <Sidebar />
+      <Sidebar actionSlot={setActionSlot} />
       <div className="gameWorkspace">
         {screen === Screen.Country ? <InterviewModal /> : <InterviewNotice />}
         <Resignations g={g} />
-        <Workspace guide={guide} show={show} />
+        <ActionSlot value={actionSlot}>
+          <Workspace guide={guide} show={show} />
+        </ActionSlot>
       </div>
-      {notice &&
-        !dialog &&
-        !editionDue(g) &&
-        !g.audit.pending &&
-        !showingWin && <AwardNotice key={notice} id={notice} show={show} />}
+      {notice && !dialog && !edition && !showingWin && (
+        <AwardNotice key={notice} id={notice} show={show} />
+      )}
       <footer>
         <button onClick={() => show("News archive")}>
           <Radio size={18} />
           {tr("Live news")}
         </button>
         <NewsFeed news={g.news} />
-        {!g.ending && request && !editionDue(g) && (
+        {!g.ending && request && !edition && (
           <RoutineDecision
             key={request.id}
             card={request}
@@ -206,10 +212,8 @@ export function App() {
           />
         )
       )}
-      {yearEnd ? null : g.audit.pending && !g.ending ? (
-        <AuditNotice close={() => show("")} />
-      ) : !g.ending && editionDue(g) ? (
-        <DailyPaper />
+      {yearEnd ? null : edition ? (
+        <DailyPaper onNavigate={() => show("")} />
       ) : (
         !dialog && !g.ending && workforceAlertDue() && <WorkforceAlert />
       )}

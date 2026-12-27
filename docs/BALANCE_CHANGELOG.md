@@ -1400,3 +1400,54 @@ Run `node scripts/bench.mjs --keep --only "HQ only" --seeds 12` on both versions
 | Strategy | Median net €M | Median underwriting €M | Median policies | €1M hits |
 | --- | ---: | ---: | ---: | ---: |
 | HQ only | −0.09 → −0.09 | −0.42 → −0.42 | 15,878 → 15,878 | 1/12 → 1/12 |
+
+## 0.79.0 · Complaints while waiting for claims
+
+Each overdue in-house file still open after daily processing can generate a complaint each day. For D days past the deadline the daily chance is 2% × D / (D + 30). Customer service reduces this by up to half using the same staffing, workload and skill calculation as broker fees. Channel 17 uses the claim ID. These complaints count toward Claims handling, reputation loss and audit pressure. Late settlement keeps its own complaint check.
+
+Run `node --import tsx --test tests/waitingComplaints.test.ts` for the queue comparison. On seed 42, day 100, with 10,000 files 30 days overdue, the new rule generated 102 complaints with no service staff and 51 at full effectiveness. Previously both counts were zero.
+
+Run `node scripts/bench.mjs --keep --only "History four, idle|Managed, history four" --seeds 12` on both versions. The three-year comparison uses the same 12 seeds per strategy, including the official seed.
+
+| Strategy | Median net €M | Median underwriting €M | Median policies | €1M hits |
+| --- | ---: | ---: | ---: | ---: |
+| HQ only | −0.09 → −0.09 | −0.42 → −0.42 | 15,878 → 15,878 | 1/12 → 1/12 |
+| History four, idle | −0.63 → −0.68 | −0.63 → −0.68 | 5,598 → 5,556 | 0/12 → 0/12 |
+| Managed, history four | 1.48 → 1.48 | 0.98 → 0.98 | 36,658 → 36,658 | 8/12 → 8/12 |
+
+## 0.80.0 · Excessive complaints at audit
+
+An audit now records excessive complaints as a finding at the same threshold that triples audit pressure (100 by default). The count is capped by both the estimated complaints over the last 12 months and the total received since the last inspection. Prior complaints can still increase audit risk. They cannot trigger another finding. The existing warning and licence rules apply, including at the mandatory final audit. No additional fine applies.
+
+Run `node scripts/bench.mjs --keep --only "History four, idle|Managed, history four" --seeds 12` on both versions. These are three-year results for 12 matched seeds per strategy. Warnings count companies with an audit warning for any cause. Revocations count runs ending with licence loss.
+
+| Strategy | Warnings | Revocations | Median net €M | Median underwriting €M | €1M hits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| HQ only | 0 → 0 | 0 → 0 | −0.09 → −0.09 | −0.42 → −0.42 | 1/12 → 1/12 |
+| History four, idle | 4 → 12 | 0 → 5 | −0.68 → −0.58 | −0.68 → −0.58 | 0/12 → 0/12 |
+| Managed, history four | 4 → 4 | 0 → 0 | 1.48 → 1.48 | 0.98 → 0.98 | 8/12 → 8/12 |
+
+## 0.81.0 Automatic underwriting backlog
+
+Underwriters use available checks on the oldest waiting applications that fit before checking new arrivals. Explicit reviews stay with the player.
+
+Run `node scripts/bench.mjs --keep --only branches --seeds 3` on both versions. All four strategies were unchanged at the precision shown over three matched seeds each.
+
+| Strategy | Median net €M | Median underwriting €M | Median policies | €1M hits |
+| --- | ---: | ---: | ---: | ---: |
+| HQ only | −0.67 | −1.28 | 15,677 | 0/3 |
+| Regional branches everywhere | −0.67 | −1.28 | 15,677 | 0/3 |
+| Branches, in-house legal | −0.70 | −1.41 | 15,677 | 0/3 |
+| Highfold, regional branches | −0.52 | −1.82 | 11,140 | 0/3 |
+
+## 0.82.0 City and outskirts pricing
+
+Each direct product can use separate rates for the provincial capital and the surrounding towns and villages. With `splitPricing: true`, the research strategy adds one quarter of the gap between the two published three-year risk factors to the city rate and subtracts it from the outskirts rate. Each adjustment is capped at ten percentage points and rounded to the nearest five.
+
+Run `node scripts/bench.mjs --keep --only "History four, research" --seeds 8` on both versions. The existing controls were unchanged at the precision shown. The new strategy used the same eight seeds and three-year settings.
+
+| Version and strategy | Median net €M | Median underwriting €M | Median policies | €1M hits |
+| --- | ---: | ---: | ---: | ---: |
+| Both, HQ only | −0.47 | −1.08 | 15,717 | 0/8 |
+| Both, History four, research | 2.25 | 1.82 | 31,953 | 7/8 |
+| 0.82.0, History four, research by settlement | 2.72 | 2.27 | 32,465 | 8/8 |

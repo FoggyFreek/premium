@@ -7,6 +7,7 @@ import {
   capital,
   clamp,
   required,
+  sameRegionalPrices,
   snapRegion,
   type Action,
   type Game,
@@ -109,7 +110,11 @@ export function expansion(g: Game, targets: number[]) {
 
 // Price from the launch screen alone. Shrink sparse experience back to
 // published risks and anchor each review to today's market, not the last edit.
-export function tariff(r: Line, current: Product): Product {
+export function tariff(
+  r: Line,
+  current: Product,
+  splitPricing = false,
+): Product {
   const trend = mean(
     r.national.map((h) => clamp((h.change ?? 0) / 100, -0.5, 0.5)),
   );
@@ -132,7 +137,19 @@ export function tariff(r: Line, current: Product): Product {
     const local = p.claims >= 20 && p.loss !== null ? p.loss - loss : 0;
     return snapRegion(1 + clamp(relative * 0.25 + local * 0.2, -0.1, 0.2));
   });
-  return { ...current, base, regions };
+  const draft = { ...current, base, regions };
+  if (splitPricing) {
+    draft.localPrices = {};
+    for (const [area, { localRisk }] of r.provinces.entries()) {
+      // Price part of the gap between the two published three-year risks.
+      const gap = clamp((localRisk.city - localRisk.towns) / 4, -0.1, 0.1);
+      draft.localPrices[area] = {
+        city: snapRegion(regions[area] + gap),
+        towns: snapRegion(regions[area] - gap),
+      };
+    }
+  }
+  return draft;
 }
 
 // Rebase on the opening tariff so whole-euro rounding never compounds.
@@ -155,13 +172,18 @@ export function indexPrices(
   }
 }
 
-export function reviewPrices(g: Game, send: Send, studies = true) {
+export function reviewPrices(
+  g: Game,
+  send: Send,
+  studies = true,
+  splitPricing = false,
+) {
   if (!g.teams[3].count || dataDown(g)) return;
   for (const r of productResearch(g).lines) {
     const x = g.products[r.line];
     if (!x) continue;
     // Test a cheaper and a dearer quote on the editor's contribution curve.
-    const draft = tariff(r, x);
+    const draft = tariff(r, x, splitPricing);
     const { min, max } =
       balance.values[("rate" + r.line) as keyof typeof balance.values];
     const { value } = [1, 0.9, 1.1]
@@ -176,10 +198,7 @@ export function reviewPrices(g: Game, send: Send, studies = true) {
         };
       })
       .sort((a, b) => b.contribution - a.contribution)[0];
-    if (
-      value.base !== x.base ||
-      value.regions!.some((v, i) => v !== (x.regions?.[i] ?? 1))
-    )
+    if (value.base !== x.base || !sameRegionalPrices(value, x))
       send({ kind: "product", line: r.line, value });
   }
   // The analyst desk can detect a peril spike hidden in a profitable line.

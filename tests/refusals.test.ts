@@ -114,7 +114,6 @@ test("the store keeps refused decisions out of the journal and the replay log", 
   while (g.day < 5) tick(g);
   g.audit.pending = true;
   store.acknowledgeAudit();
-  store.dismissPaper();
   assert.equal(g.audit.pending, false);
   assert.equal(g.marketNews.readDay, 5);
   // Notices are replayed but are not company decisions.

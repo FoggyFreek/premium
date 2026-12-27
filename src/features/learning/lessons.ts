@@ -57,8 +57,8 @@ export const expansion: Lesson = {
     ],
     [
       "Estimate the return",
-      "Open Actions → Regional office. Compare rent and extra claims work. You need both underwriting profit and cash to build.",
-      ".mapActions .actionRow:has(.reachBadge)",
+      "Choose Regional office in the navigation bar. Compare rent and extra claims work. You need both underwriting profit and cash to build.",
+      '[data-action="office"]',
     ],
   ],
   next: "product",

@@ -314,7 +314,7 @@ export function Guide({ topic, hide, open, show }: GuideProps) {
       className={"kitRail" + (expanded ? " kitExpanded" : "")}
     >
       {!win && selector && (
-        <style>{`main ${selector}${selector.startsWith(".site.city") ? " i" : ""} {outline:1.5px solid var(--gold);outline-offset:3px;box-shadow:0 0 0 6px #ffbd3b0d;scroll-margin-block:28px}`}</style>
+        <style>{`:is(main, nav) ${selector}${selector.startsWith(".site.city") ? " i" : ""} {outline:1.5px solid var(--gold);outline-offset:3px;box-shadow:0 0 0 6px #ffbd3b0d;scroll-margin-block:28px}`}</style>
       )}
       <div className="kitCard">
         <button

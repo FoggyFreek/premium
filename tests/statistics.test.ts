@@ -318,7 +318,7 @@ test("claim weights, tariff and atlas use the same local and national proportion
   });
 });
 
-test("regional pricing explains the configured risk share and shows four indicators plus the player's adjustment", async (ctx) => {
+test("regional stats show four indicators and the applicable prices without a pricing paragraph", async (ctx) => {
   const window = createChartWindow();
   ctx.after(() => {
     setLanguage("en");
@@ -349,19 +349,29 @@ test("regional pricing explains the configured risk share and shows four indicat
     root.querySelector("thead th:nth-child(3)")!.textContent,
     "Past\n3-yr risk",
   );
-  assert.match(
-    root.textContent!,
-    /50%.*historical risk.*regional price adjustment/,
-  );
+  assert.equal(root.querySelector(".regionalPricing .hint"), null);
   act(g, { kind: "office", city: 0 });
   act(g, { kind: "product", line, value: standard(g.p, line) });
   act(g, { kind: "region", line, area: 0, value: 1.1 });
   assert.deepEqual(render(), [...indicators, "+10%"]);
-  g.p = { ...g.p, locationRating: 0.65 };
-  setLanguage("nl");
   const ids = rep.sites.filter((s) => s.area === 0).map((s) => s.id);
-  assert.equal(render(ids, HISTORY + 1).at(-1), "+10%");
-  assert.match(root.textContent!, /65%.*regionale prijsaanpassing/);
+  act(g, {
+    kind: "product",
+    line,
+    value: {
+      ...g.products[line]!,
+      localPrices: { 0: { city: 1.2, towns: 0.95 } },
+    },
+  });
+  assert.deepEqual(render(), [...indicators, "+20%"]);
+  for (const kind of ["town", "village"]) {
+    const id = ids.find((id) => rep.sites[id].kind === kind)!;
+    assert.equal(render([id]).at(-1), "−5%");
+  }
+  setLanguage("nl");
+  assert.equal(render(ids, HISTORY + 1).at(-1), "+20%−5%");
+  assert.equal(root.querySelector(".regionalPricing .hint"), null);
+  assert.ok(root.querySelector('output[aria-label*="hoofdstad van"]'));
   assert.equal(
     root.querySelector("thead th:nth-child(3)")!.textContent,
     "3-jaarsrisico",

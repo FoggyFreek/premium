@@ -316,7 +316,7 @@
   "Pay {0} now and close this claim? This decision is final.": "Wil je nu {0} uitkeren en deze claim sluiten? Deze beslissing is definitief.",
   "Cyber incident · In-house payments resume {0}. Partners continue settling their own claims.": "Cyberincident · Eigen betalingen worden op {0} hervat. Partners blijven hun eigen claims afhandelen.",
   "Automatic checks add {0} points to fraud detection.": "Automatische controles verhogen de fraudedetectie met {0} punten.",
-  "After {0} days each open claim costs {1}/day. After {2} days it also costs reputation daily.": "Na {0} dagen kost elke openstaande claim {1} per dag. Na {2} dagen verlies je ook dagelijks reputatiepunten.",
+  "After {0} days each open claim costs {1}/day. The longer customers wait, the more likely they are to complain. Customer service can halve this risk. After {2} days you also lose reputation daily.": "Na {0} dagen kost elke openstaande claim {1} per dag. Hoe langer klanten wachten, hoe groter de kans op een klacht. De klantenservice kan die kans halveren. Na {2} dagen verlies je ook dagelijks reputatiepunten.",
   "Partner settles {0}": "Partner handelt af op {0}",
   "Buy an extra turn · {0}": "Koop een extra beurt · {0}",
   "Mark all": "Alles markeren",

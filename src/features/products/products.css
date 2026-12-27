@@ -421,10 +421,11 @@
 .localPrice {
   display: grid;
   align-items: center;
-  grid-template-columns: 1fr 55px;
+  grid-template-columns: minmax(0, 1fr) 62px;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
-.localPrice,
+.regionalPrices,
 .tariff .ruleRow {
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
@@ -435,7 +436,29 @@
 }
 .localPrice .sliderRow {
   display: grid;
-  grid-template-columns: minmax(98px, 1fr) 1.3fr 40px;
+  grid-template-columns: 128px minmax(0, 1fr) 38px;
+  text-align: left;
+}
+.localPrice:first-child label {
+  font-weight: 600;
+}
+.localPrice + .localPrice {
+  font-size: 12px;
+  color: var(--muted);
+}
+.localPrice + .localPrice label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 8px;
+  border-left: 2px solid var(--line);
+}
+.localPrice small {
+  color: var(--text);
+  font-size: 11px;
+}
+.localPrice + .localPrice input {
+  accent-color: var(--teal);
 }
 .localPrice input[type="range"] {
   grid-area: 1/2;

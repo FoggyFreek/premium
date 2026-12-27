@@ -24,6 +24,7 @@ import {
   manualThreshold,
   record,
   reviewBatch,
+  reviewDays,
   screen,
   type Request,
 } from "./underwriting";
@@ -104,6 +105,39 @@ export function adjustBook(
     g.fees += n * a.premium * g.p.commission;
 }
 
+function checkAutomatically(g: Game, q: Request) {
+  if (q.count > checksLeft(g)) return false;
+  const week = reviewBatch(g.day);
+  if (g.desk.checks?.week !== week) g.desk.checks = { week, used: 0 };
+  g.desk.checks.used += q.count;
+  q.condition = true;
+  q.automated = true;
+  return true;
+}
+
+// Pending is in arrival order. Only weekly overflow has a reviewDay.
+export function processOverflow(g: Game, start: number) {
+  if (
+    !g.desk.pending.length ||
+    !autoConditions(g) ||
+    g.suspended > g.day ||
+    operationsPaused(g) ||
+    !checksLeft(g)
+  )
+    return;
+  g.desk.pending = g.desk.pending.filter((q) => {
+    if (
+      q.reviewDay === undefined ||
+      g.day >= q.reviewDay + reviewDays ||
+      (q.terms.partner === undefined && !g.products[g.agents[q.agent].line]) ||
+      !checkAutomatically(g, q)
+    )
+      return true;
+    issue(g, q, start);
+    return false;
+  });
+}
+
 // Your acceptance rules decide: issue, refer to the desk or decline.
 export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
   if (!renewal && operationsPaused(g)) return false;
@@ -112,12 +146,7 @@ export function underwrite(g: Game, a: Person, q: Request, renewal: boolean) {
   if (!renewal && result.mode === 0 && applicationRisk(a, false)) {
     const week = reviewBatch(g.day);
     if (autoConditions(g)) {
-      if (q.count <= checksLeft(g)) {
-        q.condition = true;
-        q.automated = true;
-        if (g.desk.checks?.week !== week) g.desk.checks = { week, used: 0 };
-        g.desk.checks.used += q.count;
-      } else q.reviewDay = week;
+      if (!checkAutomatically(g, q)) q.reviewDay = week;
     } else if (!g.teams[0].count && g.policies >= manualThreshold)
       q.reviewDay = week;
   }

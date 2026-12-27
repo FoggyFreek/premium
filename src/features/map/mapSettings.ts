@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 import type { Game } from "../../engine/model";
 import type { DemographicFilter } from "./demographics";
-import type { Extra, Stat } from "./statistics";
+import type { Stat } from "./statistics";
 
 const defaults = {
   stat: "population" as Stat,
@@ -24,7 +24,6 @@ const defaults = {
     fraudsters: false,
   },
   trendHazards: { tracks: false, hazards: false },
-  overlay: undefined as Extra | undefined,
   weather: false,
 };
 

@@ -17,7 +17,7 @@
   margin-left: var(--toolbar-width);
 }
 @media (max-width: 960px) {
-  .management + .gameWorkspace .atlas:not(:has(.mapActions)) .sitePanel {
+  .management + .gameWorkspace .atlas:not([data-office-selection]) .sitePanel {
     margin-left: var(--toolbar-width);
   }
 }
@@ -33,19 +33,81 @@
   z-index: 4;
 }
 .management nav {
+  position: relative;
+  isolation: isolate;
   pointer-events: auto;
-  padding: 6px;
-  background: #151e2ef7;
+  padding: 7px;
+}
+.management [data-action="office"] span {
+  top: 0;
+}
+/* The rail covers the inner ends of the tabs as they slide out. */
+.management nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: #151e2e;
   border: 1px solid #455065;
   border-radius: 14px;
   box-shadow: 0 6px 20px #0b152d42;
 }
-.management button {
+.navItem {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.management .navDestination {
   position: relative;
   justify-content: center;
   padding: 0;
   width: 42px;
-  height: min(44px, calc((100cqh - 41px) / 10));
+  height: min(44px, calc((100cqh - 41px) / 11));
+}
+.management .navDestination:hover:not(:disabled) {
+  /* A filter would lift the tab into the button's own stacking context. */
+  filter: none;
+}
+.navAlert {
+  background: var(--gold);
+  color: #141d2d;
+  font:
+    700 16px/1 "Space Grotesk",
+    sans-serif;
+  text-align: center;
+  border-radius: 0 6px 6px 0;
+}
+.management .navAlert {
+  position: absolute;
+  z-index: -2;
+  left: 100%;
+  width: 25px;
+  padding-left: 6px;
+  line-height: 26px;
+  box-shadow:
+    inset 9px 0 5px -5px #64480066,
+    0 2px 6px #07111f40;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .management .navAlert {
+    animation:
+      slideAlert 180ms ease-out,
+      nudgeAlert 2.4s ease-in-out 180ms infinite;
+  }
+  .management .navItem:is(:hover, :focus-within) .navAlert {
+    animation-play-state: running, paused;
+  }
+  @keyframes slideAlert {
+    from {
+      transform: translateX(-19px);
+    }
+  }
+  @keyframes nudgeAlert {
+    50% {
+      transform: translateX(-3px);
+    }
+  }
 }
 .management [data-group-start] {
   margin-top: 9px;
@@ -56,7 +118,7 @@
   inset: -5px 5px auto;
   border-top: 1px solid var(--line);
 }
-.management button > svg {
+.management .navDestination > svg {
   width: 20px;
   height: 20px;
 }
@@ -88,6 +150,8 @@
   border-radius: 10px;
 }
 .management button span,
+.management .navWarnings,
+.dock > nav .navWarnings,
 .headerTools button::after {
   display: none;
   position: absolute;
@@ -106,6 +170,61 @@
 .management button span {
   left: calc(100% + 15px);
 }
+.management .navWarnings {
+  left: calc(100% + 33px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.management .navItem:first-child .navWarnings {
+  top: 0;
+  transform: none;
+}
+.navWarnings {
+  font-style: normal;
+  line-height: 1.5;
+  font-size: 12px;
+}
+.management .navWarnings,
+.dock > nav .navWarnings {
+  width: max-content;
+  max-width: 350px;
+  pointer-events: auto;
+  white-space: pre-line;
+}
+/* Keep the popover open while crossing the gap from the moving tab. */
+.management .navWarnings::before {
+  content: "";
+  position: absolute;
+  inset: 0 100% 0 -13px;
+}
+.navWarningRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--gold);
+  margin-top: 4px;
+}
+nav .navWarnings .muteWarning {
+  flex: none;
+  justify-content: center;
+  width: 24px;
+  min-height: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--gold);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+nav .navWarnings .muteWarning svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+}
+nav .navWarnings button.muteWarning:is(:hover, :focus-visible) {
+  background: var(--gold);
+  color: var(--bg);
+}
 .management button em {
   display: block;
   font-size: 12px;
@@ -116,8 +235,13 @@
   top: calc(100% + 8px);
   right: 0;
 }
-.management button:hover span,
-.management nav:not(:has(button:hover)) button:focus-visible span,
+.management button:not(:has(.navAlert), [aria-expanded="true"]):hover span,
+.management
+  nav:not(:has(button:hover))
+  button:not(:has(.navAlert), [aria-expanded="true"]):focus-visible
+  span,
+.management .navItem:hover .navWarnings,
+.management nav:not(:has(.navItem:hover)) .navItem:focus-within .navWarnings,
 .headerTools button:hover::after,
 .headerTools:not(:has(button:hover)) button:focus-visible::after {
   display: block;
@@ -128,7 +252,11 @@
     grid-template-rows: var(--header-height, 67px) minmax(0, 1fr) 60px 34px;
   }
 }
+.dock [data-action="office"] em {
+  display: none;
+}
 .dock {
+  z-index: 5;
   grid-row: 3;
   grid-column: 1 / -1;
   border: 0;
@@ -163,6 +291,54 @@
   background: var(--bg);
   border-radius: 6px;
   font-size: 10px;
+}
+.dock .navAlert {
+  flex: none;
+  font-size: 13px;
+  width: 14px;
+  line-height: 18px;
+  border-radius: 4px;
+}
+.dock > nav .navAlert {
+  position: absolute;
+  left: calc(50% + 12px);
+  top: 5px;
+}
+.dock > nav button:has(b) .navAlert {
+  left: auto;
+  right: calc(50% + 12px);
+}
+.dock > nav .navWarnings {
+  bottom: calc(100% + 8px);
+  right: 0;
+  color: var(--gold);
+  max-width: min(350px, 55vw);
+}
+.dock > nav .navWarnings::before {
+  content: "";
+  position: absolute;
+  inset: 100% 0 -10px;
+}
+.dock > nav :is(.navItem, [aria-haspopup]):hover .navWarnings,
+.dock
+  > nav:not(:has(.navItem:hover, [aria-haspopup]:hover))
+  :focus-within
+  .navWarnings {
+  display: block;
+}
+.screenMenu .navItem {
+  flex-direction: column;
+}
+.screenMenu .navDestination {
+  flex: 1;
+}
+.screenMenu .navWarnings {
+  padding: 0 6px 6px;
+  font-size: 11px;
+}
+.screenMenu .navWarningRow {
+  gap: 4px;
+  overflow-wrap: anywhere;
 }
 .screenMenu {
   margin: auto auto 0;

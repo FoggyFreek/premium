@@ -30,7 +30,7 @@ import {
   upcomingRenewals,
   storyKind,
 } from "./messages";
-import { cyberReport, paperDue } from "../engine/marketNews";
+import { cyberReport, paperDue, regulatorNews } from "../engine/marketNews";
 import { act } from "../engine/actions";
 import { report } from "../engine/tick";
 
@@ -334,6 +334,15 @@ function answerMutedEmergencies() {
 }
 
 export function paperContent(g: Game) {
+  const regulator = regulatorNews(g);
+  if (g.ending)
+    return {
+      regulator,
+      deliveries: [],
+      stories: [],
+      cyber: null,
+      serviceComplaints: 0,
+    };
   const muted = g === game ? editionMutes : mutedMessages();
   const deliveries = muted.has("delivery")
     ? []
@@ -359,7 +368,7 @@ export function paperContent(g: Game) {
     service?.noticeDay === g.day && g.marketNews.readDay !== g.day
       ? service.unstaffed
       : 0;
-  return { deliveries, stories, cyber, serviceComplaints };
+  return { deliveries, stories, cyber, serviceComplaints, regulator };
 }
 // A transient introduction only. The offer itself follows its usual lifecycle.
 export let opportunity = -1;
@@ -386,26 +395,40 @@ export function missedPartnerRenewals(g: Game) {
     offer.ended === g.day && offer.deal.response === "missed" ? [id] : [],
   );
 }
+// The closing edition precedes the score screen. Finished runs are already
+// archived and cannot accept a readPaper action.
+let closingEdition = false;
 export function newsDue(g: Game) {
-  if (!g.ending && emergencyCards(g).length) return true;
+  if (g.ending) return g === game && closingEdition;
+  if (emergencyCards(g).length) return true;
   if (missedPartnerRenewals(g).length) return true;
   if (renewalReminders(g).length) return true;
   if (!paperDue(g)) return false;
-  const { deliveries, stories, cyber, serviceComplaints } = paperContent(g);
+  const { deliveries, stories, cyber, serviceComplaints, regulator } =
+    paperContent(g);
   return (
-    !!cyber || !!serviceComplaints || deliveries.length > 0 || stories.length > 0
+    !!regulator ||
+    !!cyber ||
+    !!serviceComplaints ||
+    deliveries.length > 0 ||
+    stories.length > 0
   );
 }
 export function editionDue(g: Game) {
-  return newsDue(g) || (g === game && opportunity >= 0);
+  return newsDue(g) || (!g.ending && g === game && opportunity >= 0);
 }
 export function dismissPaper(paused = false) {
+  if (game.ending) {
+    closingEdition = false;
+    update();
+    return;
+  }
   dispatch({ kind: "readPaper" });
   if (paused) changeSpeed(0);
 }
 export function acknowledgeAudit() {
   dispatch({ kind: "closeAudit" });
-  changeSpeed(0);
+  dismissPaper(true);
 }
 function investmentValue(a: Action) {
   if (a.kind === "trade") return game.stocks[a.sector]?.units;
@@ -538,6 +561,7 @@ function replace(next: Game) {
   workloadTeams = [];
   localStorage.removeItem(workloadKey);
   annualReportPause = undefined;
+  closingEdition = false;
   editionMutes = mutedMessages();
   checkCareer(game, "load");
   opportunity = partnerFocus = -1;
@@ -594,6 +618,7 @@ function playDay() {
     }
   answerMutedEmergencies();
   if (game.ending) {
+    closingEdition = !!regulatorNews(game);
     speed = 0;
     trackScreen();
     log("ending", { ending: game.ending });

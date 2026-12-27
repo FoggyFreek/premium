@@ -36,12 +36,24 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   } = await import("@testing-library/react");
   t.after(cleanup);
   const { App } = await import("../src/app/App");
-  const { game, telemetry, reviewProduct, reviewClaims, reviewOffice } =
-    await import("../src/stores/game");
+  const {
+    game,
+    telemetry,
+    reviewProduct,
+    reviewClaims,
+    reviewOffice,
+    rule,
+    dispatch,
+  } = await import("../src/stores/game");
   const ui = render(createElement(App));
   const heading = () => ui.getByRole("heading", { level: 1 }).textContent;
   assert.equal(heading(), "Campaigns");
-  const buttons = ui.getByRole("navigation").querySelectorAll("button");
+  const management = ui.getByRole("navigation", { name: "Management" });
+  const [office, ...buttons] = Array.from(
+    management.querySelectorAll<HTMLButtonElement>(".navDestination"),
+  );
+  assert.equal(office.getAttribute("aria-label"), "Regional office");
+  assert.ok(office.disabled && office.querySelector("svg"));
   const labels = [
     "Country",
     "Products & pricing",
@@ -110,8 +122,21 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   assert.equal(window.sessionStorage.getItem("premium:panel"), "0");
   assert.equal(JSON.parse(telemetry()).screen, 0);
   assert.equal(document.activeElement, buttons[order.indexOf(10)]);
+  assert.ok(office.disabled);
+  fireEvent.click(ui.getByRole("button", { name: "Aurel" }));
+  assert.ok(!office.disabled);
+  fireEvent.click(office);
+  assert.equal(office.getAttribute("aria-expanded"), "true");
+  fireEvent.keyDown(ui.getByRole("button", { name: "Close action" }), {
+    key: "Escape",
+  });
+  assert.equal(document.activeElement, office);
+  assert.equal(office.getAttribute("aria-expanded"), "false");
+  fireEvent.click(map.querySelector(".sitePanel .close:not(.minimizeStats)")!);
+  assert.ok(office.disabled);
   fireEvent.click(ui.getByRole("button", { name: "Aurel" }));
   fireEvent.click(buttons[order.indexOf(1)]);
+  assert.ok(office.disabled);
   fireEvent.keyDown(document.body, { key: "Escape" });
   assert.equal(layer(), null);
   assert.equal(
@@ -215,17 +240,31 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   const dock = ui.getByRole("navigation", { name: "Quick access" });
   assert.equal(dock.querySelectorAll("button").length, 5);
   fireEvent.click(within(dock).getByRole("button", { name: "Country" }));
+  assert.equal(
+    dock.querySelector("button")?.getAttribute("aria-label"),
+    "Regional office",
+  );
   assert.ok(ui.container.querySelector(".atlas"));
   assert.equal(layer(), null);
   const menu = ui.container.querySelector("dialog")!;
   fireEvent.click(ui.getByRole("button", { name: "More" }));
   assert.equal(menu.open, true);
-  const screens = menu.querySelectorAll("nav button");
+  const screens = menu.querySelectorAll<HTMLButtonElement>(".navDestination");
   const mobileOrder = [0, ...order];
   assert.deepEqual(
     Array.from(screens, (b) => b.getAttribute("aria-label")),
     mobileOrder.map((id) => labels[id]),
   );
+  const underwriter = screens[mobileOrder.indexOf(2)];
+  assert.equal(
+    underwriter.getAttribute("aria-description"),
+    "No underwriter on staff",
+  );
+  fireEvent.click(
+    within(menu).getByRole("button", { name: /Mute alert.*No underwriter/ }),
+  );
+  assert.ok(menu.open);
+  assert.equal(underwriter.querySelector(".navAlert"), null);
   assert.equal(menu.querySelectorAll("button").length, labels.length + 1);
   assert.ok(header.getByRole("button", { name: "Annual reports" }));
   fireEvent.click(screens[mobileOrder.indexOf(8)]);
@@ -237,9 +276,51 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   assert.equal(ui.container.querySelector("dialog"), null);
   assert.equal(
     ui
-      .getByRole("navigation")
+      .getByRole("navigation", { name: "Management" })
       .querySelector('[aria-current="page"]')
       ?.getAttribute("aria-label"),
     labels[3],
   );
+
+  const investments = ui.getByRole("button", { name: labels[5] });
+  const underwriting = ui.getByRole("button", { name: labels[2] });
+  assert.equal(underwriting.querySelector(".navAlert"), null);
+  updateUI(() => rule("inside", 1));
+  assert.equal(
+    underwriting.getAttribute("aria-description"),
+    "Active compliance violations (1)",
+  );
+  const tab = investments.querySelector(".navAlert")!;
+  assert.equal(tab.textContent, "!");
+  assert.equal(
+    investments.getAttribute("aria-description"),
+    "Insider trading enabled",
+  );
+  fireEvent.click(tab);
+  assert.equal(document.activeElement, investments);
+  assert.equal(heading(), labels[3]);
+  fireEvent.click(investments);
+  assert.equal(heading(), labels[5]);
+  assert.ok(investments.contains(tab));
+  updateUI(() => rule("inside", 0));
+  assert.equal(investments.querySelector(".navAlert"), null);
+  assert.equal(investments.hasAttribute("aria-description"), false);
+  assert.equal(underwriting.querySelector(".navAlert"), null);
+  updateUI(() => {
+    dispatch({ kind: "staff", team: 0, delta: 1 });
+  });
+  assert.equal(underwriting.querySelector(".navAlert"), null);
+  updateUI(() => {
+    dispatch({ kind: "staff", team: 0, delta: -1 });
+  });
+  assert.equal(
+    underwriting.getAttribute("aria-description"),
+    "No underwriter on staff",
+  );
+  fireEvent.click(
+    ui.getByRole("button", { name: /Mute alert.*No underwriter/ }),
+  );
+  assert.equal(heading(), labels[5]);
+  assert.equal(document.activeElement, underwriting);
+  assert.equal(underwriting.querySelector(".navAlert"), null);
 });

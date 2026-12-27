@@ -1,7 +1,14 @@
 import type { Product, Person } from "./model";
 import { perils, perilProfile } from "./risk";
 import type { Params } from "./core";
-import { standard, exceed, expectedPayout, baseFrequency } from "./formulas";
+import {
+  standard,
+  exceed,
+  expectedPayout,
+  baseFrequency,
+  householdFactor,
+  validLocalPrices,
+} from "./formulas";
 export { extraPrice } from "./formulas";
 
 export type Module = {
@@ -193,6 +200,7 @@ export function validSchedule(line: number, x: Product) {
     !catalogue[line] ||
     (x.regions !== undefined &&
       (!Array.isArray(x.regions) || !x.regions.every(Number.isFinite))) ||
+    (x.localPrices !== undefined && !validLocalPrices(x.localPrices)) ||
     (x.measures !== undefined && !Array.isArray(x.measures)) ||
     !Array.isArray(ms) ||
     !ms.length ||
@@ -345,7 +353,7 @@ export function selectTerms(p: Params, x: Product, a: Person): Product {
       ((change * p["freq" + a.line] * 1.8) / a.care) *
         (a.line === 3 ? 0.6 + a.travel : 1) +
       s.price * 0.35;
-    if (willingness < price * (x.regions?.[a.area] ?? 1) * a.sensitivity)
+    if (willingness < price * householdFactor(x, a) * a.sensitivity)
       modules.pop();
   }
   terms.declined = x.modules

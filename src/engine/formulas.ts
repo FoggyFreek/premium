@@ -6,7 +6,7 @@ import { type Params, clamp } from "./core";
 import { economicYear } from "./economy";
 import type { Contract } from "./insuredValue";
 import { marketLevel } from "./marketCycle";
-import type { Product, Game, Person } from "./model";
+import type { Product, Game, Person, LocalPrices } from "./model";
 import { republic, published, yearOf } from "./republic";
 
 export function standard(p: Params, line: number): Product {
@@ -24,8 +24,20 @@ export function standard(p: Params, line: number): Product {
 export const REGION_MIN = 0.7,
   REGION_MAX = 1.5,
   REGION_STEP = 0.05;
-export const regionFactor = (x: Product, area: number) =>
-  x.regions?.[area] ?? 1;
+export const regionFactor = (
+  x: Product,
+  area: number,
+  zone?: keyof LocalPrices,
+) => (zone && x.localPrices?.[area]?.[zone]) ?? x.regions?.[area] ?? 1;
+export const householdFactor = (x: Product, a: Person) =>
+  regionFactor(x, a.area, a.city ? "city" : "towns");
+export const sameRegionalPrices = (x: Product, y: Product) =>
+  world.cities.every(
+    (_, i) =>
+      regionFactor(x, i) === regionFactor(y, i) &&
+      regionFactor(x, i, "city") === regionFactor(y, i, "city") &&
+      regionFactor(x, i, "towns") === regionFactor(y, i, "towns"),
+  );
 export const snapRegion = (v: number) =>
   Number.isFinite(v)
     ? clamp(
@@ -34,10 +46,68 @@ export const snapRegion = (v: number) =>
         REGION_MAX,
       )
     : 1;
-// Base premium averaged over the provinces by population share.
-export const effectiveBase = (x: Product) =>
+export function validLocalPrices(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  return Object.entries(value).every(
+    ([area, prices]) =>
+      world.cities.some((_, i) => String(i) === area) &&
+      prices &&
+      typeof prices === "object" &&
+      !Array.isArray(prices) &&
+      Object.keys(prices).length === 2 &&
+      snapRegion(prices.city) === prices.city &&
+      snapRegion(prices.towns) === prices.towns,
+  );
+}
+
+// A local edit leaves the other price alone. A province edit moves both
+// by the same number of percentage points, up to each tariff limit.
+export function changeRegion(
+  x: Product,
+  area: number,
+  value: number,
+  zone?: keyof LocalPrices,
+): Pick<Product, "regions" | "localPrices"> {
+  const before = regionFactor(x, area);
+  const target = snapRegion(value);
+  const anchor = zone ? before : target;
+  const regions = world.cities.map((_, i) =>
+    i === area ? anchor : regionFactor(x, i),
+  );
+  const localPrices = { ...x.localPrices };
+  function price(key: keyof LocalPrices) {
+    const current = regionFactor(x, area, key);
+    if (zone) return key === zone ? target : current;
+    return snapRegion(current + (target - before));
+  }
+  const city = price("city"),
+    towns = price("towns");
+  if (city === anchor && towns === anchor) delete localPrices[area];
+  else localPrices[area] = { city, towns };
+  return {
+    regions: regions.some((v) => v !== 1) ? regions : undefined,
+    localPrices: Object.keys(localPrices).length ? localPrices : undefined,
+  };
+}
+
+// Rivals see the population-weighted tariff, including any local splits.
+export const effectiveBase = (x: Product, seed: number) =>
   x.base *
-  world.cities.reduce((n, c, i) => n + c.share * regionFactor(x, i), 0);
+  world.cities.reduce((n, c, i) => {
+    const prices = x.localPrices?.[i];
+    if (!prices) return n + c.share * regionFactor(x, i);
+    let total = 0,
+      city = 0;
+    for (const site of republic(seed).sites) {
+      if (site.area !== i) continue;
+      total += site.pop;
+      if (site.kind === "city") city += site.pop;
+    }
+    return (
+      n +
+      (c.share * (prices.city * city + prices.towns * (total - city))) / total
+    );
+  }, 0);
 
 // Only completed years inform forecasts. The live claim process can run
 // ahead of prices when a new era starts, then ease before prices come down.
@@ -88,7 +158,7 @@ export function quote(p: Params, x: Product, a: Person) {
   );
   return (
     (x.base + extraPrice(x)) *
-    regionFactor(x, a.area) *
+    householdFactor(x, a) *
     location *
     (a.age < 25 ? p.younger : a.age > 69 ? p.older : 1) *
     (0.5 + 0.5 * a.value) *
@@ -137,6 +207,8 @@ export function detection(
 export const solvency = (capital: number, required: number) =>
   (100 * capital) / required;
 export const nextStep = (s: number) => Math.min(world.steps.length - 1, s + 1);
+export const regulatorFine = ({ annual, p }: Game, step: number) =>
+  annual * Math.min(p.fineHigh, p.fineLow * (step - 1));
 // Standard normal CDF, Abramowitz & Stegun 26.2.17.
 function cdf(z: number) {
   const t = 1 / (1 + 0.2316419 * Math.abs(z));

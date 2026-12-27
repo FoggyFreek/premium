@@ -164,7 +164,7 @@ export function Dialog({
               </p>
               <p>
                 {tr(
-                  "Select a location in Country and open Actions → Regional office. Construction takes 60 days for a sales office and another 120 for an upgrade. You need cash and enough cumulative underwriting profit. With products on sale, check payback and claims workload before ordering.",
+                  "Select a location in Country and choose Regional office in the navigation bar. Construction takes 60 days for a sales office and another 120 for an upgrade. You need cash and enough cumulative underwriting profit. With products on sale, check payback and claims workload before ordering.",
                 )}
               </p>
             </details>

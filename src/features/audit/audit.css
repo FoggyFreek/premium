@@ -1,8 +1,10 @@
-.auditNotice::backdrop {
-  background: #070e1ecc;
+.dailyPaper .regulatorNews > :last-child,
+.dailyPaper .auditFindings > p:last-child {
+  margin-bottom: 0;
 }
-.auditNotice {
-  color: var(--text);
+.dailyPaper .auditFindings {
+  border-color: #cabb9d;
+  font-variant-numeric: tabular-nums;
 }
 .auditFindings {
   padding: 14px;

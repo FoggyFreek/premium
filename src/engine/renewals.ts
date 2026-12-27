@@ -32,7 +32,7 @@ export function repriceRivals(g: Game) {
     for (let l = 0; l < prices.length; l++) {
       const base = marketBase(p, g.seed, l, g.period, g.day),
         product = g.products[l],
-        tariff = product ? effectiveBase(product) : base,
+        tariff = product ? effectiveBase(product, g.seed) : base,
         // A small carrier cannot pull the whole market up by raising its
         // asking price. A 5% market share restores the full rival response.
         // Rivals answer lower rates once they lose enough customers to them.

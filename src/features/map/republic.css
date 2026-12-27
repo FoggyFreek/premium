@@ -193,6 +193,7 @@
 .mapMarkers {
   position: absolute;
   inset: 0;
+  transform: translate3d(var(--pan-x), var(--pan-y), 0);
   z-index: 1;
   pointer-events: none;
   will-change: transform;

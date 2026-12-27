@@ -16,7 +16,6 @@ import {
   LockKeyhole,
   Check,
   ArrowRight,
-  X,
   CalendarDays,
 } from "lucide-react";
 import { usePhone } from "../../components/usePhone";
@@ -29,8 +28,8 @@ import {
   officeNames,
 } from "../../engine/offices";
 import { ClaimPin } from "./ClaimPin";
-import { ActivityBlips, ProvinceTotals } from "./ActivityBlips";
-import { overviewScale, watchProvinceTotals } from "./mapLayout";
+import { ProvinceActivity } from "./ActivityBlips";
+import { overviewScale, watchPortfolioActivity } from "./mapLayout";
 import { useWeather, WeatherControls, WeatherLayer } from "./Weather";
 import { interviewDue, world } from "../../engine/model";
 import { province } from "../../engine/geo";
@@ -73,7 +72,6 @@ export function Country({ background = false }: { background?: boolean } = {}) {
       pan: [0, 0],
       w: 1200,
       h: 800,
-      pricing: false,
       preview: false,
       phone,
     }),
@@ -85,10 +83,7 @@ export function Country({ background = false }: { background?: boolean } = {}) {
     [pick, setPick] = useMapSetting(g, "pick"),
     [extra, setExtra] = useMapSetting(g, "extra"),
     [trendHazards, setTrendHazards] = useMapSetting(g, "trendHazards"),
-    [overlay, setOverlay] = useMapSetting(g, "overlay"),
     [open, setOpen] = useState(false),
-    [small, setSmall] = useState(false),
-    [hideActions, setHideActions] = useState(false),
     [hideStats, setHideStats] = useState(false),
     [selected, select] = useState(officeFocus),
     [hover, setHover] = useState(-1),
@@ -99,7 +94,6 @@ export function Country({ background = false }: { background?: boolean } = {}) {
     select(officeFocus);
     setWhole(false);
     setOpen(false);
-    setHideActions(false);
     setHideStats(false);
   }, [officeFocus]);
   const candidate =
@@ -148,21 +142,6 @@ export function Country({ background = false }: { background?: boolean } = {}) {
     });
   };
   function queueView() {
-    // Fit the capitals beside Actions without losing the player's camera.
-    const { pricing, w, h } = view.current;
-    if (pricing) {
-      const actions = el.current!.querySelector<HTMLElement>(".mapActions")!;
-      const left = actions.offsetLeft + actions.offsetWidth + 14;
-      const s = Math.min((w - left) / 960, h / 660);
-      if (s > 0)
-        camera.current.pending = {
-          x: (w + left) / 2 - 600 * s,
-          y: h / 2 - 380 * s,
-          s,
-          zoom: 1,
-        };
-      return;
-    }
     const { x, y, s } = frame();
     if (s > 0) camera.current.pending = { x, y, s, zoom: view.current.zoom };
   }
@@ -201,7 +180,6 @@ export function Country({ background = false }: { background?: boolean } = {}) {
       )
         app.resize();
       const oldScale = frame().s;
-      setSmall(box.clientWidth < 1000);
       const { width, height } = box.getBoundingClientRect();
       view.current.w = width;
       view.current.h = height;
@@ -352,11 +330,10 @@ export function Country({ background = false }: { background?: boolean } = {}) {
   const actions = selected >= 0 && g.office >= 0 && !claim;
   const showActivity = !!policies && !background;
   const compactKey = actions || preview;
+  const statsHidden = actions && !phone && hideStats;
   useLayoutEffect(() => {
-    if (showActivity) return watchProvinceTotals(el.current!, phone);
-  }, [showActivity, phone, compactKey]);
-  const statsHidden = actions && (hideStats || (small && !hideActions));
-  const active = overlay && look.extra[overlay] ? overlay : undefined;
+    if (showActivity) return watchPortfolioActivity(el.current!);
+  }, [showActivity, phone, timeline, demographics, actions, statsHidden, g]);
   function closeForWeather() {
     setOpen(false);
     select(-1);
@@ -366,18 +343,14 @@ export function Country({ background = false }: { background?: boolean } = {}) {
     setWhole(false);
     setOpen(false);
     if (phone) {
-      setHideActions(false);
       setHideStats(false);
       setHover(-1);
     }
   }
-  const watch =
-    actions &&
-    weather.visible &&
-    weather.today.find((w) => w.areas.includes(rep.sites[selected].area));
   return (
     <div
       className={preview ? "atlas choosingHQ" : "atlas"}
+      data-office-selection={actions || undefined}
       ref={el}
       onTouchStart={(e) => {
         if (!phone || e.touches.length !== 2 || !drag.current) return;
@@ -415,7 +388,6 @@ export function Country({ background = false }: { background?: boolean } = {}) {
         pinch.current = 0;
       }}
       onWheel={(e) => {
-        if (view.current.pricing) return;
         // Zoom over the map itself; panels and controls on top of it scroll as usual.
         if (
           !(e.target as Element).closest(
@@ -436,7 +408,6 @@ export function Country({ background = false }: { background?: boolean } = {}) {
         );
       }}
       onPointerDown={(e) => {
-        if (view.current.pricing) return;
         if (!e.isPrimary || e.button !== 0) return;
         const surface = (e.target as Element).closest(".terrain, .site");
         if (!surface) return;
@@ -490,10 +461,7 @@ export function Country({ background = false }: { background?: boolean } = {}) {
         // Capital site IDs match province IDs and provide the city tab.
         select(area);
         setWhole(true);
-        if (phone) {
-          setHideActions(false);
-          setHideStats(false);
-        }
+        if (phone) setHideStats(false);
       }}
       onPointerCancel={(e) => {
         if (drag.current?.id === e.pointerId) drag.current = null;
@@ -575,10 +543,7 @@ export function Country({ background = false }: { background?: boolean } = {}) {
         )}
         {claim && town && <ClaimPin site={town} file={claim} />}
         {showActivity && (
-          <>
-            <ProvinceTotals g={g} />
-            <ActivityBlips key={g.campaign?.id} g={g} sites={rep.sites} />
-          </>
+          <ProvinceActivity key={g.campaign?.id} g={g} sites={rep.sites} />
         )}
         {rep.sites.map((site) => {
           const capital = site.kind === "city";
@@ -733,7 +698,6 @@ export function Country({ background = false }: { background?: boolean } = {}) {
             aria-pressed={demographics}
             onClick={() => {
               showDemographics(!demographics);
-              setOverlay(undefined);
               setOpen(false);
             }}
           >
@@ -764,7 +728,6 @@ export function Country({ background = false }: { background?: boolean } = {}) {
                   disabled={locked}
                   onClick={() => {
                     setStat(x.id);
-                    setOverlay(undefined);
                     showDemographics(false);
                   }}
                   role="radio"
@@ -808,7 +771,6 @@ export function Country({ background = false }: { background?: boolean } = {}) {
                   key={x.id}
                   disabled={locked}
                   onClick={() => {
-                    setOverlay(look.extra[x.id] ? undefined : x.id);
                     if (
                       mode === "trend" &&
                       (x.id === "tracks" || x.id === "hazards")
@@ -890,10 +852,7 @@ export function Country({ background = false }: { background?: boolean } = {}) {
       {demographic ? (
         <DemographicControls
           data={demographic}
-          change={(f) => {
-            setOverlay(undefined);
-            setFilter(f);
-          }}
+          change={setFilter}
           close={() => showDemographics(false)}
         />
       ) : (
@@ -907,10 +866,7 @@ export function Country({ background = false }: { background?: boolean } = {}) {
             mode={mode}
             setMode={setMode}
             setPick={setPick}
-            setStat={(s) => {
-              setOverlay(undefined);
-              setStat(s);
-            }}
+            setStat={setStat}
             area={rep.sites[selected]?.area ?? -1}
           />
         )
@@ -925,84 +881,30 @@ export function Country({ background = false }: { background?: boolean } = {}) {
           </div>
         </div>
       )}
-      {selected < 0 && g.office >= 0 && !g.products.some(Boolean) && (
-        <button className="prompt" onClick={() => go(Screen.Products)}>
-          <div className="emblem">
-            <Building2 />
-          </div>
-          <div>
-            <h2>{tr("Launch your first product")}</h2>
-          </div>
-          <ArrowRight />
-        </button>
-      )}
-      {actions && (
-        <Actions
-          key={JSON.stringify([
-            active,
-            statNow,
-            demographic && [
-              filter.metric,
-              filter.age,
-              filter.size,
-              filter.line,
-            ],
-          ])}
-          g={g}
-          site={rep.sites[selected]}
-          look={look}
-          overlay={active}
-          priceMap={{
-            markers: camera.current.markers,
-            sites: rep.sites,
-            show(active) {
-              view.current.pricing = active;
-              queueView();
-            },
-          }}
-          collapsed={hideActions}
-          toggle={() => setHideActions(!hideActions)}
-          forecast={
-            watch
-              ? () => {
-                  weather.choose(watch.id);
-                  weather.setArea(rep.sites[selected].area);
-                  weather.expand(true);
-                  select(-1);
-                }
-              : undefined
-          }
-        />
-      )}
-      {phone && actions && (
-        <div className="siteTabs">
-          <button
-            aria-pressed={statsHidden}
-            onClick={() => setHideActions(false)}
-          >
-            {tr("Actions")}
+      {selected < 0 &&
+        g.office >= 0 &&
+        !g.products.some(Boolean) &&
+        !g.offers.some((offer) => offer.state === "signed") && (
+          <button className="prompt" onClick={() => go(Screen.Products)}>
+            <div className="emblem">
+              <Building2 />
+            </div>
+            <div>
+              <h2>{tr("Launch your first product")}</h2>
+            </div>
+            <ArrowRight />
           </button>
-          <button
-            aria-pressed={!statsHidden}
-            onClick={() => {
-              setHideStats(false);
-              setHideActions(true);
-            }}
-          >
-            {tr("Statistics")}
-          </button>
-          <button aria-label={tr("Close")} onClick={() => select(-1)}>
-            <X size={20} />
-          </button>
-        </div>
-      )}
-      {statsHidden && !phone && (
+        )}
+      <Actions
+        g={g}
+        site={actions ? rep.sites[selected] : undefined}
+        whole={whole}
+        background={background}
+      />
+      {statsHidden && (
         <button
           className="dark restoreStats"
-          onClick={() => {
-            setHideStats(false);
-            if (small) setHideActions(true);
-          }}
+          onClick={() => setHideStats(false)}
         >
           <Plus size={16} />
           {tr("Statistics")}
@@ -1012,7 +914,7 @@ export function Country({ background = false }: { background?: boolean } = {}) {
         <SitePanel
           key={phone ? selected : undefined}
           chooseCapital={phone && candidate ? chooseSite : undefined}
-          minimize={actions ? () => setHideStats(true) : undefined}
+          minimize={actions && !phone ? () => setHideStats(true) : undefined}
           demographic={demographic}
           rep={rep}
           g={g}

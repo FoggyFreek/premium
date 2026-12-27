@@ -1,6 +1,8 @@
 {
-  "Regulator audit · Time paused": "Controle door de toezichthouder · Tijd gepauzeerd",
+  "Regulator audit": "Controle door de toezichthouder",
+  "Sales resume": "Verkoop hervat op",
+  "View results": "Resultaten bekijken",
   "Formal warning": "Officiële waarschuwing",
-  "Correct these practices before resuming. If a later audit finds new violations, the regulator will revoke your licence and end the game.": "Corrigeer deze werkwijzen voordat je verdergaat. Vindt de toezichthouder bij een volgende controle nieuwe overtredingen, dan verlies je je vergunning en eindigt het spel.",
+  "If a later audit finds new violations, you lose your licence and the game ends.": "Bij nieuwe overtredingen tijdens een volgende controle verlies je je vergunning en eindigt het spel.",
   "Review compliance": "Compliance bekijken"
 }

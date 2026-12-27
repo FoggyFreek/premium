@@ -10,7 +10,6 @@ import {
   type Republic,
 } from "../../engine/republic";
 import { AwarenessReport } from "./AwarenessReport";
-import { ActivityKey } from "./ActivityBlips";
 import {
   type Stat,
   type Look,
@@ -21,7 +20,6 @@ import {
 import { densityRamp } from "./heatmap";
 import { metrics } from "./demographics";
 import { DemographicKey } from "./DemographicControls";
-import { rounded } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("map");
@@ -161,18 +159,12 @@ export function Legend({
             </>
           )}
           {policyMax !== undefined && (
-            <>
-              <div className="policyKey">
-                <ChartNoAxesColumnIncreasing size={16} aria-hidden="true" />
-                {policyMax
-                  ? tr(
-                      "Your policies today · tallest bar {0}",
-                      rounded(policyMax),
-                    )
-                  : tr("No active policies in towns or cities")}
-              </div>
-              <ActivityKey />
-            </>
+            <div className="policyKey">
+              <ChartNoAxesColumnIncreasing size={16} aria-hidden="true" />
+              {policyMax
+                ? tr("Your policies today")
+                : tr("No active policies in towns or cities")}
+            </div>
           )}
           {look.extra.plains && (
             <div>

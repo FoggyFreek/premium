@@ -67,7 +67,8 @@
     await frame();
     const markers = document.querySelector(".mapMarkers");
     const camera = markers.style.cssText;
-    for (const selector of [".site.city", ".actionTitle", ".minimizeStats", ".restoreStats", ".actionTitle"]) {
+    const office = '[data-action="office"]';
+    for (const selector of [".site.city", office, ".minimizeStats", ".restoreStats", office]) {
       document.querySelector(selector).click();
       await frame();
       await frame();

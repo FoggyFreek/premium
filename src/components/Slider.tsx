@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
 import { Help } from "./Help";
 import { money } from "../lib/format";
@@ -8,6 +8,7 @@ const tr = translator("common");
 
 export function Slider({
   title,
+  label,
   info,
   min,
   max,
@@ -18,6 +19,7 @@ export function Slider({
   resetValue,
 }: {
   title: string;
+  label?: ReactNode;
   info?: string;
   min: number;
   max: number;
@@ -32,7 +34,7 @@ export function Slider({
   const display = format(value);
   return (
     <div className="sliderRow">
-      <label htmlFor={id}>{title}</label>
+      <label htmlFor={id}>{label ?? title}</label>
       {info && (
         <Help label={title} descriptionId={id + "-help"}>
           {info}
@@ -53,6 +55,7 @@ export function Slider({
       )}
       <input
         id={id}
+        aria-label={label ? title : undefined}
         aria-valuetext={tr(display)}
         aria-describedby={info ? id + "-help" : undefined}
         type="range"

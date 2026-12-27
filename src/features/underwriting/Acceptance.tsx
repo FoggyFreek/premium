@@ -8,6 +8,7 @@ import { Help } from "../../components/Help";
 import { world } from "../../engine/model";
 import { operationsPaused } from "../../engine/systems";
 import {
+  autoConditions,
   filters,
   flags,
   reviewDays,
@@ -33,7 +34,8 @@ export function Acceptance() {
   const [page, setPage] = useState(0);
   const ready = readyRequests(g);
   const list = history ? d.recent : ready;
-  const waiting = d.pending.length - ready.length;
+  const backlog = autoConditions(g) ? d.pending.length - ready.length : 0;
+  const waiting = d.pending.length - ready.length - backlog;
   const batch = ready.filter((q) => q.reviewDay !== undefined);
   const blocked = g.suspended > g.day || operationsPaused(g);
   const acceptChecked = (id: number) =>
@@ -63,7 +65,9 @@ export function Acceptance() {
             {tr(
               "Automatic checks also reduce claim frequency by 10%. Underwriters verify existing conditions again at renewal.",
             )}{" "}
-            {tr("Overflow goes to your weekly queue.")}
+            {tr(
+              "Underwriters check the oldest applications that fit their remaining capacity first.",
+            )}
           </Help>
         </h3>
         {!g.teams[0].count && (
@@ -147,6 +151,7 @@ export function Acceptance() {
             [tr("Accepted"), grouped(d.accepted), d.accepted / decided],
             [tr("Declined"), grouped(d.declined), d.declined / decided],
             [tr("Expired"), grouped(d.expired), d.expired / decided],
+            backlog > 0 && [tr("Awaiting automatic checks"), grouped(backlog)],
           ]}
         />
         <div
@@ -200,7 +205,7 @@ export function Acceptance() {
             {tr("within two days")}
           </p>
         )}
-        {!list.length && (history || !waiting) && (
+        {!list.length && (history || (!waiting && !backlog)) && (
           <p className="uwEmpty">
             <Inbox size={26} />
             {tr(

@@ -9,6 +9,7 @@ import type { Game } from "./model";
 import { openCompletedOffices } from "./offices";
 import { advanceOffers } from "./partnerAnalysis";
 import { lapseOffers, partnerSettlements } from "./partners";
+import { processOverflow } from "./policies";
 import { collectPremiums, fadeReputation, recordInside } from "./posting";
 import { closePrevention } from "./prevention";
 import { reviewConduct } from "./regulation";
@@ -38,6 +39,7 @@ export function tick(g: Game) {
   advanceHazards(g);
 
   repriceRivals(g);
+  processOverflow(g, g.day);
   renewPolicies(g, dayOfYear);
   accruePortfolio(g);
   advanceStudies(g);
@@ -52,6 +54,8 @@ export function tick(g: Game) {
 
   stream(g, 9);
   const payroll = advanceWorkforce(g);
+  // Training and recovery can free checks after today's premiums accrued.
+  processOverflow(g, g.day + 1);
   processClaimQueue(g);
   postOperatingCosts(g, payroll);
   advanceConsultants(g);

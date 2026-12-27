@@ -36,7 +36,8 @@ import {
 } from "./systemStatus";
 import { baseFrequency } from "./formulas";
 import { costPressure } from "./economy";
-import { news, cost, reput } from "./posting";
+import { customerServiceCoverage } from "./hr";
+import { complain, news, cost, reput } from "./posting";
 import {
   claimEvent,
   settle,
@@ -481,6 +482,22 @@ export function investigationCapacity(g: Game) {
     return 0;
   return Math.round(g.teams[2].count * employeeCapacity(g, 2));
 }
+
+// Each open file can prompt another complaint. Keep its daily draw independent
+// of the other files and of the workforce and settlement stream.
+function processWaitingComplaints(g: Game, overdue: number) {
+  const limit = 0.02 * (1 - 0.5 * customerServiceCoverage(g));
+  const before = g.rep;
+  for (let i = 0; i < overdue; i++) {
+    const q = g.queue[i];
+    const daysLate = g.day - q.day - g.p.late;
+    const chance = (limit * daysLate) / (daysLate + 30);
+    if (random({ rng: streamSeed(g, 17, q.id) }) < chance)
+      complain(g, "claims");
+  }
+  g.impact.current.claimRep += g.rep - before;
+}
+
 export function processClaimQueue(g: Game) {
   const { p } = g;
   const handlers = g.teams[1];
@@ -527,7 +544,9 @@ export function processClaimQueue(g: Game) {
   if (!operationsPaused(g)) processLegal(g);
   const impact = g.impact.current;
   impact.extra += Math.max(0, handled - Math.floor(capacity - relief));
-  const followUp = overdueClaims(g) * p.lateCaseCost;
+  const overdue = overdueClaims(g);
+  if (overdue) processWaitingComplaints(g, overdue);
+  const followUp = overdue * p.lateCaseCost;
   if (followUp) cost(g, followUp, "followUp");
   impact.followUp += followUp;
   const longWaits = overdueClaims(g, longWaitDays);

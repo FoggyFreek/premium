@@ -13,6 +13,7 @@ import type { Site } from "../../engine/republic";
 import { rounded } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 import { speed } from "../../stores/game";
+import { activityOrder } from "./mapLayout";
 
 const tr = translator("map");
 const labels = {
@@ -33,48 +34,120 @@ function Indicator({ kind }: { kind: Activity["kind"] }) {
   );
 }
 
-export function ActivityKey() {
+type Counts = ReturnType<typeof provinceActivity>[number];
+
+function NetPolicies({ counts }: { counts: Counts }) {
+  const net = counts.new - counts.lapse;
   return (
-    <div className="activityKey">
-      <strong>{tr("Live activity")}</strong>
-      {activityKinds.map((kind) => (
-        <span key={kind} data-activity={kind}>
-          <Indicator kind={kind} />
-          {tr(labels[kind])}
-        </span>
-      ))}
-      <div className="ringNote">
-        {tr("Larger icons mean more policies or claims.")}
-      </div>
-    </div>
+    <b className={net < 0 ? "activityNet loss" : "activityNet"}>
+      {net > 0 ? "+" : ""}
+      {rounded(net)}
+    </b>
   );
 }
 
-export function ProvinceTotals({ g }: { g: Game }) {
-  const period = tr("Last {0} days", rounded(activityWindowDays));
-  return provinceActivity(g).map((counts, area) => {
+export function ProvinceActivity({ g, sites }: { g: Game; sites: Site[] }) {
+  const [selected, select] = useState(-1);
+  const provinces = provinceActivity(g);
+  const all = { new: 0, claim: 0, renewal: 0, lapse: 0 };
+  const volumes = provinces.map((counts) => {
+    let volume = 0;
+    for (const kind of activityKinds) {
+      all[kind] += counts[kind];
+      volume += counts[kind];
+    }
+    return volume;
+  });
+  const total = volumes.reduce((sum, volume) => sum + volume, 0);
+  const peak = Math.max(1, ...volumes);
+  const detail = provinces[selected] ?? all;
+  const targets: Record<string, number> = {};
+  const stacks = activityOrder.map((area) => {
+    const counts = provinces[area];
     const province = world.cities[area];
-    const name = tr(province.label);
+    // All four columns share a baseline and scale. Update destinations in
+    // the same render as the bars, even for blips already in flight.
+    let below = 0;
+    for (const kind of activityKinds) {
+      targets[`--midpoint-${area}-${kind}`] = (below + counts[kind] / 2) / peak;
+      below += counts[kind];
+    }
     return (
-      <div
+      <button
         key={area}
-        className="provinceTotals"
+        type="button"
+        className="activityProvince"
         data-province={province.name}
-        role="group"
-        aria-label={`${name} · ${period}`}
+        aria-pressed={selected === area}
+        aria-label={tr(
+          "{0} · Events {1} · Net policies {2}",
+          tr(province.label),
+          rounded(volumes[area]),
+          rounded(counts.new - counts.lapse),
+        )}
+        onClick={() => select(selected === area ? -1 : area)}
       >
-        <strong>{name}</strong>
-        {activityKinds.map((kind) => (
-          <span key={kind} data-activity={kind}>
-            <Indicator kind={kind} />
-            <span className="activityLabel">{tr(labels[kind])} </span>
-            {rounded(counts[kind])}
+        <span
+          className="activityTrack"
+          aria-hidden="true"
+          data-empty={!volumes[area] || undefined}
+        >
+          <span
+            className="activityBar"
+            style={{ height: `${(100 * volumes[area]) / peak}%` }}
+          >
+            {activityKinds.map((kind) => (
+              <span
+                key={kind}
+                data-activity={kind}
+                style={{ flexGrow: counts[kind] }}
+              >
+                <Indicator kind={kind} />
+              </span>
+            ))}
           </span>
-        ))}
-        <small>{period}</small>
-      </div>
+          <b className="activityVolume">{rounded(volumes[area])}</b>
+        </span>
+        {province.name}
+        <NetPolicies counts={counts} />
+      </button>
     );
   });
+  return (
+    <div className="activityLayer">
+      <section
+        className="portfolioActivity"
+        aria-label={tr("Portfolio activity")}
+      >
+        <div className="activityReport">
+          <div className="activityHeading">
+            <strong>{tr("Portfolio activity")}</strong>
+            <b>{rounded(total)}</b>
+            <span>{tr("Last {0} days", rounded(activityWindowDays))}</span>
+            <span>{tr("events")}</span>
+          </div>
+          <div className="activitySummary">
+            <strong>
+              {selected < 0 ? tr("All provinces") : world.cities[selected].name}
+            </strong>
+            <span>
+              {tr("Net policies")} <NetPolicies counts={detail} />
+            </span>
+          </div>
+          <div className="activityBreakdown">
+            {activityKinds.map((kind) => (
+              <span key={kind} data-activity={kind}>
+                <Indicator kind={kind} />
+                {tr(labels[kind])} <b>{rounded(detail[kind])}</b>
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="activityColumns">{stacks}</div>
+      </section>
+      <ActivityBlips g={g} sites={sites} targets={targets} />
+    </div>
+  );
 }
 
 type Batch = {
@@ -88,29 +161,36 @@ function signalArrival(
   area: number,
   kind: Activity["kind"],
 ) {
-  const sign = flight
-    .closest(".mapMarkers")
+  const segment = flight
+    .closest(".activityLayer")
     ?.querySelector(
-      `[data-province="${world.cities[area].name}"] [data-activity="${kind}"] .activitySign`,
+      `[data-province="${world.cities[area].name}"] .activityBar [data-activity="${kind}"]`,
     );
-  // Several settlements can deliver to the same counter in a single frame.
-  if (!sign || sign.getAnimations().length) return;
-  sign.animate(
+  // The segment still receives arrivals when it's too narrow for its icon.
+  if (!segment || segment.getAnimations().length) return;
+  segment.animate(
     [
-      { transform: "scale(1)" },
-      { transform: "scale(1.38)", offset: 0.35 },
-      { transform: "scale(1)" },
+      { filter: "brightness(1)" },
+      { filter: "brightness(1.45)", offset: 0.35 },
+      { filter: "brightness(1)" },
     ],
     { duration: 250, easing: "ease-out" },
   );
 }
 
-export function ActivityBlips({ g, sites }: { g: Game; sites: Site[] }) {
+function ActivityBlips({
+  g,
+  sites,
+  targets,
+}: {
+  g: Game;
+  sites: Site[];
+  targets: CSSProperties;
+}) {
   const [batches, setBatches] = useState<Batch[]>([]);
   const flush = useRef<() => void>(null);
   useLayoutEffect(() => {
     const watch = watchActivity(g);
-    const timers = new Set<number>();
     let next = 0,
       cooldown = 0;
 
@@ -127,18 +207,12 @@ export function ActivityBlips({ g, sites }: { g: Game; sites: Site[] }) {
         cooldown = 0;
         show();
       }, duration * 0.4);
-      const timer = window.setTimeout(() => {
-        timers.delete(timer);
-        setBatches((active) => active.filter((b) => b !== batch));
-      }, duration);
-      timers.add(timer);
     }
 
     flush.current = show;
     return () => {
       watch.disconnect();
       window.clearTimeout(cooldown);
-      timers.forEach((timer) => window.clearTimeout(timer));
     };
   }, [g]);
 
@@ -146,9 +220,9 @@ export function ActivityBlips({ g, sites }: { g: Game; sites: Site[] }) {
   useLayoutEffect(() => flush.current?.());
 
   return (
-    <div className="activityFlights">
+    <div className="activityFlights" style={targets}>
       {batches.flatMap(({ id, duration, rows }) =>
-        rows.map(({ site, items }) => {
+        rows.map(({ site, items }, row) => {
           const { x, y, area, name } = sites[site];
           return (
             <div
@@ -156,23 +230,27 @@ export function ActivityBlips({ g, sites }: { g: Game; sites: Site[] }) {
               className="activityRow"
               style={
                 {
-                  "--origin-x": `calc(${x}px * var(--s))`,
-                  "--origin-y": `calc(${y}px * var(--s))`,
+                  "--origin-x": `calc(var(--pan-x) + ${x}px * var(--s))`,
+                  "--origin-y": `calc(var(--pan-y) + ${y}px * var(--s))`,
                 } as CSSProperties
               }
             >
               {items.map(({ kind, line, count }, index) => {
                 const Product = lineIcons[line];
                 const size = Math.min(20, 12 + 1.25 * Math.log2(count));
-                const target = `--target-${area}-${kind}`;
+                const bar = `--bar-${area}`;
+                // Every row's last product finishes together. Use the final
+                // fade as the clock, including with reduced motion or slow frames.
+                const last =
+                  row === rows.length - 1 && index === items.length - 1;
                 return (
                   <span
                     key={kind + line}
                     className="activityFlight"
                     style={
                       {
-                        "--target-x": `var(${target}-x)`,
-                        "--target-y": `var(${target}-y)`,
+                        "--target-x": `var(${bar}-x)`,
+                        "--target-y": `calc(var(--baseline) - var(--track-height) * var(--midpoint-${area}-${kind}))`,
                         // Undo each equal-width column's offset as the row converges.
                         "--center":
                           ((items.length - 1) / 2 - index) * 100 + "%",
@@ -185,6 +263,10 @@ export function ActivityBlips({ g, sites }: { g: Game; sites: Site[] }) {
                     onAnimationEnd={(event) => {
                       if (event.target === event.currentTarget)
                         signalArrival(event.currentTarget, area, kind);
+                      else if (last)
+                        setBatches((active) =>
+                          active.filter((batch) => batch.id !== id),
+                        );
                     }}
                   >
                     <span

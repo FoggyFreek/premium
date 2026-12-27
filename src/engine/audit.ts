@@ -4,6 +4,7 @@ import { clamp, random } from "./core";
 import { mood, skill } from "./state";
 
 export const evidenceLabels = {
+  complaints: "Excessive complaint volume",
   misleading: "Applications from misleading sales",
   surcharge: "Applications with age-based surcharges",
   excluded: "Policies refused by blanket exclusions",
@@ -13,6 +14,7 @@ export const evidenceLabels = {
 };
 type Evidence = Record<keyof typeof evidenceLabels, number>;
 const empty = (): Evidence => ({
+  complaints: 0,
   misleading: 0,
   surcharge: 0,
   excluded: 0,
@@ -77,7 +79,18 @@ export function recentComplaints(g: Game) {
 export const complaintPressure = (g: Game) =>
   1 + Math.min(2, recentComplaints(g) / g.p.complaints);
 
-// A clean file can be inspected. Suspicion alone never substantiates a finding.
+// Audit pressure can persist after inspection. Only fresh complaints can
+// substantiate another finding, even at the mandatory closing audit.
+export function complaintFinding(g: Game) {
+  const last = g.audit.reports.at(-1);
+  const count = Math.min(
+    Math.floor(recentComplaints(g)),
+    g.complaints - (last?.complaints ?? 0),
+  );
+  const threshold = Math.ceil(2 * g.p.complaints);
+  return { count, threshold, excessive: count >= threshold };
+}
+
 export function auditChance(g: Game, scrutiny = caseModifier(g, "scrutiny")) {
   const attention = { Calm: 0.25, Watching: 2, Investigating: 4 }[mood(g)];
   const risk = (100 - g.ethics) / 50 + Math.min(2, g.press) + g.whistle;
@@ -101,6 +114,8 @@ export function inspectRecords(g: Game, final?: AuditReport["final"]) {
   const last = file.reports.at(-1);
   if (!final && last && g.day - last.day < (g.p.escalate * 365) / 12) return;
   if (!final && random(file) >= auditChance(g)) return;
+  const complaints = complaintFinding(g);
+  if (complaints.excessive) file.evidence.complaints = complaints.count;
   const found = Object.values(file.evidence).some((n) => n > 0);
   const warned = file.reports.some((r) => r.outcome === "Warning");
   // A final review covers the whole term, including days in earlier audits.

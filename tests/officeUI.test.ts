@@ -29,29 +29,16 @@ test("Country Actions confirms a purchase and an upgrade, and Investments opens 
     createElement(Actions, {
       g,
       site: location,
-      look: {
-        selected: whole ? { province: location.area } : location.id,
-        t: 29,
-        stat: "collision",
-        mode: "year",
-        extra: {
-          plains: false,
-          tracks: false,
-          hazards: false,
-          book: false,
-          rivals: false,
-          fraudsters: false,
-        },
-      },
-      collapsed: false,
-      toggle: () => {},
+      whole,
     });
   const ui = render(view());
   const click = (name: RegExp) =>
     fireEvent.click(ui.getByRole("button", { name }));
   const cash = g.cash;
   assert.equal(
-    ui.container.querySelectorAll('.actionRow[aria-expanded="true"]').length,
+    ui.container.querySelectorAll(
+      '[data-action="office"][aria-expanded="true"]',
+    ).length,
     0,
   );
   click(/Regional office/);

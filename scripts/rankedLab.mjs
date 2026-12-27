@@ -477,7 +477,7 @@ function play(job) {
       } else if (has("dev")) fillBacklog(g, "fair");
     }
     if (job.pricing === "research" && [0, 182].includes(g.day % 365))
-      reviewPrices(g, doIt, !has("noStudies"));
+      reviewPrices(g, doIt, !has("noStudies"), job.splitPricing);
     else if (has("annualPricing") && g.day % 365 === 1)
       indexPrices(g, opening, doIt);
     if (has("dev") && !g.rules.outageHelp)
@@ -721,6 +721,7 @@ for (const challenge of challenges) {
         name,
         lines: lines ?? "01234567",
         pricing,
+        splitPricing: strategy.splitPricing,
         roadmap,
         training,
         onlyKey,

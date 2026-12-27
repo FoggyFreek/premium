@@ -61,6 +61,8 @@ test("local sales bonuses cannot rescue low protection and existing buyers recon
     const g = create(42139, { ...p, cash: p.cash * 3 });
     act(g, { kind: "office", city: 0 });
     act(g, { kind: "staff", team: 0, delta: 1 });
+    // Keep the high-volume book operating through the second renewal season.
+    act(g, { kind: "staff", team: 1, delta: 4 });
     return g;
   }
   function sell(g: ReturnType<typeof launch>, cover: number, excess: number) {

@@ -157,11 +157,11 @@ export function Workforce() {
                   <Help label={department(i)}>
                     {tr(
                       [
-                        "Underwriters verify precautions on flagged policies, reducing claim frequency by 10%. Overflow goes to your weekly queue.",
+                        "Underwriters verify precautions on flagged policies, reducing claim frequency by 10%. Underwriters check the oldest applications that fit their remaining capacity first.",
                         "Settlement speed",
                         "Detects fraud and can investigate high-risk claims automatically.",
                         "Case hints, offers and maps",
-                        "Without customer service, complaints can build up every month, even when claims are paid on time. Staff help prevent complaints, build reputation and lower broker fees. Direct customers are also more likely to renew. A busy or inexperienced team may still receive complaints.",
+                        "Without customer service, complaints can build up every month, even when claims are paid on time. An effective team can halve the risk of complaints about overdue claims. Staff also build reputation, lower broker fees and help direct customers renew.",
                         "Compliance checks partner invoices and sales. It reduces partner commissions, complaints about delegated sales and the risk of regulatory action.",
                         "Each HR employee supports 20 staff. Skill and sick leave affect recruitment, retention, development and onboarding.",
                         "After {0} days on staff, each investment team member starts giving advice and helps make market forecasts more accurate.",
