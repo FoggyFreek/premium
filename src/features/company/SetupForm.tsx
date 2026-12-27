@@ -25,6 +25,7 @@ import { RankedGoal } from "./RankedGoal";
 import { LessonPicker } from "../../components/LessonPicker";
 import { translator } from "../../lib/i18n";
 import { logos, type CompanyLogo } from "../../config/logos";
+import { CompanyLogo as LogoPreview } from "../../components/CompanyLogo";
 import { LogoPicker } from "./LogoPicker";
 
 const tr = translator("company");
@@ -78,6 +79,7 @@ function Skyline({ level }: { level: number }) {
 export function SetupForm({ close }: { close: () => void }) {
   const g = useGame();
   const [name, setName] = useState(""),
+    [logoOpen, setLogoOpen] = useState(false),
     [logo, setLogo] = useState<CompanyLogo>(logos[0]),
     [years, setYears] = useState<number>(horizons[0]),
     [mode, setMode] = useState<"ranked" | "sandbox" | "tutorial">("ranked"),
@@ -132,26 +134,46 @@ export function SetupForm({ close }: { close: () => void }) {
       <h2>{tr("Found your company")}</h2>
       <div className="companyFields">
         {!tutorial && (
-          <label>
-            {tr("Company name")}
-            <input
-              required
-              maxLength={40}
-              pattern=".*\S.*"
-              onInvalid={(e) =>
-                e.currentTarget.setCustomValidity(tr("Enter a company name."))
-              }
-              onInput={(e) => e.currentTarget.setCustomValidity("")}
-              type="text"
-              placeholder={tr("Valdoria Mutual")}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
+          <div className="companyIdentity">
+            <button
+              type="button"
+              className="logoToggle"
+              aria-label={tr("Company logo")}
+              title={tr("Company logo")}
+              aria-expanded={logoOpen}
+              onClick={() => setLogoOpen(!logoOpen)}
+            >
+              <LogoPreview logo={logo} size={44} />
+            </button>
+            <label>
+              {tr("Company name")}
+              <input
+                required
+                maxLength={40}
+                pattern=".*\S.*"
+                onInvalid={(e) =>
+                  e.currentTarget.setCustomValidity(tr("Enter a company name."))
+                }
+                onInput={(e) => e.currentTarget.setCustomValidity("")}
+                type="text"
+                placeholder={tr("Valdoria Mutual")}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+          </div>
         )}
         <div>
           <span>{tr("Game mode")}</span>
           <div className="boardSwitch">
+            <button
+              type="button"
+              aria-pressed={tutorial}
+              onClick={() => setMode("tutorial")}
+            >
+              <GraduationCap size={16} />
+              {tr("Tutorial")}
+            </button>
             <button
               type="button"
               aria-pressed={mode === "ranked"}
@@ -168,19 +190,13 @@ export function SetupForm({ close }: { close: () => void }) {
               <FlaskConical size={16} />
               {tr("Sandbox")}
             </button>
-            <button
-              type="button"
-              aria-pressed={tutorial}
-              onClick={() => setMode("tutorial")}
-            >
-              <GraduationCap size={16} />
-              {tr("Tutorial")}
-            </button>
           </div>
         </div>
       </div>
       {tutorial && <LessonPicker close={close} />}
-      {!tutorial && <LogoPicker value={logo} onChange={setLogo} />}
+      {!tutorial && (
+        <LogoPicker open={logoOpen} value={logo} onChange={setLogo} />
+      )}
       {tutorial ? null : !custom ? (
         <>
           <div className="mandates">

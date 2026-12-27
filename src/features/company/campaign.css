@@ -9,6 +9,9 @@
   box-shadow: 0 28px 90px #020713aa;
   scrollbar-width: thin;
 }
+:where(.companyHub:has(.companyFields)) {
+  margin-block-start: 4dvh;
+}
 .companyHub::backdrop {
   background: #040b19c9;
   backdrop-filter: blur(5px);
@@ -90,7 +93,29 @@
 .companyDetail > * + * {
   margin-top: 20px;
 }
-.companyFields > label {
+.companyFields {
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.companyIdentity {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.logoToggle {
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid #394962;
+  background: #1d293e;
+}
+.logoToggle:hover,
+.logoToggle[aria-expanded="true"] {
+  border-color: var(--gold);
+}
+.companyIdentity > label {
+  min-width: 0;
   flex: 1;
 }
 .licenceOption,

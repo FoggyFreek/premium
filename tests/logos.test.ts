@@ -55,10 +55,15 @@ test("founding a company keeps the chosen logo and custom colors through a save"
     fireEvent.change(color(name), { target: { value } });
   const stag = logos.find((l) => l.id === "stag")!;
 
+  assert.equal(ui.queryByLabelText("Primary color"), null);
+  pick("Company logo");
   pick("Stag");
   assert.equal(color("Primary color").value, stag.colors[0]);
   assert.equal(color("Secondary color").value, stag.colors[1]);
   paint("Primary color", "#123456");
+  pick("Company logo");
+  assert.equal(ui.queryByLabelText("Secondary color"), null);
+  pick("Company logo");
   pick("Sun");
   assert.notEqual(color("Primary color").value, "#123456");
   pick("Stag");

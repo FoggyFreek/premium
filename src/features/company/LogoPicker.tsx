@@ -10,9 +10,11 @@ import { translator } from "../../lib/i18n";
 const tr = translator("company");
 
 export function LogoPicker({
+  open,
   value,
   onChange,
 }: {
+  open: boolean;
   value: Logo;
   onChange: (logo: Logo) => void;
 }) {
@@ -20,6 +22,7 @@ export function LogoPicker({
   const [edited, setEdited] = useState<Partial<Record<Logo["id"], LogoColors>>>(
     {},
   );
+  if (!open) return null;
   const preset = logos.find(({ id }) => id === value.id)!.colors;
   function recolor(colors: LogoColors) {
     setEdited({ ...edited, [value.id]: colors });
