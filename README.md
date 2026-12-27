@@ -46,7 +46,7 @@ Pick one of 12 two-color logos when you found a company. Each starts with its ow
 
 Finish the official term, earn premiums every year, keep active policies at the end and make a positive total underwriting profit before investments. The score adds investment results to underwriting profit and rounds once to cents. Even a negative score or one below target can qualify. Local boards group results by term and balance version. Earlier finishes win ties.
 
-To practise The Founder, select its ranked card, switch to **Sandbox** and click **Practice 3y challenge**. The practice button copies the selected seed and term. Sandbox keeps its own trading and capital rules. In development, **Ctrl+Shift+B** opens balance controls during an unfinished Sandbox run.
+To practise The Founder, select its ranked card, switch to **Sandbox** and click **Practice 3y challenge**. The practice button copies the selected seed and term and enables [ranked product licences](docs/PLAYING.md#product-licences). You can turn licences off again before starting. Sandbox keeps its own trading and capital rules. In development, **Ctrl+Shift+B** opens balance controls during an unfinished Sandbox run.
 
 ### Sharing scores with friends
 
@@ -146,15 +146,17 @@ node scripts/bench.mjs --years 15
 
 | Challenge | Years | Strategies | Official seed | Target | Reference | Full timeline |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| The Founder (default) | 3 | 36 | 36489 | €1M | `bench3-last.json` | `benchmark3.html` |
-| The CEO | 7 | 11 | 91 | €12M | `bench7-last.json` | `benchmark7.html` |
-| The Tycoon | 15 | 13 | 501 | €90M | `bench15-last.json` | `benchmark15.html` |
+| The Founder (default) | 3 | 40 | 36489 | €1M | `bench3-last.json` | `benchmark3.html` |
+| The CEO | 7 | 12 | 91 | €12M | `bench7-last.json` | `benchmark7.html` |
+| The Tycoon | 15 | 14 | 501 | €90M | `bench15-last.json` | `benchmark15.html` |
 
 Use `node scripts/bench.mjs --years 15 --keep --only "Integrated, none|cost watch|year 12"` to compare routine management with extra severity studies from year four and a response from year twelve. Both year-twelve strategies commission studies and call outside specialists only for breaches and ransomware. One also stops paid reviews while continuing partner renewals and negotiation.
 
 To refresh all three-year timelines on the official seed without changing the comparison reference, run `node scripts/bench.mjs --keep --seeds 1` and open `reports/benchmark3.html`. The report works offline in English and Dutch. Each strategy pairs financial results with staffing. Hover over a month to compare it across charts, or select one strategy and expand its yearly figures and events.
 
-Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The three-year benchmark includes these four and 34 more comparisons. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
+Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The three-year benchmark includes these four and 36 more comparisons. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
+
+Ranked bots launch the first two products in their list and add the rest in order as licences become available. Set `openingPair` to put two product indices first, as in **Licensed, car and bike** (`"02"`). Idle strategies take no further actions.
 
 Run `node --import tsx scripts/partnerOrigins.ts` to compare the first offers from all six sellers across seeds 1–50. The simulation checks each book against live rivals on the day it arrives. Run `node --import tsx scripts/partnerDemand.ts` to compare StudyGo sales and renewals across seven tariffs on the same seeds. Use `node scripts/bench.mjs --keep --only "Sales offices"` for three-year companies. **Sales offices, demand review** weighs projected renewals and applications against the estimated margin of each plan. **Sales offices everywhere** chooses plans from past combined ratios.
 

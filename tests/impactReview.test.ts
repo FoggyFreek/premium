@@ -18,6 +18,9 @@ test("decision trends stop at the selected quarter and show no invented baseline
   const { ImpactReview } = await import("../src/components/ImpactReview");
   game.impact.current.hazards[1] = hazardImpact("Storm Iris");
   const firstQuarter = render(createElement(ImpactReview, {}));
+  assert.equal(firstQuarter.container.childElementCount, 0);
+  game.impact.current.hazards[1].claims = 1;
+  firstQuarter.rerender(createElement(ImpactReview, {}));
   assert.match(firstQuarter.getByRole("article").textContent!, /Storm Iris/);
   assert.equal(firstQuarter.queryByRole("combobox"), null);
   firstQuarter.unmount();
@@ -43,8 +46,13 @@ test("decision trends stop at the selected quarter and show no invented baseline
     },
   }));
   game.impact.current.quarter = 3;
-  game.impact.current.hazards = { 6: hazardImpact("Storm Atlas") };
-  game.impact.history[2].hazards = { 1: hazardImpact("Theft wave") };
+  game.impact.current.hazards = {
+    6: { ...hazardImpact("Storm Atlas"), claims: 1 },
+    7: hazardImpact("Storm Ulf"),
+  };
+  game.impact.history[2].hazards = {
+    1: { ...hazardImpact("Theft wave"), claims: 2 },
+  };
   game.impact.history[0].hazards = {
     1: {
       ...hazardImpact("Storm Iris"),
@@ -54,9 +62,10 @@ test("decision trends stop at the selected quarter and show no invented baseline
       rep: -0.25,
     },
     2: { ...hazardImpact("The Val floods"), claims: 1, settled: 1, rep: 0.1 },
-    3: hazardImpact("Theft wave"),
-    4: hazardImpact("Wildfire near Highfold"),
-    5: hazardImpact("Motorway pile-up · Aurel"),
+    3: { ...hazardImpact("Theft wave"), prevented: 125 },
+    4: { ...hazardImpact("Wildfire near Highfold"), claims: 1 },
+    5: { ...hazardImpact("Motorway pile-up · Aurel"), claims: 2 },
+    6: hazardImpact("Epidemic"),
   };
   const { container, unmount, getByRole } = render(
     createElement(ImpactReview, {}),
@@ -71,9 +80,22 @@ test("decision trends stop at the selected quarter and show no invented baseline
     ["storm", "storm", "flood", "theft", "fire", "pileup", "theft"],
   );
   assert.match(events[0].textContent!, /Storm Atlas.*Q4 2025/);
-  assert.match(events[1].textContent!, /Storm.*1 openR-0\.25C2 \/ 3A3\.5/);
-  assert.match(events[2].textContent!, /floods.*HandledR\+0\.10C1 \/ 1A0\.0/);
-  assert.match(events[3].textContent!, /Theft wave.*No claimsR—C—A—/);
+  const stats = (card: Element) =>
+    Array.from(card.querySelectorAll("dd"), (dd) => dd.textContent);
+  assert.match(events[1].textContent!, /Storm.*1 open/);
+  assert.deepEqual(stats(events[1]), ["-0.25", "2 / 3", "3.5"]);
+  assert.match(events[2].textContent!, /floods.*Handled/);
+  assert.deepEqual(stats(events[2]), ["+0.10", "1 / 1", "0.0"]);
+  assert.ok(events[3].textContent!.includes(money(125, true) + " saved"));
+  assert.deepEqual(stats(events[3]), ["—", "—", "—"]);
+  assert.equal(
+    container.querySelectorAll(".eventEmblem svg").length,
+    events.length,
+  );
+  assert.equal(
+    events[5].querySelector(".eventName span")?.textContent,
+    "Aurel",
+  );
   assert.match(events[6].textContent!, /Theft wave.*Q1 2025/);
   assert.doesNotMatch(
     container.textContent!,
@@ -166,6 +188,48 @@ test("decision trends stop at the selected quarter and show no invented baseline
   assert.doesNotMatch(measures.container.textContent!, /Campaign spending/);
 });
 
+test("card finishes reflect scale, service and late settlements", async (t) => {
+  const window = createChartWindow();
+  t.after(() => window.close());
+  const { render, cleanup, fireEvent } = await import("@testing-library/react");
+  t.after(cleanup);
+  const { game } = await import("../src/stores/game");
+  const { ImpactReview } = await import("../src/components/ImpactReview");
+  const storm = {
+    ...hazardImpact("Storm Iris"),
+    claims: 1,
+    settled: 1,
+    gross: 24999,
+    rep: 0.05,
+  };
+  const pending = { ...storm, claims: 5, settled: 4 };
+  game.impact.current.hazards = {
+    1: storm,
+    2: { ...storm, prevented: 1 },
+    3: { ...storm, rep: -0.1 },
+    4: { ...storm, gross: 25000, days: game.p.late + 1 },
+    5: { ...storm, gross: 25000, rep: 0 },
+    6: { ...hazardImpact("Theft wave"), prevented: 25000 },
+    7: pending,
+  };
+  game.impact.history = [];
+  const ui = render(createElement(ImpactReview, {}));
+  const cards = ui.getAllByRole("article");
+  assert.deepEqual(
+    cards.map((card) => card.dataset.finish),
+    ["standard", "foil", "damaged", "damaged", "standard", "foil", "standard"],
+  );
+  pending.settled++;
+  ui.rerender(createElement(ImpactReview, {}));
+  assert.equal(cards[6].dataset.finish, "foil");
+  fireEvent.click(cards[6].querySelector("button")!);
+  assert.match(ui.getByRole("tooltip").textContent!, /Foil card/);
+  fireEvent.click(cards[6].querySelector("button")!);
+  fireEvent.click(cards[2].querySelector("button")!);
+  assert.match(ui.getByRole("tooltip").textContent!, /Damaged card/);
+  ui.unmount();
+});
+
 test("first-quarter cards survive the eight-quarter trend window and reloading", async (t) => {
   const window = createChartWindow();
   t.after(() => window.close());
@@ -183,6 +247,8 @@ test("first-quarter cards survive the eight-quarter trend window and reloading",
   assert.equal(first.quarter, 0);
   const event = Object.values(first.hazards)[0];
   assert.ok(event);
+  // This office-only replay has no policies. Give one disaster a prevention result.
+  event.prevented = 30000;
   const raw = serializeGame(played);
   for (const save of [raw, "lz:" + LZ.compressToUTF16(raw)]) {
     game.impact = deserializeGame(save).impact;
@@ -192,6 +258,8 @@ test("first-quarter cards survive the eight-quarter trend window and reloading",
     assert.equal(select.options[7].value, "2");
     fireEvent.change(select, { target: { value: "2" } });
     const oldest = ui.getAllByRole("article").at(-1)!;
+    assert.equal(ui.getAllByRole("article").length, 1);
+    assert.equal(oldest.dataset.finish, "foil");
     assert.ok(oldest.textContent!.includes(event.name));
     assert.match(oldest.textContent!, /Q1 2025/);
     ui.unmount();

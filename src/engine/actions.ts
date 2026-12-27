@@ -42,6 +42,7 @@ import { counterPartner, renewPartner } from "./partnerDeals";
 import { partnerPlans } from "./partnerReach";
 import { canAdjust, sign } from "./partners";
 import { issue, processOverflow, retireProduct } from "./policies";
+import { availableProducts, releaseProductLater } from "./productLicences";
 import { cost, news, recordInside, reput } from "./posting";
 import { schedule, stop } from "./prevention";
 import { elect } from "./reinsurance";
@@ -358,6 +359,7 @@ function updateProduct(g: Game, a: ActionOf<"product">): boolean {
   const { line } = a;
   let { value } = a;
   if (!Number.isInteger(line) || !world.lines[line]) return false;
+  if (value && !g.products[line] && availableProducts(g) <= 0) return false;
   if (value?.modules !== undefined) {
     if (!validSchedule(line, value) || value.excess >= g.p["sev" + line])
       return false;
@@ -367,7 +369,10 @@ function updateProduct(g: Game, a: ActionOf<"product">): boolean {
     !validLocalPrices(value.localPrices)
   )
     return false;
-  if (!value) retireProduct(g, line);
+  if (!value) {
+    if (g.products[line]) releaseProductLater(g);
+    retireProduct(g, line);
+  }
   let status = "Retired";
   if (value) status = g.products[line] ? "Terms updated" : "Now on sale";
   news(g, world.lines[line] + " · " + status);

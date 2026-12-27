@@ -49,7 +49,7 @@
 .claimImpact > :only-child {
   grid-column: 1 / -1;
 }
-@container (width < 740px) {
+@container (width < 944px) {
   .claimImpact {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -59,109 +59,353 @@
 }
 .eventCollection {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 174px), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 198px), 1fr));
+  gap: 18px;
 }
 .eventCard {
+  --foil: #c596ff;
+  --ink: #401b72;
+  --gilt: linear-gradient(
+    125deg,
+    #a57029,
+    #fff4bc 22%,
+    #b47830 46%,
+    #ffe6a0 78%,
+    #996027
+  );
   container-type: inline-size;
-  max-width: 246px;
-  --foil: #c49aff;
   position: relative;
-  padding: 6px;
-  border-radius: 14px;
-  border: 2px solid transparent;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  max-width: 264px;
+  padding: 8px 8px 0;
+  border: 5px solid #090a10;
+  border-radius: 15px;
   background:
-    linear-gradient(160deg, #212842 45%, #0c1424) padding-box,
+    repeating-radial-gradient(
+      ellipse at 50% 35%,
+      transparent 0 3px,
+      #ffffff1a 3px 4px
+    ),
     linear-gradient(
-        130deg,
-        var(--foil),
-        #fff6cf 20%,
-        #5a5770 44%,
-        var(--foil) 72%,
-        #fff6cf
-      )
-      border-box;
+      135deg,
+      var(--ink),
+      var(--foil) 25%,
+      var(--ink) 44%,
+      #100e1a 60%,
+      var(--ink) 78%,
+      var(--foil)
+    );
   box-shadow:
-    0 4px 10px #080c183d,
-    inset 0 0 0 2px #090f1c;
-  font-size: 13px;
+    inset 0 0 0 1px #ffedb9ad,
+    inset 0 0 0 3px #110b1b8c,
+    0 5px 10px #05091488;
 }
 .eventCard:has([data-kind="flood"]) {
-  --foil: #56e9d8;
+  --foil: #69efda;
+  --ink: #005451;
 }
 .eventCard:has([data-kind="theft"]) {
-  --foil: #ffcd60;
+  --foil: #ffce63;
+  --ink: #754305;
 }
 .eventCard:has([data-kind="fire"]) {
-  --foil: #ff853d;
+  --foil: #ff9951;
+  --ink: #8b280f;
 }
 .eventCard:has([data-kind="pileup"]) {
-  --foil: #8abfff;
+  --foil: #94ceff;
+  --ink: #174778;
 }
 .eventCard:has([data-kind="epidemic"]) {
-  --foil: #ff99b0;
+  --foil: #ff9caf;
+  --ink: #801d47;
 }
 .eventCard:is(:hover, :focus-within) {
-  box-shadow: 0 0 14px color-mix(in srgb, var(--foil) 32%, transparent);
+  box-shadow:
+    inset 0 0 0 1px #fff3bf,
+    0 0 16px color-mix(in srgb, var(--foil) 45%, transparent);
 }
-.eventCover {
-  position: relative;
-  border-radius: 8px 8px 2px 2px;
-  overflow: hidden;
-  background: #29364d;
-  border-bottom: 2px solid var(--foil);
+.eventName,
+.eventHeading,
+.eventCard dl {
+  border: 2px solid transparent;
+  box-shadow:
+    0 0 0 1px #160d0a,
+    0 2px 3px #0009;
 }
-.eventCover:not(:has(.eventArt)) {
-  aspect-ratio: 3 / 2;
+.eventName {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0 -2px;
+  padding: 4px 38px 4px 8px;
+  border-radius: 10px 20px 20px 3px;
+  color: #211628;
+  background:
+    linear-gradient(110deg, #fff7db, #fffdfa 38%, var(--foil)) padding-box,
+    var(--gilt) border-box;
+  overflow-wrap: anywhere;
 }
-.eventCover strong {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 30px 9px 8px;
-  background: linear-gradient(transparent, #070a16ed 66%);
+.eventName strong {
   font:
-    bold clamp(15px, 9cqi, 18px)/1.05 Georgia,
+    bold clamp(15px, 8.7cqi, 20px)/1.04 Georgia,
     serif;
-  color: white;
-  text-shadow: 0 1px 3px #000;
   text-wrap: balance;
+}
+.eventName span {
+  font-size: 11px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.eventEmblem {
+  grid-area: 1 / 1;
+  place-self: center end;
+  margin-right: -3px;
+  display: grid;
+  place-items: center;
+  width: 41px;
+  height: 41px;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  color: white;
+  background:
+    radial-gradient(circle at 38% 18%, var(--foil), var(--ink) 55%, #110b19)
+      padding-box,
+    var(--gilt) border-box;
+  box-shadow:
+    inset 0 0 0 1px #110a15,
+    0 0 0 1px #160d0a,
+    0 2px 4px #0009;
+}
+.eventEmblem svg {
+  width: 21px;
+  stroke-width: 2.3;
+  filter: drop-shadow(0 1px 1px #130a1b);
+}
+.eventCard .eventArt {
+  justify-self: stretch;
+  margin: 3px 2px;
+  border: 2px solid #19111d;
+  box-shadow: 0 0 0 1px #ffe2a0;
 }
 .eventHeading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 7px 6px;
-  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 5px 8px;
+  margin-inline: -2px;
+  border-radius: 4px 10px;
+  background:
+    linear-gradient(110deg, var(--ink), #100f19 70%) padding-box,
+    var(--gilt) border-box;
+  color: #fff5d8;
+  font-size: clamp(11px, 6cqi, 13px);
+  font-weight: 600;
 }
 .eventHeading b {
-  color: var(--foil);
-  letter-spacing: 0.6px;
+  white-space: nowrap;
 }
 .eventCard dl {
-  margin: 0;
-  display: grid;
-  grid-template-columns: 1fr 1.3fr 1fr;
-  background: #080f1caa;
+  margin: 3px 1px 0;
+  padding: 3px 8px;
+  color: #2b211b;
+  background:
+    radial-gradient(ellipse at 45% 25%, #fffdf1, #efe2c4 80%, #d7be92)
+      padding-box,
+    var(--gilt) border-box;
   border-radius: 3px 3px 8px 8px;
-  padding: 7px 0;
-  text-align: center;
+}
+.eventCard dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 4px 0;
+  gap: 3px;
 }
 .eventCard dl > div + div {
-  border-left: 1px solid var(--line);
+  border-top: 1px solid #73512642;
 }
 .eventCard dt {
-  display: inline-grid;
-  place-items: center;
-  background: linear-gradient(140deg, #fffacd, var(--foil) 65%);
-  color: #14182a;
-  border-radius: 50%;
-  width: 21px;
-  height: 21px;
-  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: clamp(11px, 6.2cqi, 13px);
+  font-weight: 500;
+}
+.eventCard dt svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.2;
+  color: var(--ink);
 }
 .eventCard dd {
-  margin: 4px 0 0;
-  font-weight: 700;
+  margin: 0 0 0 auto;
+  font:
+    700 clamp(14px, 7.6cqi, 17px)/1.15 "Space Grotesk",
+    sans-serif;
+}
+.eventCard dd.good {
+  color: #03614b;
+}
+.eventCard dd.bad {
+  color: #a02b1b;
+}
+.eventImprint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 -8px;
+  padding: 5px 30px 4px 10px;
+  border-radius: 0 0 9px 9px;
+  color: #f9dfa5;
+  background: linear-gradient(transparent, #090a10 40%);
+  font:
+    700 10px "Space Grotesk",
+    sans-serif;
+  letter-spacing: 1.6px;
+}
+.eventImprint img {
+  width: 13px;
+}
+.eventImprint::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--gilt);
+}
+.eventImprint svg {
+  order: 1;
+}
+.eventCard[data-finish="foil"] {
+  --gilt: linear-gradient(
+    125deg,
+    #ffe9a7,
+    #86fff3,
+    #fff,
+    #bba8ff,
+    #ffbadf,
+    #fff2a1,
+    #99fff4
+  );
+  border-color: transparent;
+  background:
+    repeating-linear-gradient(120deg, #fff2 0 1px, transparent 1px 4px)
+      padding-box,
+    linear-gradient(
+        135deg,
+        var(--ink),
+        var(--foil),
+        var(--ink) 44%,
+        #100e1a 65%,
+        var(--foil)
+      )
+      padding-box,
+    var(--gilt) border-box;
+  box-shadow:
+    inset 0 0 0 2px #19142c,
+    0 0 0 2px #060813,
+    0 0 16px #91eaff70;
+}
+.eventCard[data-finish="foil"] .eventArt::after,
+.eventCard[data-finish="foil"]::after,
+.eventCard[data-finish="damaged"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.eventCard[data-finish="foil"] .eventArt::after {
+  background:
+    url("./sparkles.svg") center / 100% 100%,
+    repeating-linear-gradient(
+      115deg,
+      #ff71be66,
+      #947bff59 12%,
+      #69fff565 24%,
+      #fff8ac4d 36%,
+      #ff71be66 48%
+    );
+  mix-blend-mode: screen;
+}
+.eventCard[data-finish="foil"]::after {
+  background: linear-gradient(
+      115deg,
+      transparent 40%,
+      #77ffe440 46%,
+      #fff9 49%,
+      #ebbaff55 51%,
+      transparent 57%
+    )
+    100% 0 / 320% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eventCard[data-finish="foil"]:is(:hover, :focus-within)::after {
+    transition: background-position 1s ease-in-out;
+    background-position: 0 0;
+  }
+}
+.eventCard[data-finish="damaged"] {
+  --gilt: linear-gradient(125deg, #784c35, #d6b780, #553326, #a87b4e);
+  border-color: #3a241c;
+  clip-path: polygon(
+    0 3%,
+    5% 0,
+    68% 0,
+    69% 1%,
+    72% 0,
+    98% 0,
+    100% 3%,
+    100% 40%,
+    97% 42%,
+    100% 42%,
+    99% 54%,
+    100% 55%,
+    100% 95%,
+    94% 100%,
+    33% 100%,
+    30% 99%,
+    29% 100%,
+    2% 100%,
+    0 97%,
+    0 79%,
+    3% 77%,
+    1% 77%,
+    0 74%,
+    0 28%,
+    4% 26%,
+    0 26%
+  );
+}
+.eventCard[data-finish="damaged"] .eventArt {
+  filter: sepia(0.48) saturate(0.65);
+}
+.eventCard[data-finish="damaged"]::after {
+  inset: -5px;
+  background: url("./wear.svg") center / 100% 100%;
+  box-shadow:
+    inset 0 0 8px 3px #241106cc,
+    inset 0 0 23px 4px #71310694;
+}
+.eventCard[data-finish="damaged"] .eventHeading .good {
+  color: #ffb79b;
+}
+.eventCard[data-finish="damaged"] .eventImprint svg {
+  color: #ff9879;
+}
+.eventCard[data-finish="damaged"] .eventImprint {
+  padding-right: 64px;
+}
+.eventCard[data-finish="damaged"] button.gameHelp {
+  padding-right: 42px;
+  z-index: 1;
 }
 .eventCard button.gameHelp {
   position: absolute;
@@ -169,16 +413,33 @@
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: flex-end;
-  padding: 11px;
+  padding: 4px 8px;
   cursor: help;
-  color: white;
+  color: #ffe4ab;
   background: transparent;
 }
-.eventCard .gameHelp svg {
-  background: #0a1023bb;
-  border-radius: 50%;
+.eventDetails {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+}
+.eventDetails b {
+  text-align: right;
+}
+.eventDetails span {
+  grid-column: 1 / -1;
+}
+.eventCondition {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  color: #ffdf97;
+}
+.eventDetails strong,
+.eventDetails strong + b {
+  color: var(--gold);
 }
 .impactHeadline {
   display: block;

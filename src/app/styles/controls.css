@@ -79,7 +79,7 @@
   font-size: 17px;
   margin-bottom: 6px;
 }
-.responseOptions button {
+.responseOptions > button {
   display: flex;
   width: 100%;
   justify-content: space-between;
@@ -92,13 +92,13 @@
   border-radius: 5px;
   padding: 10px;
 }
-.responseOptions button:hover {
+.responseOptions > button:hover {
   background: #8496ac26;
 }
 .responseOptions small {
   white-space: nowrap;
 }
-.dailyPaper .responseOptions button {
+.dailyPaper .responseOptions > button {
   border-color: #746a56;
 }
 .dailyPaper .emergency {

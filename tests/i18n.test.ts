@@ -110,6 +110,10 @@ test("Dutch uses local insurance vocabulary, units and nested saved text", (t) =
   setLanguage("nl");
   assert.equal(insurance("Cover"), "Dekking");
   assert.equal(
+    insurance("Regulator approves up to 3 direct products"),
+    "Toezichthouder geeft toestemming voor maximaal 3 directe producten",
+  );
+  assert.equal(
     company(
       "Over the last three published years, travel risk in this province was 18% above its historical average. Review your regional prices.",
     ),

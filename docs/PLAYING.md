@@ -86,6 +86,20 @@ With products on sale, expand **Estimate return and workload**. Compare extra po
 
 ## Products and claims
 
+### Product licences
+
+Ranked starts with room for any two direct products. In **Products & pricing**, check the licence bar for the next limit, qualifying policies and solvency. You can compare every product and edit an existing tariff even when there is no room to launch another product.
+
+At the end of each day the regulator checks for **at least 125% solvency** and counts active policies with at least **365 consecutive days of direct cover**. Continuous renewals keep their age. Partner portfolios need no slot and do not count toward the threshold. A policy that moves from a partner to your own product starts its direct year on the transfer date.
+
+| Direct products allowed | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Qualifying policies | 0 | 750 | 3,000 | 10,000 | 20,000 | 35,000 | 50,000 |
+
+You keep the highest limit earned. Retiring a product ends its direct policies immediately and frees its slot after 90 days. There is no fee or requirement to fill a new slot.
+
+Sandbox starts unrestricted. Turn on **Apply ranked product licences** when founding the company to use these rules. **Practice** turns them on automatically. You can switch them off again before choosing headquarters.
+
 ### Running a liability specialist
 
 You can stay entirely in liability. Start with a direct policy and evaluate LexAid separately. Highfold can deliver a small IT programme quickly. Saltmere saves on overhead. Check the published history of property damage and personal accidents, then revisit the price by province as reported claims accumulate. If injuries drive the losses, compare **Early Resolution Helpline** with **A Safer Home for Visitors** in Campaigns.

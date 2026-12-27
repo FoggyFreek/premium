@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 140" fill="white">
+  <defs>
+    <radialGradient id="glint">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#93faff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="star">
+      <circle r="16" fill="url(#glint)"/>
+      <path d="M0-15Q1-1 11 0Q1 1 0 15Q-1 1-11 0Q-1-1 0-15"/>
+    </g>
+  </defs>
+  <use href="#star" transform="translate(24 37)"/>
+  <use href="#star" transform="translate(38 23) scale(.5)"/>
+  <use href="#star" transform="translate(65 112) scale(.55)"/>
+  <use href="#star" transform="translate(139 18) scale(.55)"/>
+  <use href="#star" transform="translate(188 54) scale(.45)"/>
+  <use href="#star" transform="translate(169 104) scale(1.25)"/>
+  <use href="#star" transform="translate(188 89) scale(.6)"/>
+  <use href="#star" transform="translate(144 123) scale(.4)"/>
+</svg>

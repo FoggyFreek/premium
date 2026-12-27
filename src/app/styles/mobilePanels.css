@@ -203,7 +203,7 @@
 .dialog > h3 {
   overflow-wrap: anywhere;
 }
-.responseOptions button {
+.responseOptions > button {
   min-height: 46px;
 }
 .dailyPaper .paperActions button {

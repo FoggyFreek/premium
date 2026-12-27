@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Help } from "../../components/Help";
 import { balance, defaults, type Params } from "../../engine/model";
+import { initialProducts } from "../../engine/productLicences";
 import {
   challenges,
   rankedSeed,
@@ -81,6 +82,7 @@ export function SetupForm({ close }: { close: () => void }) {
     [seed, setSeed] = useState(g.seed),
     [sandboxYears, setSandboxYears] = useState(5),
     [settings, setSettings] = useState<Params>({}),
+    [productLicences, setProductLicences] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [confirm, ask] = useState(false);
@@ -108,6 +110,7 @@ export function SetupForm({ close }: { close: () => void }) {
               years: length,
               mode: custom ? "sandbox" : "ranked",
               settings,
+              productLicences: custom && productLicences,
             },
             seed,
           );
@@ -246,6 +249,7 @@ export function SetupForm({ close }: { close: () => void }) {
                 setSeed(challenge.seed);
                 setSandboxYears(years);
                 setSettings({});
+                setProductLicences(true);
               }}
             >
               {tr("Practice {0}y challenge", years)}
@@ -260,6 +264,26 @@ export function SetupForm({ close }: { close: () => void }) {
                 {tr(k)}
               </button>
             ))}
+          </div>
+          <div className="licenceOption">
+            <label>
+              <input
+                type="checkbox"
+                checked={productLicences}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setProductLicences(checked);
+                  if (checked && settings.products > initialProducts)
+                    setSettings({ ...settings, products: initialProducts });
+                }}
+              />
+              {tr("Apply ranked product licences")}
+            </label>
+            <Help label={tr("Product licence")}>
+              {tr(
+                "Start with two product slots. Leave this off to launch all eight products immediately.",
+              )}
+            </Help>
           </div>
           <div className="boardInputs">
             <label>
@@ -292,7 +316,11 @@ export function SetupForm({ close }: { close: () => void }) {
                   <input
                     type="number"
                     min={min}
-                    max={max}
+                    max={
+                      productLicences && k === "products"
+                        ? initialProducts
+                        : max
+                    }
                     required
                     step={["products", "capacity"].includes(k) ? 1 : "any"}
                     value={

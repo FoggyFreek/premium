@@ -10,6 +10,7 @@ import { openCompletedOffices } from "./offices";
 import { advanceOffers } from "./partnerAnalysis";
 import { lapseOffers, partnerSettlements } from "./partners";
 import { processOverflow } from "./policies";
+import { reviewProductLicence } from "./productLicences";
 import { collectPremiums, fadeReputation, recordInside } from "./posting";
 import { closePrevention } from "./prevention";
 import { reviewConduct } from "./regulation";
@@ -73,5 +74,8 @@ export function tick(g: Game) {
   }
   closePrevention(g);
   closeAccounts(g, dayOfYear);
-  if (!g.ending) openCompletedOffices(g);
+  if (!g.ending) {
+    openCompletedOffices(g);
+    reviewProductLicence(g);
+  }
 }

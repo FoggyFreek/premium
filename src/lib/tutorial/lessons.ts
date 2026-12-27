@@ -15,6 +15,7 @@ import { blank, monthOf } from "../../engine/analytics";
 import { initiative } from "../../engine/initiatives";
 import { defaultPlan, weatherPlan, type Plan } from "../../engine/prevention";
 import { schedule } from "../../engine/coverage";
+import { initialProducts } from "../../engine/productLicences";
 import { regionalAdvice } from "../../engine/analystAdvice";
 import { weatherForecast } from "../../engine/weather";
 import { disrupt } from "../../engine/systems";
@@ -280,8 +281,15 @@ export const chapters: Chapter[] = [
         consequence:
           "Launching lets customers buy cover. Each new policy earns premium over time and puts you on the hook for claims.",
         stats: ["policies", "capital"],
-        build: () =>
-          company(11, City.Aurel, { Underwriting: 1, Claims: 1, Service: 1 }),
+        build: () => {
+          const g = company(11, City.Aurel, {
+            Underwriting: 1,
+            Claims: 1,
+            Service: 1,
+          });
+          g.productLicence = { limit: initialProducts, releases: [] };
+          return g;
+        },
         compare: {
           metric: "policies",
           days: 120,
@@ -289,6 +297,13 @@ export const chapters: Chapter[] = [
           with: "Car insurance on sale",
         },
         steps: [
+          {
+            title: "Check your product licence",
+            text: "You can launch two products. For a third, keep 750 direct policies active for at least a year and reach 125% solvency.",
+            screen: Screen.Products,
+            target: ".licenceStatus",
+            visit: true,
+          },
           {
             title: "Read the launch research",
             text: "Open Launch research. Before we set a price, let’s see what competitors charge for car insurance.",

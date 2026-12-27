@@ -1,12 +1,24 @@
 import { usePhone } from "../../components/usePhone";
 import { ImpactReview } from "../../components/ImpactReview";
+import { Help } from "../../components/Help";
+import { LockKeyhole, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { LaunchResearch } from "./LaunchResearch";
 import { ProductPerformance } from "./ProductPerformance";
 import { lineResults } from "../../engine/performance";
 import { dispatch, productFocus, useGame } from "../../stores/game";
-import { money, pct, grouped } from "../../lib/format";
-import { world } from "../../engine/model";
+import { date, money, pct, grouped } from "../../lib/format";
+import { ratio, world } from "../../engine/model";
+import {
+  availableProducts,
+  initialProducts,
+  licenceReleaseDays,
+  licenceSolvency,
+  licenceVolumes,
+  licensingEnabled,
+  matureDirectPolicies,
+  productLimit,
+} from "../../engine/productLicences";
 import { lineIcons } from "../../components/lineIcons";
 import { Editor } from "./Editor";
 import { translator } from "../../lib/i18n";
@@ -17,6 +29,57 @@ const views = [
   ["Launch research", "Research"],
   ["Performance & loyalty", "Results"],
 ];
+
+function ProductLicence() {
+  const g = useGame();
+  if (!licensingEnabled(g)) return null;
+  const limit = productLimit(g);
+  const next = licenceVolumes[limit - initialProducts];
+  const release = g.productLicence?.releases[0];
+  const mature = next ? matureDirectPolicies(g) : 0;
+  const solvency = ratio(g);
+  return (
+    <div className="licenceStatus" id="product-licence">
+      <strong>
+        <ShieldCheck size={17} />
+        {tr("Product licence")} {g.products.filter(Boolean).length}/{limit}
+      </strong>
+      {next && (
+        <>
+          <span>
+            {tr("Next")} <b>{limit + 1}</b>
+          </span>
+          <span>
+            {tr("Policies ≥ 1 year")}{" "}
+            <b className={mature >= next ? "good" : ""}>
+              {grouped(mature)} / {grouped(next)}
+            </b>
+          </span>
+          <span>
+            {tr("Solvency")}{" "}
+            <b className={solvency >= licenceSolvency ? "good" : "amber"}>
+              {pct(solvency)} / {licenceSolvency}%
+            </b>
+          </span>
+        </>
+      )}
+      {release !== undefined && (
+        <span className="amber">{tr("Slot available {0}", date(release))}</span>
+      )}
+      <Help label={tr("Product licence")}>
+        {tr(
+          "The regulator checks solvency and active direct policies every day. Each policy must have stayed with you directly for 365 days. Partner cover does not count. You keep every licence you earn.",
+        )}
+        <br />
+        {licenceVolumes.map((n, i) => (
+          <span key={n} className="licenceLevel">
+            {tr("{0} products", initialProducts + i + 1)} <b>{grouped(n)}</b>
+          </span>
+        ))}
+      </Help>
+    </div>
+  );
+}
 
 function RetireProduct({ line }: { line: number }) {
   const g = useGame();
@@ -44,6 +107,9 @@ function RetireProduct({ line }: { line: number }) {
         <p id="retire-terms">
           {tr(
             "Direct policies and pending direct applications end immediately. Partner policies stay in force.",
+          )}
+          {licensingEnabled(g) && (
+            <> {tr("Slot available {0}", date(g.day + licenceReleaseDays))}</>
           )}
         </p>
         <div className="actions">
@@ -89,6 +155,7 @@ export function Products() {
   }, [productFocus]);
   const performance = viewName === "Performance & loyalty";
   const rows = lineResults(g);
+  const full = availableProducts(g) <= 0;
   const SelectedIcon = lineIcons[line];
   function resetPage() {
     const page = bar.current?.closest(".page");
@@ -139,7 +206,15 @@ export function Products() {
                   </p>
                 )}
               </span>
-              <b>{x ? money(x.base) : "+"}</b>
+              <b>
+                {x ? (
+                  money(x.base)
+                ) : full ? (
+                  <LockKeyhole size={15} aria-hidden="true" />
+                ) : (
+                  "+"
+                )}
+              </b>
             </button>
           );
         })}
@@ -182,6 +257,7 @@ export function Products() {
         </div>
         {!phone && retire}
       </div>
+      <ProductLicence />
       {performance && <ProductPerformance line={line} pick={pick} />}
       {viewName === "Launch research" && (
         <LaunchResearch

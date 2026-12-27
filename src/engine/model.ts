@@ -24,6 +24,7 @@ import type { BidCuts } from "./partnerDeals";
 import type { PartnerPlan } from "./partnerReach";
 import { createOffers } from "./partners";
 import { createPolicyBook } from "./policies";
+import type { ProductLicence } from "./productLicences";
 import type {
   Plan,
   Run as PreventionRun,
@@ -290,6 +291,7 @@ export type ActionOf<K extends Action["kind"]> = Extract<Action, { kind: K }>;
 
 type Headline = { day: number; headline: string; interview?: number };
 export type Campaign = {
+  productLicences?: boolean;
   id: string;
   name: string;
   mode: "ranked" | "sandbox";
@@ -341,6 +343,7 @@ export function create(seed: number, params = defaults) {
     ring: false,
 
     products: world.lines.map(() => null as Product | null),
+    productLicence: undefined as ProductLicence | undefined,
     rivals: [1.03, 0.97].map((m) =>
       world.lines.map((_, i) => marketBase(p, seed, i, 0) * m),
     ),

@@ -149,6 +149,34 @@
 .productBar > .danger {
   margin-left: auto;
 }
+.licenceStatus,
+.licenceStatus strong,
+.licenceLevel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.licenceStatus {
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  background: var(--panel);
+  border: 1px solid #394962;
+  border-radius: 7px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.licenceStatus strong {
+  color: var(--gold);
+}
+.licenceStatus .gameHelp {
+  margin-left: auto;
+}
+.licenceLevel {
+  justify-content: space-between;
+  margin-top: 3px;
+}
 .retireProduct .actions {
   justify-content: flex-end;
 }

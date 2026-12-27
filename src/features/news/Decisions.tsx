@@ -1,8 +1,9 @@
-import { numberLocale } from "../../lib/i18n";
 import { useState } from "react";
 import { Clock, ChevronUp, ChevronDown, Repeat2 } from "lucide-react";
-import { events, type Card } from "../../engine/model";
+import { events, type Active, type Card, type Game } from "../../engine/model";
 import { MuteMessage } from "../../components/EventMessages";
+import { Help } from "../../components/Help";
+import { Metrics } from "../../components/Metrics";
 import { useMutedMessages } from "../../stores/messages";
 import { dispatch, reviewing, reviewRequest, useGame } from "../../stores/game";
 import { money, grouped } from "../../lib/format";
@@ -10,6 +11,71 @@ import { hazardLines } from "../../engine/localRisk";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("news");
+
+function DisasterImpact({
+  g,
+  event,
+  day,
+}: {
+  g: Game;
+  event: Active;
+  day: number;
+}) {
+  const { hazard, sites } = event;
+  if (hazard === undefined) return null;
+  const lines = hazardLines(event.kind);
+  const exposed = g.book.reduce((n, id) => {
+    const a = g.agents[id];
+    return (
+      n + (lines.includes(a.line) && sites?.includes(a.site) ? a.count : 0)
+    );
+  }, 0);
+  const impact = [g.impact.current, ...g.impact.history].find(
+    (period) => period.hazards[hazard],
+  )?.hazards[hazard];
+  // Claims stay with the treaty in force when the event started.
+  const treaty = g.reinsurance.years[Math.floor((day - 1) / 365)];
+  return (
+    <>
+      <Metrics
+        items={[
+          [tr("Exposed policies"), grouped(exposed)],
+          [tr("Claims in queue"), grouped(g.queue.length)],
+          [tr("Claims reported"), grouped(impact?.claims ?? 0)],
+          [tr("Gross claims"), money(impact?.gross ?? 0)],
+        ]}
+      />
+      {treaty && (
+        <Metrics
+          items={[
+            !!treaty.xl && [
+              tr("Event XL retention"),
+              <>
+                {money(treaty.xlRetention)}
+                <Help label={tr("Event XL retention")}>
+                  {tr(
+                    "All covered claims from this event share one retention.",
+                  )}
+                </Help>
+              </>,
+            ],
+            !!treaty.stop && [
+              tr("Stop-loss retention"),
+              <>
+                {money(treaty.stopRetention)}
+                <Help label={tr("Stop-loss retention")}>
+                  {tr(
+                    "Stop-loss applies to covered losses above the annual retention.",
+                  )}
+                </Help>
+              </>,
+            ],
+          ]}
+        />
+      )}
+    </>
+  );
+}
 
 export function ResponseOptions({ card }: { card: Card }) {
   const g = useGame();
@@ -20,22 +86,6 @@ export function ResponseOptions({ card }: { card: Card }) {
     card.hazard === undefined
       ? undefined
       : g.active.find((e) => e.hazard === card.hazard);
-  const lines = event ? hazardLines(event.kind) : [];
-  const incident =
-    event?.incident && event.hazard !== undefined
-      ? [g.impact.current, ...g.impact.history].find(
-          (period) => period.hazards[event.hazard!] !== undefined,
-        )?.hazards[event.hazard]
-      : undefined;
-  const exposed =
-    event &&
-    g.book.reduce((n, id) => {
-      const a = g.agents[id];
-      return (
-        n +
-        (lines.includes(a.line) && event.sites?.includes(a.site) ? a.count : 0)
-      );
-    }, 0);
   return (
     <div className="responseOptions">
       {!spec.emergency && !muted && (
@@ -50,24 +100,19 @@ export function ResponseOptions({ card }: { card: Card }) {
       )}
       {event && (
         <>
-          <strong>
-            {exposed?.toLocaleString(numberLocale())} {tr("policies exposed ·")}{" "}
-            {g.queue.length} {tr("claims in queue")}
-          </strong>
-          {incident && (
-            <p>
-              {grouped(incident.claims)} {tr("claims filed together ·")}{" "}
-              {money(incident.gross)}{" "}
-              {tr("gross. Event XL groups them under one retention.")}
-            </p>
-          )}
+          <DisasterImpact g={g} event={event} day={card.day} />
           {event.end > g.day + 1 && (
             <button
               onClick={() => dispatch({ kind: "reinforce", id: card.id })}
             >
-              {tr("Add a handler · +")}
-              {g.p.capacity} {tr("cases/day for")} {event.end - g.day - 1}{" "}
-              {tr("days")}
+              {tr("Add a handler")}
+              <span>
+                {tr(
+                  "+{0} cases/day for {1}d",
+                  g.p.capacity,
+                  event.end - g.day - 1,
+                )}
+              </span>
               <small>
                 {tr("Cost")} {money(g.p.responseCost * spec.impact, true)}
               </small>

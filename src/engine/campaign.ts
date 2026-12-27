@@ -3,6 +3,7 @@ import { horizons, rankedSeed } from "../config/challenges";
 import type { CompanyLogo } from "../config/logos";
 import { type Params, defaults, balance } from "./core";
 import { totals, capital, invested, required, ratio } from "./state";
+import { initialProducts } from "./productLicences";
 export { totals } from "./state";
 export { challenges, horizons, rankedSeed } from "../config/challenges";
 
@@ -54,6 +55,7 @@ export const extremes: Record<string, Params> = {
 };
 
 export type Setup = {
+  productLicences?: boolean;
   name: string;
   years: number;
   mode: "ranked" | "sandbox";
@@ -85,8 +87,11 @@ export function startCompany(setup: Setup, seed: number, id: string) {
         throw Error("Invalid value for " + k);
       params[k] = value;
     }
+  const limited = mode === "sandbox" && setup.productLicences === true;
+  if (limited) params.products = Math.min(params.products, initialProducts);
   const game = create(seed, params);
   game.campaign = {
+    ...(limited && { productLicences: true }),
     id,
     mode,
     years,
@@ -121,7 +126,9 @@ export function result(g: Game) {
       ? c.mode === "sandbox"
         ? "Sandbox"
         : "Other ruleset"
-      : g.period !== c.years || g.reports.length !== c.years || g.reports.some(r => !(r.premium > 0))
+      : g.period !== c.years ||
+          g.reports.length !== c.years ||
+          g.reports.some((r) => !(r.premium > 0))
         ? "Earn premiums every year"
         : !g.policies
           ? "No active policies at finish"

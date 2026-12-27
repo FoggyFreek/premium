@@ -4,6 +4,7 @@ import { challenges, startCompany, result } from "../src/engine/campaign.ts";
 import { eventLog } from "./eventLog.mjs";
 import { tracer } from "./timeline/trace.ts";
 import { prices } from "../src/engine/reinsurance.ts";
+import { productLimit } from "../src/engine/productLicences.ts";
 import { benchmarks, benchmarkRuns, treatyMatrix } from "./benchStrategies.mjs";
 import {
   historyFour,
@@ -347,14 +348,22 @@ function play(job) {
   if (job.legal) doIt({ kind: "rule", key: "legal", value: job.legal });
   const areas = [0, 1, 3, 2].filter((area) => area !== city);
   let built = 0;
-  const lines = job.lines === "historyFour" ? historyFour(g) : job.lines;
-  for (const line of [...lines].map(Number)) {
+  const catalogue = job.lines === "historyFour" ? historyFour(g) : job.lines;
+  const lines = [...new Set((job.openingPair ?? "") + catalogue)].join("");
+  const opening = [];
+  let launched = 0;
+  function launchNext() {
+    const line = Number(lines[launched]);
     const value = job.pricing ? schedule(g.p, line) : standard(g.p, line);
     value.base = Math.round((value.base * price) / 100);
     value.cover = cover / 100;
     value.excess += extra;
-    doIt({ kind: "product", line, value });
+    if (!doIt({ kind: "product", line, value }))
+      throw Error("Invalid product launch");
+    opening[line] = value.base;
+    launched++;
   }
+  while (launched < Math.min(lines.length, productLimit(g))) launchNext();
   for (const key of job.rules ?? []) doIt({ kind: "rule", key, value: 1 });
   if (has("screen")) {
     doIt({ kind: "rule", key: "fraudRecord", value: 2 });
@@ -371,7 +380,6 @@ function play(job) {
     worstDay = 0,
     net = 0;
   const trace = job.timeline ? tracer(g) : undefined;
-  const opening = g.products.map((x) => x?.base);
   const manageDay = ((job.manageFrom ?? 4) - 1) * 365;
   while (!g.ending) {
     if (job.idle) {
@@ -379,6 +387,23 @@ function play(job) {
       trace?.day();
       min = Math.min(min, ratio(g));
       continue;
+    }
+    if (launched < Math.min(lines.length, productLimit(g))) {
+      const first = launched;
+      while (launched < Math.min(lines.length, productLimit(g))) launchNext();
+      if (job.pricing === "research" && ![0, 182].includes(g.day % 365))
+        reviewPrices(
+          g,
+          (a) => {
+            if (
+              a.kind === "product" &&
+              lines.slice(first, launched).includes(String(a.line))
+            )
+              doIt(a);
+          },
+          false,
+          job.splitPricing,
+        );
     }
     if (g.day === manageDay && job.outageHelp)
       doIt({ kind: "rule", key: "outageHelp", value: job.outageHelp });
@@ -603,6 +628,7 @@ function play(job) {
   return {
     ...job,
     lines,
+    launched,
     built,
     timeline: trace?.done(),
     levels: g.offices.map((o, i) => (i === g.office ? 3 : o.level)),
@@ -709,6 +735,7 @@ for (const challenge of challenges) {
       jobs.push({
         ...base,
         ...run,
+        openingPair: strategy.openingPair,
         reinsurance: strategy.reinsurance,
         strategy: strategy.trading,
         idle: strategy.idle,

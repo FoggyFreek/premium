@@ -16,6 +16,9 @@ const referenceValues = [
 
 export const liabilityLine = 7;
 export type Contract = Product & {
+  // First direct term after migrating from a partner. The next anniversary
+  // completes a full direct year, so later terms can use the original join date.
+  directSince?: number;
   screening?: Screening;
   insuredValue?: number;
   travelValues?: { tripsPerYear: number; trip: number; baggage: number };

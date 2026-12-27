@@ -372,7 +372,7 @@ export function DailyPaper({
                   pending.length,
                 )}
               </strong>
-              <h2>{tr(current.title)}</h2>
+              <h2 tabIndex={-1}>{tr(current.title)}</h2>
               <p>{tr(events.cards[current.type].body)}</p>
               {hint}
               <ResponseOptions card={current} />

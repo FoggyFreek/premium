@@ -1525,3 +1525,19 @@ Run `node --import tsx scripts/claimPuzzles.ts --runs 12 --years 5` with the sam
 | --- | ---: | ---: | ---: |
 | Fraud interviews | 63 → 34 | 1.22 → 0.65 | 0.02 → 0.45 |
 | Coverage reviews | 37 → 21 | 0.72 → 0.40 | 1.73 → 2.20 |
+
+## 0.85.0 — Ranked product licences
+
+Ranked companies can launch any two direct products at opening. The regulator permanently raises the limit to three through eight at 750, 3,000, 10,000, 20,000, 35,000 and 50,000 active direct policies with 365 days of continuous direct cover. Each approval requires at least 125% solvency at daily close. Retiring a product holds its slot for 90 days. Partner books stay independent. The ranked targets are unchanged.
+
+Run `node scripts/bench.mjs --keep --years 3 --seeds 4 --only "History four, research|Integrated, none"` on 0.84.0 and add `|Licensed, car` inside the filter on 0.85.0. The Founder seeds are 36489, 2654472250, 1013940715 and 3668376476. The bots launch queued products in order as licences become available. Medians include early exits. Hits require a qualifying business and €1M net profit.
+
+| Strategy | Median net €M, 0.84 → 0.85 | Median underwriting €M | Hits |
+| --- | ---: | ---: | ---: |
+| HQ only | −0.54 → −0.15 | −1.08 → −0.91 | 0/4 → 0/4 |
+| History four, research | 3.23 → 1.17 | 2.05 → 0.20 | 3/4 → 1/4 |
+| History four, research by settlement | 3.17 → 1.29 | 2.17 → 0.19 | 4/4 → 2/4 |
+| Integrated, none | 0.10 → 1.37 | −0.88 → 0.90 | 0/4 → 3/4 |
+| Licensed, car and bike (new) | 2.27 | 1.41 | 4/4 |
+
+Both history strategies lost underwriting profit in this small sample. The integrated strategy improved. Car and bike reached five products on the official seed. Four seeds give an initial check of the new rules, with too little evidence to rank the opening pairs.

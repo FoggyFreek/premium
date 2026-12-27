@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 350" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="fold" x2="1" y2="1">
+      <stop stop-color="#322114"/>
+      <stop offset=".45" stop-color="#b58a62"/>
+      <stop offset="1" stop-color="#fff1cb"/>
+    </linearGradient>
+    <path id="crease" d="M0 94 18 86 31 90 55 80 46 86 70 95 43 88 32 93 17 89ZM35 90l9 12-1 9 9 6-7-7 1-9ZM220 147l-24 10-13 18-21-1-14 8 15-6 21 2 14-18ZM197 158l-12-3-15-16 13 18ZM0 274l9-10 5 1 6-7-5 10-5-1ZM150 0l6 17-3 15 1-15Z"/>
+  </defs>
+  <path stroke="#e9c694" stroke-width="2" opacity=".8" d="M2 32V10L13 2h41m129 0h26l9 9v43M2 178v22m216 74v26M1 309v29l11 10h49m99 0h42l16-18v-14"/>
+  <use href="#crease" fill="#331b13" opacity=".85" transform="translate(0 1.5)"/>
+  <use href="#crease" fill="#efdbb9" opacity=".94"/>
+  <path stroke="#ffedce" opacity=".72" d="M8 153l41-45m-26 24 16-21m-33 2 9-13m120 86 76-91m-68 100 59-78m-49 57 29-34m-107-28 60-47m-51 41 34-28m46 253 54-57M3 327l13-16m185-43 13-38"/>
+  <path fill="#1e0f0b" opacity=".75" d="M-1 29 32 0H0ZM220 300l-44 50h44Z"/>
+  <path fill="url(#fold)" d="M0 25 27 0 20 18ZM220 304l-39 46 7-32Z"/>
+  <path stroke="#ffffea" d="m0 25 20-7 7-18m154 350 7-32 32-14"/>
+</svg>

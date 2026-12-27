@@ -1,4 +1,5 @@
 import { Metrics } from "../../components/Metrics";
+import { availableProducts } from "../../engine/productLicences";
 import { usePhone } from "../../components/usePhone";
 import { RivalRates } from "./RivalRates";
 import { MarketCycle } from "./MarketCycle";
@@ -16,6 +17,7 @@ import {
 } from "recharts";
 import {
   ArrowUpRight,
+  LockKeyhole,
   ChevronDown,
   ShieldCheck,
   MapPin,
@@ -239,6 +241,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     x.excess < g.p["sev" + line] &&
     x.base >= min &&
     x.base <= max;
+  const locked = !product && availableProducts(g) <= 0;
   const budget = operatingBudget(g);
   const regionalOnly =
     product &&
@@ -317,7 +320,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     );
   }
   function save() {
-    if (!ok) return;
+    if (!ok || locked) return;
     if (!dispatch({ kind: "product", line, value: draftTerms })) return;
     if (product) setRenewals(repricingSchedule(g, line));
     notify(product ? "Changes saved" : "Product launched");
@@ -339,9 +342,16 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
           <RotateCcw size={13} />
         </button>
       )}
-      <button disabled={!ok} className="primary tariffSubmit" onClick={save}>
-        {tr(product ? "Save pricing" : "Launch product")}{" "}
-        <ArrowUpRight size={18} />
+      <button
+        disabled={!ok || locked}
+        aria-describedby={locked ? "product-licence" : undefined}
+        className="primary tariffSubmit"
+        onClick={save}
+      >
+        {tr(
+          locked ? "Licence full" : product ? "Save pricing" : "Launch product",
+        )}{" "}
+        {locked ? <LockKeyhole size={16} /> : <ArrowUpRight size={18} />}
       </button>
     </div>
   );

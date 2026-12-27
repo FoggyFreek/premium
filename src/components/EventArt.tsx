@@ -1,24 +1,42 @@
+import {
+  CarFront,
+  Flame,
+  VenetianMask,
+  Virus,
+  Waves,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { storyKind } from "../stores/messages";
 
-export function EventArt({ title }: { title: string }) {
+const emblems: Record<string, LucideIcon> = {
+  storm: Zap,
+  flood: Waves,
+  fire: Flame,
+  theft: VenetianMask,
+  pileup: CarFront,
+  epidemic: Virus,
+};
+
+export function EventArt({
+  title,
+  withEmblem = false,
+}: {
+  title: string;
+  withEmblem?: boolean;
+}) {
   const kind = storyKind(title);
-  if (
-    ![
-      "storm",
-      "flood",
-      "fire",
-      "theft",
-      "spree",
-      "pileup",
-      "epidemic",
-    ].includes(kind)
-  )
-    return null;
+  const scene = kind === "spree" ? "theft" : kind;
+  const Icon = emblems[scene];
+  if (!Icon) return null;
   return (
-    <div
-      aria-hidden="true"
-      className="eventArt"
-      data-kind={kind === "spree" ? "theft" : kind}
-    />
+    <>
+      <div aria-hidden="true" className="eventArt" data-kind={scene} />
+      {withEmblem && (
+        <span className="eventEmblem" aria-hidden="true">
+          <Icon />
+        </span>
+      )}
+    </>
   );
 }

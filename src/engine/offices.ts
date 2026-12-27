@@ -4,6 +4,7 @@ import { hireSkill } from "./growth";
 import { logDecision, logOpening } from "./journal";
 import type { ActionOf, Game } from "./model";
 import { cost, news } from "./posting";
+import { productLimit } from "./productLicences";
 import { totals } from "./state";
 
 export type Office = { level: 0 | 1 | 2; opens: number };
@@ -75,7 +76,8 @@ export function openOffice(g: Game, a: ActionOf<"office">): boolean {
   g.office = a.city;
   g.cash -= price;
   g.teams.forEach((t, i) => (t.skill = hireSkill(g, i)));
-  for (let i = 0; i < p.products; i++) g.products[i] = standard(p, i);
+  const starting = Math.min(p.products, productLimit(g));
+  for (let i = 0; i < starting; i++) g.products[i] = standard(p, i);
   news(
     g,
     "Headquarters established in " +

@@ -249,7 +249,11 @@ function benchmark(years, strategies) {
   return {
     years,
     batch,
-    strategies: [...strategies, ...treatyStrategies],
+    strategies: [
+      ...strategies,
+      { ...integrated, name: "Licensed, car and bike", openingPair: "02" },
+      ...treatyStrategies,
+    ],
     lab: `reports/.bench/${batch}.mjs`,
     lastFile: `reports/${batch}-last.json`,
     officialFile: `reports/rank-${batch}-official.jsonl`,

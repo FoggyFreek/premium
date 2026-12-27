@@ -1,3 +1,4 @@
+import { Clock3, FileCheck2, ShieldX, Sparkles, Star } from "lucide-react";
 import { Help } from "./Help";
 import { EventArt } from "./EventArt";
 import { useState } from "react";
@@ -39,16 +40,36 @@ export function ImpactHeadline({ review: r }: { review: Review }) {
 }
 
 type ReviewMode = "claims" | "measures" | "campaigns";
+type Hazard = Review["hazards"][number];
+
+function hasImpact(e: Hazard) {
+  return Boolean(e.claims || e.gross || e.paid || e.prevented || e.rep);
+}
+
+// Re-evaluate the finish when a late settlement updates an older quarter.
+const foilClaims = 5;
+const foilLoss = 25_000;
+function cardFinish(e: Hazard, late: number) {
+  if (e.rep < 0 || e.days > late * e.settled) return "damaged";
+  const large = e.claims >= foilClaims || e.gross + e.prevented >= foilLoss;
+  const good = e.rep > 0 || (!e.claims && e.prevented > 0);
+  if (large && e.settled === e.claims && good) return "foil";
+  return "standard";
+}
 
 export function ImpactReview({ mode = "claims" }: { mode?: ReviewMode }) {
   const {
     impact: { current, history: allQuarters },
+    p: { late },
   } = useGame();
   // Only the trend table uses a rolling window. Event cards span the whole run.
   const history = allQuarters.slice(0, 8);
   const [picked, setPicked] = useState<number>();
   const r = history.find((h) => h.quarter === picked) ?? history[0];
-  if (!r && (mode !== "claims" || !Object.keys(current.hazards).length))
+  if (
+    !r &&
+    (mode !== "claims" || !Object.values(current.hazards).some(hasImpact))
+  )
     return null;
   const reviews = r ? history.slice(history.indexOf(r)).reverse() : [];
   const title =
@@ -81,7 +102,7 @@ export function ImpactReview({ mode = "claims" }: { mode?: ReviewMode }) {
       {mode === "claims" ? (
         <div className="claimImpact">
           {r && <DecisionTrends reviews={reviews} mode={mode} />}
-          <ClaimResults periods={[current, ...allQuarters]} />
+          <ClaimResults periods={[current, ...allQuarters]} late={late} />
         </div>
       ) : (
         <>
@@ -95,29 +116,47 @@ export function ImpactReview({ mode = "claims" }: { mode?: ReviewMode }) {
 
 function ClaimResults({
   periods,
+  late,
 }: {
   periods: Pick<Review, "quarter" | "hazards">[];
+  late: number;
 }) {
   const events = periods.flatMap(({ quarter, hazards }) =>
-    Object.entries(hazards).map(([id, event]) => ({ quarter, id, event })),
+    Object.entries(hazards)
+      .filter(([, event]) => hasImpact(event))
+      .map(([id, event]) => ({ quarter, id, event })),
   );
   if (!events.length) return <p>{tr("No events to show.")}</p>;
   return (
     <div className="eventCollection">
       {events.map(({ quarter, id, event: e }) => {
         const open = e.claims - e.settled;
-        const name = tr(e.name);
+        const finish = cardFinish(e, late);
+        const [name, detail] = tr(e.name).split(" · ");
+        const period = tr(quarterLabel(quarter));
+        const reputation = e.settled ? signed(e.rep, 2) : "—";
+        const settled = e.claims
+          ? rounded(e.settled) + " / " + rounded(e.claims)
+          : "—";
+        const days = e.settled ? decimal(e.days / e.settled, 1) : "—";
         return (
-          <article className="eventCard" key={quarter + "/" + id}>
-            <div className="eventCover">
-              <EventArt title={e.name} />
+          <article
+            className="eventCard"
+            data-finish={finish}
+            key={quarter + "/" + id}
+          >
+            <div className="eventName">
               <strong>{name}</strong>
+              {detail && <span>{detail}</span>}
             </div>
+            <EventArt title={e.name} withEmblem />
             <div className="eventHeading">
-              <b>{tr(quarterLabel(quarter))}</b>
+              <b>{period}</b>
               <span className={!e.claims ? "" : open ? "amber" : "good"}>
                 {!e.claims
-                  ? tr("No claims")
+                  ? e.prevented
+                    ? tr("{0} saved", money(e.prevented, true))
+                    : tr("No claims")
                   : open
                     ? tr("{0} open", rounded(open))
                     : tr("Handled")}
@@ -125,39 +164,68 @@ function ClaimResults({
             </div>
             <dl>
               <div>
-                <dt aria-label={tr("Reputation change")}>R</dt>
+                <dt aria-label={tr("Reputation change")}>
+                  <Star />
+                  {tr("Reputation")}
+                </dt>
                 <dd className={e.rep > 0 ? "good" : e.rep < 0 ? "bad" : ""}>
-                  {e.settled ? signed(e.rep, 2) : "—"}
+                  {reputation}
                 </dd>
               </div>
               <div>
-                <dt aria-label={tr("Settled to date")}>C</dt>
-                <dd>
-                  {e.claims
-                    ? rounded(e.settled) + " / " + rounded(e.claims)
-                    : "—"}
-                </dd>
+                <dt aria-label={tr("Settled to date")}>
+                  <FileCheck2 />
+                  {tr("Claims")}
+                </dt>
+                <dd>{settled}</dd>
               </div>
               <div>
-                <dt aria-label={tr("Avg. days to settle")}>A</dt>
-                <dd>{e.settled ? decimal(e.days / e.settled, 1) : "—"}</dd>
+                <dt aria-label={tr("Avg. days to settle")}>
+                  <Clock3 />
+                  {tr("Avg. days")}
+                </dt>
+                <dd>{days}</dd>
               </div>
             </dl>
-            <Help label={name}>
-              <strong>
-                {name} · {tr(quarterLabel(quarter))}
-              </strong>
-              <div>R · {tr("Reputation change")}</div>
-              <div>C · {tr("Settled to date")}</div>
-              <div>A · {tr("Avg. days to settle")}</div>
-              <div>
-                {tr("Gross claims")} · {money(e.gross)}
-              </div>
-              <div>
-                {tr("Settlements paid")} · {money(e.paid)}
-              </div>
-              <div>
-                {tr("Estimated losses avoided")} · {money(e.prevented)}
+            <div className="eventImprint" aria-hidden="true">
+              <img src="/shield.svg" alt="" /> {tr("PREMIUM")}
+              {finish === "foil" && <Sparkles size={15} />}
+              {finish === "damaged" && <ShieldX size={15} />}
+            </div>
+            <Help label={[name, detail].filter(Boolean).join(" ")}>
+              <div className="eventDetails">
+                <strong>{name}</strong>
+                <b>{period}</b>
+                {detail && <span>{detail}</span>}
+                {tr("Reputation change")}
+                <b>{reputation}</b>
+                {tr("Settled to date")}
+                <b>{settled}</b>
+                {tr("Avg. days to settle")}
+                <b>{days}</b>
+                {tr("Gross claims")}
+                <b>{money(e.gross)}</b>
+                {tr("Settlements paid")}
+                <b>{money(e.paid)}</b>
+                {tr("Estimated losses avoided")}
+                <b>{money(e.prevented)}</b>
+                {finish === "damaged" && (
+                  <span className="eventCondition">
+                    {tr(
+                      "Damaged card. Reputation fell or settlement took more than {0} days on average.",
+                      late,
+                    )}
+                  </span>
+                )}
+                {finish === "foil" && (
+                  <span className="eventCondition">
+                    {tr(
+                      "Foil card. At least {0} claims or {1} in reported and avoided losses. All claims settled with a reputation gain, or losses avoided without claims.",
+                      foilClaims,
+                      money(foilLoss),
+                    )}
+                  </span>
+                )}
               </div>
             </Help>
           </article>

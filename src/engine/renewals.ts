@@ -137,6 +137,7 @@ function renew(g: Game, a: Person) {
     if (g.rules.mislead) g.audit.evidence.misleading += q.count;
     if (g.rules.bias && a.age > 55) g.audit.evidence.surcharge += q.count;
     issued = underwrite(g, a, q, ours);
+    if (issued && via >= 0) g.contracts[a.id].directSince = g.day;
   }
   if (ours)
     recordReview(
