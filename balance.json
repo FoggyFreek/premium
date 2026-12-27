@@ -1,5 +1,5 @@
 {
-  "version": "0.82.0",
+  "version": "0.83.0",
   "rankedEquityWeight": 0.39,
   "values": {
     "campaignCost": { "start": 1, "min": 0.5, "max": 2, "comment": "Prevention campaign costs" },
@@ -864,7 +864,7 @@
       "comment": "Car mean severity"
     },
     "rate0": {
-      "start": 720,
+      "start": 745,
       "min": 150,
       "max": 2500,
       "comment": "Car starting market price"
@@ -882,7 +882,7 @@
       "comment": "Motorbike mean severity"
     },
     "rate1": {
-      "start": 480,
+      "start": 515,
       "min": 40,
       "max": 1500,
       "comment": "Motorbike starting market price"
@@ -900,7 +900,7 @@
       "comment": "Bike mean severity"
     },
     "rate2": {
-      "start": 150,
+      "start": 166,
       "min": 15,
       "max": 500,
       "comment": "Bike starting market price"
@@ -936,7 +936,7 @@
       "comment": "Caravan mean severity"
     },
     "rate4": {
-      "start": 365,
+      "start": 380,
       "min": 50,
       "max": 2000,
       "comment": "Caravan starting market price"
@@ -972,7 +972,7 @@
       "comment": "Contents mean severity"
     },
     "rate6": {
-      "start": 130,
+      "start": 133,
       "min": 25,
       "max": 600,
       "comment": "Contents starting market price"
@@ -1312,12 +1312,6 @@
       "min": 0.1,
       "max": 0.6,
       "comment": "Price discount per unit of excess"
-    },
-    "locationRating": {
-      "start": 0.5,
-      "min": 0,
-      "max": 1,
-      "comment": "Share of the settlement risk basis that tariffs charge"
     },
     "serviceFast": {
       "start": 0.09,

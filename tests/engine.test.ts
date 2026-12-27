@@ -35,7 +35,7 @@ function setup(seed = 42) {
 function simulate(g: ReturnType<typeof create>, n: number) {
   for (let i = 0; i < n; i++) tick(g);
 }
-test("pricing includes location, age, object value, claims and excess", () => {
+test("pricing includes age, object value, claims and excess but ignores local risk", () => {
   const a = {
     ...create(42).agents[0],
     value: 1,
@@ -48,10 +48,13 @@ test("pricing includes location, age, object value, claims and excess", () => {
   const flat = { ...a, ratings: Array(8).fill(1) };
   const base = quote(p, x, flat);
   assert.equal(base, x.base * (1 - p.noClaim) * (1 - p.excessDiscount * x.excess / p.sev0));
-  // A settlement with a worse history pays part of its risk basis.
-  const risky = { ...flat, ratings: Array(8).fill(1.6) };
-  assert.ok(Math.abs(quote(p, x, risky) - base * (1 + p.locationRating * 0.6)) < 1e-9);
-  assert.ok(quote(p, x, { ...flat, ratings: Array(8).fill(0.7) }) < base);
+  for (const risk of [0.7, 1.6]) {
+    const local = { ...flat, ratings: Array(8).fill(risk) };
+    assert.equal(quote(p, x, local), base);
+    assert.ok(
+      Math.abs(frequency(p, local, x) / frequency(p, flat, x) - risk) < 1e-9,
+    );
+  }
   assert.ok(quote(p, x, { ...flat, age: 19 }) > base);
   assert.ok(quote(p, x, { ...flat, history: 1 }) > base);
   assert.ok(quote(p, x, { ...flat, value: 1.2 }) > base);

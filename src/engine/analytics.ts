@@ -9,7 +9,7 @@ import type { Claim, Game, Person } from "./model";
 import world from "../config/world.json";
 import { hazardLines } from "./localRisk";
 import { seasonOn } from "./seasonality";
-import { republic, provinceDrift, yearOf, yearLabel, HISTORY } from "./republic";
+import { basisOf, observedFactor, published, republic, yearOf, HISTORY } from "./republic";
 import {
   segments,
   perils,
@@ -927,18 +927,18 @@ export const needsMart = (m: Measure) => !!m.segments.length || m.kind === "Devi
 export const sameStudy = (a: Pick<Study, "focus" | "metric" | "from" | "to">, b: Study) =>
   a.metric === b.metric && a.from === b.from && a.to === b.to && sameFocus(a.focus, b.focus);
 
-// A regional excess is either a passing event or a lasting shift the tariff has not caught up with.
+// Use the same published comparison as the regional pricing table.
 function regionalCause(g: Game, area: number, line: number) {
   const rep = republic(g.seed),
     t = yearOf(g.day),
-    shift = provinceDrift(rep, area, line, t);
+    ids = rep.sites.filter(s => s.area === area).map(s => s.id),
+    pub = published(g.period),
+    shift = observedFactor(rep, ids, line, pub - 3, pub - 1) / basisOf(rep, ids, line);
   if (shift >= 1.12) {
-    const since = Math.max(0, t - 6);
     return (
-      "The statistics office shows the risk behind " + world.lines[line].toLowerCase() +
-      " claims there running " + Math.round((shift - 1) * 100) + "% above what tariffs price, rising since " +
-      yearLabel(since) + ". This is a lasting regional shift, not a passing event: no policy term fixes it. " +
-      "Weigh the province in your pricing, office and partner choices; the atlas shows where."
+      "Over the last three published years, " + world.lines[line].toLowerCase() +
+      " risk in this province was " + Math.round((shift - 1) * 100) +
+      "% above its historical average. Review your regional prices."
     );
   }
   const incident = g.active.find(e => e.incident &&

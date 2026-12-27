@@ -1,7 +1,7 @@
 // The Republic of Valdoria as data: settlements, roads and 30 years of seeded
 // history (1995–2024), continued for the years the game plays. Every statistic
-// comes from one latent process per settlement. The history the player can study
-// prices the tariffs; the same process, run forward, sets the claims in play.
+// comes from one latent process per settlement. Players can use this history
+// to set prices. The same process, run forward, sets the claims in play.
 import {
   localModel,
   localFrequency,
@@ -809,11 +809,11 @@ function build(seed: number) {
   const { counts, rates } = publishedStatistics();
 
   // Relative risk: the latent truth against the national history average, and the
-  // tariff basis from the published history (credibility-weighted towards the truth).
+  // risk estimate from published history (credibility-weighted towards the truth).
   const weight = sites.map((s) => s.pop);
   const wsum = weight.reduce((a, b) => a + b, 0);
   const histMean = (a: Float64Array) => a.slice(0, HISTORY).reduce((x, y) => x + y, 0) / HISTORY;
-  // Tariffs weight recent years: a six-year half-life over the published history.
+  // Historical risk weights recent years with a six-year half-life.
   const recency = Array.from({ length: HISTORY }, (_, t) => Math.pow(0.5, (HISTORY - 1 - t) / 6));
   const recencySum = recency.reduce((a, b) => a + b, 0);
   const recent = (a: Float64Array) => recency.reduce((n, w, t) => n + w * a[t], 0) / recencySum;
@@ -822,7 +822,7 @@ function build(seed: number) {
   const basisRel = families.map((_, f) =>
     sites.map((s) => {
       const n = unitsOf(f, s.pop, economy[HISTORY-1][s.area].trips) * HISTORY * (natObserved[f] / 1000),
-        // Floods and storms are rare and lumpy: tariffs lean on hazard models for them.
+        // Floods and storms are rare and lumpy, so rely more on hazard models.
         z = n / (n + (f === F.flood || f === F.storm ? 4000 : 60)),
         observed = recent(rates[f][s.id]) / natObserved[f],
         truth = recent(expected[f][s.id]) / natExpected[f];
@@ -909,22 +909,11 @@ export const yearLabel = (t: number) => START_YEAR + t;
 export const hazardDay = (h: Hazard) => (h.t - HISTORY) * 365 + h.doy + 1;
 // Years whose statistics are published: the history plus each completed game year.
 export const published = (period: number) => Math.min(HORIZON, HISTORY + period);
-// How far the true location risk has moved from the tariff basis.
+// How far the true location risk has moved from the historical estimate.
 export const drift = (rep: Republic, site: number, line: number, day: number) =>
   rep.factor[yearOf(day)][site][line] / rep.basis[site][line];
 export const fraudFactor = (rep: Republic, site: number, day: number) =>
   0.5 + 0.5 * rep.rel[F.fraud][site][yearOf(day)];
-// Province view of the same ratio, weighted by population.
-export function provinceDrift(rep: Republic, area: number, line: number, t: number) {
-  let truth = 0,
-    priced = 0;
-  for (const s of rep.sites)
-    if (s.area === area) {
-      truth += s.pop * rep.factor[t][s.id][line];
-      priced += s.pop * rep.basis[s.id][line];
-    }
-  return priced ? truth / priced : 1;
-}
 export { hazardLines } from "./localRisk";
 // Statistic for a province: totals over its settlements, as a rate.
 export function provinceRate(rep: Republic, f: number, area: number, t: number) {
@@ -984,8 +973,7 @@ export function steady(seed: number) {
   cache.set(seed, calm);
   return calm;
 }
-// What the published figures say about a line's location factor over a span of
-// years, on the tariff's scale: compare with basis to see where tariffs lag.
+// Published local risk over a span of years, on the same scale as basisOf.
 export function observedFactor(rep: Republic, sites: number[], line: number, from: number, to: number) {
   const w = lineWeights[line];
   let total = 0,

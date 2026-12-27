@@ -51,7 +51,7 @@ export function RegionalPricing({
             <>
               {" "}
               {tr(
-                "Your price applies to new policies and renewals. When prices differ, the province shows the capital first, then the surrounding towns and villages.",
+                "Set regional rates in Products & pricing for new policies and renewals. When rates differ, the capital comes first, then the surrounding towns and villages.",
               )}
             </>
           )}
@@ -59,7 +59,7 @@ export function RegionalPricing({
             <>
               {" "}
               {tr(
-                "Province figures are averages. Each settlement has its own premium factor.",
+                "Province figures are averages. Local risk affects claims. Only your regional settings change prices by location.",
               )}
             </>
           )}

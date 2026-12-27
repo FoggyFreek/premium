@@ -74,8 +74,7 @@ export function people(seed: number, p: Params) {
       area = u < 0.37 ? 0 : u < 0.64 ? 1 : u < 0.79 ? 2 : 3;
     const age = 18 + Math.floor(r() * 53) + [0, 4, 14, 7][area],
       income = Math.round(15000 + r() * 60000 + (area === 0 ? 18000 : 0));
-    // Each household lives in a settlement of the republic; its tariff basis
-    // (one location factor per line) comes from that settlement's history.
+    // Historical risk comes from the household's settlement, one factor per line.
     const household = 1 + Math.floor(r() * 5),
       site = siteOf(rep, seed, id, area),
       urban = rep.sites[site].urban,

@@ -74,7 +74,7 @@ export function renewalProbability(price: Price, a: Person, neutral: number) {
   return (Math.sqrt(price.willing) * stay) / (1 - neutral + stay);
 }
 
-// Price the same household on the same terms. Age, location, history, value
+// Price the same household on the same terms. Age, history, value
 // and deductible multiply both quotes equally, so only the bases remain.
 export function partnerPrice(g: Game, i: number, plan = g.offers[i].plan) {
   const o = g.offers[i];

@@ -151,15 +151,10 @@ export function marketDemand(g: Game, a: Person) {
 export const collectionFee = (a: Person, count: number) =>
   a.missed >= 2 ? 25 * count : 0;
 export function quote(p: Params, x: Product, a: Person) {
-  // Tariffs charge part of the settlement's risk basis for the line.
-  const location = Math.max(
-    0.3,
-    1 + p.locationRating * (a.ratings[a.line] - 1),
-  );
+  // Only the player's regional rates vary the premium by location.
   return (
     (x.base + extraPrice(x)) *
     householdFactor(x, a) *
-    location *
     (a.age < 25 ? p.younger : a.age > 69 ? p.older : 1) *
     (0.5 + 0.5 * a.value) *
     (a.history ? 1 + p.historyRate * Math.min(3, a.history) : 1 - p.noClaim) *
@@ -176,7 +171,7 @@ export function hazard(
     ? p.uninsured
     : 1 + p.mh * cover - p.deduct * (excess / severity);
 }
-// Tariff frequency remains available for price comparisons. Actual claims
+// Historical frequency remains available for risk comparisons. Actual claims
 // and forecasts apply a distinct location factor to each peril instead.
 export function frequency(p: Params, a: Person, x: Product) {
   return baseFrequency(p, a, x) * a.ratings[a.line];

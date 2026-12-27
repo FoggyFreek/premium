@@ -200,13 +200,13 @@ export function expire(g: Game, retired?: number) {
 // Gameplay assumptions in world.lines order. Elasticity scales the global price
 // response, and switch scales the premium gap tolerated before switching.
 const buying = [
-  { propensity: 0.405, elasticity: 0.95, switch: 1.05 }, // car
-  { propensity: 0.39, elasticity: 1.08, switch: 0.95 }, // motorbike
-  { propensity: 0.39, elasticity: 1.16, switch: 0.9 }, // bike
+  { propensity: 0.405, elasticity: 0.9, switch: 1.05 }, // car
+  { propensity: 0.39, elasticity: 0.96, switch: 0.95 }, // motorbike
+  { propensity: 0.39, elasticity: 0.94, switch: 0.9 }, // bike
   { propensity: 0.37, elasticity: 1.24, switch: 0.8 }, // travel
-  { propensity: 0.395, elasticity: 1.03, switch: 1.1 }, // caravan
+  { propensity: 0.395, elasticity: 0.96, switch: 1.1 }, // caravan
   { propensity: 0.41, elasticity: 0.92, switch: 1.2 }, // buildings
-  { propensity: 0.405, elasticity: 1.02, switch: 1.0 }, // contents
+  { propensity: 0.405, elasticity: 0.98, switch: 1.0 }, // contents
   { propensity: 0.415, elasticity: 0.84, switch: 1.3 }, // liability
 ];
 

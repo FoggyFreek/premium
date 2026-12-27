@@ -13,7 +13,7 @@ import { capital, required } from "./state";
 import { regionalExposure, repairFactor } from "./weatherExposure";
 import { eventRecovery, type quoteTreaty } from "./reinsurance";
 
-// Replay published footprints on the tariff basis, not the unreleased
+// Replay published footprints on the historical risk basis, not the unreleased
 // location factors or the coming year's calendar. No sampling or claims.
 export function weatherStress(g: Game) {
   if (!g.book.length) return;

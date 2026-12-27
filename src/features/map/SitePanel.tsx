@@ -38,7 +38,7 @@ import { translator } from "../../lib/i18n";
 const tr = translator("map");
 const benefitIcons = [UsersRound, ShieldCheck, CodeXml, ChartNoAxesCombined];
 
-// A settlement's (or its province's) records: what tariffs price and what happened.
+// Compare a settlement or province's historical risk with its published records.
 export function SitePanel({
   demographic,
   rep,

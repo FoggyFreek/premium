@@ -1451,3 +1451,64 @@ Run `node scripts/bench.mjs --keep --only "History four, research" --seeds 8` on
 | Both, HQ only | −0.47 | −1.08 | 15,717 | 0/8 |
 | Both, History four, research | 2.25 | 1.82 | 31,953 | 7/8 |
 | 0.82.0, History four, research by settlement | 2.72 | 2.27 | 32,465 | 8/8 |
+
+## 0.83.0 Player-controlled regional pricing
+
+The old premium included half the difference between historical local risk and the national average. New quotes and renewals now use only the player's regional settings for geographic differences. Local risk still drives claims and forecasts. The map and study findings compare the last three published years with the historical estimate.
+
+To keep the opening premium pool close to the previous level, we estimated how much the former adjustment added to projected direct premiums at the market price across the 24 benchmark seeds. We rounded the results into national starting prices for the five products with a change above 1%. We also reduced their price sensitivity so that moderate local surcharges cost fewer sales. All regions use the same product coefficients. The 50% cutoff above the market remains in place.
+
+| Product | National base (€) | Direct demand elasticity multiplier |
+| --- | ---: | ---: |
+| Car | 720 → 745 | 0.95 → 0.90 |
+| Motorbike / moped | 480 → 515 | 1.08 → 0.96 |
+| Bike / e-bike | 150 → 166 | 1.16 → 0.94 |
+| Caravan / camper | 365 → 380 | 1.03 → 0.96 |
+| Home contents | 130 → 133 | 1.02 → 0.98 |
+
+Run `node scripts/bench.mjs --years 3` on 0.82.0 (`f4f3ecb`), then `node scripts/bench.mjs --years 3 --keep` on 0.83.0. Both runs use the same 39 strategies, the official seed 36489 and 23 additional seeds. Each version finished 904 of 936 games. Profitable games rose from 571 to 579. Mean net profit increased by €70,932 per matched game. Median underwriting improved but remained negative overall.
+
+The arrows show 0.82.0 → 0.83.0. Net profit, underwriting profit and policies are medians, including early exits. Mean change and games improved compare net profit within each strategy and seed. Target hits require the ranked business conditions as well as €1M in net profit.
+
+| Strategy | Net (€) | Underwriting (€) | Mean change (€) | Games improved | Policies | €1M hits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| All games | 279,149 → 328,547 | −228,687 → −184,551 | 70,932 | 549/936 | 20,033 → 20,054 | 147 → 181 |
+| HQ only | 28,971 → −93,877 | −404,756 → −413,099 | 28,479 | 12/24 | 15,978 → 16,457 | 1 → 2 |
+| History four, idle | −563,608 → −540,175 | −563,608 → −540,175 | 49,464 | 19/24 | 5,628 → 5,610 | 0 → 0 |
+| History four, fixed | −993,244 → −963,850 | −1,353,008 → −1,252,726 | 50,397 | 17/24 | 7,236 → 7,272 | 0 → 0 |
+| History four, research | 2,146,993 → 2,696,927 | 1,563,211 → 1,833,022 | 319,384 | 19/24 | 30,236 → 30,501 | 20 → 20 |
+| History four, research by settlement | 2,377,004 → 2,650,512 | 1,542,384 → 1,877,731 | 248,854 | 16/24 | 31,307 → 30,685 | 21 → 21 |
+| History four, further research | 2,133,800 → 2,669,548 | 1,656,593 → 1,870,161 | 336,506 | 18/24 | 30,540 → 30,722 | 20 → 20 |
+| Managed, history four | 1,281,440 → 1,666,512 | 605,757 → 890,459 | 383,578 | 18/24 | 35,998 → 36,074 | 14 → 15 |
+| Managed, fixed without studies | −4,949 → 219,084 | −240,164 → −152,686 | 74,481 | 16/24 | 19,121 → 19,159 | 2 → 5 |
+| Sales offices everywhere | 28,971 → −93,877 | −449,449 → −413,099 | 21,467 | 13/24 | 15,978 → 16,457 | 0 → 1 |
+| Sales offices, demand review | 49,109 → −15,929 | −307,163 → −204,084 | 69,170 | 17/24 | 18,714 → 18,390 | 1 → 3 |
+| Regional branches everywhere | 28,971 → −93,877 | −449,449 → −413,099 | 18,993 | 13/24 | 15,978 → 16,457 | 0 → 1 |
+| Branches, in-house legal | −115,291 → −176,324 | −588,752 → −535,118 | 27,436 | 12/24 | 15,953 → 16,499 | 0 → 1 |
+| Sales offices, no partners | −132,668 → −127,103 | −421,101 → −403,524 | 4,309 | 13/24 | 16,986 → 16,758 | 1 → 2 |
+| Highfold, regional branches | −756,579 → −614,967 | −1,234,026 → −1,105,809 | 135,121 | 20/24 | 11,095 → 11,175 | 0 → 0 |
+| Liability only, hybrid legal | 81,913 → 24,704 | −306,210 → −394,972 | −19,418 | 13/24 | 26,298 → 26,298 | 2 → 2 |
+| Direct, fixed prices | 351,705 → 250,313 | −197,997 → −202,755 | 4,456 | 15/24 | 13,410 → 13,464 | 2 → 4 |
+| Direct, history and Data room | 654,288 → 794,529 | −30,391 → 252 | 60,813 | 15/24 | 15,768 → 15,840 | 3 → 5 |
+| Direct, targeted campaigns | 773,912 → 847,386 | 81,318 → 119,537 | 76,256 | 16/24 | 15,930 → 15,840 | 4 → 8 |
+| Direct, history and Data room with market awareness | 698,952 → 732,501 | 19,174 → 64,093 | 79,847 | 14/24 | 16,794 → 16,398 | 3 → 5 |
+| Direct, history and Data room with Discover only | 652,796 → 755,059 | −29,008 → 34,034 | 72,305 | 15/24 | 16,200 → 16,152 | 3 → 5 |
+| Direct, history and Data room with Your First Policy only | 625,078 → 795,847 | 13,867 → 23,757 | 68,376 | 16/24 | 16,368 → 16,056 | 3 → 5 |
+| Sales offices, negotiate | 44,450 → −56,248 | −433,723 → −406,346 | 5,694 | 13/24 | 15,937 → 16,301 | 0 → 1 |
+| HQ, community reputation | −509,856 → −466,138 | −775,212 → −818,430 | 8,250 | 13/24 | 16,300 → 16,280 | 0 → 0 |
+| Expansion after capacity review | 28,971 → −93,877 | −404,756 → −413,099 | 28,479 | 12/24 | 15,978 → 16,457 | 1 → 2 |
+| Liability, direct specialist | 742,535 → 769,628 | 89,284 → 78,885 | 7,180 | 11/24 | 36,358 → 37,032 | 6 → 7 |
+| Liability, LexAid outsourced | 165,669 → 138,339 | −464,792 → −503,656 | 9,488 | 13/24 | 20,469 → 20,536 | 0 → 0 |
+| Liability, LexAid outsourced standard fees | 162,784 → 135,439 | −467,645 → −506,451 | 15,880 | 13/24 | 20,469 → 20,536 | 0 → 0 |
+| Liability, LexAid delegated | 318,252 → 344,010 | −284,337 → −297,487 | −3,977 | 11/24 | 27,994 → 27,910 | 3 → 2 |
+| Liability, LexAid standard fees | 346,531 → 345,691 | −283,058 → −326,804 | −16,267 | 11/24 | 27,691 → 27,652 | 2 → 2 |
+| Liability, LexAid negotiated | 352,692 → 367,355 | −279,064 → −322,778 | −11,993 | 11/24 | 27,691 → 27,652 | 2 → 2 |
+| Liability, LexAid in-house | 395,174 → 335,514 | −288,014 → −306,870 | −4,422 | 13/24 | 28,251 → 27,608 | 3 → 2 |
+| Liability, LexAid lean | 215,173 → 200,575 | −438,312 → −442,883 | 992 | 13/24 | 20,804 → 20,536 | 1 → 0 |
+| Liability, LexAid and training | 250,192 → 219,422 | −362,137 → −364,150 | −3,047 | 14/24 | 29,084 → 28,630 | 2 → 2 |
+| Liability, Highfold standard fees | 501,669 → 432,703 | −6,059 → −80,500 | −32,777 | 8/24 | 27,596 → 27,613 | 6 → 5 |
+| Liability, Highfold negotiated | 522,625 → 432,084 | 7,910 → −49,919 | −32,367 | 7/24 | 27,596 → 27,749 | 6 → 5 |
+| Integrated, none | 569,920 → 660,735 | 200,764 → 269,250 | 194,743 | 15/24 | 23,652 → 23,486 | 6 → 8 |
+| Integrated, xl | 334,090 → 411,433 | 3,825 → 101,271 | 152,375 | 14/24 | 23,535 → 23,342 | 3 → 6 |
+| Integrated, stop | 459,513 → 559,843 | 76,134 → 227,313 | 198,979 | 15/24 | 23,569 → 23,366 | 4 → 6 |
+| Integrated, both | 289,943 → 389,907 | −38,272 → 89,945 | 138,865 | 15/24 | 23,535 → 23,370 | 2 → 6 |

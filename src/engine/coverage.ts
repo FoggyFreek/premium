@@ -331,8 +331,8 @@ function annualCost(
     risk.weights[k] * a.local.history[k] * expectedLoss(x, l, k, mean, p.sigma)
   );
 }
-// Price each marginal benefit using the household's historical tariff
-// basis. No live hazards, future trends, or additional random draws.
+// Buyers value each benefit using historical risk. No live hazards,
+// future trends, or additional random draws.
 export function selectTerms(p: Params, x: Product, a: Person): Product {
   if (!x.modules) return x;
   const modules = x.modules.filter((m) => m.mode === "included");

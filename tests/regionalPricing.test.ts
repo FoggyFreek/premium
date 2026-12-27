@@ -20,6 +20,26 @@ import { buyer, competition, opportunity } from "../src/engine/underwriting";
 import { validAction } from "../src/engine/validAction";
 import { deserializeGame, serializeGame } from "../src/stores/save";
 
+test("only player rates change otherwise identical quotes across the country", () => {
+  const g = create(36489);
+  const line = 2;
+  const x = schedule(g.p, line);
+  const { sites, basis } = republic(g.seed);
+  const person = g.agents.find((a) => a.line === line)!;
+  const flat = quote(g.p, x, person);
+  const regional = { ...x, regions: [1.1, 0.9, 1, 1.2] };
+  const split = { ...regional, localPrices: { 0: { city: 1.2, towns: 0.95 } } };
+  for (const { id, area, kind } of sites) {
+    const city = kind === "city";
+    const a = { ...person, site: id, area, city, ratings: basis[id] };
+    assert.equal(quote(g.p, x, a), flat);
+    const factor = regional.regions[area];
+    assert.ok(Math.abs(quote(g.p, regional, a) - flat * factor) < 1e-8);
+    const adjusted = area === 0 ? (city ? 1.2 : 0.95) : factor;
+    assert.ok(Math.abs(quote(g.p, split, a) - flat * adjusted) < 1e-8);
+  }
+});
+
 test("city prices apply only to capitals and outskirts include towns and villages", () => {
   const g = create(537);
   act(g, { kind: "office", city: 0 });
