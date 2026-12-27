@@ -15,16 +15,29 @@ const colours = [
   "#72dafa",
 ];
 
-export function PolicyMix({ byLine }: { byLine: number[] }) {
+export function PolicyMix({
+  byLine,
+  selected,
+  activity = false,
+}: {
+  byLine: number[];
+  selected?: number;
+  activity?: boolean;
+}) {
   const total = byLine.reduce((sum, n) => sum + n, 0);
-  if (!total) return <span>{tr("No active policies here yet.")}</span>;
+  if (!total)
+    return (
+      <span>
+        {tr(activity ? "No activity" : "No active policies here yet.")}
+      </span>
+    );
 
   let end = 0;
   const slices = byLine.flatMap((count, line) => {
     if (!count) return [];
     const start = end;
     end += count;
-    const colour = colours[line];
+    const colour = colours[line] ?? "#a8b4c8";
     const stop = `${colour} ${start / total}turn ${end / total}turn`;
     const share = (100 * count) / total;
     const percent =
@@ -42,14 +55,15 @@ export function PolicyMix({ byLine }: { byLine: number[] }) {
   return (
     <div className="policyMix">
       <span>
-        <b>{tr("Your policies today")}</b> · {rounded(total)}
+        <b>{tr(activity ? "Portfolio activity" : "Your policies today")}</b>{" "}
+        {rounded(total)}
       </span>
       <div className="policyPie" style={{ background }} aria-hidden="true" />
       <ul>
         {slices.map(({ line, count, colour, percent }) => (
-          <li key={line}>
+          <li key={line} aria-current={line === selected || undefined}>
             <i style={{ background: colour }} />
-            {tr(world.lines[line])}
+            {tr(world.lines[line] ?? "Unknown product")}
             <strong>{rounded(count)}</strong>
             <small>{percent}</small>
           </li>

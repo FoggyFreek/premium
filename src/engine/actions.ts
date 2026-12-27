@@ -14,7 +14,12 @@ import { balance, clamp, world } from "./core";
 import { validSchedule } from "./coverage";
 import { forgetResponse, reinforceEvent, respondToCard } from "./events";
 import { changeRegion, snapRegion, validLocalPrices } from "./formulas";
-import { caseEffect, streakBonus } from "./interviewImpact";
+import {
+  caseEffect,
+  caseJudgement,
+  caseReputation,
+  streakBonus,
+} from "./interviewImpact";
 import {
   availableQuestions,
   boardFine,
@@ -37,7 +42,7 @@ import { counterPartner, renewPartner } from "./partnerDeals";
 import { partnerPlans } from "./partnerReach";
 import { canAdjust, sign } from "./partners";
 import { issue, processOverflow, retireProduct } from "./policies";
-import { complain, cost, news, recordInside, reput } from "./posting";
+import { cost, news, recordInside, reput } from "./posting";
 import { schedule, stop } from "./prevention";
 import { elect } from "./reinsurance";
 import { flagMeasure, measureById } from "./risk";
@@ -89,7 +94,7 @@ function closeInterview(g: Game, c: Interview) {
     a.caught++;
     q.status = "Fraud caught";
   } else {
-    complain(g, "claims");
+    recordComplaint(g, "claims");
     a.service = -0.5;
     q.status = "Refused";
     if (c.appeal) {
@@ -97,12 +102,21 @@ function closeInterview(g: Game, c: Interview) {
       q.status = "Refusal overturned";
       fine = boardFine(q);
       cost(g, fine, "fines");
-      reput(g, -1.7);
     }
   }
   const recovered = recoverClaim(g, q);
-  c.result = { day: g.day, fine, recovered, reputation: g.rep - before };
-  if (c.conclusion) c.result.effect = caseEffect(g, c, fine);
+  c.result = { day: g.day, fine, recovered, reputation: 0 };
+  const stakes = caseReputation(c);
+  const grade = caseJudgement(c)!.grade;
+  if (grade === "supported") reput(g, stakes.supported);
+  else if (grade === "wrong")
+    reput(
+      g,
+      !c.refusal ? stakes.overpaid : fine ? stakes.overturned : stakes.refused,
+    );
+  c.result.reputation = g.rep - before;
+  if (c.conclusion)
+    c.result.effect = caseEffect(g, c, fine, grade === "supported");
   recordSettlement(g, q, false, c.result.reputation);
   if (c.refusal)
     news(
@@ -189,13 +203,14 @@ function reviewAssessment(g: Game, c: Interview) {
   d.before = before;
   const penalty = short > 0 || (r.reason === "fraud" && !q.fraud);
   const fine = c.appeal ? Math.round(short / 2) : 0;
+  const stakes = caseReputation(c);
   const supported = d.grade === "supported";
   const bonus = supported ? streakBonus(g, c) : 0;
   if (d.linked && short) d.grade = "wrong";
   if (due) a.history++;
   if (q.fraud) a.frauds++;
   if (fine) cost(g, fine, "fines");
-  let rep = 0,
+  let rep = stakes.supported,
     renewal = 0,
     detection = 0;
   if (penalty) {
@@ -203,17 +218,7 @@ function reviewAssessment(g: Game, c: Interview) {
     g.audit.evidence.refused++;
     a.service = -0.5;
     const accuse = r.reason === "fraud" && !q.fraud;
-    rep = accuse
-      ? d.public
-        ? -12
-        : -8
-      : fine
-        ? d.public
-          ? -10
-          : -6
-        : d.public
-          ? -6
-          : -3;
+    rep = accuse ? stakes.accused : fine ? stakes.overturned : stakes.refused;
     renewal = accuse || fine ? -0.08 : -0.04;
     q.status = accuse
       ? "False accusation"
@@ -221,22 +226,19 @@ function reviewAssessment(g: Game, c: Interview) {
         ? "Refusal overturned"
         : "Payment corrected";
   } else if (paid > due) {
-    rep = d.public ? -3 : 0;
+    rep = stakes.overpaid;
     if (q.fraud) detection = -0.06;
     q.status = "Overpaid";
   } else if (!supported) {
-    rep = d.public ? -2 : 0;
+    rep = stakes.unsupported;
     q.status = "Unsupported decision";
   } else if (q.fraud) {
-    rep = d.public ? 4 : 1;
     detection = 0.06 + bonus;
     a.caught++;
     q.status = "Fraud caught";
   } else if (!due) {
-    rep = d.public ? 4 : 0;
     q.status = "No payment due";
   } else {
-    rep = d.public ? 6 : 1;
     renewal = 0.02 + bonus;
     q.status = "Verified payment";
     a.service = g.p.serviceFast;

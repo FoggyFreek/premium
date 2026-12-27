@@ -151,7 +151,7 @@ export function Workforce() {
             }}
           >
             {t.map((x, i) => (
-              <tr key={i} className="teamRow">
+              <tr key={i} className="teamRow" data-team={i}>
                 <td>
                   {department(i)}
                   <Help label={department(i)}>

@@ -33,6 +33,7 @@ import {
   type Action,
 } from "../src/engine/model";
 import { fileLoss } from "../src/engine/claims";
+import { changeReserve } from "../src/engine/performance";
 import { schedule } from "../src/engine/coverage";
 import { tick } from "../src/engine/tick";
 import { deserializeGame, serializeGame } from "../src/stores/save";
@@ -289,7 +290,7 @@ test("trained investigators give a lead during a screening outage and unattended
   assert.equal(s.a.frauds, 1);
 });
 
-test("one company-wide interview per rolling half year, including after reload", () => {
+test("one company-wide interview per rolling year, including after reload", () => {
   const s = openCase(),
     g = s.g;
   const c = g.interviews![0],
@@ -312,14 +313,14 @@ test("one company-wide interview per rolling half year, including after reload",
   car.joined = 100;
   loaded.products[0] = loaded.contracts[car.id] = standard(loaded.p, 0);
   const next = { g: loaded, a: car };
-  loaded.day = 482;
+  loaded.day = 664;
   for (let i = 0; i < 80; i++) reportLoss(next);
   assert.equal(loaded.interviews!.length, 1);
   loaded.day++;
   for (let i = 0; i < 80; i++) reportLoss(next);
   assert.deepEqual(
     loaded.interviews!.map((c) => c.claim.day),
-    [483, 300],
+    [665, 300],
   );
 });
 
@@ -353,7 +354,7 @@ test("all 24 perils offer different stories without giving away the finding at i
       }
       titles.add(c.title);
       act(s.g, { kind: "decideClaim", id: c.claim.id, verdict: "grant" });
-      s.g.day += 183;
+      s.g.day += 365;
       for (let i = 0; i < 80 && s.g.interviews!.length === 1; i++)
         reportLoss(s, false, peril);
       const next = s.g.interviews![0];
@@ -413,6 +414,40 @@ test("each product has two independent routes, frozen terms and validated decisi
   }
 });
 
+test("larger interviews reward evidence and penalize mistakes more, even when nothing is paid", () => {
+  for (const fraud of [false, true]) {
+    const original = openCase(41, fraud).g;
+    for (const amount of [10000, 30000]) {
+      const points = amount === 10000 ? 6 : 8;
+      for (const reject of [false, true]) {
+        const g = structuredClone(original);
+        const c = g.interviews![0],
+          id = c.claim.id;
+        g.rep = 40;
+        g.p.fast = 0;
+        changeReserve(g, g.agents[c.claim.agent], amount - c.claim.amount);
+        c.claim.amount = amount;
+        c.appeal = true;
+        for (const question of ["timeline", "timelineCheck", "proof"])
+          act(g, { kind: "askClaim", id, question });
+        act(g, {
+          kind: "decideClaim",
+          id,
+          verdict: reject ? "reject" : "grant",
+          citation: "timelineCheck",
+        });
+        g.day = c.reviewDay;
+        resolveReview(g);
+        const delta =
+          reject === fraud ? points : reject ? -points - 4 : -points / 2;
+        assert.equal(c.result?.reputation, delta);
+        assert.equal(g.rep, 40 + delta);
+        assert.equal(g.impact.current.claimRep, delta);
+      }
+    }
+  }
+});
+
 test("refusals keep one reserve until a fixed review date and apply consequences once", () => {
   for (const [seed, fraud, appeal] of [
     [41, false, true],
@@ -452,10 +487,7 @@ test("refusals keep one reserve until a fixed review date and apply consequences
       assert.equal(incurred(copy.y), copy.y.claims);
       assert.equal(capitalRequirements(copy).claims, 0);
       assert.equal(copy.complaints, fraud ? 0 : 1);
-      assert.equal(
-        copy.rep,
-        rep + (fraud ? 0 : appeal ? -2 : copy.p.complaint),
-      );
+      assert.equal(copy.rep, rep + (fraud ? 0 : appeal ? -9 : -5));
       assert.equal(copy.agents[a.id].caught, Number(fraud));
       assert.equal(copy.impact.current.fraud, fraud ? amount : 0);
       assert.equal(copy.impact.current.settled, 1);
@@ -540,13 +572,13 @@ test("editor products offer a fraud interview after a coverage review and replay
   play({ kind: "staff", team: 0, delta: 3 });
   for (let line = 0; line < 8; line++)
     play({ kind: "product", line, value: schedule(g.p, line) });
-  while (g.day < 365 && !g.ending) tick(g);
+  while (g.interviews!.length < 2 && g.day < 730 && !g.ending) tick(g);
   const [fraud, coverage] = g.interviews!;
   assert.ok(coverage?.assessment);
   assert.ok(fraud?.terms.modules);
   assert.equal(fraud.assessment, undefined);
   assert.ok(fraud.questions.length);
-  assert.ok(fraud.claim.day - coverage.claim.day >= 183);
+  assert.ok(fraud.claim.day - coverage.claim.day >= 365);
   const copy = replay({ seed: g.seed, logs, day: g.day });
   assert.deepEqual(copy.interviews, g.interviews);
 });
@@ -674,7 +706,7 @@ test("a second wrongful refusal increases audit risk without automatic guilt", (
     assert.equal(g.audit.evidence.refused, 0);
     if (!i) {
       assert.equal(caseModifier(g, "renewal", 2), -0.08);
-      g.day = 483;
+      g.day = 665;
       for (let n = 0; n < 80 && g.interviews!.length === 1; n++) reportLoss(s);
     }
   }
@@ -1058,7 +1090,7 @@ test("a streak raises earned bonuses to a cap and one poor file ends it", () => 
     for (const question of questions)
       act(g, { kind: "askClaim", id: c.claim.id, question });
     act(g, { kind: "decideClaim", id: c.claim.id, verdict: "grant" });
-    g.day += 183;
+    g.day += 365;
     return c.result!.effect!.renewal;
   };
   const full = ["proof", "timeline", "timelineCheck"];

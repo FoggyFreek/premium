@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
+  GraduationCap,
   Plus,
   Settings,
   TriangleAlert,
@@ -22,7 +23,9 @@ import { StandingResponses } from "../features/news/Decisions";
 import { milestones } from "../lib/achievements";
 import { grouped, money, scoreMoney } from "../lib/format";
 import { translator } from "../lib/i18n";
+import { lessons } from "../lib/tutorial/lessons";
 import { useCareer } from "../stores/career";
+import { useTutorial } from "../stores/tutorial";
 import { storageWarning, telemetry, useGame } from "../stores/game";
 
 const tr = translator("app");
@@ -31,6 +34,7 @@ function GameDetails() {
   const g = useGame();
   const { profit, underwriting } = totals(g);
   const ranked = g.campaign?.mode === "ranked";
+  const { session } = useTutorial();
   function download() {
     const link = document.createElement("a");
     link.download = "premium-" + g.seed + ".json";
@@ -52,9 +56,19 @@ function GameDetails() {
           <img width="40" src="/shield.svg" alt="" />
         )}
         <span>
-          <strong>{g.campaign?.name}</strong>
-          {tr(ranked ? "Ranked" : "Sandbox")} ·{" "}
-          {g.p.years === 1 ? tr("1 year") : tr("{0} years", grouped(g.p.years))}
+          <strong>
+            {session ? tr(session.lesson.title) : g.campaign?.name}
+          </strong>
+          {session ? (
+            tr("Tutorial")
+          ) : (
+            <>
+              {tr(ranked ? "Ranked" : "Sandbox")} ·{" "}
+              {g.p.years === 1
+                ? tr("1 year")
+                : tr("{0} years", grouped(g.p.years))}
+            </>
+          )}
         </span>
         <span className="settingsDetailsLabel">
           {tr("Game details")} <ChevronDown size={16} />
@@ -104,11 +118,13 @@ function GameDetails() {
 function SettingsLinks({ show }: { show: (name: string) => void }) {
   const g = useGame();
   const { earned } = useCareer();
+  const { done } = useTutorial();
   return (
     <section className="settingsLinks">
       <h3>{tr("Quick access")}</h3>
       {(
         [
+          ["Tutorial", GraduationCap, `${done.length}/${lessons.length}`],
           ["Field guide", BookOpen],
           [
             "Achievements",

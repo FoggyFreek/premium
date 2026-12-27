@@ -356,6 +356,8 @@ export function Claims() {
                       {["Pay", "Investigate"].map((choice) => (
                         <button
                           key={choice}
+                          data-choice={choice}
+                          data-risk={q.score}
                           disabled={paused}
                           className="secondary"
                           onClick={() =>

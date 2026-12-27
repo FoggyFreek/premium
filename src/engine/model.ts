@@ -164,6 +164,8 @@ export type Claim = {
   instant?: boolean;
   investigated?: boolean;
   filed?: number;
+  // Direct policies without a module valuation.
+  beforeDeductible?: number;
   valuation?: {
     eligible: number;
     share: number;

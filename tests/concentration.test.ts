@@ -110,8 +110,9 @@ test("Oreby's 21 cancellations retain the original losses across a week of repor
   }
   assert.deepEqual(arrivals, [5, 2, 6, 2, 3, 2, 1]);
   const event = g.impact.current.hazards[-6];
-  assert.equal(event.claims, 5495);
-  assert.equal(event.gross, 6209003);
+  // The national book reflects reputation lost on two fraudulent grants.
+  assert.equal(event.claims, 5466);
+  assert.equal(event.gross, 6109498);
   const oreby = g.queue.filter((q) => q.hazard === -6 && q.site === 24);
   assert.ok(oreby.every((q) => q.incidentDay === 490));
   // Recorded before introducing reporting delays, in original sampling order.

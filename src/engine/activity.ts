@@ -9,32 +9,55 @@ export type Activity = {
 };
 
 export const activityWindowDays = 31;
-const provinceCounts = () =>
-  world.cities.map(() => ({ new: 0, claim: 0, renewal: 0, lapse: 0 }));
+const emptyCounts = () => ({ new: 0, claim: 0, renewal: 0, lapse: 0 });
+const provinceCounts = () => world.cities.map(emptyCounts);
 export type ActivityDay = {
   day: number;
   provinces: ReturnType<typeof provinceCounts>;
+  // Only store products with events. Earlier totals may have no product detail.
+  byLine?: Record<number, ReturnType<typeof emptyCounts>>[];
 };
 
 // Include today even when paused. Quiet days also age older activity out.
-export function provinceActivity(g: Game) {
+export function provinceActivity(g: Game, line = -1) {
   const totals = provinceCounts();
-  for (const { day, provinces } of g.activityDays ?? []) {
+  for (const { day, provinces, byLine } of g.activityDays ?? []) {
     if (day <= g.day - activityWindowDays) continue;
-    provinces.forEach((counts, area) => {
+    provinces.forEach((province, area) => {
+      const counts = line < 0 ? province : byLine?.[area][line];
+      if (!counts) return;
       for (const kind of activityKinds) totals[area][kind] += counts[kind];
     });
   }
   return totals;
 }
 
+// Keep the full mix visible when the map is filtered to one product.
+export function activityByProduct(g: Game, area: number) {
+  const products = world.lines.map(() => 0);
+  let total = 0;
+  for (const { day, provinces, byLine } of g.activityDays ?? []) {
+    if (day <= g.day - activityWindowDays) continue;
+    for (const kind of activityKinds) total += provinces[area][kind];
+    for (const [line, counts] of Object.entries(byLine?.[area] ?? {})) {
+      for (const kind of activityKinds) products[Number(line)] += counts[kind];
+    }
+  }
+  const unknown = total - products.reduce((sum, count) => sum + count, 0);
+  if (unknown) products.push(unknown);
+  return products;
+}
+
 // Only the daily counts belong to the company. Never save or replay the
 // queue of individual map animations.
-const pending = new WeakMap<Game, Map<number, Activity[]>>();
+const pending = new WeakMap<
+  Game,
+  { sites: Map<number, Activity[]>; line: number }
+>();
 
-export function watchActivity(g: Game) {
+export function watchActivity(g: Game, line = -1) {
   const sites = new Map<number, Activity[]>();
-  pending.set(g, sites);
+  pending.set(g, { sites, line });
   return {
     take(perSite: number) {
       const batch = [];
@@ -45,7 +68,7 @@ export function watchActivity(g: Game) {
       return batch;
     },
     disconnect() {
-      if (pending.get(g) === sites) pending.delete(g);
+      if (pending.get(g)?.sites === sites) pending.delete(g);
     },
   };
 }
@@ -65,9 +88,13 @@ export function recordActivity(
     days.push(today);
   }
   today.provinces[area][kind] += count;
+  today.byLine ??= world.cities.map(() => ({}));
+  const product = (today.byLine[area][line] ??= emptyCounts());
+  product[kind] += count;
 
-  const sites = pending.get(g);
-  if (!sites) return;
+  const watch = pending.get(g);
+  if (!watch || (watch.line >= 0 && watch.line !== line)) return;
+  const { sites } = watch;
   const events = sites.get(site);
   if (!events) {
     sites.set(site, [{ line, kind, count }]);

@@ -1,4 +1,4 @@
-import { CaseReview } from "./CaseReview";
+import { CaseReview, ReputationStakes } from "./CaseReview";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import {
@@ -295,6 +295,7 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
           <h2>{tr(c.title)}</h2>
         </div>
 
+        {active && <ReputationStakes file={c} />}
         {!result && (
           <div>
             <small>{tr("Filed")}</small>
@@ -310,11 +311,11 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
         <section className="caseIntake">
           <Dossier file={c} transcript={transcript} tab={tab} show={showTab} />
           <aside className="caseClue" aria-label={tr("File context")}>
-            <b>{tr(d.public ? "Public dispute" : "Large loss")}</b>
+            <b>{tr(d.public ? "Public dispute" : "Coverage review")}</b>
             <p>
               {tr(
                 d.public
-                  ? "A consumer column is following this case. Up to +6 trust for a supported settlement, −10 on reversal and −12 for a false accusation."
+                  ? "A consumer column is following this case. The reputation figures include the extra publicity."
                   : "An independent review can prevent overpayment. The Board fines half of any overturned shortfall.",
               )}
             </p>

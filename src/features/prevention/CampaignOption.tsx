@@ -31,7 +31,7 @@ export function CampaignOption({
   const Product = lineIcons[plan.line] ?? Layers;
   const estimate = catalogueEstimate(g, plan);
   return (
-    <article className="box pvOption">
+    <article className="box pvOption" data-campaign={x.id}>
       <div className="pvRow">
         <Category type={x.type} />
         <span className="pvHalf">

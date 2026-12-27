@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Trophy,
   FlaskConical,
+  GraduationCap,
   ShieldCheck,
 } from "lucide-react";
 import { Help } from "../../components/Help";
@@ -18,6 +19,7 @@ import {
 } from "../../engine/campaign";
 import { archiveStatus, launch, useGame } from "../../stores/game";
 import { money } from "../../lib/format";
+import { LessonPicker } from "../../components/LessonPicker";
 import { translator } from "../../lib/i18n";
 import { logos, type CompanyLogo } from "../../config/logos";
 import { LogoPicker } from "./LogoPicker";
@@ -75,13 +77,15 @@ export function SetupForm({ close }: { close: () => void }) {
   const [name, setName] = useState(""),
     [logo, setLogo] = useState<CompanyLogo>(logos[0]),
     [years, setYears] = useState<number>(horizons[0]),
-    [custom, setCustom] = useState(false),
+    [mode, setMode] = useState<"ranked" | "sandbox" | "tutorial">("ranked"),
     [seed, setSeed] = useState(g.seed),
     [sandboxYears, setSandboxYears] = useState(5),
     [settings, setSettings] = useState<Params>({}),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [confirm, ask] = useState(false);
+  const custom = mode === "sandbox",
+    tutorial = mode === "tutorial";
   const replace = g.office >= 0 && !g.ending;
   const length = custom ? sandboxYears : years;
   const challenge = challenges.find((c) => c.years === years)!;
@@ -122,29 +126,31 @@ export function SetupForm({ close }: { close: () => void }) {
     >
       <h2>{tr("Found your company")}</h2>
       <div className="companyFields">
-        <label>
-          {tr("Company name")}
-          <input
-            required
-            maxLength={40}
-            pattern=".*\S.*"
-            onInvalid={(e) =>
-              e.currentTarget.setCustomValidity(tr("Enter a company name."))
-            }
-            onInput={(e) => e.currentTarget.setCustomValidity("")}
-            type="text"
-            placeholder={tr("Valdoria Mutual")}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
+        {!tutorial && (
+          <label>
+            {tr("Company name")}
+            <input
+              required
+              maxLength={40}
+              pattern=".*\S.*"
+              onInvalid={(e) =>
+                e.currentTarget.setCustomValidity(tr("Enter a company name."))
+              }
+              onInput={(e) => e.currentTarget.setCustomValidity("")}
+              type="text"
+              placeholder={tr("Valdoria Mutual")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+        )}
         <div>
           <span>{tr("Game mode")}</span>
           <div className="boardSwitch">
             <button
               type="button"
-              aria-pressed={!custom}
-              onClick={() => setCustom(false)}
+              aria-pressed={mode === "ranked"}
+              onClick={() => setMode("ranked")}
             >
               <ShieldCheck size={16} />
               {tr("Ranked")}
@@ -152,16 +158,25 @@ export function SetupForm({ close }: { close: () => void }) {
             <button
               type="button"
               aria-pressed={custom}
-              onClick={() => setCustom(true)}
+              onClick={() => setMode("sandbox")}
             >
               <FlaskConical size={16} />
               {tr("Sandbox")}
             </button>
+            <button
+              type="button"
+              aria-pressed={tutorial}
+              onClick={() => setMode("tutorial")}
+            >
+              <GraduationCap size={16} />
+              {tr("Tutorial")}
+            </button>
           </div>
         </div>
       </div>
-      <LogoPicker value={logo} onChange={setLogo} />
-      {!custom ? (
+      {tutorial && <LessonPicker close={close} />}
+      {!tutorial && <LogoPicker value={logo} onChange={setLogo} />}
+      {tutorial ? null : !custom ? (
         <>
           <div className="mandates">
             {horizons.map((n, i) => (
@@ -295,7 +310,7 @@ export function SetupForm({ close }: { close: () => void }) {
           </div>
         </>
       )}
-      {replace && confirm && (
+      {!tutorial && replace && confirm && (
         <p className="amber" role="alert">
           {tr("This retires")} {g.campaign?.name} {tr("on day")} {g.day}
           {tr(
@@ -308,27 +323,31 @@ export function SetupForm({ close }: { close: () => void }) {
           {tr(error)}
         </p>
       )}
-      <div className="boardActions">
-        <Metrics
-          items={[
-            [
-              tr("Starting capital"),
-              money(custom ? (settings.cash ?? defaults.cash) : defaults.cash),
-            ],
-            [tr("Years"), length],
-          ]}
-        />
-        <button disabled={busy} className="primary">
-          {tr(
-            busy
-              ? "Saving…"
-              : replace && confirm
-                ? "Retire and continue"
-                : "Choose headquarters",
-          )}
-          <ArrowRight size={17} />
-        </button>
-      </div>
+      {!tutorial && (
+        <div className="boardActions">
+          <Metrics
+            items={[
+              [
+                tr("Starting capital"),
+                money(
+                  custom ? (settings.cash ?? defaults.cash) : defaults.cash,
+                ),
+              ],
+              [tr("Years"), length],
+            ]}
+          />
+          <button disabled={busy} className="primary">
+            {tr(
+              busy
+                ? "Saving…"
+                : replace && confirm
+                  ? "Retire and continue"
+                  : "Choose headquarters",
+            )}
+            <ArrowRight size={17} />
+          </button>
+        </div>
+      )}
     </form>
   );
 }

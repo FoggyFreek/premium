@@ -92,6 +92,11 @@ test("the interview pauses fast play, hides the finding, and links the Board res
   const dossier = () => ui.getByRole("region", { name: "Claim dossier" });
   const judgement = () => ui.queryByRole("status", { name: "Decision review" });
   assert.equal(judgement(), null);
+  const repHelp = ui.getByRole("button", { name: "About Reputation" });
+  assert.match(repHelp.closest(".caseReputation")!.textContent!, /\+5\.1-9\.1/);
+  fireEvent.click(repHelp);
+  assert.match(ui.getByRole("tooltip").textContent!, /2\.55 points/);
+  fireEvent.click(repHelp);
   const stakes = ui.getByText(
     "How could this decision affect your company?",
   ).parentElement!;

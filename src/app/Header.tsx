@@ -174,6 +174,7 @@ export function Header({
         ).map(([name, Icon]) => (
           <button
             key={name}
+            data-tool={name}
             aria-label={tr(name)}
             aria-haspopup="dialog"
             onClick={() => show(name)}

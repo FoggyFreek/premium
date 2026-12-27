@@ -4,8 +4,10 @@ import { getLanguage, subscribeLanguage, translator } from "../lib/i18n";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Radio, History } from "lucide-react";
 import { Artwork } from "../features/learning/Art";
+import { Coach, KitHint } from "../features/learning/Coach";
 import { AwardNotice, useGuide } from "../features/learning/Guide";
 import { useCareer } from "../stores/career";
+import { leaveTutorial, useTutorial } from "../stores/tutorial";
 import {
   mutedHeadline,
   routineCards,
@@ -22,6 +24,7 @@ import {
   closeAnnualReport,
   editionDue,
   reviewing,
+  interviewFocus,
 } from "../stores/game";
 import { Screen } from "../lib/screens";
 import { DailyPaper } from "../features/news/DailyPaper";
@@ -87,6 +90,7 @@ export function App() {
   useSyncExternalStore(subscribeLanguage, getLanguage);
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const g = useGame(),
+    { session } = useTutorial(),
     [requestedDialog, setDialog] = useState(g.campaign ? "" : "New company"),
     yearEnd = annualReportPause !== undefined,
     edition = editionDue(g),
@@ -109,6 +113,8 @@ export function App() {
       speed
     )
       changeSpeed(0);
+    // A new company always replaces the player's own, never a lesson's.
+    if (name === "New company") leaveTutorial();
     setBadge(selected);
     setDialog(name);
   }
@@ -156,8 +162,12 @@ export function App() {
     return () => window.removeEventListener("keydown", key);
   }, [dialog, g, yearEnd, requestedDialog]);
   useEffect(() => {
-    if (g.ending) show(g.ending);
+    if (g.ending && !session) show(g.ending);
   }, [g.ending]);
+  // Without a company to return to, leaving a lesson leads to the setup form.
+  useEffect(() => {
+    if (!session && !g.campaign) setDialog("New company");
+  }, [session]);
   return (
     <>
       <Artwork />
@@ -170,13 +180,32 @@ export function App() {
       />
       <Sidebar actionSlot={setActionSlot} />
       <div className="gameWorkspace">
-        {screen === Screen.Country ? <InterviewModal /> : <InterviewNotice />}
+        {screen === Screen.Country ? (
+          <InterviewModal
+            hint={
+              session?.lesson.id === "interview" && (
+                <KitHint session={session} />
+              )
+            }
+          />
+        ) : (
+          <InterviewNotice />
+        )}
         <Resignations g={g} />
         <ActionSlot value={actionSlot}>
-          <Workspace guide={guide} show={show} />
+          <Workspace guide={guide} show={show} session={session} />
         </ActionSlot>
       </div>
-      {notice && !dialog && !edition && !showingWin && (
+      {session && (
+        <Coach
+          key={session.attempt}
+          session={session}
+          suspended={!!dialog || edition || interviewFocus !== undefined}
+          lessonList={() => show("Tutorial")}
+          found={() => show("New company")}
+        />
+      )}
+      {!session && notice && !dialog && !edition && !showingWin && (
         <AwardNotice key={notice} id={notice} show={show} />
       )}
       <footer>
@@ -213,7 +242,12 @@ export function App() {
         )
       )}
       {yearEnd ? null : edition ? (
-        <DailyPaper onNavigate={() => show("")} />
+        <DailyPaper
+          onNavigate={() => show("")}
+          hint={
+            session?.lesson.id === "events" && <KitHint session={session} />
+          }
+        />
       ) : (
         !dialog && !g.ending && workforceAlertDue() && <WorkforceAlert />
       )}

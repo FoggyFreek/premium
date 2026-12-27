@@ -40,6 +40,8 @@
 @import "../../features/claims/claims.css";
 @import "../../features/claims/interview.css";
 @import "../../features/learning/learning.css";
+@import "../../features/learning/coach.css";
+@import "../../components/lessonPicker.css";
 @import "./settings.css";
 @import "./workspace.css";
 @import "./mobile.css" (max-width: 760px),

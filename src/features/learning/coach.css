@@ -1,0 +1,367 @@
+[data-spotlight] {
+  outline: 3px solid #ffc657 !important;
+  outline-offset: 4px;
+  box-shadow:
+    0 0 0 8px #f4af3630,
+    0 0 28px #ffbc4544;
+  scroll-margin-block: 36px;
+}
+.coach {
+  color: var(--text);
+  border: 1px solid #52718d;
+  border-radius: 18px;
+  background: linear-gradient(148deg, #203a51, #19273c 42%, #172136);
+  box-shadow:
+    0 12px 40px #02091975,
+    0 2px 6px #02091980;
+  padding: 0;
+  font-size: 14px;
+}
+.coachBrief {
+  width: min(440px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  padding: 20px 24px 24px;
+  overflow: auto;
+}
+.coachBrief::backdrop {
+  background: #050f20a8;
+  backdrop-filter: blur(2px);
+}
+.coachBrief h2 {
+  font-size: 26px;
+  line-height: 1.16;
+  margin: 20px 0;
+}
+.coachBubble {
+  position: fixed;
+  z-index: 8;
+  width: min(336px, calc(100vw - 28px));
+  left: 14px;
+  top: 14px;
+}
+.coachBubble[data-portfolio] {
+  width: min(302px, calc(100vw - 28px));
+}
+.coachBubble[data-portfolio] .coachBar button {
+  width: 27px;
+}
+.activityBreakdown [data-spotlight] {
+  outline-offset: 0;
+  border-radius: 4px;
+  background: #ffda7c55;
+  box-shadow: none;
+}
+.coachScroll {
+  max-height: calc(100dvh - 32px);
+  padding: 14px 16px 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.coachBubble[data-side]:not([data-side=""])::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: solid #698aa1;
+  border-width: 1px 0 0 1px;
+  background: #1b2b40;
+}
+.coachBubble[data-side="left"]::before {
+  left: -7px;
+  top: calc(var(--tip) - 7px);
+  transform: rotate(-45deg);
+}
+.coachBubble[data-side="right"]::before {
+  right: -7px;
+  top: calc(var(--tip) - 7px);
+  transform: rotate(135deg);
+}
+.coachBubble[data-side="top"]::before {
+  top: -7px;
+  left: calc(var(--tip) - 7px);
+  transform: rotate(45deg);
+}
+.coachBubble[data-side="bottom"]::before {
+  bottom: -7px;
+  left: calc(var(--tip) - 7px);
+  transform: rotate(225deg);
+}
+.coachRestore {
+  position: fixed;
+  right: 18px;
+  bottom: 54px;
+  z-index: 8;
+  background: #192b42;
+  border: 1px solid #628598;
+  padding: 4px 14px 4px 6px;
+  border-radius: 30px;
+  box-shadow: 0 6px 20px #07101f77;
+  font-weight: 600;
+}
+.coachFox {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #72b5c3;
+  background: radial-gradient(at bottom, #ffca84, #446f91 65%, #26415e);
+}
+.coachBrief .coachFox {
+  width: 64px;
+  height: 64px;
+}
+.coachHint {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 60px 10px 16px;
+  color: var(--text);
+  background: #1b354b;
+  font:
+    500 14px/1.5 Inter,
+    sans-serif;
+}
+.emergency .coachHint {
+  padding-right: 16px;
+  margin: 12px 0;
+  border-radius: 10px;
+}
+.coachBar,
+.coachOutcome > strong,
+.coachCompare summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.coachBar {
+  gap: 0;
+}
+.coachBar > div {
+  display: grid;
+  gap: 2px;
+  margin-left: 10px;
+  margin-right: auto;
+}
+.coachBar strong {
+  font-size: 18px;
+  line-height: 1.05;
+}
+.coachBar span {
+  color: #b4c7dc;
+  font-size: 12px;
+}
+.coachBar button {
+  width: 30px;
+  height: 32px;
+  color: #c7d7e8;
+  border-radius: 7px;
+}
+.coachBar button:hover {
+  background: #324968;
+}
+.coach .shareBar {
+  margin: 12px 0 14px;
+  height: 4px;
+}
+.coachPurpose {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 18px;
+}
+.coachPurpose > div,
+.coachTakeaway {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  color: #68dec5;
+}
+.coachPurpose .coachProblem {
+  color: #ffad89;
+}
+.coachPurpose .coachConsider,
+.coachTakeaway {
+  color: #ffcb6b;
+}
+.coach small {
+  color: inherit;
+  letter-spacing: 1.2px;
+  font-size: 11px;
+}
+.coach p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #d7e2f2;
+  margin-top: 4px;
+}
+.coachPrompt small {
+  color: #74e0c5;
+}
+.coachPrompt .coachRetry {
+  margin-top: 8px;
+  color: #ffcd73;
+  font-weight: 600;
+}
+.coachPrompt h2 {
+  margin-top: 5px;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.coachActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.coachActions:empty {
+  display: none;
+}
+.coachActions button {
+  min-height: 40px;
+  flex: 1;
+  padding-inline: 10px;
+  gap: 7px;
+}
+.coachCompare summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: #bfd5ed;
+  cursor: pointer;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #354960;
+}
+.coachCompare summary svg:last-child {
+  margin-left: auto;
+}
+.coachCompare[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.coachCompare[open] summary {
+  margin-bottom: 10px;
+}
+.coachStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0;
+}
+.coachStats > div {
+  flex: 1 1 86px;
+  background: #101c30;
+  border-radius: 8px;
+  padding: 9px;
+}
+.coachStats dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.coachStats dd span {
+  display: inline-flex;
+  align-items: center;
+  color: #b6c4d6;
+  gap: 4px;
+  font-weight: 400;
+  font-size: 12px;
+}
+.coachStats dt,
+.lessonChart dt,
+.lessonChart figcaption {
+  font-size: 11px;
+  color: var(--muted);
+}
+.lessonChart {
+  --with: #3987e5;
+  --without: #d95926;
+  --you: #f4f7fc;
+  margin: 0;
+  padding: 10px;
+  background: #142034;
+  border-radius: 10px;
+}
+.lessonChart figcaption {
+  display: flex;
+  justify-content: space-between;
+}
+.lessonChart figcaption b {
+  color: #dbe5f5;
+}
+.lessonChart svg:not(.lucide) {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  touch-action: pan-y;
+}
+.lessonChart polyline {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.lessonChart [data-line="with"] {
+  --ink: var(--with);
+}
+.lessonChart [data-line="without"] {
+  --ink: var(--without);
+}
+.lessonChart [data-line="without"] polyline {
+  stroke-dasharray: 5 4;
+}
+.lessonChart [data-line="you"] {
+  --ink: var(--you);
+}
+.lessonChart polyline {
+  stroke: var(--ink);
+}
+.lessonChart g circle {
+  fill: var(--ink);
+  stroke: #142034;
+  stroke-width: 2;
+}
+.lessonChart .floor {
+  stroke: #ff7b72;
+  stroke-width: 1;
+}
+.lessonChart .cursor {
+  stroke: #7688a5;
+  stroke-width: 1;
+}
+.lessonChart dl {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.lessonChart dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.lessonChart dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lessonChart dt:before {
+  content: "";
+  width: 14px;
+  border-top: 2px solid var(--ink);
+}
+.lessonChart [data-line="without"] dt:before {
+  border-top-style: dashed;
+}
+.lessonChart dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

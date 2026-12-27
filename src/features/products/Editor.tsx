@@ -318,7 +318,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
   }
   function save() {
     if (!ok) return;
-    dispatch({ kind: "product", line, value: draftTerms });
+    if (!dispatch({ kind: "product", line, value: draftTerms })) return;
     if (product) setRenewals(repricingSchedule(g, line));
     notify(product ? "Changes saved" : "Product launched");
   }

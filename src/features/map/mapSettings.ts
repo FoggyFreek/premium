@@ -7,6 +7,7 @@ const defaults = {
   stat: "population" as Stat,
   historyMode: "year" as "year" | "trend",
   demographics: false,
+  policyLine: -1,
   filter: {
     metric: "population",
     mode: "density",

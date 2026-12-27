@@ -62,7 +62,32 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.6em;
+  gap: 0.45em;
+}
+.activityReport select {
+  color-scheme: light;
+  color: #07574c;
+  background: #fffaf0;
+  border-color: #07574c80;
+  font-weight: 600;
+  padding: 0.35em 0.5em;
+  cursor: pointer;
+}
+.activityMix {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  width: min(31em, 100%);
+  pointer-events: none;
+  padding: 0.75em;
+  background: #151e2efa;
+  border: 1px solid #455065;
+  border-radius: 7px;
+  box-shadow: 0 4px 14px #151c2d50;
+  color: #c4cfe0;
+}
+.activityMix .policyMix {
+  grid-template-columns: min(28%, 8em) 1fr;
 }
 .activityHeading {
   display: grid;

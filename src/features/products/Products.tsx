@@ -119,6 +119,7 @@ export function Products() {
           return (
             <button
               key={l}
+              data-line={i}
               aria-label={tr(l)}
               aria-pressed={i === line}
               onClick={(e) => {
@@ -149,6 +150,7 @@ export function Products() {
     <>
       <div
         className="productBar"
+        data-line={line}
         ref={bar}
         data-report={(phone && viewName !== "Pricing") || undefined}
       >

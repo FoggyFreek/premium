@@ -46,12 +46,21 @@ function subscribe(listener: () => void) {
     listeners.delete(listener);
   };
 }
-export const mutedMessages = () => muted;
+// A lesson chooses its own messages without touching the player's preferences.
+let lessonMutes: ReadonlySet<string> | undefined;
+export function setLessonMutes(value?: ReadonlySet<string>) {
+  lessonMutes = value;
+  listeners.forEach((listener) => listener());
+}
+export const mutedMessages = () => lessonMutes ?? muted;
 export function useMutedMessages() {
   return useSyncExternalStore(subscribe, mutedMessages);
 }
+export function useMutePreferences() {
+  return useSyncExternalStore(subscribe, () => muted);
+}
 export function isMuted(kind: string) {
-  return muted.has(kind);
+  return mutedMessages().has(kind);
 }
 export function setMuted(kind: string, value: boolean) {
   if (!messageNames.has(kind)) return;

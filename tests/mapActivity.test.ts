@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { act } from "../src/engine/actions";
 import {
+  activityByProduct,
   provinceActivity,
   recordActivity,
   watchActivity,
@@ -114,7 +115,14 @@ test("province totals cover today and 30 previous days across year-end, saves an
     { ...empty, lapse: 9 },
   ]);
   assert.equal(resumed.activityDays![0].day, 337);
+  assert.deepEqual(provinceActivity(resumed, 0)[0], {
+    ...empty,
+    new: 12,
+    renewal: 24,
+  });
+  assert.equal(activityByProduct(resumed, 0)[2], 3);
   resumed.day = 368;
+  assert.equal(activityByProduct(resumed, 0)[0], 24);
   assert.equal(provinceActivity(resumed)[0].new, 3);
   resumed.day = 397;
   assert.equal(provinceActivity(resumed)[3].lapse, 9);
@@ -124,6 +132,17 @@ test("province totals cover today and 30 previous days across year-end, saves an
     world.cities.map(() => empty),
   );
   watch.disconnect();
+});
+
+test("activity without product detail stays in the overall total only", () => {
+  const g = create(51, { ...defaults, samples: 100 });
+  const a = { area: 0, site: 0, line: 0 };
+  recordActivity(g, a, "new", 10);
+  delete g.activityDays![0].byLine;
+  recordActivity(g, a, "new", 4);
+  assert.equal(provinceActivity(g)[0].new, 14);
+  assert.equal(provinceActivity(g, 0)[0].new, 4);
+  assert.equal(activityByProduct(g, 0)[world.lines.length], 10);
 });
 
 test("Your policies controls live blips across statistics without replaying missed events", async (t) => {
@@ -286,4 +305,80 @@ test("Your policies controls live blips across statistics without replaying miss
     "the last fade clears the batch even without travel",
   );
   assert.ok(panel());
+  fireEvent.click(ui.getByRole("button", { name: "Layers + 1" }));
+  fireEvent.click(ui.getByRole("checkbox", { name: "Your policies" }));
+  assert.equal(ui.queryByRole("region", { name: "Portfolio activity" }), null);
+  ui.rerender(createElement(Country, { portfolio: true }));
+  assert.ok(
+    panel().querySelector('.activityBreakdown [data-activity="lapse"]'),
+  );
+  assert.ok(ui.getByRole("button", { name: "Demographics", pressed: false }));
+});
+
+test("one product filter updates the map, activity and flights while tooltips compare all products", async (t) => {
+  const w = createChartWindow();
+  t.after(() => w.close());
+  Object.assign(globalThis, {
+    Path2D: class {
+      lineTo() {}
+      closePath() {}
+    },
+  });
+  const { render, cleanup, fireEvent } = await import("@testing-library/react");
+  t.after(cleanup);
+  const { Country } = await import("../src/features/map/Country");
+  const store = await import("../src/stores/game");
+  store.restart(51);
+  store.dispatch({ kind: "office", city: 0 });
+  store.changeSpeed(0);
+  const g = store.game;
+  const [car, travel] = g.agents;
+  Object.assign(car, { area: 0, site: 0, line: 0, count: 15 });
+  Object.assign(travel, { area: 0, site: 0, line: 3, count: 7 });
+  g.book.push(car.id, travel.id);
+  recordActivity(g, car, "new", 15);
+  recordActivity(g, travel, "renewal", 7);
+  const ui = render(createElement(Country));
+  const filter = ui.getByRole("combobox", { name: "Policy product" });
+  const city = ui.container.querySelector(".site.city")!;
+  const province = ui.container.querySelector('[data-province="Aurel"]')!;
+  const count = () => city.querySelector(".policyCount")?.textContent;
+  assert.equal(count(), "22");
+  fireEvent.pointerEnter(province.querySelector(".activityBar")!);
+  const tip = ui.getByRole("tooltip");
+  assert.ok(tip.querySelector(".policyPie"));
+  assert.match(tip.textContent!, /Car.*15.*68%.*Travel.*7.*32%/);
+  fireEvent.pointerLeave(province);
+  assert.equal(ui.queryByRole("tooltip"), null);
+  fireEvent.click(province);
+  assert.ok(ui.getByRole("tooltip"));
+  fireEvent.blur(province);
+  fireEvent.change(filter, { target: { value: "3" } });
+  assert.equal(province.getAttribute("aria-pressed"), "true");
+  assert.equal(province.querySelector(".activityVolume")?.textContent, "7");
+  assert.equal(count(), "7");
+  fireEvent.focus(province);
+  assert.match(
+    ui.getByRole("tooltip").querySelector("[aria-current]")!.textContent!,
+    /Travel.*7/,
+  );
+  fireEvent.keyDown(province, { key: "Escape" });
+  assert.equal(ui.queryByRole("tooltip"), null);
+  fireEvent.pointerEnter(city.querySelector(".policyBar")!);
+  assert.match(ui.getByRole("tooltip").textContent!, /Car.*15.*Travel.*7/);
+  fireEvent.pointerLeave(city);
+  recordActivity(g, car, "claim", 3);
+  recordActivity(g, travel, "lapse", 2);
+  ui.rerender(createElement(Country));
+  assert.equal(ui.container.querySelectorAll(".activityBlip").length, 1);
+  assert.equal(
+    ui.container.querySelector(".activityNet.loss")?.textContent,
+    "-2",
+  );
+  fireEvent.change(filter, { target: { value: "1" } });
+  assert.equal(count(), undefined);
+  assert.equal(ui.container.querySelector(".activityBlip"), null);
+  fireEvent.change(filter, { target: { value: "-1" } });
+  assert.equal(count(), "22");
+  assert.equal(province.querySelector(".activityVolume")?.textContent, "27");
 });

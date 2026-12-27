@@ -9,7 +9,7 @@ import { catalogue, limitOf, settleLoss, itemName } from "./coverage";
 import { perils, activeMeasures } from "./risk";
 import { republic } from "./republic";
 import { invoice } from "./invoice";
-import { openInterview, capital } from "./state";
+import { openInterview } from "./state";
 
 // Keyed by event and applicant, never advances a simulation stream.
 export function sample(g: Game, agent: number, k: number, salt: number) {
@@ -464,15 +464,9 @@ export function assessment(g: Game, q: Claim, detail: Detail): Interview {
   }
   const full = amountFor(x, d, defaultRuling({ ...d, prior: 1 }));
   d.prior = !roof && roll(7) < 0.25 ? 0 : full;
-  d.public =
-    (roof
-      ? full -
-        amountFor(x, d, {
-          ...defaultRuling(d),
-          reason: "pay",
-          lines: lines.map(() => ({ option: 1, source: "value" })),
-        })
-      : full) < Math.max(10000, capital(g) * 0.0025) || roll(8) < 0.25;
+  const loss = lines.reduce((n, row) => n + row.filed, 0);
+  // Bigger invoices should never lose press attention as they grow.
+  d.public = loss >= 10000 || roll(8) < 0.25;
   const title = d.issue;
   return {
     assessment: d,
@@ -482,7 +476,7 @@ export function assessment(g: Game, q: Claim, detail: Detail): Interview {
     segment: a.segment,
     joined: a.joined,
     renewed: a.renewed,
-    loss: lines.reduce((n, row) => n + row.filed, 0),
+    loss,
     title,
     statement: baggage
       ? "My bag disappeared at the hotel. I need the camera for work."

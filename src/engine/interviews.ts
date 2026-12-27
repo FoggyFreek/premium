@@ -8,7 +8,7 @@ import { openInterview, skill } from "./state";
 import { fraudDown } from "./systemStatus";
 
 export const questionLimit = 3;
-export const interviewSpacing = 183;
+export const interviewSpacing = 365;
 export const modularInterview = { severity: 1.3, chance: 0.35 };
 // Suspicious losses reach the desk twice as often, so a fair share of the
 // interviews is worth doubting. Honest filings keep their original odds.

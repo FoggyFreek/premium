@@ -11,6 +11,11 @@ import { screenNames } from "../src/lib/screens";
 import { achievements } from "../src/lib/achievements";
 import { expansion, lessons } from "../src/features/learning/lessons";
 import { world } from "../src/engine/model";
+import {
+  chapters,
+  lessons as tutorialLessons,
+} from "../src/lib/tutorial/lessons";
+import { metrics } from "../src/lib/tutorial/metrics";
 
 test("Dutch catalogs preserve placeholders and cover the game's static copy", () => {
   const keys = new Set<string>();
@@ -30,6 +35,17 @@ test("Dutch catalogs preserve placeholders and cover the game's static copy", ()
       b.group,
       b.rule,
       b.hint,
+    ]),
+    ...chapters.map((c) => c.title),
+    ...Object.values(metrics).map((m) => m.label),
+    ...tutorialLessons.flatMap((l) => [
+      l.title,
+      l.goal,
+      ...(l.problem ? [l.problem] : []),
+      ...(l.consideration ? [l.consideration] : []),
+      l.consequence,
+      ...(l.compare ? [l.compare.without, l.compare.with] : []),
+      ...l.steps.flatMap((s) => [s.title, s.text, ...(s.hint ? [s.hint] : [])]),
     ]),
     ...[...Object.values(lessons), expansion].flatMap((l) => [
       l.title,
@@ -99,14 +115,28 @@ test("Dutch uses local insurance vocabulary, units and nested saved text", (t) =
     ),
     "In de laatste drie gepubliceerde jaren lag het risico voor reis in deze provincie 18% boven het historische gemiddelde. Bekijk je regionale tarieven.",
   );
-  assert.equal(company("Accept with conditions · application #12"), "Accepteren onder voorwaarden · aanvraag #12");
+  assert.equal(
+    company("Accept with conditions · application #12"),
+    "Accepteren onder voorwaarden · aanvraag #12",
+  );
   assert.equal(trading("Cover"), "Terugkopen");
   assert.equal(insurance("Combined ratio"), "COR");
   assert.equal(claims("Claim"), "Claim");
   assert.equal(company("Headquarters · Aurel"), "Hoofdkantoor · Aurel");
-  assert.equal(company("Outside specialists · Breaches and ransomware"), "Externe specialisten · Datalekken en ransomware");
-  assert.equal(company("Outside specialists skipped to protect required cash."), "Geen externe specialisten ingeschakeld om voldoende kasgeld aan te houden.");
-  assert.equal(company("Data room · Car · Rising costs. Review average claims and partner books."), "Dataroom · Auto · Stijgende kosten. Onderzoek het gemiddelde claimbedrag en beoordeel partnerportefeuilles.");
+  assert.equal(
+    company("Outside specialists · Breaches and ransomware"),
+    "Externe specialisten · Datalekken en ransomware",
+  );
+  assert.equal(
+    company("Outside specialists skipped to protect required cash."),
+    "Geen externe specialisten ingeschakeld om voldoende kasgeld aan te houden.",
+  );
+  assert.equal(
+    company(
+      "Data room · Car · Rising costs. Review average claims and partner books.",
+    ),
+    "Dataroom · Auto · Stijgende kosten. Onderzoek het gemiddelde claimbedrag en beoordeel partnerportefeuilles.",
+  );
   assert.equal(
     company(
       "LexAid · Counterbid · Purchase price −2% · Distribution −1% · Acceptance −3% · Claims handling −4%",

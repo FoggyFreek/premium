@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Radar,
   ChartSpline,
+  ChartColumn,
   Grid3x3,
   Layers,
   ShieldPlus,
@@ -33,7 +34,7 @@ const groups = [
   {
     question: "How do claims develop?",
     icon: TriangleRight,
-    ids: ["triangle", "perils", "matrix"],
+    ids: ["triangle", "perils", "matrix", "sizes"],
   },
   {
     question: "What do we insure?",
@@ -52,6 +53,7 @@ const comparisons: Record<string, string> = {
   heat: "Loss ratio heatmap",
   radar: "Trend radar",
   triangle: "Claim triangle",
+  sizes: "Claim size distribution",
   perils: "Claims by peril",
   matrix: "Object type × peril",
   modules: "Coverage modules",
@@ -59,6 +61,7 @@ const comparisons: Record<string, string> = {
 };
 export const productPanels = [
   "triangle",
+  "sizes",
   "perils",
   "matrix",
   "modules",
@@ -70,6 +73,7 @@ const extraIcons: Record<string, LucideIcon> = {
   portfolio: LayoutDashboard,
   radar: Radar,
   triangle: TriangleRight,
+  sizes: ChartColumn,
   perils: ChartSpline,
   matrix: Grid3x3,
   modules: Layers,
@@ -99,6 +103,8 @@ export const descriptions: Record<string, string> = {
   heat: "Monthly reported claims cost as a share of earned premium. Above 100%, claims alone exceed premium.",
   triangle:
     "Each row follows claims from their report date. Select cells to see payments by peril.",
+  sizes:
+    "Direct claims closed in this period, grouped by covered amount before the deductible.",
   perils:
     "Compare how often each peril occurs with the average size of its claims.",
   matrix:
@@ -150,6 +156,7 @@ export function Questions({
           {groups.map(({ question, icon: Icon, ids }) => (
             <button
               key={question}
+              data-group={ids[0]}
               aria-pressed={ids.includes(id)}
               onClick={() => open(ids[0])}
             >
@@ -166,6 +173,7 @@ export function Questions({
           return (
             <button
               key={key}
+              data-preview={key}
               aria-pressed={key === id}
               onClick={() => open(key)}
             >

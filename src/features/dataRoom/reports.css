@@ -403,3 +403,63 @@
   padding: 4px 8px;
   font-size: 12px;
 }
+
+.claimSizes {
+  font-variant-numeric: tabular-nums;
+  overflow-x: auto;
+}
+.claimSizes :is(th, td) {
+  padding: 11px clamp(4px, 1cqi, 14px);
+  text-align: right;
+}
+.claimSizes th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.claimSizes tbody th {
+  color: var(--text);
+  font-size: 13px;
+  letter-spacing: normal;
+}
+.claimSizes tbody td:last-child {
+  color: var(--gold);
+}
+.claimSizes tfoot :is(th, td) {
+  border-bottom: none;
+  font-weight: 700;
+}
+.claimSizes td:has(.sizeShare) {
+  width: 28%;
+}
+.sizeShare {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(46px, 1fr) 6ch;
+  gap: 6px;
+}
+.sizeShare div {
+  height: 12px;
+  background: #ffffff0c;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.sizeShare i {
+  display: block;
+  height: 100%;
+  background: #70b9ee;
+}
+.claimSizes td:nth-child(5) i {
+  background: #40c9ae;
+}
+@container (max-width: 660px) {
+  .sizeShare {
+    grid-template-columns: minmax(60px, 1fr);
+    gap: 4px;
+  }
+  .sizeShare div {
+    height: 6px;
+  }
+  .claimSizes thead th {
+    white-space: normal;
+  }
+}

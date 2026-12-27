@@ -453,6 +453,34 @@ test("regional advice opens the right pricing draft without repricing a policy",
   assert.deepEqual(game.products[2], { ...before, regions: [1.15, 1, 1, 1] });
 });
 
+test("claim sizes show both shares and cumulative thresholds by product", () => {
+  Object.assign(game, create(211));
+  act(game, { kind: "office", city: 0 });
+  act(game, { kind: "product", line: 0, value: standard(game.p, 0) });
+  const old = newMonth(0);
+  delete old.sizes;
+  game.months = [old];
+  game.month = newMonth(1);
+  game.month.sizes![0] = { 0: [1, 0], 1: [1, 150], 3: [1, 450] };
+  const ui = render(createElement(DataRoom));
+  fireEvent.click(ui.getByRole("button", { name: "How do claims develop?" }));
+  fireEvent.click(ui.getByRole("button", { name: "Claim size distribution" }));
+  assert.ok(ui.getByText("Claim sizes recorded since Feb 2025."));
+  const table = ui.getByRole("table", { name: "Claim size distribution" });
+  assert.deepEqual(
+    Array.from(
+      table.querySelectorAll("tbody tr:nth-child(2) > *"),
+      (n) => n.textContent,
+    ),
+    ["€101–250", "1", "33.3%", "€150", "25.0%", "66.7%"],
+  );
+  assert.match(table.querySelector("tfoot")!.textContent!, /€600/);
+  fireEvent.change(ui.getByLabelText("Report product"), {
+    target: { value: "2" },
+  });
+  assert.ok(ui.getByText("No covered direct claims closed in this period."));
+});
+
 test("the claim triangle unlocks with the archive and sends selected fields to the analysts", () => {
   Object.assign(game, create(211));
   act(game, { kind: "office", city: 0 });

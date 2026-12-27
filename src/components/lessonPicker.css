@@ -1,0 +1,62 @@
+.lessonPicker {
+  margin-top: 20px;
+}
+.lessonProgress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lessonProgress .shareBar {
+  flex: 1;
+}
+.lessonPicker section {
+  margin-top: 18px;
+}
+.lessonPicker h3 {
+  font-size: 13px;
+  margin: 0 0 8px;
+  color: #64d6be;
+}
+.lessonPicker section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+.lessonPicker button {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 46px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  background: #17233a;
+  border: 1px solid #37465b;
+  border-radius: 9px;
+}
+.lessonPicker button > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  border: 1px solid #4a5871;
+  border-radius: 50%;
+}
+.lessonPicker button > svg {
+  margin-left: auto;
+  flex: none;
+}
+.lessonPicker .lessonDone > span {
+  color: #6bdec4;
+  background: #173e40;
+  border-color: #35726d;
+}
+.lessonPicker .lessonNext,
+.lessonPicker [aria-current] {
+  border-color: var(--gold);
+}
+.lessonPicker .lessonNext > svg {
+  color: var(--gold);
+}

@@ -354,6 +354,8 @@ export function fileLoss(
     partner: x.partner,
   };
   if (detail) valueModules(a, x, claim, detail.item);
+  else if (x.partner === undefined)
+    claim.beforeDeductible = Math.round(covered);
   if (id !== undefined && id < 0) {
     claim.incidentDay = g.day;
     if (delay) {

@@ -27,6 +27,7 @@ import {
   emergencyKind,
   eventTitle,
   mutedMessages,
+  setLessonMutes,
   upcomingRenewals,
   storyKind,
 } from "./messages";
@@ -79,7 +80,7 @@ function update() {
   revision++;
   listeners.forEach((f) => f());
 }
-const subscribe = (cb: () => void) => {
+export const subscribe = (cb: () => void) => {
   listeners.add(cb);
   return () => {
     listeners.delete(cb);
@@ -99,6 +100,20 @@ function log(kind: string, fields: Record<string, unknown> = {}) {
   logs.push(entry);
   return entry;
 }
+// A tutorial shows another company while the player's own one is parked. It has
+// no save, log, archive or awards, and closing the page returns to the save.
+let parked:
+  | {
+      game: Game;
+      logs: typeof logs;
+      screen: ScreenId;
+      accepts?: (action: Action) => boolean;
+    }
+  | undefined;
+export const visiting = () => !!parked;
+const awards = (event: "load" | "action" | "day", launchLine?: number) => {
+  if (!parked) checkCareer(game, event, launchLine);
+};
 function trackScreen() {
   const now = Date.now();
   log("screen", { screen, ms: now - started });
@@ -140,6 +155,7 @@ function writeSave(value: string, log: string) {
   storageWarning = "";
 }
 function save(flush = false) {
+  if (parked) return;
   const revision = ++saveRevision;
   try {
     const raw = serializeGame(game);
@@ -217,7 +233,7 @@ export function closeInterviewFile() {
   interviewFocus = undefined;
   if (resume) {
     interviewPause = undefined;
-    changeSpeed(pause.speed);
+    changeSpeed(parked ? 0 : pause.speed);
   } else update();
 }
 export function reviewInterview(id: number) {
@@ -268,7 +284,7 @@ export function go(id: ScreenId) {
   if (game.office === -1 && id !== Screen.Country) return;
   trackScreen();
   screen = id;
-  sessionStorage.setItem("premium:panel", String(id));
+  if (!parked) sessionStorage.setItem("premium:panel", String(id));
   update();
 }
 export let reviewing: number | null = null;
@@ -436,6 +452,7 @@ function investmentValue(a: Action) {
   if (a.kind === "rule" && a.key === "inside") return !!game.rules.inside;
 }
 export function dispatch(a: Action): boolean {
+  if (parked?.accepts && !parked.accepts(a)) return false;
   if (game.ending || (a.kind === "tune" && game.campaign?.mode === "ranked"))
     return false;
   const responding = a.kind === "respond" || a.kind === "reinforce";
@@ -467,7 +484,7 @@ export function dispatch(a: Action): boolean {
     !newsDue(game)
   )
     dispatch({ kind: "readPaper" });
-  checkCareer(game, "action", launchLine);
+  awards("action", launchLine);
   if (a.kind === "decideClaim" || a.kind === "assess") interviewFocus = a.id;
   if (a.kind === "office") speed = 1;
   // Keep the trading day open for follow-up orders until the player resumes.
@@ -484,7 +501,7 @@ function scheduleSave() {
 export let archiveStatus: "idle" | "saving" | "saved" | "failed" = "idle";
 let pending: Promise<void> | undefined;
 function finish() {
-  if (!game.campaign || !game.ending || pending) return pending;
+  if (parked || !game.campaign || !game.ending || pending) return pending;
   game.campaign.finished ??= Date.now();
   clearTimeout(timer);
   save(true);
@@ -517,6 +534,7 @@ export async function archivedRows() {
   return historyRows();
 }
 export async function launch(setup: Setup, seed?: number) {
+  leaveVisit();
   const random = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
   const next = startCompany(
     setup,
@@ -537,6 +555,7 @@ export async function launch(setup: Setup, seed?: number) {
 }
 // Programmatic sandbox restart for development and tests.
 export function restart(seed: number, params = defaults) {
+  leaveVisit();
   if (game.office >= 0 && game.campaign)
     throw Error("Archive the active company first");
   const next = create(seed, params);
@@ -550,20 +569,27 @@ export function restart(seed: number, params = defaults) {
   replace(next);
 }
 function replace(next: Game) {
-  clearTimeout(timer);
   pending = undefined;
   archiveStatus = "idle";
-  game = next;
   sickLeaveAlerts = true;
-  sickLeaveTeams = [];
   localStorage.removeItem(sickLeaveKey);
   workloadAlerts = false;
-  workloadTeams = [];
   localStorage.removeItem(workloadKey);
+  display(next, Screen.Country, []);
+  checkCareer(game, "load");
+  sessionStorage.setItem("premium:panel", String(screen));
+  save(true);
+  update();
+}
+// Put a company on screen with nothing left over from the previous one.
+function display(next: Game, at: ScreenId, history: typeof logs) {
+  clearTimeout(timer);
+  game = next;
+  sickLeaveTeams = [];
+  workloadTeams = [];
   annualReportPause = undefined;
   closingEdition = false;
   editionMutes = mutedMessages();
-  checkCareer(game, "load");
   opportunity = partnerFocus = -1;
   officeFocus = -1;
   networkFocus = 0;
@@ -574,15 +600,37 @@ function replace(next: Game) {
   projectFocus = undefined;
   preventionDraft = undefined;
   started = Date.now();
-  screen = Screen.Country;
+  screen = at;
   underwritingView = "Underwriter";
-  sessionStorage.setItem("premium:panel", String(screen));
   speed = 0;
   reviewing = null;
   elapsed = 0;
-  logs = [];
+  logs = history;
   cardTimes.clear();
-  save(true);
+  for (const card of game.cards) cardTimes.set(card.id, Date.now());
+}
+export function visitCompany(
+  next: Game,
+  mutes: ReadonlySet<string>,
+  accepts?: (action: Action) => boolean,
+) {
+  if (!parked) {
+    changeSpeed(0);
+    clearTimeout(timer);
+    save(true);
+    parked = { game, logs, screen };
+  }
+  parked.accepts = accepts;
+  setLessonMutes(mutes);
+  display(next, Screen.Country, []);
+  update();
+}
+export function leaveVisit() {
+  if (!parked) return;
+  const own = parked;
+  parked = undefined;
+  setLessonMutes();
+  display(own.game, own.screen, own.logs);
   update();
 }
 // Keep the saved minutes parameter unchanged because it also sets card frequency.
@@ -594,8 +642,8 @@ export function minutesPerYear(g: Game) {
 function playDay() {
   const muted = (editionMutes = mutedMessages());
   const day = advanceDay(game, {
-    sickLeave: sickLeaveAlerts,
-    workload: workloadAlerts,
+    sickLeave: sickLeaveAlerts && !parked,
+    workload: workloadAlerts && !parked,
     muted,
   });
   for (const c of day.ignored)
@@ -605,7 +653,7 @@ function playDay() {
       default: events.cards[c.type].default,
     });
   ({ sickLeaveTeams, workloadTeams, opportunity } = day);
-  checkCareer(game, "day");
+  awards("day");
   for (const c of game.cards)
     if (!cardTimes.has(c.id)) {
       cardTimes.set(c.id, Date.now());
@@ -618,12 +666,13 @@ function playDay() {
     }
   answerMutedEmergencies();
   if (game.ending) {
-    closingEdition = !!regulatorNews(game);
+    closingEdition = !parked && !!regulatorNews(game);
     speed = 0;
     trackScreen();
     log("ending", { ending: game.ending });
     void finish()?.catch(() => {});
   }
+  if (parked) day.yearClosed = false;
   const stops = dayStops(game, day, muted, editionDue(game));
   if (stops.emptyTeam) speed = 0;
   if (stops.interview !== undefined) {
@@ -663,7 +712,7 @@ window.setInterval(() => {
     return;
   elapsed += dt * speed;
   const interval = (minutesPerYear(game) * 60000) / 365;
-  while (elapsed >= interval && !game.ending) {
+  while (speed && elapsed >= interval && !game.ending) {
     elapsed -= interval;
     if (playDay()) {
       elapsed = 0;

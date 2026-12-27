@@ -207,6 +207,7 @@ test("a documented camera settlement pays once, survives review across New Year 
       (a) => a.line === 3 && sample(g, a.id, 2, 4) >= 0.5,
     )!;
     const c = attach(g, file(g, a.id, 1));
+    c.assessment!.public = true;
     const ruling = solution(c.assessment!);
     act(g, { kind: "assess", id: 1, ruling });
     assert.equal(c.refusal, undefined);
@@ -224,7 +225,7 @@ test("a documented camera settlement pays once, survives review across New Year 
     assert.equal(saved.y.reserveChange, 0);
     assert.equal(copy.assessment?.total, 750);
     assert.equal(copy.result?.fine, 0);
-    assert.ok(Math.abs(saved.rep - rep - (rep === 50 ? 6 : 1.2)) < 1e-6);
+    assert.ok(Math.abs(saved.rep - rep - (rep === 50 ? 5.4 : 1.08)) < 1e-6);
     assert.equal(caseModifier(saved, "renewal", 3), 0.02);
     saved.day += 365;
     assert.equal(caseModifier(saved, "renewal", 3), 0);
@@ -240,6 +241,7 @@ test("Board corrects only the shortfall, with one fine and no credit for withhol
     )!;
     const c = attach(g, file(g, a.id, 1)),
       d = c.assessment!;
+    d.public = true;
     inspect(g);
     const ruling = solution(d);
     ruling.reason = reason;
@@ -252,7 +254,7 @@ test("Board corrects only the shortfall, with one fine and no credit for withhol
     resolveReview(g);
     assert.equal(g.y.claims, 950);
     assert.equal(c.result?.fine, (950 - paid) / 2);
-    assert.equal(g.rep, reason === "fraud" ? 38 : 40);
+    assert.equal(g.rep, reason === "fraud" ? 38.6 : 40.6);
     assert.equal(d.saved, 0);
     assert.equal(g.y.reserveChange, 0);
     assert.equal(g.audit.evidence.refused, 1);
@@ -293,10 +295,9 @@ test("linked roof invoices retain separate excesses, reversals and one decision 
     assert.equal(g.impact.current.settled, 8);
     assert.equal(d.saved, exception ? 126000 : 144000);
     assert.equal(c.result?.fine, exception ? 9000 : 0);
-    assert.equal(
-      g.rep,
-      50 + (exception ? (d.public ? -10 : -6) : d.public ? 6 : 1),
-    );
+    assert.equal(c.loss, 232000);
+    assert.equal(d.public, true);
+    assert.equal(g.rep, exception ? 34.3 : 61.7);
   }
 });
 test("published evidence gates and deterministic replay of object pricing", () => {

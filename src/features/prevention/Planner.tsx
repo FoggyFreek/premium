@@ -477,7 +477,7 @@ export function Planner({
           </p>
         )}
       </section>
-      <div className="pvLaunch">
+      <div className="pvLaunch" data-campaign={draft.key}>
         {q.error ? (
           <p className="amber" role="status">
             {tr(q.error)}
@@ -502,8 +502,7 @@ export function Planner({
             className="primary"
             disabled={!!q.error || !!g.ending}
             onClick={() => {
-              dispatch({ kind: "prevent", plan: p });
-              launched();
+              if (dispatch({ kind: "prevent", plan: p })) launched();
             }}
           >
             {tr(

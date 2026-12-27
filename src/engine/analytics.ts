@@ -1,4 +1,5 @@
 import { recordActivity } from "./activity";
+import type { ClaimSizes } from "./claimSizes";
 import { claimValueFactor } from "./applicationRisk";
 import { partnerCostFactor } from "./hr";
 import type { Contract } from "./insuredValue";
@@ -53,6 +54,7 @@ const stocks = [M.active, M.insured, M.valued] as const;
 export type Vec = number[];
 
 export type Month = {
+  sizes?: ClaimSizes;
   modules?: ReturnType<typeof moduleSnapshot>;
   m: number;
   l: (number[][] | null)[];
@@ -87,6 +89,7 @@ export function newMonth(m: number): Month {
     m,
     groups: {},
     settled: {},
+    sizes: {},
     l: world.lines.map(() => grid(METRICS, CELLS)),
     k: world.lines.map(() => grid(KROWS, SEGMENTS * PERILS)),
     f: world.partners.map(() => 0),
@@ -370,6 +373,7 @@ function snapshot(g: Game, month: Month, live: boolean): Month {
   }
   return {
     m: month.m,
+    sizes: month.sizes,
     l,
     k,
     f,

@@ -1,6 +1,7 @@
 import { Metrics } from "../../components/Metrics";
 import { useState, useRef, useEffect } from "react";
 import { viewedForecast } from "../../stores/career";
+import { visiting } from "../../stores/game";
 import {
   BookOpen,
   ChartNoAxesCombined,
@@ -558,7 +559,7 @@ function Investigation({
   const report = investigateEra(rep, g, stat, area, t);
   const hasForecast = !!report?.forecast;
   useEffect(() => {
-    if (hasForecast) viewedForecast(g);
+    if (hasForecast && !visiting()) viewedForecast(g);
   }, [g, hasForecast]);
   const fmt = (n: number) => format(stat, n);
   const heading = (

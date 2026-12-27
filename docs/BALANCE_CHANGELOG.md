@@ -1512,3 +1512,16 @@ The arrows show 0.82.0 → 0.83.0. Net profit, underwriting profit and policies 
 | Integrated, xl | 334,090 → 411,433 | 3,825 → 101,271 | 152,375 | 14/24 | 23,535 → 23,342 | 3 → 6 |
 | Integrated, stop | 459,513 → 559,843 | 76,134 → 227,313 | 198,979 | 15/24 | 23,569 → 23,366 | 4 → 6 |
 | Integrated, both | 289,943 → 389,907 | −38,272 → 89,945 | 138,865 | 15/24 | 23,535 → 23,370 | 2 → 6 |
+
+## 0.84.0 — Fewer claim reviews and higher stakes
+
+The minimum gap between any two claim mini-games rises from 183 to 365 days. The reputation bonus starts at two points and adds up to eight more as the displayed amount rises, reaching half of that increase at €10,000. Public coverage reviews add two points. All filings of €10,000 or more attract press attention in coverage reviews, as do 25% of smaller ones. Joint surveys use the combined invoice once.
+
+A supported decision earns the bonus before normal tapering. An overpayment or a fraudulent grant costs half the bonus. A wrongful refusal costs the full bonus, plus four points if overturned or six for a false accusation. An unsupported public ruling costs a third of the bonus. Regular service effects still apply to interview payments.
+
+Run `node --import tsx scripts/claimPuzzles.ts --runs 12 --years 5` with the same reporting script on both versions. Seeds 1–12 use all eight editor products and the default unattended decisions. The rate uses days played, including partial years. Reputation measures the mean absolute change per closed file, including guesses.
+
+| Closed files | Count 0.83 → 0.84 | Per company-year | Reputation points per file |
+| --- | ---: | ---: | ---: |
+| Fraud interviews | 63 → 34 | 1.22 → 0.65 | 0.02 → 0.45 |
+| Coverage reviews | 37 → 21 | 0.72 → 0.40 | 1.73 → 2.20 |

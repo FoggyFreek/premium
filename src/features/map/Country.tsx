@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { usePhone } from "../../components/usePhone";
 import { Screen } from "../../lib/screens";
-import { useGame, go, officeFocus } from "../../stores/game";
+import { useGame, go, officeFocus, speed } from "../../stores/game";
 import {
   access,
   marketAccess,
@@ -57,7 +57,13 @@ const dragThreshold = 4;
 const zoomStep = 1.3;
 const minZoom = 1 / zoomStep;
 
-export function Country({ background = false }: { background?: boolean } = {}) {
+export function Country({
+  background = false,
+  portfolio = false,
+}: {
+  background?: boolean;
+  portfolio?: boolean;
+}) {
   const phone = usePhone();
   const [timeline, showTimeline] = useState(false);
   const pinch = useRef(0);
@@ -80,6 +86,7 @@ export function Country({ background = false }: { background?: boolean } = {}) {
     [historyMode, setMode] = useMapSetting(g, "historyMode"),
     [demographics, showDemographics] = useMapSetting(g, "demographics"),
     [filter, setFilter] = useMapSetting(g, "filter"),
+    [policyLine, setPolicyLine] = useMapSetting(g, "policyLine"),
     [pick, setPick] = useMapSetting(g, "pick"),
     [extra, setExtra] = useMapSetting(g, "extra"),
     [trendHazards, setTrendHazards] = useMapSetting(g, "trendHazards"),
@@ -96,6 +103,20 @@ export function Country({ background = false }: { background?: boolean } = {}) {
     setOpen(false);
     setHideStats(false);
   }, [officeFocus]);
+  // Reveal the portfolio on arrival and when play resumes, leaving players
+  // free to explore other layers and provinces between those moments.
+  const playingPortfolio = portfolio && speed > 0;
+  useLayoutEffect(() => {
+    if (!portfolio) return;
+    setExtra((old) => (old.book ? old : { ...old, book: true }));
+    select(-1);
+    setHover(-1);
+    setWhole(false);
+    setOpen(false);
+    showTimeline(false);
+    showDemographics(false);
+    if (weather.visible) weather.toggle(false);
+  }, [portfolio, playingPortfolio]);
   const candidate =
     g.office === -1 && !whole && rep.sites[selected]?.kind === "city"
       ? rep.sites[selected]
@@ -299,8 +320,13 @@ export function Country({ background = false }: { background?: boolean } = {}) {
   }
   const stamp = extra.rivals || extra.fraudsters ? Math.floor(g.day / 5) : 0;
   const policies =
-    look.extra.book && g.office >= 0 ? policyBars(g, rep.sites) : null;
-  const tip = hover >= 0 && hover !== look.selected ? rep.sites[hover] : null;
+    look.extra.book && g.office >= 0
+      ? policyBars(g, rep.sites, policyLine)
+      : null;
+  const tip =
+    hover >= 0 && (hover !== look.selected || policies?.counts[hover])
+      ? rep.sites[hover]
+      : null;
   const tipRef = useRef<HTMLDivElement>(null);
   const anchor = useRef<HTMLButtonElement>(null);
   function inspect(button: HTMLButtonElement, id: number) {
@@ -333,7 +359,16 @@ export function Country({ background = false }: { background?: boolean } = {}) {
   const statsHidden = actions && !phone && hideStats;
   useLayoutEffect(() => {
     if (showActivity) return watchPortfolioActivity(el.current!);
-  }, [showActivity, phone, timeline, demographics, actions, statsHidden, g]);
+  }, [
+    showActivity,
+    phone,
+    timeline,
+    demographics,
+    actions,
+    statsHidden,
+    g,
+    policyLine,
+  ]);
   function closeForWeather() {
     setOpen(false);
     select(-1);
@@ -543,7 +578,13 @@ export function Country({ background = false }: { background?: boolean } = {}) {
         )}
         {claim && town && <ClaimPin site={town} file={claim} />}
         {showActivity && (
-          <ProvinceActivity key={g.campaign?.id} g={g} sites={rep.sites} />
+          <ProvinceActivity
+            key={g.campaign?.id}
+            g={g}
+            sites={rep.sites}
+            line={policyLine}
+            setLine={setPolicyLine}
+          />
         )}
         {rep.sites.map((site) => {
           const capital = site.kind === "city";
@@ -636,7 +677,9 @@ export function Country({ background = false }: { background?: boolean } = {}) {
       {tip && (
         <div
           className={
-            policies?.counts[tip.id] ? "siteTip withPolicies" : "siteTip"
+            policies?.byLine[tip.id].some(Boolean)
+              ? "siteTip withPolicies"
+              : "siteTip"
           }
           id="site-tip"
           role="tooltip"
@@ -680,7 +723,9 @@ export function Country({ background = false }: { background?: boolean } = {}) {
               mode={mode}
             />
           )}
-          {policies && <PolicyMix byLine={policies.byLine[tip.id]} />}
+          {policies && (
+            <PolicyMix byLine={policies.byLine[tip.id]} selected={policyLine} />
+          )}
         </div>
       )}
       {!claim && !background && (

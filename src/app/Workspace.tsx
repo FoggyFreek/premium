@@ -8,6 +8,7 @@ import { city, grouped } from "../lib/format";
 import { translator } from "../lib/i18n";
 import { Screen, screenNames } from "../lib/screens";
 import { go, screen, useGame } from "../stores/game";
+import { currentStep, type Session } from "../stores/tutorial";
 import { panels, type PageId } from "./panels";
 
 const tr = translator("app");
@@ -28,7 +29,7 @@ function Page({
 }: {
   id: PageId;
   phone: boolean;
-  showGuide: () => void;
+  showGuide?: () => void;
   rail: ReactNode;
 }) {
   const g = useGame();
@@ -52,7 +53,7 @@ function Page({
           {grouped(g.policies)} {tr(g.policies === 1 ? "policy" : "policies")}
         </span>
       </span>
-      {!rail && (
+      {!rail && showGuide && (
         <button className="kitToggle" onClick={showGuide}>
           <BookOpen size={15} /> {tr("Show guide")}
         </button>
@@ -102,14 +103,16 @@ function Page({
 export function Workspace({
   guide,
   show,
+  session,
 }: {
   guide: ReturnType<typeof useGuide>;
   show: Show;
+  session?: Session;
 }) {
   const g = useGame();
   const phone = usePhone();
   const home = screen === Screen.Country;
-  const rail = guide.topic && (
+  const rail = !session && guide.topic && (
     <Guide
       key={guide.topic + guide.replay}
       topic={guide.topic}
@@ -122,6 +125,7 @@ export function Workspace({
     <main
       onClickCapture={(e) => {
         if (
+          !session &&
           e.target instanceof Element &&
           e.target.closest('[data-guide="measures"] .ruleRow')
         )
@@ -135,7 +139,19 @@ export function Workspace({
           aria-hidden={!home}
         >
           <div className="mapSurface">
-            <Country key={g.campaign?.id ?? g.seed} background={!home} />
+            <Country
+              key={
+                session
+                  ? `lesson-${session.attempt}`
+                  : (g.campaign?.id ?? g.seed)
+              }
+              background={!home}
+              portfolio={
+                home &&
+                session?.state === "playing" &&
+                !!currentStep(session)?.activity
+              }
+            />
           </div>
           {home && rail}
         </div>
@@ -146,10 +162,10 @@ export function Workspace({
           id={screen}
           phone={phone}
           rail={rail}
-          showGuide={() => guide.open(byScreen[screen])}
+          showGuide={session ? undefined : () => guide.open(byScreen[screen])}
         />
       )}
-      {g.ending && (
+      {g.ending && !session && (
         <button className="end" onClick={() => show("New company")}>
           {tr(g.ending)} <span>{tr("Start new game")}</span>
         </button>

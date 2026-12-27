@@ -211,6 +211,12 @@ test("policy bars count policies in force and scale only to towns and cities", (
   assert.equal(byLine[town.id][2], 7);
   assert.equal(byLine[village.id][3], 40);
   assert.equal(max, 25);
+  const bikes = policyBars(game, sites, 2);
+  assert.equal(bikes.max, 10);
+  assert.equal(bikes.counts[town.id], 7);
+  assert.deepEqual(bikes.byLine, byLine);
+  assert.equal(policyBars(game, sites, 3).max, 0);
+  assert.equal(policyBars(game, sites, 0).counts[0], 15);
   a.count = 30;
   assert.equal(policyBars(game, sites).max, 45);
 });

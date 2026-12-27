@@ -336,6 +336,7 @@ function Scan({
     );
     return (
       <button
+        data-study={id}
         className={"deskAction" + (recommended ? "" : " alternativeStudy")}
         aria-label={tr(question) + " · " + money(g.p.studyFee)}
         disabled={busy || busyDesk || broke}

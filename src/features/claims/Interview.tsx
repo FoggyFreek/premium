@@ -1,7 +1,7 @@
-import { CaseReview, grades } from "./CaseReview";
+import { CaseReview, grades, ReputationStakes } from "./CaseReview";
 import { AssessmentFile } from "./AssessmentFile";
 import { Box } from "../../components/Box";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   X,
@@ -414,6 +414,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
           </small>
           <h2>{tr(c.title)}</h2>
         </div>
+        {active && <ReputationStakes file={c} />}
         {!c.result && (
           <div>
             <small>{tr("Claim amount")}</small>
@@ -626,7 +627,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
   );
 }
 
-export function InterviewModal() {
+export function InterviewModal({ hint }: { hint?: ReactNode } = {}) {
   const g = useGame();
   const file = g.interviews?.find((c) => c.claim.id === interviewFocus);
   const ref = useRef<HTMLDialogElement>(null);
@@ -654,6 +655,7 @@ export function InterviewModal() {
       >
         <X size={18} />
       </button>
+      {hint}
       {file.assessment ? (
         <AssessmentFile key={file.claim.id} file={file} />
       ) : (

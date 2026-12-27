@@ -1,6 +1,7 @@
 import type { Game, Person, Product, Claim } from "./model";
 import { catalogue, settleLoss, moduleEstimate, limitOf } from "./coverage";
 import { extraPrice } from "./formulas";
+import { trackClaimSize } from "./claimSizes";
 
 export type ModuleRow = {
   line: number;
@@ -102,6 +103,7 @@ export function moduleReport(g: Game, q: Claim) {
   }
 }
 export function modulePayment(g: Game, q: Claim) {
+  trackClaimSize(g.month, q);
   const v = q.valuation;
   if (v) {
     const row = ((g.coverageTotals ??= {})[q.line] ??= {

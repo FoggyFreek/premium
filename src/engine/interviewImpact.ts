@@ -11,6 +11,22 @@ export const caseRates = {
 } as const;
 export const longestStreak = 3;
 
+// Price the decision from the amount on the file, before any ruling.
+// Half the size bonus at €10k, approaching eight points for a whole storm.
+export function caseReputation(c: Interview) {
+  const amount = c.assessment ? c.loss : c.claim.amount;
+  const size = Math.round((80 * amount) / (amount + 10000)) / 10;
+  const points = 2 + size + (c.assessment?.public ? 2 : 0);
+  return {
+    supported: points,
+    overpaid: -points / 2,
+    refused: -points,
+    overturned: -points - 4,
+    accused: -points - 6,
+    unsupported: c.assessment?.public ? -points / 3 : 0,
+  };
+}
+
 export type CaseEffect = {
   renewal: number;
   detection: number;
@@ -63,8 +79,12 @@ export function caseJudgement(c: Interview): Judgement | undefined {
 
 // Keep effects on the closed file so audits, forecasts and renewals read
 // the same evidence after a save. Only the adjudicator calls this function.
-export function caseEffect(g: Game, c: Interview, fine: number): CaseEffect {
-  const supported = caseJudgement(c)?.grade === "supported";
+export function caseEffect(
+  g: Game,
+  c: Interview,
+  fine: number,
+  supported: boolean,
+): CaseEffect {
   const wrong = !!c.refusal && !c.claim.fraud;
   const bonus = supported ? streakBonus(g, c) : 0;
   const repeated =
@@ -97,8 +117,8 @@ export function caseEffect(g: Game, c: Interview, fine: number): CaseEffect {
   };
 }
 
-// Files are newest first, at least 183 days apart. Stop once all older
-// effects have expired. Queries in the pricing loop allocate no arrays.
+// Files are newest first. Stop once all older effects have expired.
+// Queries in the pricing loop allocate no arrays.
 export function caseModifier(
   g: Game,
   kind: "renewal" | "detection" | "scrutiny",

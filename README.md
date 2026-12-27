@@ -21,6 +21,8 @@ Open the local URL printed by Vite. The simulation runs entirely in the browser.
 
 ## Your first company
 
+New to the game? Choose **Tutorial** on the company form for [31 short lessons](docs/PLAYING.md#tutorial).
+
 1. Name the company and pick **Sandbox** for a custom seed, preset and term of 1–25 years, or pick a **Ranked** challenge below.
 2. Open **Country → History** to compare local statistics and news from 1995 onward. Drag the map to pan, scroll to zoom and select one of the four gold capitals. Opening an office starts the clock in 2025. Press **Space** to pause or resume. At 1× a 365-day year takes 10 minutes by default.
 3. Launch a line in **Products & pricing** and hire a claims handler in **Workforce**. You can also wait for **Partners & offers** and run the company entirely on acquired policies.

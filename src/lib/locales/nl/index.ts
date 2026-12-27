@@ -19,6 +19,7 @@ import research from "./research.json";
 import risks from "./risks.json";
 import stories from "./stories.json";
 import systems from "./systems.json";
+import tutorial from "./tutorial.json";
 import underwriting from "./underwriting.json";
 import workforce from "./workforce.json";
 import engine_actions from "./engine/actions.json";
@@ -81,6 +82,7 @@ export const nl = {
   risks,
   stories,
   systems,
+  tutorial,
   underwriting,
   workforce,
   engine_actions,

@@ -1,3 +1,4 @@
+import { LessonPicker } from "../components/LessonPicker";
 import { Metrics } from "../components/Metrics";
 import { GameSettings } from "./GameSettings";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import {
   dispatch,
   archiveStatus,
   retryArchive,
+  visiting,
 } from "../stores/game";
 import { money, date, scoreMoney, grouped } from "../lib/format";
 import { balance } from "../engine/model";
@@ -74,7 +76,7 @@ export function Dialog({
           name === "Financial statement" ||
           name === "Company timeline"
             ? " annualDialog"
-            : name === "Achievements" || name === "Field guide"
+            : ["Achievements", "Field guide", "Tutorial"].includes(name)
               ? " kitDialog"
               : name === "News archive"
                 ? " newsArchive"
@@ -97,7 +99,7 @@ export function Dialog({
               reviewInterview(id);
             }}
           />
-        ) : financeTopic ? (
+        ) : financeTopic && !visiting() ? (
           <FinanceGuide
             topic={financeTopic}
             replay={financeReplay === financeTopic}
@@ -113,6 +115,7 @@ export function Dialog({
             )}
           </h2>
         )}
+        {name === "Tutorial" && <LessonPicker close={close} />}
         {name === "Achievements" && (
           <Collection open={openTopic} initial={badge} />
         )}

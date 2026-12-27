@@ -96,6 +96,7 @@ export function Sidebar({ actionSlot }: { actionSlot: Ref<HTMLDivElement> }) {
       <div className="navItem" key={id}>
         <ToolbarButton
           icon={Icon}
+          data-screen={id}
           label={tr(name)}
           caption={tr(short ? shortcuts.get(id) : name)}
           hint={!compact && locked && <em>{tr("Open an office to unlock")}</em>}

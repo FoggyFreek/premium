@@ -1,8 +1,15 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Minus, Plus, RotateCw } from "lucide-react";
 import { lineIcons } from "../../components/lineIcons";
 import {
   activityKinds,
+  activityByProduct,
   activityWindowDays,
   provinceActivity,
   watchActivity,
@@ -14,6 +21,7 @@ import { rounded } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 import { speed } from "../../stores/game";
 import { activityOrder } from "./mapLayout";
+import { PolicyMix } from "./PolicyMix";
 
 const tr = translator("map");
 const labels = {
@@ -46,9 +54,43 @@ function NetPolicies({ counts }: { counts: Counts }) {
   );
 }
 
-export function ProvinceActivity({ g, sites }: { g: Game; sites: Site[] }) {
+function ActivityMix({
+  g,
+  area,
+  line,
+  id,
+}: {
+  g: Game;
+  area: number;
+  line: number;
+  id: string;
+}) {
+  return (
+    <div className="activityMix" role="tooltip" id={id}>
+      <div className="siteTipTitle">
+        <b>{tr(world.cities[area].label)}</b>
+        {tr("Last {0} days", rounded(activityWindowDays))}
+      </div>
+      <PolicyMix byLine={activityByProduct(g, area)} selected={line} activity />
+    </div>
+  );
+}
+
+export function ProvinceActivity({
+  g,
+  sites,
+  line,
+  setLine,
+}: {
+  g: Game;
+  sites: Site[];
+  line: number;
+  setLine: (line: number) => void;
+}) {
   const [selected, select] = useState(-1);
-  const provinces = provinceActivity(g);
+  const [hover, inspect] = useState(-1);
+  const tipId = useId();
+  const provinces = provinceActivity(g, line);
   const all = { new: 0, claim: 0, renewal: 0, lapse: 0 };
   const volumes = provinces.map((counts) => {
     let volume = 0;
@@ -85,7 +127,18 @@ export function ProvinceActivity({ g, sites }: { g: Game; sites: Site[] }) {
           rounded(volumes[area]),
           rounded(counts.new - counts.lapse),
         )}
-        onClick={() => select(selected === area ? -1 : area)}
+        aria-describedby={hover === area ? tipId : undefined}
+        onPointerEnter={() => inspect(area)}
+        onPointerLeave={() => inspect(-1)}
+        onFocus={() => inspect(area)}
+        onBlur={() => inspect(-1)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") inspect(-1);
+        }}
+        onClick={() => {
+          select(selected === area ? -1 : area);
+          inspect(area);
+        }}
       >
         <span
           className="activityTrack"
@@ -126,6 +179,18 @@ export function ProvinceActivity({ g, sites }: { g: Game; sites: Site[] }) {
             <span>{tr("Last {0} days", rounded(activityWindowDays))}</span>
             <span>{tr("events")}</span>
           </div>
+          <select
+            aria-label={tr("Policy product")}
+            value={line}
+            onChange={(e) => setLine(Number(e.target.value))}
+          >
+            <option value={-1}>{tr("All products")}</option>
+            {world.lines.map((name, index) => (
+              <option key={index} value={index}>
+                {tr(name)}
+              </option>
+            ))}
+          </select>
           <div className="activitySummary">
             <strong>
               {selected < 0 ? tr("All provinces") : world.cities[selected].name}
@@ -144,8 +209,17 @@ export function ProvinceActivity({ g, sites }: { g: Game; sites: Site[] }) {
           </div>
         </div>
         <div className="activityColumns">{stacks}</div>
+        {hover >= 0 && (
+          <ActivityMix g={g} area={hover} line={line} id={tipId} />
+        )}
       </section>
-      <ActivityBlips g={g} sites={sites} targets={targets} />
+      <ActivityBlips
+        key={line}
+        g={g}
+        line={line}
+        sites={sites}
+        targets={targets}
+      />
     </div>
   );
 }
@@ -180,17 +254,19 @@ function signalArrival(
 
 function ActivityBlips({
   g,
+  line,
   sites,
   targets,
 }: {
   g: Game;
+  line: number;
   sites: Site[];
   targets: CSSProperties;
 }) {
   const [batches, setBatches] = useState<Batch[]>([]);
   const flush = useRef<() => void>(null);
   useLayoutEffect(() => {
-    const watch = watchActivity(g);
+    const watch = watchActivity(g, line);
     let next = 0,
       cooldown = 0;
 
@@ -214,7 +290,7 @@ function ActivityBlips({
       watch.disconnect();
       window.clearTimeout(cooldown);
     };
-  }, [g]);
+  }, [g, line]);
 
   // Country rerenders after each store update, including decisions between days.
   useLayoutEffect(() => flush.current?.());

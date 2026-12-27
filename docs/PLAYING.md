@@ -6,6 +6,24 @@ The figures below use standard settings. Open **Game settings → Game details**
 
 On desktop, the country map is your home screen. Choose a toolbar icon to open a management page over the map. **Maximize page** fills the workspace and **Restore page** brings the map edges back into view. Choose another icon to replace the page. Use **×** in the page title bar or press **Escape** to return to the map. On mobile, pages fill the screen and **Country** stays in the bottom bar.
 
+## Tutorial
+
+Choose **Tutorial** under **Game mode** on the company form, or open **Game settings → Tutorial** at any time. It has 31 short lessons in six chapters, from opening an office to a final exam. Pick any lesson or follow the order. Your progress stays in this browser.
+
+Kit introduces the goal and any problem the company already faces. **What to consider** explains a trade-off before you choose. In the first lesson, for example, you compare rent and local talent before opening your office.
+
+Choose **Let’s begin** and follow Kit’s gold highlight on the game screen. Use **Show me** to return to a control or **I’ve checked** after inspecting the figures. The question mark brings back the goal. Minimize Kit for an unobstructed view and select the fox to bring Kit back.
+
+Kit accepts a range around suggested premiums and deductibles. Save your changes to check them. For training budgets and automatic claim limits, adjust the slider and choose **Check setting**. If a choice misses the goal, Kit explains what to change.
+
+Play the indicated days to see the effect. The clock stops at each step. **Run anyway** lets you see what happens if you wait before acting. At the end Kit shows your results. Where available, **Compare outcomes** plots your company alongside two recorded runs from the same starting point. Move across the chart or use the arrow keys to compare a particular day. If your company fails, choose **Try again**.
+
+For portfolio changes, Kit opens **Country** with **Your policies** turned on. Select a province’s bar to see its last 31 days of sales, renewals, claims and departures. Hover over the bar, focus it with the keyboard or tap it to see each product’s share of those events in a pie chart. Choose a product under **Portfolio activity** to filter the map and chart, or choose **All products** to reset the filter. Town and city pies show the mix of active policies today.
+
+In lesson 3 the clock pauses after the first 31 days so you can compare new policies with customers leaving before you continue.
+
+Lessons never touch your own company. It waits, paused, until you choose **Leave tutorial**. Lessons award no achievements or scores and are not saved halfway.
+
 ## Field guide and achievements
 
 Kit introduces each management screen on your first visit. Choose a step to highlight its controls. Close the guide with **×** to give the game the full workspace. To stop automatic introductions, uncheck **Show Kit on first visits** in **Game settings** or **Field guide**. Open **Game settings → Field guide** to replay any introduction, even with automatic tips off. **Achievements** and **Leaderboards** are also in **Game settings**.
@@ -158,15 +176,17 @@ After 30 days from the report, daily reputation loss is 0.025 times the square r
 
 ### Resolve a coverage dispute
 
+Coverage reviews and fraud interviews share a company-wide limit of one case every 365 days. The file shows the reputation bonus for a well-supported decision and the largest possible penalty. Both grow with the claim amount. Bonuses taper above 50 reputation.
+
 A flagged invoice opens a settlement sheet with the itemised bill. Read it before you spend a turn. A sum that doesn’t match its quantity and price, or a job billed twice under the same number, can be corrected for free. The same item under two job numbers is two genuine jobs. A surveyor finds older damage and upgrades. One visit covers items #1 and #2, another covers the rest. The billing office explains why the last item was needed. With the incident report that makes four checks, so skip the least valuable one or buy a turn. For each line, pay as billed, correct the sum, pay like for like or strike it. The records you collected are attached for you.
 
 You have three turns and can buy one more for 5% of the claim, between €250 and €2,500. The handler’s proposal is provisional. Insured items and baggage still use a shorter sheet where you cite each record. Decline an excluded loss separately from reporting intentional deception. A storm survey reports what it found on each roof. Pay for a local repair only if the frame is sound and matching tiles are available. A survey can cover several addresses. Each property retains its own limit and excess.
 
-Signing pays the undisputed amount. Independent review after 14–21 days corrects any shortfall. A successful Board appeal adds half the shortfall as a fine. A well-supported public payment can earn six reputation points and improve renewals for one year. An overturned public refusal costs ten points and a false public accusation costs twelve, subject to the reputation floor. Bonuses taper above 50. Only avoided overpayments count as savings. Check the quarterly review for a link to the signed file.
+Signing pays the undisputed amount. Independent review after 14–21 days corrects any shortfall. A successful Board appeal adds half the shortfall as a fine. Reputation depends on the total filed, including all roofs in a joint survey. Public disputes carry two extra points in either direction. On a €10,000 public claim, a supported decision earns up to eight points, an overturned refusal costs twelve and a false fraud accusation costs fourteen. Only avoided overpayments count as savings. Check the quarterly review for a link to the signed file.
 
 ### Interview a claimant
 
-In new games, a large claim can pause time for an interview. These cases are at least 183 days apart across the company. Choose **Open country view**, then click the claim pin above the customer’s town. Closing the window keeps your answers and leaves time paused until you decide. Read the issued cover, the customer’s account and the file note. You have three turns. Ask about the incident and follow up with an independent check. Compare the records carefully. A payment may have been reversed, or the two clocks may be set differently. Save a turn for proof of value if the policy requires it. A valuation can replace a missing receipt.
+A large claim can pause time for an interview. Choose **Open country view**, then click the claim pin above the customer’s town. Closing the window keeps your answers and leaves time paused until you decide. Read the issued cover, the customer’s account and the file note. You have three turns. Ask about the incident and follow up with an independent check. Compare the records carefully. A payment may have been reversed, or the two clocks may be set differently. Save a turn for proof of value if the policy requires it. A valuation can replace a missing receipt.
 
 Customers can lie. Records can’t. Many fraudsters give one false answer, and the record beside it will seem to confirm it. Small talk shows how the customer normally answers. A liar’s manner changes on the false answer, from relaxed to guarded or the other way round. Honest customers sometimes get flustered too, so check before you accuse anyone. After small talk, your next question opens both records: one shows what was damaged, the other what belongs to this customer. You can buy one extra turn per file for 5% of the claim, between €250 and €2,500.
 

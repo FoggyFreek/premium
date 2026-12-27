@@ -9,7 +9,12 @@ import {
   ReceiptText,
   SearchCheck,
 } from "lucide-react";
-import { caseJudgement, caseRates } from "../../engine/interviewImpact";
+import { Help } from "../../components/Help";
+import {
+  caseJudgement,
+  caseRates,
+  caseReputation,
+} from "../../engine/interviewImpact";
 import type { Interview } from "../../engine/interviews";
 import { world } from "../../engine/model";
 import { date, decimal, grouped, money, scoreMoney } from "../../lib/format";
@@ -17,6 +22,34 @@ import { translator } from "../../lib/i18n";
 import { closeInterviewFile } from "../../stores/game";
 
 const tr = translator("claims");
+
+export function ReputationStakes({ file }: { file: Interview }) {
+  const rep = caseReputation(file);
+  return (
+    <div className="caseReputation">
+      <small>
+        {tr("Reputation")}
+        <Help label={tr("Reputation")}>
+          {tr(
+            "Larger claims carry more weight. A correct decision backed by evidence earns the bonus. Gains taper above 50.",
+          )}{" "}
+          {tr(
+            file.assessment
+              ? "A false fraud accusation costs the most. An overturned refusal costs {0} points."
+              : "An overturned refusal costs the most. Paying a fraudulent claim costs {0} points.",
+            grouped(Math.abs(file.assessment ? rep.overturned : rep.overpaid)),
+          )}
+        </Help>
+      </small>
+      <div>
+        <b className="good">+{grouped(rep.supported)}</b>
+        <b className="bad">
+          {grouped(file.assessment ? rep.accused : rep.overturned)}
+        </b>
+      </div>
+    </div>
+  );
+}
 
 export const grades = {
   supported: "Well investigated",

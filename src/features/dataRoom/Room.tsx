@@ -47,6 +47,7 @@ import { Analysts } from "./Analysts";
 import { Radar } from "./Radar";
 import { ProductLab } from "./ProductLab";
 import { ModuleResults } from "./ModuleResults";
+import { ClaimDistribution } from "./ClaimDistribution";
 import { SplitReport } from "./SplitReport";
 import {
   Questions,
@@ -272,7 +273,12 @@ export function Room() {
             monthly={monthly}
             rolling={rolling}
           />
-          <article className="mainReport" data-report={id}>
+          <article
+            className="mainReport"
+            data-report={id}
+            data-product={productPanel ? line : scope}
+            data-split={split ? dim : undefined}
+          >
             <div className="reportHeadingRow">
               {metric ? (
                 <select
@@ -454,6 +460,8 @@ export function Room() {
                   setId("frequency");
                 }}
               />
+            ) : id === "sizes" ? (
+              <ClaimDistribution months={shown} line={line} />
             ) : id === "modules" ? (
               <ModuleResults
                 g={g}

@@ -5,13 +5,13 @@ import {
   messageNames,
   messageWarning,
   setMuted,
-  useMutedMessages,
+  useMutePreferences,
 } from "../stores/messages";
 
 const tr = translator("news");
 
 export function MuteMessage({ kind }: { kind: string }) {
-  const muted = useMutedMessages();
+  const muted = useMutePreferences();
   const phone = usePhone();
   const label = tr(
     "Mute “{0}” messages from now on",
@@ -31,7 +31,7 @@ export function MuteMessage({ kind }: { kind: string }) {
 }
 
 export function MessageSettings() {
-  const muted = useMutedMessages();
+  const muted = useMutePreferences();
   return (
     <>
       <details>

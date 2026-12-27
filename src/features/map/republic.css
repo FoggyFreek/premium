@@ -339,6 +339,8 @@
   font-variant-numeric: tabular-nums;
 }
 .policyMix > span {
+  display: flex;
+  justify-content: space-between;
   grid-column: 1 / -1;
   font-size: 12px;
   color: var(--teal);
@@ -362,6 +364,11 @@
 .policyMix li i {
   height: 8px;
   border-radius: 2px;
+}
+.policyMix li[aria-current] {
+  background: #3fc1a526;
+  color: white;
+  font-weight: 700;
 }
 .policyMix li strong {
   color: white;

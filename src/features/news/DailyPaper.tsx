@@ -2,7 +2,7 @@ import { Metrics } from "../../components/Metrics";
 import { EventArt } from "../../components/EventArt";
 import { carrierMottos, PartnerLogo } from "../../components/Carrier";
 import { MuteMessage } from "../../components/EventMessages";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { date, decimal, money, grouped } from "../../lib/format";
 import { Screen } from "../../lib/screens";
 import {
@@ -99,7 +99,13 @@ function Opportunity({ id }: { id: number }) {
   );
 }
 
-export function DailyPaper({ onNavigate }: { onNavigate?: () => void }) {
+export function DailyPaper({
+  onNavigate,
+  hint,
+}: {
+  onNavigate?: () => void;
+  hint?: ReactNode;
+}) {
   const g = useGame();
   const pending = g.ending ? [] : emergencyCards(g);
   const current = pending[0];
@@ -368,6 +374,7 @@ export function DailyPaper({ onNavigate }: { onNavigate?: () => void }) {
               </strong>
               <h2>{tr(current.title)}</h2>
               <p>{tr(events.cards[current.type].body)}</p>
+              {hint}
               <ResponseOptions card={current} />
             </section>
           )}
