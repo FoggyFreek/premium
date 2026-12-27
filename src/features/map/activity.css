@@ -40,10 +40,12 @@
 }
 .portfolioActivity {
   position: absolute;
+  left: var(--activity-center);
   transform: translate(-50%, -100%);
   pointer-events: auto;
-  display: flex;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: 16em 1fr;
+  container-type: inline-size;
   gap: 1em;
   padding: 0.8em 1em;
   width: min(41em, 100% - 24px);
@@ -58,7 +60,6 @@
   font-variant-numeric: tabular-nums;
 }
 .activityReport {
-  flex: 0 0 16em;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -140,7 +141,6 @@
   color: #a2273e;
 }
 .activityColumns {
-  flex: 1;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border-left: 1px solid #75634855;
@@ -207,9 +207,27 @@
 .atlas:has(.portfolioActivity) button.prompt {
   bottom: var(--above-activity);
 }
-@container (width >= 760px) {
+@container (width >= 761px) {
+  .portfolioActivity {
+    max-width: var(--activity-space);
+  }
+  .atlas:has(.portfolioActivity) button.prompt {
+    left: var(--activity-center);
+    right: auto;
+    transform: translateX(-50%);
+    width: var(--activity-width);
+    max-width: none;
+    transition: filter 0.15s;
+  }
   .atlas:has(.portfolioActivity) .legend {
     max-width: clamp(165px, var(--activity-room), 320px);
+  }
+}
+@container (761px <= width < 1250px) {
+  .atlas[data-office-selection]:has(.portfolioActivity):has(.sitePanel)
+    .legend {
+    top: 21px;
+    bottom: auto;
   }
 }
 @container (width < 1100px) or (width < 75rem) {
@@ -222,10 +240,13 @@
 @container (width < 500px) or (width < 34rem) {
   .portfolioActivity {
     width: calc(100% - 16px);
-    display: grid;
+    grid-template-columns: 1fr;
     gap: 0.4em;
   }
+}
+@container (width < 36em) {
   .activityReport {
+    grid-column: 1 / -1;
     gap: 0.35em;
   }
   .activityBreakdown {
@@ -236,6 +257,7 @@
     gap: 0.3em;
   }
   .activityColumns {
+    grid-column: 1 / -1;
     border: 0;
     padding: 0;
   }

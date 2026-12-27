@@ -144,7 +144,7 @@
     width: 374px;
     padding-inline: 10px;
   }
-  .atlas[data-office-selection] .zoom {
+  .atlas[data-office-selection]:has(.sitePanel) .zoom {
     right: 399px;
   }
 }

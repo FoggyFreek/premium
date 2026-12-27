@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { tick } from "../src/engine/tick";
 import { createChartWindow } from "./chartWindow";
 
-test("signing a partner offer clears the first product prompt in Country", async (t) => {
+test("the first product prompt survives HQ statistics changes until a partner signs", async (t) => {
   const w = createChartWindow();
   t.after(() => w.close());
   Object.assign(globalThis, {
@@ -13,18 +13,26 @@ test("signing a partner offer clears the first product prompt in Country", async
       closePath() {}
     },
   });
-  const { render, cleanup, act } = await import("@testing-library/react");
+  const { render, cleanup, act, fireEvent } =
+    await import("@testing-library/react");
   t.after(cleanup);
   const store = await import("../src/stores/game");
   const { Country } = await import("../src/features/map/Country");
-  store.dispatch({ kind: "office", city: 0 });
+  const ui = render(createElement(Country));
+  const prompt = () => ui.queryByText("Launch your first product");
+  fireEvent.click(ui.getByRole("button", { name: "Aurel" }));
+  assert.equal(prompt(), null);
+  fireEvent.click(ui.getByRole("button", { name: /^Open office/ }));
   store.changeSpeed(0);
+  assert.ok(prompt());
+  fireEvent.click(ui.getByRole("button", { name: "Collapse statistics" }));
+  assert.ok(prompt());
+  fireEvent.click(ui.getByRole("button", { name: "Statistics" }));
+  fireEvent.click(ui.getByRole("button", { name: "Close" }));
+  assert.ok(prompt());
   const g = store.game;
   tick(g);
   const id = g.offers.findIndex((offer) => offer.arrives <= g.day);
-  const ui = render(createElement(Country));
-  const prompt = () => ui.queryByText("Launch your first product");
-  assert.ok(prompt());
   act(() => {
     store.dispatch({ kind: "accept", id });
   });

@@ -13,10 +13,11 @@ export const activityOrder = [3, 2, 0, 1] as const;
 
 // The panel stays centred on the timeline, including when the toolbar
 // occupies its left edge. Only layout changes require a new measurement.
-export function watchPortfolioActivity(atlas: HTMLElement) {
+export function watchPortfolioActivity(atlas: HTMLElement, phone: boolean) {
   const panel = atlas.querySelector<HTMLElement>(".portfolioActivity")!;
   const timeline = atlas.querySelector<HTMLElement>(".timeline");
   const zoom = atlas.querySelector<HTMLElement>(".zoom")!;
+  const stats = atlas.querySelector<HTMLElement>(".sitePanel");
   const flights = atlas.querySelector<HTMLElement>(".activityFlights")!;
   const tracks = Array.from(
     panel.querySelectorAll<HTMLElement>(".activityTrack"),
@@ -30,14 +31,17 @@ export function watchPortfolioActivity(atlas: HTMLElement) {
     const bottom = strip ? strip.top - frame.top - 10 : frame.height - 60;
     const box = panel.getBoundingClientRect();
     const bars = tracks.map((track) => track.getBoundingClientRect());
-    // The zoom controls move inwards when a settlement panel opens.
+    // Narrow maps hide the zoom controls, leaving statistics as the right edge.
     const controls = zoom.getBoundingClientRect();
-    const edge = controls.left - frame.left - 10;
+    const boundary = controls.width ? controls : stats?.getBoundingClientRect();
     const start = strip ? strip.left - frame.left : 0;
-    const center =
-      controls.width && edge - start >= box.width
-        ? Math.min(middle, edge - box.width / 2)
-        : middle;
+    const edge =
+      !phone && boundary?.width ? boundary.left - frame.left - 10 : frame.width;
+    const width = Math.min(box.width, edge - start);
+    const center = Math.min(middle, edge - width / 2);
+    atlas.style.setProperty("--activity-center", center + "px");
+    atlas.style.setProperty("--activity-width", width + "px");
+    atlas.style.setProperty("--activity-space", edge - start + "px");
     atlas.style.setProperty(
       "--activity-room",
       center - box.width / 2 - start - 10 + "px",
@@ -46,7 +50,6 @@ export function watchPortfolioActivity(atlas: HTMLElement) {
       "--above-activity",
       frame.height - bottom + box.height + 10 + "px",
     );
-    panel.style.left = center + "px";
     panel.style.top = bottom + "px";
     flights.style.setProperty(
       "--baseline",
@@ -61,8 +64,12 @@ export function watchPortfolioActivity(atlas: HTMLElement) {
   });
   for (const node of [atlas, panel, zoom, ...tracks]) observer.observe(node);
   if (timeline) observer.observe(timeline);
+  if (stats) observer.observe(stats);
   return () => {
     observer.disconnect();
+    atlas.style.removeProperty("--activity-center");
+    atlas.style.removeProperty("--activity-width");
+    atlas.style.removeProperty("--activity-space");
     atlas.style.removeProperty("--activity-room");
     atlas.style.removeProperty("--above-activity");
   };

@@ -358,7 +358,7 @@ export function Country({
   const compactKey = actions || preview;
   const statsHidden = actions && !phone && hideStats;
   useLayoutEffect(() => {
-    if (showActivity) return watchPortfolioActivity(el.current!);
+    if (showActivity) return watchPortfolioActivity(el.current!, phone);
   }, [
     showActivity,
     phone,
@@ -926,7 +926,7 @@ export function Country({
           </div>
         </div>
       )}
-      {selected < 0 &&
+      {(!phone || selected < 0) &&
         g.office >= 0 &&
         !g.products.some(Boolean) &&
         !g.offers.some((offer) => offer.state === "signed") && (
