@@ -33,6 +33,7 @@ import {
 } from "./messages";
 import { cyberReport, paperDue, regulatorNews } from "../engine/marketNews";
 import { act } from "../engine/actions";
+import { juristTeam } from "../engine/systems";
 import { report } from "../engine/tick";
 
 export { emergencyCards };
@@ -309,10 +310,14 @@ export function toggleSickLeaveAlerts() {
   localStorage.setItem(sickLeaveKey, sickLeaveAlerts ? "on" : "off");
   update();
 }
+export let juristAdviceDue = false;
 export function workforceAlertDue() {
-  return sickLeaveTeams.length > 0 || workloadTeams.length > 0;
+  return (
+    juristAdviceDue || sickLeaveTeams.length > 0 || workloadTeams.length > 0
+  );
 }
 export function dismissWorkforceAlert(view = false) {
+  juristAdviceDue = false;
   sickLeaveTeams = [];
   workloadTeams = [];
   if (view) {
@@ -451,6 +456,9 @@ function investmentValue(a: Action) {
   if (a.kind === "short") return game.stocks[a.sector]?.short?.units;
   if (a.kind === "rule" && a.key === "inside") return !!game.rules.inside;
 }
+function hiresJurist(a: Action) {
+  return a.kind === "staff" && a.team === juristTeam && a.delta > 0;
+}
 export function dispatch(a: Action): boolean {
   if (parked?.accepts && !parked.accepts(a)) return false;
   if (game.ending || (a.kind === "tune" && game.campaign?.mode === "ranked"))
@@ -463,6 +471,13 @@ export function dispatch(a: Action): boolean {
       ms: Date.now() - (cardTimes.get(a.id) ?? Date.now()),
     });
   }
+  // The saved decision log distinguishes a first hire from a replacement.
+  const firstJurist =
+    hiresJurist(a) &&
+    !parked &&
+    !game.rules.legal &&
+    !game.teams[juristTeam].count &&
+    !logs.some((e) => e.kind === "decision" && hiresJurist(e.action as Action));
   // Replays follow "decision" entries, so a refused decision is relabelled.
   const entry = log("decision", { action: a });
   // Construction is recorded by the engine only once the project is funded.
@@ -476,7 +491,7 @@ export function dispatch(a: Action): boolean {
   if (!accepted) {
     entry.kind = "refused";
     undo?.();
-  }
+  } else if (firstJurist) juristAdviceDue = true;
   if (
     emergency &&
     !game.cards.includes(emergency) &&
@@ -585,6 +600,7 @@ function replace(next: Game) {
 function display(next: Game, at: ScreenId, history: typeof logs) {
   clearTimeout(timer);
   game = next;
+  juristAdviceDue = false;
   sickLeaveTeams = [];
   workloadTeams = [];
   annualReportPause = undefined;

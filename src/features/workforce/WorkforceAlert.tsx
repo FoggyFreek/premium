@@ -1,11 +1,13 @@
 import { useEffect, useRef } from "react";
-import { BellRing } from "lucide-react";
+import { BellRing, Scale } from "lucide-react";
 import { world } from "../../engine/model";
 import { consultantTeam } from "../../engine/markets";
 import { pct } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 import {
   dismissWorkforceAlert,
+  juristAdviceDue,
+  rule,
   sickLeaveTeams,
   workloadTeams,
   useGame,
@@ -23,6 +25,46 @@ export function WorkforceAlert() {
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+  if (juristAdviceDue) {
+    function choose(mode: 1 | 2) {
+      rule("legal", mode);
+      dismissWorkforceAlert();
+    }
+    return (
+      <dialog
+        ref={dialog}
+        className="dialog"
+        aria-labelledby="juristTitle"
+        aria-describedby="juristAdvice juristOptions"
+        onCancel={() => dismissWorkforceAlert()}
+      >
+        <h2 id="juristTitle">
+          <Scale size={20} aria-hidden /> {tr("Your first jurist")}
+        </h2>
+        <p id="juristAdvice">
+          {tr(
+            "Legal handling is still outsourced. Switch to Hybrid or In-house so your jurist can assess liability.",
+          )}
+        </p>
+        <p id="juristOptions">
+          {tr(
+            "Hybrid sends excess cases to external jurists. In-house keeps them in the queue.",
+          )}
+        </p>
+        <div className="actions">
+          <button className="primary" onClick={() => choose(1)}>
+            {tr("Hybrid")}
+          </button>
+          <button className="secondary" onClick={() => choose(2)}>
+            {tr("In-house")}
+          </button>
+          <button className="secondary" onClick={() => dismissWorkforceAlert()}>
+            {tr("Keep outsourcing")}
+          </button>
+        </div>
+      </dialog>
+    );
+  }
   return (
     <dialog
       ref={dialog}
