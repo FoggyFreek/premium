@@ -45,7 +45,11 @@ import { operatingBudget } from "../../engine/review";
 import { costPressure, economicYear } from "../../engine/economy";
 import { Inflation } from "../../components/Inflation";
 import { opportunity } from "../../engine/underwriting";
-import { lineMeasures } from "../../engine/risk";
+import {
+  lineMeasures,
+  LOCAL_PRICING,
+  REGIONAL_PRICING,
+} from "../../engine/risk";
 import {
   moduleLimitRange,
   modulePriceMax,
@@ -214,8 +218,10 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     typeof repricingSchedule
   > | null>(null);
   const review = useRef<HTMLDivElement>(null);
+  const regional = g.unlocked.includes(REGIONAL_PRICING);
+  const split = g.unlocked.includes(LOCAL_PRICING);
   const lead =
-    productFocus.line === line && productFocus.area !== undefined
+    regional && productFocus.line === line && productFocus.area !== undefined
       ? regionalAdvice(g).find(
           (a) => a.line === line && a.area === productFocus.area,
         )
@@ -818,23 +824,30 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                 <MapPin size={17} /> {tr("Regional prices")}
                 <Help label={tr("Regional prices")}>
                   {tr(
-                    "City covers the provincial capital. Outskirts covers all towns and villages. The regional slider moves both rates in five-point steps, up to each limit.",
-                  )}{" "}
-                  {tr(
-                    "A risk of 1.20× means claim frequency was 20% above the national benchmark over the last three published years.",
+                    !regional
+                      ? "In the Data room, split claims by province and study a difference in Scan. One finding unlocks regional prices for all products."
+                      : !split
+                        ? "Adjust each province in five-point steps. Open the provincial study in Studies to research separate city and outskirts prices."
+                        : "City covers the provincial capital. Outskirts covers all towns and villages. The regional slider moves both rates in five-point steps, up to each limit.",
                   )}
                 </Help>
               </h3>
-              <button
-                className="sliderReset"
-                aria-label={tr("Reset regional prices")}
-                title={tr("Reset regional prices")}
-                onClick={() =>
-                  update({ regions: undefined, localPrices: undefined })
-                }
-              >
-                <RotateCcw size={13} />
-              </button>
+              {regional ? (
+                <button
+                  className="sliderReset"
+                  aria-label={tr("Reset regional prices")}
+                  title={tr("Reset regional prices")}
+                  onClick={() =>
+                    update({ regions: undefined, localPrices: undefined })
+                  }
+                >
+                  <RotateCcw size={13} />
+                </button>
+              ) : (
+                <button className="link" onClick={() => reviewClaims(line, -1)}>
+                  <LockKeyhole size={13} /> {tr("Data room ↗")}
+                </button>
+              )}
             </div>
             <Metrics
               items={[
@@ -881,12 +894,18 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                 </button>
               </div>
             )}
-            <RegionalSliders
-              g={g}
-              line={line}
-              product={draftTerms}
-              update={update}
-            />
+            {regional && (
+              <RegionalSliders
+                split={split}
+                product={draftTerms}
+                update={update}
+              />
+            )}
+            {regional && !split && (
+              <p>
+                <LockKeyhole size={13} /> {tr("City and outskirts prices")}
+              </p>
+            )}
           </section>
           <section data-guide="measures">
             <div className="tariffTitle">

@@ -11,7 +11,9 @@ import {
   type Game,
   type Product,
 } from "../../engine/model";
-import { blank, monthOf } from "../../engine/analytics";
+import { blank, monthOf, timeline } from "../../engine/analytics";
+import { pricingStudy } from "../../engine/pricingResearch";
+import { REGIONAL_PRICING } from "../../engine/risk";
 import { initiative } from "../../engine/initiatives";
 import { defaultPlan, weatherPlan, type Plan } from "../../engine/prevention";
 import { schedule } from "../../engine/coverage";
@@ -163,6 +165,18 @@ const hireTarget = (team: keyof typeof Team) => [
   `[data-team="${Team[team]}"] .count button:last-child`,
   ".workforceViews button:first-child",
 ];
+const reviewFrame = '[data-review-measures~="bike-frame"]';
+const frameReport = [
+  `.report:has(${reviewFrame})`,
+  ".analysts .paneTabs button:nth-child(2)",
+];
+const frameMeasure = '[data-measure="bike-frame"]';
+const reviewRegional = `[data-review-measures~="${REGIONAL_PRICING}"]`;
+const regionalReport = [
+  `.report:has(${reviewRegional})`,
+  ".analysts .paneTabs button:nth-child(2)",
+];
+const regionalMeasure = `[data-measure="${REGIONAL_PRICING}"]`;
 const wait = (days: number, text: string, more: Partial<Step> = {}): Step => ({
   title: "Let time pass",
   text,
@@ -1322,8 +1336,31 @@ export const chapters: Chapter[] = [
           },
           wait(45, "Your analysts need a few weeks.", {
             screen: Screen.DataRoom,
-            done: (g) => g.unlocked.some((id) => id.startsWith("bike-")),
+            done: (g) => g.unlocked.includes("bike-frame"),
           }),
+          {
+            title: "Read the analyst’s report",
+            text: "Open Studies. Compare claim frequency with the forecast and check what share of extra claims came from theft. Select Review measures.",
+            screen: Screen.DataRoom,
+            target: frameReport,
+            click: reviewFrame,
+            accepts: (_, a) => a.kind !== "product",
+            hint: "Select Review measures in the bike study first.",
+          },
+          {
+            title: "Inspect the requirement",
+            text: "Expand Register frame numbers. Check how it helps trace stolen bikes and compare the estimated annual savings with the cost.",
+            screen: Screen.DataRoom,
+            target: [
+              `${frameMeasure}:has(.measureDetails)`,
+              `${frameMeasure} .measureName`,
+              ...frameReport,
+            ],
+            visit: true,
+            requires: `${frameMeasure} .measureDetails`,
+            accepts: (_, a) => a.kind !== "product",
+            hint: "Open Register frame numbers and confirm with Kit before adding it.",
+          },
           {
             title: "Add the new measure",
             text: "Select Bike / e-bike in Products. Enable Register frame numbers under Risk measures and save.",
@@ -1471,6 +1508,53 @@ export const chapters: Chapter[] = [
               ".roomPicker:first-child .pickerValue",
             ],
             visit: true,
+          },
+          {
+            title: "Unlock regional prices",
+            text: "In Scan, choose Compare provinces. A confirmed difference unlocks regional prices for all products.",
+            screen: Screen.DataRoom,
+            target: [
+              '[data-study="provinces"]',
+              ".analysts .paneTabs button:first-child",
+            ],
+            accepts: (_, a) =>
+              a.kind !== "study" ||
+              (a.focus.line === Line.Contents && !!a.focus.multi?.province),
+            done: (g) =>
+              g.studies.some(
+                (s) =>
+                  s.focus.line === Line.Contents && !!s.focus.multi?.province,
+              ),
+            solve: (g) => [
+              pricingStudy(timeline(g).slice(-12), blank(Line.Contents))!,
+            ],
+          },
+          wait(45, "Your analysts need a few weeks.", {
+            screen: Screen.DataRoom,
+            done: (g) => g.unlocked.includes(REGIONAL_PRICING),
+          }),
+          {
+            title: "Read the analyst’s report",
+            text: "Open Studies. Check which province had more claims per policy and by how much. Select Review measures.",
+            screen: Screen.DataRoom,
+            target: regionalReport,
+            click: reviewRegional,
+            accepts: (_, a) => a.kind !== "product" && a.kind !== "region",
+            hint: "Select Review measures in the provincial study first.",
+          },
+          {
+            title: "Inspect regional prices",
+            text: "Expand Regional prices. Check the adjustment limits and when customers start paying the new rate.",
+            screen: Screen.DataRoom,
+            target: [
+              `${regionalMeasure}:has(.measureDetails)`,
+              `${regionalMeasure} .measureName`,
+              ...regionalReport,
+            ],
+            visit: true,
+            requires: `${regionalMeasure} .measureDetails`,
+            accepts: (_, a) => a.kind !== "product" && a.kind !== "region",
+            hint: "Expand Regional prices and confirm with Kit before changing the premium.",
           },
           {
             title: "Adjust a regional price",

@@ -8,6 +8,7 @@ import {
   ratio,
 } from "../src/engine/model";
 import { act } from "../src/engine/actions";
+import { researchRegions } from "./research";
 import { tick } from "../src/engine/tick";
 import { totals } from "../src/engine/campaign";
 import { productResearch, type Research } from "../src/engine/productResearch";
@@ -178,9 +179,12 @@ function run(seed: number, style: Style) {
     }
     if (g.day === 0)
       act(g, { kind: "backlog", projects: ["mart", "rules", "mfa"] });
+    const unlocked =
+      style !== "Unlimited" && style !== "Included" && researchRegions(g);
     if (g.day % 365 === 0) {
       const data = productResearch(g);
       const choices = decide(data, style, lines);
+      if (!unlocked) for (const { value } of choices) delete value.regions;
       lines = choices.map((v) => v.line);
       handlers = Math.max(
         2,

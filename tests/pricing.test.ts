@@ -340,6 +340,7 @@ test("reset discards the whole pricing draft and uses the latest saved premium",
 });
 
 test("regional sliders move both local prices while separate edits preview, save and reset independently", () => {
+  const unlocked = game.unlocked;
   const prior = game.products[0];
   const office = game.office;
   game.office = 0;
@@ -350,11 +351,27 @@ test("regional sliders move both local prices while separate edits preview, save
   game.products[0] = product;
   try {
     const ui = editor();
+    assert.equal(ui.queryByRole("slider", { name: "Aurel District" }), null);
+    assert.equal(
+      ui.queryByRole("button", { name: "Reset regional prices" }),
+      null,
+    );
+    game.unlocked = ["regional-pricing"];
+    ui.rerender(createElement(Products));
+    assert.ok(ui.getByRole("slider", { name: "Aurel District" }));
+    assert.equal(
+      ui.queryByRole("slider", { name: "City in Aurel District" }),
+      null,
+    );
+    game.unlocked.push("local-pricing");
+    ui.rerender(createElement(Products));
     const slider = (name: string) =>
       ui.getByRole("slider", { name }) as HTMLInputElement;
     const region = slider("Aurel District");
     const city = slider("City in Aurel District");
     const towns = slider("Outskirts in Aurel District");
+    assert.equal(city.labels?.[0].textContent, "City");
+    assert.equal(towns.labels?.[0].textContent, "Outskirts");
     const adjust = (input: HTMLInputElement, value: number) =>
       fireEvent.input(input, { target: { value } });
     const values = () => [region, city, towns].map((input) => +input.value);
@@ -387,6 +404,7 @@ test("regional sliders move both local prices while separate edits preview, save
     fireEvent.click(ui.getByTitle("Reset to saved pricing"));
     assert.deepEqual(values(), [15, 25, 10]);
   } finally {
+    game.unlocked = unlocked;
     game.products[0] = prior;
     game.office = office;
   }
@@ -634,7 +652,12 @@ test("comparing other products leaves the original price draft intact", () => {
   );
 });
 
-test("launch research, module controls, regional prices and forecast stay connected", () => {
+test("launch research, module controls, regional prices and forecast stay connected", (t) => {
+  const unlocked = game.unlocked;
+  game.unlocked = ["regional-pricing"];
+  t.after(() => {
+    game.unlocked = unlocked;
+  });
   const ui = editor();
   fireEvent.click(ui.getByRole("button", { name: "Launch research" }));
   assert.match(ui.container.textContent!, /Published through 2024/);

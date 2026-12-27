@@ -17,7 +17,7 @@ import {
 } from "../../engine/analystAdvice";
 import { blank, studyMetrics } from "../../engine/analytics";
 import { world } from "../../engine/model";
-import { perils } from "../../engine/risk";
+import { perils, REGIONAL_PRICING } from "../../engine/risk";
 import {
   discoveriesNeeded,
   hasFeature,
@@ -109,13 +109,15 @@ export function Advice({
                 {tr("Earned premium")} · {money(a.earned)}
               </p>
             </details>
-            <button
-              className="deskAction"
-              onClick={() => reviewProduct(a.line, a.area)}
-            >
-              {tr("Review +{0}%", Math.round(100 * (a.target - 1)))}
-              <ArrowUpRight size={14} />
-            </button>
+            {g.unlocked.includes(REGIONAL_PRICING) && (
+              <button
+                className="deskAction"
+                onClick={() => reviewProduct(a.line, a.area)}
+              >
+                {tr("Review +{0}%", Math.round(100 * (a.target - 1)))}
+                <ArrowUpRight size={14} />
+              </button>
+            )}
           </div>
         ))}
         {regions.length > 3 && (

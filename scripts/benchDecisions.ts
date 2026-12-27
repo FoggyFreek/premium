@@ -1,5 +1,12 @@
 import { studyLeads } from "../src/engine/analystAdvice";
-import { partnerPolicies, runningStudies } from "../src/engine/analytics";
+import {
+  blank,
+  partnerPolicies,
+  runningStudies,
+} from "../src/engine/analytics";
+import { pricingStudy } from "../src/engine/pricingResearch";
+import { LOCAL_PRICING, REGIONAL_PRICING } from "../src/engine/risk";
+import { researchOptions, researchOrder } from "../src/engine/studies";
 import { initiatives } from "../src/engine/initiatives";
 import { economicYear } from "../src/engine/economy";
 import {
@@ -179,11 +186,14 @@ export function reviewPrices(
   splitPricing = false,
 ) {
   if (!g.teams[3].count || dataDown(g)) return;
+  const regional = g.unlocked.includes(REGIONAL_PRICING);
+  const split = splitPricing && g.unlocked.includes(LOCAL_PRICING);
   for (const r of productResearch(g).lines) {
     const x = g.products[r.line];
     if (!x) continue;
     // Test a cheaper and a dearer quote on the editor's contribution curve.
-    const draft = tariff(r, x, splitPricing);
+    const priced = tariff(r, x, split);
+    const draft = regional ? priced : { ...x, base: priced.base };
     const { min, max } =
       balance.values[("rate" + r.line) as keyof typeof balance.values];
     const { value } = [1, 0.9, 1.1]
@@ -205,6 +215,15 @@ export function reviewPrices(
   if (!studies || !g.months.length || runningStudies(g).length >= studySlots(g))
     return;
   const months = g.months.slice(-12);
+  if (!regional) {
+    const comparison = pricingStudy(months, blank());
+    if (comparison) return send(comparison);
+  } else if (splitPricing && !split) {
+    const report = g.studies.find((s) =>
+      researchOptions(g, s).some((m) => m.id === LOCAL_PRICING),
+    );
+    if (report) return send(researchOrder(report, LOCAL_PRICING));
+  }
   const lead = studyLeads(g, months, -1).find(
     ({ focus }) =>
       !g.studies.some(

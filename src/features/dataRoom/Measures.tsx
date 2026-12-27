@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { ChevronRight, LockKeyhole } from "lucide-react";
 import { preventionReview } from "../../engine/review";
-import { dispatch, reviewProject } from "../../stores/game";
+import { dispatch, reviewProduct, reviewProject } from "../../stores/game";
 import { money, pct, date } from "../../lib/format";
 import { world, type Game } from "../../engine/model";
+import { REGION_MAX, REGION_MIN, REGION_STEP } from "../../engine/formulas";
 import { impact, type Month } from "../../engine/analytics";
 import {
   covers,
   lineMeasures,
   measureById,
+  pricingMeasures,
   type Measure,
 } from "../../engine/risk";
 import { Box } from "./Box";
@@ -71,6 +73,52 @@ export function Measures({
       </details>
       {!product && <p>{tr(" Put the product on sale to change its terms.")}</p>}
       <div className="measureGrid">
+        {pricingMeasures
+          .filter((m) => g.unlocked.includes(m.id))
+          .map((m) => (
+            <article key={m.id} data-measure={m.id} className="on">
+              <button
+                type="button"
+                className="measureName"
+                aria-expanded={expanded === m.id}
+                onClick={() =>
+                  setExpanded(expanded === m.id ? undefined : m.id)
+                }
+              >
+                <ChevronRight size={16} />
+                <span>
+                  <small className="tag">{tr("All products")}</small>
+                  <b>{tr(m.name)}</b>
+                </span>
+              </button>
+              <dl>
+                <div>
+                  <dt>{tr("Step")}</dt>
+                  <dd>{pct(100 * REGION_STEP)}</dd>
+                </div>
+                <div>
+                  <dt>{tr("Minimum")}</dt>
+                  <dd>{pct(100 * (REGION_MIN - 1))}</dd>
+                </div>
+                <div>
+                  <dt>{tr("Maximum")}</dt>
+                  <dd>+{pct(100 * (REGION_MAX - 1))}</dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                className="secondary small"
+                onClick={() => reviewProduct(line)}
+              >
+                {tr("Review pricing")}
+              </button>
+              {expanded === m.id && (
+                <div className="measureDetails">
+                  <p>{tr(m.info)}</p>
+                </div>
+              )}
+            </article>
+          ))}
         {list.map((m) => {
           const on = chosen.includes(m.id),
             since = [...g.measureLog]
@@ -119,7 +167,7 @@ export function Measures({
           if (m.cost) effects.push([tr("Per policy / yr"), money(m.cost)]);
 
           return (
-            <article key={m.id} className={on ? "on" : ""}>
+            <article key={m.id} data-measure={m.id} className={on ? "on" : ""}>
               <button
                 type="button"
                 className="measureName"

@@ -513,6 +513,7 @@ export function Room() {
         <section className="vizDesk" aria-label={tr("Analyst desk")}>
           <Analysts
             g={g}
+            byProvince={split && dim === "province"}
             months={
               reported
                 ? raw.filter((m) => m.m >= reported.from && m.m <= reported.to)

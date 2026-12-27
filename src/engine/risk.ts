@@ -100,7 +100,34 @@ export function segmentOf(seed: number, id: number, line: number) {
   return i < 0 ? c.length - 1 : i;
 }
 
-export const measureById = new Map(measures.map((m) => [m.id, m]));
+// Company-wide discoveries are never contract terms or partner requirements.
+export const REGIONAL_PRICING = "regional-pricing";
+export const LOCAL_PRICING = "local-pricing";
+export const pricingMeasures: Measure[] = [
+  {
+    id: REGIONAL_PRICING,
+    name: "Regional prices",
+    info: "Set a different premium for each province. Changes apply to new quotes and renewals. A follow-up study unlocks separate city and outskirts prices.",
+  },
+  {
+    id: LOCAL_PRICING,
+    name: "City and outskirts prices",
+    info: "Set separate premiums for the capital and the surrounding towns and villages. The province slider moves both rates together.",
+  },
+].map((m) => ({
+  ...m,
+  kind: "Pricing",
+  line: -1,
+  segments: [],
+  peril: "",
+  freq: 1,
+  sev: 1,
+  demand: 1,
+  cost: 0,
+}));
+export const measureById = new Map(
+  [...measures, ...pricingMeasures].map((m) => [m.id, m]),
+);
 export const lineMeasures = (line: number) =>
   measures.filter((m) => m.line === line);
 export const covers = (m: Measure, line: number, segment: number) =>

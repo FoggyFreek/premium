@@ -9,6 +9,7 @@ import {
 import { schedule } from "../src/engine/coverage";
 import { productResearch, type Research } from "../src/engine/productResearch";
 import { act } from "../src/engine/actions";
+import { researchRegions } from "./research";
 import { tick } from "../src/engine/tick";
 import { maintenanceSetting, trainingRate } from "../src/engine/hr";
 import { totals } from "../src/engine/campaign";
@@ -125,6 +126,7 @@ function play(
     }
     if (g.day === 0)
       act(g, { kind: "backlog", projects: ["mart", "rules", "mfa"] });
+    const unlocked = research && !preset && researchRegions(g);
     if (g.day % 365 === 0) {
       const data = productResearch(g);
       if (typeof selection === "number" && g.day === 0)
@@ -136,6 +138,7 @@ function play(
       rates.push(
         lines.map((line) => {
           const x = tariff(data.lines[line], research, limits);
+          if (!unlocked) delete x.regions;
           act(g, { kind: "product", line, value: x });
           if (g.products[line]?.base !== x.base) throw Error("Invalid price");
           return [line, x.base, x.regions, x.modules.map((m) => m.limit)];

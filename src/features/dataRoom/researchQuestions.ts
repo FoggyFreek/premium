@@ -58,5 +58,6 @@ const questions: Record<string, string> = {
 };
 
 export function researchQuestion(m: Measure) {
+  if (m.kind === "Pricing") return tr("Price cities and outskirts separately?");
   return tr(questions[m.flag === "frame" ? m.id : (m.flag ?? m.id)] ?? m.name);
 }

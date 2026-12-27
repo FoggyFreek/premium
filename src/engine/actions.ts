@@ -13,7 +13,12 @@ import { recordComplaint } from "./audit";
 import { balance, clamp, world } from "./core";
 import { validSchedule } from "./coverage";
 import { forgetResponse, reinforceEvent, respondToCard } from "./events";
-import { changeRegion, snapRegion, validLocalPrices } from "./formulas";
+import {
+  changeRegion,
+  sameRegionalPrices,
+  snapRegion,
+  validLocalPrices,
+} from "./formulas";
 import {
   caseEffect,
   caseJudgement,
@@ -46,7 +51,12 @@ import { availableProducts, releaseProductLater } from "./productLicences";
 import { cost, news, recordInside, reput } from "./posting";
 import { schedule, stop } from "./prevention";
 import { elect } from "./reinsurance";
-import { flagMeasure, measureById } from "./risk";
+import {
+  flagMeasure,
+  LOCAL_PRICING,
+  measureById,
+  REGIONAL_PRICING,
+} from "./risk";
 import {
   payClaim,
   recordSettlement,
@@ -367,7 +377,21 @@ function updateProduct(g: Game, a: ActionOf<"product">): boolean {
     !validLocalPrices(value.localPrices)
   )
     return false;
-  if (!value) {
+  if (value) {
+    value = pricedTerms(value);
+    // An existing tariff may be kept on a national edit, even in an older save.
+    const prior = g.products[line];
+    const changed = prior
+      ? !sameRegionalPrices(value, prior)
+      : value.regions || value.localPrices;
+    if (changed && !g.unlocked.includes(REGIONAL_PRICING)) return false;
+    if (
+      changed &&
+      (value.localPrices || prior?.localPrices) &&
+      !g.unlocked.includes(LOCAL_PRICING)
+    )
+      return false;
+  } else {
     if (g.products[line]) releaseProductLater(g);
     retireProduct(g, line);
   }
@@ -383,7 +407,7 @@ function updateProduct(g: Game, a: ActionOf<"product">): boolean {
       (g.unlocked.includes(id) || before.includes(id)),
   );
   if (value) {
-    value = { ...pricedTerms(value), measures: after };
+    value = { ...value, measures: after };
     for (const flag of ["proof", "wait", "frame"] as const) {
       const m = flagMeasure(line, flag);
       value[flag] = !!m && after.includes(m.id);
@@ -399,6 +423,11 @@ function updateProduct(g: Game, a: ActionOf<"product">): boolean {
 function updateRegion(g: Game, a: ActionOf<"region">): boolean {
   const x = g.products[a.line];
   if (!x || x.partner !== undefined || !world.cities[a.area]) return false;
+  if (
+    !g.unlocked.includes(REGIONAL_PRICING) ||
+    (x.localPrices && !g.unlocked.includes(LOCAL_PRICING))
+  )
+    return false;
   g.products[a.line] = pricedTerms({
     ...x,
     ...changeRegion(x, a.area, a.value),

@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import LZ from "lz-string";
 import { act } from "../src/engine/actions";
+import { blank, cellsOf, newMonth } from "../src/engine/analytics";
+import { groupKey, packGroups } from "../src/engine/cohorts";
+import { pricingStudy } from "../src/engine/pricingResearch";
+import { researchOrder } from "../src/engine/studies";
 import { schedule, selectTerms } from "../src/engine/coverage";
 import {
   changeRegion,
@@ -97,6 +101,38 @@ test("optional cover decisions use the local factor on the extra premium", () =>
   assert.ok(different > 0);
 });
 
+test("provincial comparisons require enough claims on both sides and compare rates, not volume", () => {
+  const m = newMonth(0);
+  const key = (area: number) =>
+    groupKey(0, cellsOf({ line: 0, area, age: 30, channel: 0, segment: 0 }));
+  function compare(claims: number, exposure: number, amount: number) {
+    m.groups = packGroups({
+      [key(0)]: [10000, 100, 100, 0, 0, 10, 5000, 10, 5000, 0, 0],
+      [key(1)]: [
+        exposure * 100,
+        exposure,
+        100,
+        0,
+        0,
+        claims,
+        amount,
+        10,
+        5000,
+        0,
+        0,
+      ],
+    });
+    return pricingStudy([m], blank(0));
+  }
+  assert.equal(compare(7, 100, 9000), undefined);
+  assert.equal(compare(20, 200, 10000), undefined);
+  assert.equal(compare(11, 100, 5500), undefined);
+  assert.equal(compare(12, 100, 6000)?.metric, "frequency");
+  assert.equal(compare(10, 100, 6000)?.metric, "severity");
+  assert.equal(compare(11, 100, 6050)?.metric, "loss");
+  assert.equal(pricingStudy([m], { ...blank(0), area: 2 }), undefined);
+});
+
 test("local edits, regional shifts and capped prices are replayable without changing old quotes", () => {
   const g = create(537);
   const logs: { day: number; kind: string; action: Action }[] = [];
@@ -107,16 +143,55 @@ test("local edits, regional shifts and capped prices are replayable without chan
   }
   decide({ kind: "office", city: 0 });
   decide({ kind: "staff", team: 0, delta: 1 });
+  decide({ kind: "staff", team: 3, delta: 1 });
+  decide({
+    kind: "product",
+    line: 0,
+    value: { ...schedule(g.p, 0), base: 650 },
+  });
+  const adjust: Action = { kind: "region", line: 0, area: 0, value: 1.1 };
+  function refused(action: Action) {
+    const before = serializeGame(g);
+    assert.equal(act(g, action), false);
+    assert.equal(serializeGame(g), before);
+  }
+  refused(adjust);
+  refused({
+    kind: "product",
+    line: 0,
+    value: { ...g.products[0]!, regions: [1.1, 1, 1, 1] },
+  });
+  for (let i = 0; i < 151; i++) tick(g);
+  const before = serializeGame(g);
+  const order = pricingStudy(g.months, blank(0))!;
+  assert.ok(order);
+  assert.equal(serializeGame(g), before);
+  refused({ ...order, topic: "local-pricing" });
+  decide(order);
+  refused(adjust);
+  while (g.day < g.studies[0].due) tick(g);
+  assert.deepEqual(g.unlocked, ["regional-pricing"]);
+  decide(adjust);
   const x = schedule(g.p, 3);
   x.base = 78;
   const draft = { ...x, ...changeRegion(x, 0, 1.1, "city") };
   const value = { ...draft, ...changeRegion(draft, 0, 0.9, "towns") };
+  refused({ kind: "product", line: 3, value });
+  const followUp = researchOrder(g.studies[0], "local-pricing");
+  refused({ ...followUp, from: 1 });
+  decide(followUp);
+  refused(followUp);
+  while (g.day < g.studies[1].due) tick(g);
+  assert.deepEqual(g.unlocked, ["regional-pricing", "local-pricing"]);
+  refused(followUp);
   decide({ kind: "product", line: 3, value });
   decide({ kind: "rule", key: "reviewAll", value: 1 });
   for (let i = 0; i < 8; i++) tick(g);
-  const request = g.desk.pending.find((q) => g.agents[q.agent].area === 0)!;
+  const request = g.desk.pending.find(
+    (q) => g.agents[q.agent].area === 0 && g.agents[q.agent].line === 3,
+  )!;
   assert.ok(request);
-  const before = structuredClone(request);
+  const original = structuredClone(request);
   decide({ kind: "region", line: 3, area: 0, value: 1.15 });
   assert.deepEqual(g.products[3]!.localPrices?.[0], {
     city: 1.25,
@@ -124,12 +199,12 @@ test("local edits, regional shifts and capped prices are replayable without chan
   });
   decide({ kind: "region", line: 3, area: 0, value: 1.5 });
   assert.deepEqual(g.products[3]!.localPrices?.[0], { city: 1.5, towns: 1.4 });
-  assert.deepEqual(request, before);
+  assert.deepEqual(request, original);
   decide({ kind: "decide", id: request.id, accept: true });
-  assert.equal(g.agents[request.agent].premium, before.premium);
+  assert.equal(g.agents[request.agent].premium, original.premium);
   assert.deepEqual(
     g.contracts[request.agent].localPrices,
-    before.terms.localPrices,
+    original.terms.localPrices,
   );
   const raw = serializeGame(g);
   const copy = replay({ seed: g.seed, day: g.day, logs }, { strict: true });

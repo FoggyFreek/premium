@@ -220,6 +220,7 @@ test("telemetry replay preserves the action order and exact tick", () => {
 });
 test("regional prices load one province's quotes and are kept in 5% steps", () => {
   const g = setup();
+  g.unlocked.push("regional-pricing");
   const a = g.agents.find((x) => x.line === 0 && x.area === 2)!;
   const before = quote(p, g.products[0]!, a);
   act(g, { kind: "region", line: 0, area: 2, value: 1.12 });
@@ -245,6 +246,7 @@ test("a regional surcharge costs share in that province only", () => {
     // Different sales change the RNG stream for later days. Compare paired portfolios.
     for (let seed = 1; seed <= 16; seed++) {
       const g = setup(Math.imul(seed, 0x9e3779b1) >>> 0);
+      g.unlocked.push("regional-pricing");
       act(g, { kind: "staff", team: 0, delta: 3 });
       world.lines.forEach((_, line) =>
         act(g, { kind: "product", line, value: { ...standard(p, line), regions } }),

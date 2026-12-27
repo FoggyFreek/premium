@@ -4,7 +4,8 @@ import { AnalystReports, type OpenStudy } from "./AnalystReports";
 import { Advice } from "./Advice";
 import { studyPlan, regionalAdvice } from "../../engine/analystAdvice";
 import { costWatch } from "../../engine/bookRisk";
-import { measureById, perils } from "../../engine/risk";
+import { measureById, perils, REGIONAL_PRICING } from "../../engine/risk";
+import { pricingStudy } from "../../engine/pricingResearch";
 import { CarrierText } from "../../components/Carrier";
 import {
   Activity,
@@ -61,6 +62,7 @@ const tr = translator("dataRoom");
 
 export type DeskProps = {
   g: Game;
+  byProvince?: boolean;
   months: Month[];
   focus: Focus;
   // The triangle and follow-up studies can specify their own report months.
@@ -236,6 +238,7 @@ export function Analysts(props: DeskProps) {
 
 function Scan({
   g,
+  byProvince,
   months,
   reported,
   focus,
@@ -284,6 +287,10 @@ function Scan({
   const limit = focus.line >= 0 ? 2 : 3;
   const count = v[M.claims];
   const subject = selectionLabel(focus);
+  const showPricing =
+    !g.unlocked.includes(REGIONAL_PRICING) &&
+    (byProvince || focus.area >= 0 || focus.multi?.province);
+  const compare = showPricing && pricingStudy(months, focus);
   const matching = g.studies.filter(
     (s) =>
       !s.intro &&
@@ -479,6 +486,47 @@ function Scan({
               {stamp(months[0])}
               {months.length > 1 && " – " + stamp(months.at(-1)!)}
             </div>
+            {showPricing && (
+              <div className="scanGuide">
+                <strong>
+                  {tr("Regional prices")}
+                  <Help label={tr("Regional prices")}>
+                    {tr(
+                      "Compare provinces with at least 8 claims each. A difference of 20% or more in claim frequency, average claim or loss ratio unlocks regional prices for all products.",
+                    )}
+                  </Help>
+                </strong>
+                {!compare ? (
+                  <span>{tr("No qualifying difference yet.")}</span>
+                ) : (
+                  <>
+                    <span>{selectionLabel(compare.focus)}</span>
+                    <span>
+                      {tr(
+                        studyMetrics.find((m) => m.id === compare.metric)!
+                          .label,
+                      )}
+                    </span>
+                    {running.some(
+                      (s) =>
+                        sameFocus(s.focus, compare.focus) &&
+                        s.metric === compare.metric,
+                    ) ? (
+                      <span>{tr("In progress")}</span>
+                    ) : (
+                      <button
+                        className="deskAction"
+                        data-study="provinces"
+                        disabled={busyDesk || broke}
+                        onClick={() => dispatch(compare)}
+                      >
+                        {tr("Compare provinces")} <b>{money(g.p.studyFee)}</b>
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
             {(current || best || lead || closed || risk?.complete) && (
               <div className="scanGuide" aria-live="polite">
                 {risk?.complete ? (

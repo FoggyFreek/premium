@@ -11,14 +11,17 @@ import {
   runningStudies,
   sameFocus,
   sameStudy,
+  studyMetrics,
   timeline,
+  type Finding,
   type Study,
 } from "./analytics";
 import { world } from "./core";
 import { benchmarkUntil, costCycle } from "./bookRisk";
 import { introLine } from "./growth";
 import type { ActionOf, Game } from "./model";
-import { measureById } from "./risk";
+import { LOCAL_PRICING, measureById, REGIONAL_PRICING } from "./risk";
+import { provinceGap } from "./pricingResearch";
 import { cost, news, reput } from "./posting";
 import { analysisPaused, dataDown } from "./systemStatus";
 import { focusReady, hasFeature, studyDays, studySlots } from "./systems";
@@ -37,6 +40,13 @@ export function createStudies() {
 // ways to address it, using the original metric, population and report months.
 export function researchOptions(g: Game, study: Study) {
   if (!study.done || study.result?.kind !== "cause") return [];
+  if (study.result.measures.includes(REGIONAL_PRICING))
+    return g.unlocked.includes(REGIONAL_PRICING) &&
+      !g.unlocked.includes(LOCAL_PRICING) &&
+      !g.studies.some((s) => !s.done && s.topic === LOCAL_PRICING)
+      ? [measureById.get(LOCAL_PRICING)!]
+      : [];
+  if (study.topic === LOCAL_PRICING) return [];
   const { line, segment, peril } = study.focus;
   return causeMeasures(line, segment, peril, study.metric).filter(
     (m) =>
@@ -141,6 +151,31 @@ export function flagLossTrends(g: Game) {
   g.flagged = open.map((x) => x.line + ":" + x.metric);
 }
 
+function pricingFinding(g: Game, s: Study): Finding | undefined {
+  if (
+    s.intro ||
+    s.topic ||
+    g.unlocked.includes(REGIONAL_PRICING) ||
+    !focusFilters(s.focus).province?.length
+  )
+    return;
+  const months = timeline(g).filter((m) => m.m >= s.from && m.m <= s.to);
+  const gap = provinceGap(months, s.focus, s.metric);
+  if (!gap) return;
+  const metric = studyMetrics.find((m) => m.id === s.metric)!.label;
+  const high = world.cities[gap.high].name,
+    low = world.cities[gap.low].name;
+  return {
+    kind: "cause",
+    ratio: null,
+    measures: [REGIONAL_PRICING],
+    text:
+      gap.excess === null
+        ? `${metric} was higher in ${high} than in ${low}.`
+        : `${metric} was ${gap.excess}% higher in ${high} than in ${low}.`,
+  };
+}
+
 // Each investigation can contribute at most one discovery.
 export function advanceStudies(g: Game) {
   let slots = analysisPaused(g) ? 0 : studySlots(g);
@@ -165,7 +200,8 @@ export function advanceStudies(g: Game) {
             measures: [s.topic],
             text: "Compare the new measure’s benefits and costs before adding it to your terms.",
           }
-        : diagnose(g, s, hasFeature(g, "segments"), hasFeature(g, "mart"));
+        : (pricingFinding(g, s) ??
+          diagnose(g, s, hasFeature(g, "segments"), hasFeature(g, "mart")));
     // Only a new discovery counts as insight; repeat findings unlock nothing.
     const found = s.result.measures.filter((id) => !g.unlocked.includes(id));
     if (found.length) {
@@ -176,8 +212,10 @@ export function advanceStudies(g: Game) {
     news(
       g,
       "Data room · " +
-        (s.topic
-          ? "Measure discovered · " + measureById.get(s.topic)!.name + " · "
+        (s.topic || found.includes(REGIONAL_PRICING)
+          ? "Measure discovered · " +
+            measureById.get(s.topic ?? REGIONAL_PRICING)!.name +
+            " · "
           : s.result.kind === "intro"
             ? "First review complete · Proof of purchase available for "
             : s.result.kind === "cause"
@@ -192,6 +230,12 @@ export function advanceStudies(g: Game) {
   if (done.length > 40)
     g.studies = g.studies.filter((s) => {
       if (!s.done || done.indexOf(s) >= done.length - 40) return true;
+      // Keep the only route to the second pricing discovery available.
+      if (
+        !g.unlocked.includes(LOCAL_PRICING) &&
+        s.result?.measures.includes(REGIONAL_PRICING)
+      )
+        return true;
       // A busy analyst desk must not evict an active cost benchmark.
       const cycle = costCycle(g, s.focus.line);
       return !!cycle && benchmarkUntil(s, cycle.start) > g.day;

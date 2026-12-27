@@ -40,7 +40,6 @@ function run(
     let x = standard(g.p, line);
     x.base = Math.round(x.base * 1.05);
     x.cover = cover;
-    x.regions = line === 0 ? [1.05, 1.05, 1, 1] : [1.05, 1, 1.05, 1];
     send({ kind: "product", line, value: x });
   }
   let decisions = 0,

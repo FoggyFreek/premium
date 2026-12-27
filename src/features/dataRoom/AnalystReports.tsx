@@ -31,7 +31,7 @@ import {
 } from "../../engine/analytics";
 import type { Game } from "../../engine/model";
 import { riskProgress } from "../../engine/analystAdvice";
-import { measureById } from "../../engine/risk";
+import { measureById, pricingMeasures } from "../../engine/risk";
 import {
   analysisPaused,
   featureProject,
@@ -173,14 +173,17 @@ function Report({
         !s.intro && s.from === from && s.to === to && sameFocus(s.focus, next),
     );
   const mart = hasFeature(g, "mart");
+  const pricing = pricingMeasures.some((m) => result.measures.includes(m.id));
   const options =
-    result.kind === "cause" ? causeMeasures(line, segment, peril, metric) : [];
+    !pricing && result.kind === "cause"
+      ? causeMeasures(line, segment, peril, metric)
+      : [];
   const reprice =
     result.kind === "cause" && !options.length && !result.measures.length;
   const latest = !g.studies.some(
     (s) => s.id > study.id && s.result?.kind === "cause" && sameStudy(study, s),
   );
-  const remaining = latest ? researchOptions(g, study) : [];
+  const remaining = latest || pricing ? researchOptions(g, study) : [];
   const available = remaining.filter((m) => mart || !needsMart(m));
   const needsProject =
     remaining.length > available.length ||
@@ -203,14 +206,14 @@ function Report({
       <div className="reportHeading">
         <span>
           <Icon size={16} />
-          {study.topic ? tr("Measure discovered") : tr(label)}
+          {study.topic || pricing ? tr("Measure discovered") : tr(label)}
         </span>
         <time>{date(study.due)}</time>
       </div>
       <strong>
         <CarrierText>{selectionLabel(study.focus)}</CarrierText>
       </strong>
-      {!study.intro && !study.topic && (
+      {!study.intro && !study.topic && !pricing && (
         <div className="reportMetric">
           {tr(studyMetrics.find((m) => m.id === study.metric)!.label)}
           {result.ratio !== null && (
@@ -219,7 +222,9 @@ function Report({
         </div>
       )}
       {study.topic && <b>{researchQuestion(measureById.get(study.topic)!)}</b>}
-      {result.kind !== "cause" || !result.measures.length ? (
+      {result.kind !== "cause" ||
+      !result.measures.length ||
+      (pricing && !study.topic) ? (
         <p>{tr(result.text)}</p>
       ) : null}
       {result.kind === "event" && (
@@ -244,11 +249,13 @@ function Report({
           {tr("All measures discovered · {0}", selectionLabel(next ?? focus))}
         </b>
       )}
+      {pricing && <p>{tr("Available for all products.")}</p>}
       {(complete ||
         result.measures.length > 0 ||
         options.some((m) => g.unlocked.includes(m.id))) && (
         <button
           type="button"
+          data-review-measures={result.measures.join(" ")}
           onClick={() =>
             open(blank(next?.line ?? focus.line), undefined, study.metric)
           }

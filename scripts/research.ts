@@ -15,7 +15,17 @@ import {
   monthOf,
   blank,
 } from "../src/engine/analytics";
-import { measureById } from "../src/engine/risk";
+import { measureById, REGIONAL_PRICING } from "../src/engine/risk";
+import { pricingStudy } from "../src/engine/pricingResearch";
+
+export function researchRegions(g: Game) {
+  if (g.unlocked.includes(REGIONAL_PRICING)) return true;
+  if (g.day && g.day % 90 === 0 && g.teams[3].count) {
+    const order = pricingStudy(g.months.slice(-12), blank());
+    if (order) act(g, order);
+  }
+  return false;
+}
 const followed = new WeakMap<Game, Set<number>>();
 export function research(g: Game, further = false) {
   const to = monthOf(g.day),
@@ -48,7 +58,10 @@ export function research(g: Game, further = false) {
         to: s.to,
       });
     const m = r.measures.find(
-      (id) => !measureById.get(id)!.exclude && !product?.measures?.includes(id),
+      (id) =>
+        measureById.get(id)!.line >= 0 &&
+        !measureById.get(id)!.exclude &&
+        !product?.measures?.includes(id),
     );
     if (m && product)
       act(g, {

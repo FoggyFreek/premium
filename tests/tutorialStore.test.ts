@@ -193,6 +193,113 @@ test("lessons run on the browser clock and leave the player's company alone", as
   );
 
   await t.test(
+    "the bike study leads to the expanded requirement before the product edit",
+    async () => {
+      const { render, fireEvent, cleanup } =
+        await import("@testing-library/react");
+      const { DataRoom } = await import("../src/features/dataRoom/DataRoom");
+      tutorial.startLesson("measure");
+      tutorial.showStep();
+      const session = tutorial.tutorialState().session!;
+      tutorial.completeStep();
+      const order = tutorial.currentStep(session).solve!(store.game)[0];
+      assert.ok(store.dispatch(order));
+      tutorial.playOn();
+      for (let i = 0; i < 100 && store.speed; i++) {
+        now += 100;
+        advance();
+      }
+      assert.equal(store.speed, 0);
+      const report = tutorial.currentStep(session);
+      assert.equal(report.screen, Screen.DataRoom);
+      const ui = render(createElement(DataRoom));
+      fireEvent.click(ui.getByRole("tab", { name: /Studies/ }));
+      const review = ui.getByRole("button", { name: "Review measures" });
+      assert.ok(review.matches(report.click!));
+      assert.ok(
+        review
+          .closest(".report")
+          ?.textContent?.includes(store.game.studies[0].result!.text),
+      );
+      tutorial.completeStep();
+      fireEvent.click(review);
+      const inspect = tutorial.currentStep(session);
+      assert.ok(inspect.visit && inspect.requires);
+      assert.equal(document.querySelector(inspect.requires), null);
+      fireEvent.click(
+        ui.getByRole("button", { name: /Register frame numbers/ }),
+      );
+      assert.ok(document.querySelector(inspect.requires));
+      fireEvent.click(ui.getByRole("button", { name: "Add to terms" }));
+      assert.ok(session.retry);
+      assert.equal(store.game.measureLog.length, 0);
+      tutorial.completeStep();
+      assert.equal(tutorial.currentStep(session).screen, Screen.Products);
+      cleanup();
+      tutorial.leaveTutorial();
+    },
+  );
+
+  await t.test(
+    "regional pricing requires reviewing the comparison and inspecting the unlocked measure",
+    async () => {
+      const { render, fireEvent, cleanup } =
+        await import("@testing-library/react");
+      const { DataRoom } = await import("../src/features/dataRoom/DataRoom");
+      tutorial.startLesson("regions");
+      tutorial.showStep();
+      const session = tutorial.tutorialState().session!;
+      tutorial.completeStep();
+      const ui = render(createElement(DataRoom));
+      const products = ui.container.querySelector(".pickerValue")!;
+      fireEvent.click(products);
+      fireEvent.click(ui.getByRole("checkbox", { name: "Home contents" }));
+      fireEvent.click(products);
+      fireEvent.click(ui.getByRole("button", { name: /Compare provinces/ }));
+      tutorial.playOn();
+      for (let i = 0; i < 100 && store.speed; i++) {
+        now += 100;
+        advance();
+      }
+      assert.deepEqual(store.game.unlocked, ["regional-pricing"]);
+      ui.rerender(createElement(DataRoom));
+      fireEvent.click(ui.getByRole("tab", { name: /Studies/ }));
+      assert.ok(
+        ui.getByText(
+          /Claim frequency was .*% higher in Aurel than in Brennick/,
+        ),
+      );
+      assert.ok(
+        ui.getByRole("button", {
+          name: /Price cities and outskirts separately/,
+        }),
+      );
+      const review = ui.getByRole("button", { name: "Review measures" });
+      assert.ok(review.matches(tutorial.currentStep(session).click!));
+      tutorial.completeStep();
+      fireEvent.click(review);
+      const inspect = tutorial.currentStep(session);
+      assert.ok(inspect.visit && inspect.requires);
+      assert.equal(document.querySelector(inspect.requires), null);
+      fireEvent.click(
+        ui.getByRole("button", { name: /All products.*Regional prices/ }),
+      );
+      assert.match(
+        document.querySelector(inspect.requires)!.textContent!,
+        /new quotes and renewals/,
+      );
+      assert.equal(
+        store.dispatch({ kind: "region", line: 6, area: 0, value: 1.2 }),
+        false,
+      );
+      tutorial.completeStep();
+      assert.equal(tutorial.currentStep(session).screen, Screen.Products);
+      cleanup();
+      tutorial.leaveTutorial();
+    },
+  );
+
+  await t.test(
     "Kit stays on screen and clear of the current control",
     async () => {
       const { position } =

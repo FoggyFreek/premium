@@ -1558,3 +1558,14 @@ Run `node scripts/bench.mjs --keep --years 3 --seeds 24` with the same 43 strate
 | Early ICT, efficiency and data | 24 | 24 | 23 | 24 |
 
 The policy minimum excluded 25 previously qualifying businesses, including 14 that reached €1M. Removing the profit goal counted 138 additional wins below €1M.
+
+## 0.88.0 Company-wide pricing research
+
+All modes start with national prices. A provincial study unlocks regional prices when two provinces have at least eight reported claims each and one has at least 20% higher frequency, average claim or loss ratio. A separate follow-up unlocks city and outskirts prices. The research bot now orders these studies before using the corresponding controls.
+
+Ran `node scripts/bench.mjs --keep --seeds 3 --only "research by settlement"` before and after the change. These three paired seeds are a smoke test. Amounts are medians in millions of euros.
+
+| Strategy | Net before | Net after | Underwriting before | Underwriting after | Qualified before | Qualified after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| HQ only | 0.26 | 0.26 | −0.61 | −0.61 | 0/3 | 0/3 |
+| History four, research by settlement | 1.19 | 1.29 | 0.21 | 0.14 | 3/3 | 2/3 |

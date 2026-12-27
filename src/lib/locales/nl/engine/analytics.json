@@ -1,4 +1,6 @@
 {
+  "{0} was {1}% higher in {2} than in {3}.": "{0} lag in {2} {1}% hoger dan in {3}.",
+  "{0} was higher in {1} than in {2}.": "{0} lag in {1} hoger dan in {2}.",
   "Over the last three published years, {0} risk in this province was {1}% above its historical average. Review your regional prices.": "In de laatste drie gepubliceerde jaren lag het risico voor {0} in deze provincie {1}% boven het historische gemiddelde. Bekijk je regionale tarieven.",
   "{0} accounts for {1} of claim costs above expectations.": "{0} verklaart {1} van de schadelast boven verwachting.",
   "{0} accounts for {1} of claims above the expected count.": "{0} verklaart {1} van de extra claims boven het verwachte aantal.",

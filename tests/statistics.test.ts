@@ -358,6 +358,7 @@ test("regional stats show four indicators and the applicable prices without a pr
   assert.equal(root.querySelector(".regionalPricing .hint"), null);
   act(g, { kind: "office", city: 0 });
   act(g, { kind: "product", line, value: standard(g.p, line) });
+  g.unlocked.push("regional-pricing", "local-pricing");
   act(g, { kind: "region", line, area: 0, value: 1.1 });
   assert.deepEqual(render(), [...indicators, "+10%"]);
   const ids = rep.sites.filter((s) => s.area === 0).map((s) => s.id);

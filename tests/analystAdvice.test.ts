@@ -63,6 +63,7 @@ test("regional checks use sustained own-book losses and a non-compounding target
   );
   assert.deepEqual(g.months, before);
   assert.equal(regionFactor(g.products[3]!, 0), 1);
+  g.unlocked.push("regional-pricing");
   act(g, { kind: "region", line: 3, area: 0, value: lead.target });
   assert.deepEqual(regionalAdvice(g), []);
   act(g, { kind: "region", line: 3, area: 0, value: 1 });

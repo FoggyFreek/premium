@@ -21,6 +21,7 @@ const refused = (g: Game): Action[] => [
   { kind: "product", line: 99, value: null },
   { kind: "product", line: 0, value: { ...standard(g.p, 0), modules: [] } },
   { kind: "region", line: 5, area: 0, value: 1.2 },
+  { kind: "region", line: 0, area: 1, value: 1.1 },
   { kind: "rule", key: "legal", value: 7 },
   { kind: "rule", key: "stp0", value: 100 },
   { kind: "staff", team: 0, delta: -1 },
@@ -64,6 +65,7 @@ test("a refused decision says so and leaves the game untouched", () => {
 
 test("an accepted decision says so", () => {
   const g = company();
+  g.unlocked.push("regional-pricing");
   const accepted: Action[] = [
     { kind: "staff", team: 3, delta: 1 },
     { kind: "rule", key: "strict", value: 60 },

@@ -6,6 +6,12 @@
     0 0 28px #ffbc4544;
   scroll-margin-block: 36px;
 }
+/* Keep the finding and its review button together on short desktops. */
+@container (min-width: 900px) {
+  .vizSplit:has(.report[data-spotlight]) {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
 .coach {
   color: var(--text);
   border: 1px solid #52718d;
