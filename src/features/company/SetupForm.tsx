@@ -76,7 +76,13 @@ function Skyline({ level }: { level: number }) {
     </svg>
   );
 }
-export function SetupForm({ close }: { close: () => void }) {
+export function SetupForm({
+  close,
+  onLaunch,
+}: {
+  close: () => void;
+  onLaunch: () => void;
+}) {
   const g = useGame();
   const [name, setName] = useState(""),
     [logoOpen, setLogoOpen] = useState(false),
@@ -118,7 +124,7 @@ export function SetupForm({ close }: { close: () => void }) {
             },
             seed,
           );
-          close();
+          onLaunch();
         } catch (err) {
           setError(
             archiveStatus === "failed"
@@ -398,7 +404,7 @@ export function SetupForm({ close }: { close: () => void }) {
                 ? "Saving…"
                 : replace && confirm
                   ? "Retire and continue"
-                  : "Choose headquarters",
+                  : "Start game",
             )}
             <ArrowRight size={17} />
           </button>

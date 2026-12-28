@@ -290,7 +290,11 @@ export function App() {
         </button>
       </footer>
       {sections.includes(dialog) ? (
-        <CampaignCenter initial={dialog} close={() => show("")} />
+        <CampaignCenter
+          initial={dialog}
+          close={() => show("")}
+          onLaunch={() => show("Welcome to Valdoria")}
+        />
       ) : (
         dialog && (
           <Dialog

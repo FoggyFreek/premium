@@ -22,6 +22,7 @@ import { SolvencyBreakdown } from "../features/finance/SolvencyBreakdown";
 import { result } from "../engine/campaign";
 import { AnnualReports } from "../features/finance/AnnualReports";
 import { CompanyTimeline } from "../features/company/CompanyTimeline";
+import { Welcome } from "../features/company/Welcome";
 import { ShareScore } from "../features/company/SharedScores";
 import { Collection } from "../features/learning/Collection";
 import {
@@ -60,6 +61,7 @@ export function Dialog({
   const finalScore = name === g.ending && g.campaign ? result(g) : undefined;
   if (name === "Game settings")
     return <GameSettings show={show} close={close} />;
+  if (name === "Welcome to Valdoria") return <Welcome close={close} />;
   return (
     <div
       className="veil"

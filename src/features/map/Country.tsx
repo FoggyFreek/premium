@@ -357,6 +357,8 @@ export function Country({
   const showActivity = !!policies && !background;
   const compactKey = actions || preview;
   const statsHidden = actions && !phone && hideStats;
+  // A new selection starts at the photo and needs its own panel resize observer.
+  const panelKey = whole ? `province-${selected}` : selected;
   useLayoutEffect(() => {
     if (showActivity) return watchPortfolioActivity(el.current!, phone);
   }, [
@@ -366,6 +368,7 @@ export function Country({
     demographics,
     actions,
     statsHidden,
+    panelKey,
     g,
     policyLine,
   ]);
@@ -957,7 +960,7 @@ export function Country({
       )}
       {selected >= 0 && !statsHidden && (
         <SitePanel
-          key={phone ? selected : undefined}
+          key={panelKey}
           chooseCapital={phone && candidate ? chooseSite : undefined}
           minimize={actions && !phone ? () => setHideStats(true) : undefined}
           demographic={demographic}

@@ -293,24 +293,23 @@
   overscroll-behavior: contain;
 }
 .atlas .sitePanel {
-  display: block;
-  padding: 0 var(--gutter) 18px;
+  --site-padding: var(--gutter);
 }
-.atlas .sitePanel h2 {
-  position: sticky;
-  top: 0;
-  min-height: 48px;
-  background: #172134;
-  z-index: 2;
-}
-.atlas .sitePanel > .close {
-  position: sticky;
-  top: 2px;
-  float: right;
+.siteTools .close {
   width: 44px;
   height: 44px;
-  right: 0;
-  z-index: 3;
+}
+.siteHero {
+  min-height: clamp(178px, 52vw, 226px);
+}
+@media (max-width: 370px) {
+  .siteIdentity .primary {
+    width: 100%;
+    grid-template-columns: 1fr auto auto;
+  }
+  .siteIdentity .primary svg {
+    grid-area: auto;
+  }
 }
 .capitalChoices {
   display: grid;
@@ -327,7 +326,7 @@
   flex-wrap: nowrap;
   justify-content: start;
 }
-.sitePanel .office .primary {
+.siteIdentity .primary {
   min-height: 48px;
 }
 .sitePanel .localRisks {
