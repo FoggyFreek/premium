@@ -177,7 +177,7 @@ function check() {
   if (s.lesson.compare) {
     const { days } = s.lesson.compare;
     const passed = game.day - s.first,
-      every = sampleDays(days);
+      every = sampleDays(s.lesson);
     if (
       passed <= days &&
       (passed === s.trace.length * every ||

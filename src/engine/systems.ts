@@ -96,6 +96,11 @@ export const studySlots = (g: Game) =>
 const points = (n: number) => Math.round(100 * n) + "%";
 const effectText: Record<string, (n: number, g: Game) => string> = {
   admin: (n) => "−" + points(n) + " general overhead",
+  policyAdmin: (n) => "−" + points(n) + " policy administration costs",
+  documents: (n) => "−" + points(n) + " document verification costs",
+  correspondence: (n) => "−" + points(n) + " correspondence costs",
+  payments: (n) => "−" + points(n) + " payment processing costs",
+  claimIntake: (n) => "−" + points(n) + " claim processing costs",
   providers: () =>
     "New service options for car, travel and home buildings insurance",
   outreach: (n) => "−" + points(n) + " campaign distribution costs",
@@ -171,7 +176,7 @@ function fullWeeksPerDay(g: Game) {
   return (
     (t.count *
       g.p.rdWeeks *
-      (g.office === 2 ? 1.2 : 1) *
+      (g.office === 2 ? 1.35 : 1) *
       Math.max(0.2, 1 + g.p.productivity * (t.skill - 3)) *
       (1 - t.sick) *
       efficiency(g, ictTeam)) /

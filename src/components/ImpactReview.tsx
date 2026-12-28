@@ -143,9 +143,13 @@ export function DisasterCards() {
       .filter(([, event]) => hasImpact(event))
       .map(([id, event]) => ({ quarter, id, event })),
   );
-  if (!events.length) return null;
   return (
     <div className="eventCollection">
+      {!events.length && (
+        <div className="eventEmpty">
+          {tr("disaster with significant impact will appear here")}
+        </div>
+      )}
       {events.map(({ quarter, id, event: e }) => {
         const open = e.claims - e.settled;
         const finish = cardFinish(e, late);

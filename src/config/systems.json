@@ -46,7 +46,7 @@
       "cost": 45000,
       "difficulty": 0,
       "quality": 14,
-      "effects": { "team0": 0.35, "team4": 0.1 }
+      "effects": { "team0": 0.35, "team4": 0.1, "policyAdmin": 0.7, "documents": 0.7 }
     },
     {
       "id": "tickets",
@@ -60,7 +60,7 @@
       "cost": 35000,
       "difficulty": 0,
       "quality": 10,
-      "effects": { "team1": 0.15, "team4": 0.2 }
+      "effects": { "team1": 0.15, "team4": 0.2, "correspondence": 0.7 }
     },
     {
       "id": "portal",
@@ -74,7 +74,7 @@
       "cost": 130000,
       "difficulty": 0.1,
       "quality": 12,
-      "effects": { "leads": 0.03, "team4": 0.25 }
+      "effects": { "leads": 0.03, "team4": 0.25, "payments": 0.8 }
     },
     {
       "id": "claimsapp",
@@ -88,7 +88,7 @@
       "cost": 140000,
       "difficulty": 0.1,
       "quality": 14,
-      "effects": { "team1": 0.25 }
+      "effects": { "team1": 0.25, "claimIntake": 0.65 }
     },
     {
       "id": "instant",

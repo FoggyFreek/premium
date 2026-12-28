@@ -12,7 +12,7 @@ import {
   shorts,
   solvency,
 } from "../../engine/model";
-import { money, pct } from "../../lib/format";
+import { date, decimal, money, pct } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("finance");
@@ -22,6 +22,7 @@ export function SolvencyBreakdown({ game: g }: { game: Game }) {
   const r = capitalRequirements(g);
   const percent = solvency(assets, r.total);
   const margin = assets - (r.total * g.p.solvency) / 100;
+  const review = g.solvencyReview;
   return (
     <div className="solvencyDetail">
       <div className="solvencyFormula">
@@ -35,6 +36,20 @@ export function SolvencyBreakdown({ game: g }: { game: Game }) {
           </p>
         </div>
       </div>
+      {review && !g.ending && g.day < review.checkB && (
+        <Metrics
+          items={[
+            g.day < review.checkA && [
+              tr("Check A on {0}", date(review.checkA - 1)),
+              "> " + decimal(review.initial, 2) + "%",
+            ],
+            [
+              tr("Check B on {0}", date(review.checkB - 1)),
+              "> " + g.p.solvency + "%",
+            ],
+          ]}
+        />
+      )}
       <dl>
         <dt>{tr("Cash")}</dt>
         <dd>{money(g.cash)}</dd>
@@ -88,7 +103,7 @@ export function SolvencyBreakdown({ game: g }: { game: Game }) {
       </dl>
       <Metrics
         items={[
-          [tr("Minimum solvency"), g.p.solvency + "%"],
+          [tr("Minimum solvency"), "> " + g.p.solvency + "%"],
           [tr("Regulator watch"), "< " + g.p.warning + "%"],
           [
             tr(margin < 0 ? "Shortfall" : "Headroom"),

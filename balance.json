@@ -1,5 +1,5 @@
 {
-  "version": "0.90.0",
+  "version": "0.94.0",
   "rankedThreeYearCash": 4000000,
   "rankedEquityWeight": 0.39,
   "values": {
@@ -853,7 +853,7 @@
       "comment": "Saltmere office purchase"
     },
     "freq0": {
-      "start": 0.11,
+      "start": 0.117,
       "min": 0.055,
       "max": 0.165,
       "comment": "Car annual frequency"
@@ -871,7 +871,7 @@
       "comment": "Car starting market price"
     },
     "freq1": {
-      "start": 0.085,
+      "start": 0.09,
       "min": 0.0425,
       "max": 0.1275,
       "comment": "Motorbike annual frequency"

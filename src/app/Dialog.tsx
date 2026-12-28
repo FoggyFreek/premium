@@ -250,7 +250,7 @@ export function Dialog({
               <summary>{tr("Invest and protect your capital")}</summary>
               <p>
                 {tr(
-                  "A combined ratio below 100% means you earned an underwriting profit. Open Solvency to see how claims and investments affect required capital. Keep solvency at or above {0}% to avoid bankruptcy.",
+                  "A combined ratio below 100% means you earned an underwriting profit. Open Solvency to see how claims and investments affect required capital. Keep solvency above {0}% to avoid a regulatory warning.",
                   grouped(g.p.solvency),
                 )}
               </p>

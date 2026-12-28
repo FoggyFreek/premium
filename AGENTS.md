@@ -169,6 +169,6 @@ Keep work local until asked to push or publish. **Publish** authorizes testing, 
 
 1. Review `git status -sb`, diffs and outgoing commits. Confirm `origin` is `FoggyFreek/premium` and the production branch is `master` (GitHub's default and the Cloudflare Pages production branch). Bring only the requested changes onto production and leave unrelated work alone.
 2. Run the definition of done and check the release version in `balance.json`. Fix failures, stage only intended files, review the staged diff and commit.
-3. Unless HEAD is already live, run `git push origin master`. Cloudflare Pages builds and publishes `dist/` automatically.
+3. Before pushing a balance change, run `gh workflow run verify-scores.yml --ref master` and wait for that run to succeed. If the workflow is not live yet, check the production SCORES queue with the cf CLI and replay pending runs from their matching release before pushing. Unless HEAD is already live, run `git push origin master`. Cloudflare Pages builds and publishes `dist/` automatically.
 4. Poll `cf pages projects deployments list --project-name premium-inc` until the production deployment for `git rev-parse HEAD` succeeds. If it fails, inspect the logs and fix it.
 5. Open [PREMIUM](https://premium-inc.pages.dev/) and check that it renders and that the change works where practical. Report the URL, short SHA, result and any verification gaps.

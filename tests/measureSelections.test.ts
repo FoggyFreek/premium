@@ -268,7 +268,12 @@ test("before the claims data mart, every product can follow a lead and study all
     }
   }
   click(".paneTabs button:nth-child(2)");
-  assert.ok(ui.getAllByText("Lead investigated · View report").length);
+  fireEvent.click(ui.getByRole("button", { name: /Older studies/ }));
+  const lead = ui.getAllByRole("button", { name: /Lead investigated/ })[0];
+  fireEvent.click(lead);
+  fireEvent.click(ui.getByRole("button", { name: "View follow-up report" }));
+  assert.equal(lead.getAttribute("aria-expanded"), "false");
+  assert.equal(document.activeElement?.getAttribute("aria-expanded"), "true");
   assert.ok(
     game.unlocked.every((id) =>
       measures.some(

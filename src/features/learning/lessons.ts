@@ -296,11 +296,19 @@ export const lessons: Record<Topic, Lesson> = {
   buffer: {
     title: "Know your buffer",
     intro:
-      "Solvency compares capital with required capital. Below 100% means bankruptcy under standard rules.",
+      "Solvency compares capital with required capital. At 100% or less, the Daily Paper brings your only warning.",
     steps: [
       [
         "Check required capital",
         "Look at premium reserves, outstanding claims and investment charges.",
+      ],
+      [
+        "Check A after three months",
+        "Beat the ratio on your warning day. A temporary rise before the check won’t count.",
+      ],
+      [
+        "Check B after six months",
+        "Exceed 100% six months after the warning. Miss either check or fall back to 100% or less after check B and you lose your licence.",
       ],
       [
         "Leave room for shocks",

@@ -363,3 +363,47 @@ test(
     }
   },
 );
+
+test("the release check bypasses storage and caches", async () => {
+  const response = await onRequest({
+    request: new Request("https://example.org/api/scores?release"),
+    env: {},
+  });
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), { version: balance.version });
+});
+
+test(
+  "backlogged scores only accept a matching release verdict once",
+  { skip: !sqlite },
+  async (t) => {
+    const db = localScores(":memory:");
+    const call = checker(t, db);
+    const version = "0.88.0";
+    await db
+      .prepare(
+        "INSERT INTO scores(id, version, years, nickname, company, cents, run) VALUES(?, ?, 3, 'Sam', 'Atlas', 100, ?)",
+      )
+      .bind(score.id, version, score.run)
+      .all();
+    const verdict = (release: string) =>
+      call({
+        method: "PUT",
+        body: JSON.stringify({ id: score.id, cents: 250, version: release }),
+      });
+    assert.equal((await call({}, "?queue&versions", "invalid")).status, 403);
+    assert.deepEqual(await (await call({}, "?queue&versions")).json(), {
+      versions: [version],
+    });
+    assert.deepEqual((await (await call({}, "?queue")).json()).runs, []);
+    const page = await (await call({}, "?queue&version=" + version)).json();
+    assert.equal(page.version, version);
+    assert.equal(page.runs[0].id, score.id);
+    assert.equal((await verdict(balance.version)).status, 404);
+    assert.equal((await verdict(version)).status, 200);
+    assert.equal((await verdict(version)).status, 404);
+    assert.deepEqual(await (await call({}, "?queue&versions")).json(), {
+      versions: [],
+    });
+  },
+);

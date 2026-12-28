@@ -24,10 +24,10 @@ export function LessonChart({
   trace: number[];
 }) {
   const [at, setAt] = useState<number>();
-  const { metric: id, days, without, with: advised } = lesson.compare!;
+  const { metric: id, without, with: advised } = lesson.compare!;
   const m = metric(id),
     set = sets[lesson.id],
-    every = sampleDays(days),
+    every = sampleDays(lesson),
     last = set.with.values.length - 1;
   const base = m.total ? (trace[0] ?? 0) : 0;
   const you = trace.map((v) => v - base);

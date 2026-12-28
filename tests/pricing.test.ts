@@ -465,14 +465,14 @@ test("pricing breaks down product contribution separately from company costs", (
   const budget = operatingBudget(game);
   assert.doesNotMatch(
     ui.container.textContent!,
-    /Broker commissions|Company payroll/,
+    /Direct costs incl|Company payroll/,
   );
   const open = (label: string) => {
     fireEvent.click(ui.getByRole("button", { name: "About " + label }));
     return within(ui.getByRole("tooltip"));
   };
   const product = open("Annual contribution");
-  assert.ok(product.getByText("Broker commissions and devices"));
+  assert.ok(product.getByText("Direct costs incl. processing"));
   assert.ok(product.getByText(money(-draft.expectedDirectCosts)));
   assert.ok(product.getByText(money(draft.contribution)));
   assert.equal(product.queryByText("Company payroll"), null);
@@ -481,7 +481,7 @@ test("pricing breaks down product contribution separately from company costs", (
   assert.ok(company.getByText("Company payroll"));
   assert.ok(company.getByText("Rent, overhead and upkeep"));
   assert.ok(company.getAllByText(money(budget.total)).length);
-  assert.equal(company.queryByText("Broker commissions and devices"), null);
+  assert.equal(company.queryByText("Direct costs incl. processing"), null);
 });
 
 test("the inflation callout only appears for new products", () => {

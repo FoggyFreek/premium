@@ -182,6 +182,8 @@ export function cyberReport(g: Game) {
 // A warning can change the regulator's level without an intervention. Read
 // the actual announcement, including when a later audit changes the level again.
 export function regulatorNews(g: Game) {
+  const solvency =
+    g.solvencyReview?.day === g.day ? g.solvencyReview : undefined;
   const latest = g.audit.reports.at(-1);
   const audit = latest?.day === g.day ? latest : undefined;
   const prefix = "Regulator · ";
@@ -201,7 +203,9 @@ export function regulatorNews(g: Game) {
       break;
     }
   }
-  return audit || intervention ? { audit, intervention } : undefined;
+  return audit || intervention || solvency
+    ? { audit, intervention, solvency }
+    : undefined;
 }
 
 export function paperDue(g: Game) {

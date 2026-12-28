@@ -317,7 +317,7 @@ button.small {
     /* Leave room to scroll both panes even when the controls wrap. */
     flex: 1 0 250px;
     min-height: 0;
-    grid-template-columns: minmax(0, 5fr) minmax(154px, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(236px, 26%, 360px);
     grid-template-rows: minmax(0, 1fr);
   }
   .vizData {

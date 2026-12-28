@@ -11,10 +11,11 @@ export default defineConfig({
     {
       name: "local-scores",
       configureServer(server) {
-        if (!sqlite) return;
-        mkdirSync("reports", { recursive: true });
-        const SCORES = localScores("reports/scores.sqlite");
-        server.httpServer?.once("close", SCORES.close);
+        if (sqlite) mkdirSync("reports", { recursive: true });
+        const SCORES = sqlite
+          ? localScores("reports/scores.sqlite")
+          : undefined;
+        if (SCORES) server.httpServer?.once("close", SCORES.close);
         server.middlewares.use("/api/scores", async (req, res, next) => {
           try {
             const request = new Request(new URL(req.url!, "http://localhost"), {

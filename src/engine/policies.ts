@@ -15,6 +15,7 @@ import type { Game, Person, Product } from "./model";
 import { moduleBook } from "./moduleBook";
 import { policyYear } from "./performance";
 import { complain, cost, reput } from "./posting";
+import { documentCost } from "./processing";
 import { deviceCost } from "./risk";
 import { operationsPaused } from "./systemStatus";
 import {
@@ -187,6 +188,7 @@ export function issue(g: Game, q: Request, start: number, log = true) {
   )
     review.issued += q.count;
   if (!q.renewal) {
+    if (log) cost(g, q.count * documentCost(g, a.line), "documents");
     a.slot = g.book.length;
     g.book.push(a.id);
     a.joined = start;

@@ -162,9 +162,17 @@ test("December losses survive both save formats, keep their treaty and settle ag
 test("an early failure and the final campaign day recognise every incident loss", () => {
   const failed = travelRun(293, 730, 1500);
   assert.ok(failed.incidentReports.length);
+  failed.solvencyReview = {
+    initial: 90,
+    checkA: 91,
+    checkB: 182,
+    day: 182,
+    value: 105,
+    outcome: "recovered",
+  };
   failed.cash = 0;
   tick(failed);
-  assert.equal(failed.ending, "Bankrupt");
+  assert.equal(failed.ending, "Licence revoked");
   assert.equal(failed.incidentReports.length, 0);
   const final = travelRun(293, 730, 1500, 2);
   assert.equal(final.incidentReports.length, 0);

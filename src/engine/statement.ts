@@ -40,6 +40,9 @@ const costGroups: { label: string; items: [string, string][] }[] = [
       ["rent", "Office rent"],
       ["construction", "Regional office construction"],
       ["overhead", "General overhead"],
+      ["policyAdmin", "Policy administration"],
+      ["correspondence", "Customer correspondence"],
+      ["payments", "Payment processing"],
     ],
   },
   {
@@ -60,6 +63,8 @@ const costGroups: { label: string; items: [string, string][] }[] = [
       ["arrears", "Arrears collection"],
       ["unpaid", "Unpaid premiums"],
       ["checks", "Application checks"],
+      ["documents", "Document verification"],
+      ["claimIntake", "Claim processing"],
     ],
   },
   {

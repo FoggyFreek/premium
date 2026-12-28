@@ -55,8 +55,11 @@ test("lessons run on the browser clock and leave the player's company alone", as
         tutorial.showStep();
         tutorial.completeStep();
       } else {
-        for (const a of step.solve?.(store.game) ?? [])
-          if (session.step === at) assert.ok(store.dispatch(a), where);
+        for (const a of step.solve?.(store.game) ?? []) {
+          if (session.step !== at) break;
+          if (a.kind === "claim") store.changeSpeed(1);
+          assert.ok(store.dispatch(a), where);
+        }
         if (step.confirm) tutorial.completeStep();
         if (session.step === at) {
           assert.notEqual(step.days ?? step.done, undefined, where);
@@ -147,6 +150,7 @@ test("lessons run on the browser clock and leave the player's company alone", as
     () => {
       tutorial.startLesson("triage");
       tutorial.showStep();
+      store.changeSpeed(1);
       const queue = store.game.queue;
       const lowest = queue.reduce((a, b) => (a.score < b.score ? a : b));
       assert.equal(
@@ -377,7 +381,7 @@ test("lessons run on the browser clock and leave the player's company alone", as
       }
       tutorial.startLesson("storm");
       const page = render(createElement(View));
-      assert.ok(page.getByText("One storm from bankruptcy"));
+      assert.ok(page.getByText("One storm puts your licence at risk"));
       const click = (name: string) =>
         fireEvent.click(page.getByRole("button", { name }));
       assert.ok(page.getByText("Goal"));
@@ -394,13 +398,18 @@ test("lessons run on the browser clock and leave the player's company alone", as
       // Ignore the advice and let the storm come.
       act(() => {
         store.changeSpeed(40);
-        for (let i = 0; i < 200 && !store.game.ending; i++) {
+        for (let i = 0; i < 500 && !store.game.ending; i++) {
           now += 100;
           advance();
+          if (store.newsDue(store.game)) store.dismissPaper();
           if (!store.speed) store.changeSpeed(40);
         }
       });
-      assert.equal(store.game.ending, "Bankrupt");
+      assert.equal(store.game.ending, "Licence revoked");
+      assert.equal(store.game.solvencyReview?.outcome, "failedA");
+      assert.ok(page.getByText(/Check A failed/));
+      const session = tutorial.tutorialState().session!;
+      assert.ok(page.getByText("Day " + (store.game.day - session.first)));
       assert.ok(document.querySelector(".coachCompare[open] .lessonChart"));
       fireEvent.click(page.getByRole("button", { name: "Try again" }));
       assert.equal(store.game.ending, "");

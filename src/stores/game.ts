@@ -9,6 +9,7 @@ import { rankedSeed, startCompany, type Setup } from "../engine/campaign";
 import {
   type Action,
   type Game,
+  balance,
   create,
   events,
   defaults,
@@ -112,6 +113,83 @@ let parked:
     }
   | undefined;
 export const visiting = () => !!parked;
+
+// Keep the original challenge and terms on an older save. result() already
+// excludes it from ranking. Switching to sandbox would change its trading rules.
+const acknowledged = new WeakSet<Game>();
+export function oldChallenge(g: Game) {
+  return g.campaign?.mode === "ranked" && g.balanceVersion !== balance.version;
+}
+let release: "current" | "offline" | "stale" = "current";
+let watching = false;
+let checking: Promise<void> | undefined;
+let finalCheck: Game | undefined;
+function ranked() {
+  return !parked && !game.ending && game.campaign?.mode === "ranked";
+}
+export function releaseNotice() {
+  if (!ranked()) return;
+  if (release === "stale") return "stale";
+  if (oldChallenge(game)) return acknowledged.has(game) ? undefined : "old";
+  if (release === "offline") return "offline";
+}
+export function continueUnranked() {
+  if (releaseNotice() !== "old") return;
+  acknowledged.add(game);
+  answerMutedEmergencies();
+  update();
+}
+export function checkRelease() {
+  if (checking) return checking;
+  checking = (async () => {
+    let status: typeof release;
+    try {
+      const response = await fetch("/api/scores?release", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) throw Error();
+      const { version } = await response.json();
+      if (typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version))
+        throw Error();
+      status = version === balance.version ? "current" : "stale";
+    } catch {
+      status = release === "stale" ? "stale" : "offline";
+    }
+    const changed = status !== release;
+    release = status;
+    if (releaseNotice() && speed) {
+      speed = 0;
+      clearTimeout(timer);
+      save(true);
+    }
+    if (changed) update();
+  })().finally(() => {
+    checking = undefined;
+  });
+  return checking;
+}
+export function watchRelease() {
+  watching = true;
+  const check = () => void checkRelease();
+  const visible = () => {
+    if (!document.hidden) check();
+  };
+  check();
+  window.addEventListener("focus", check);
+  window.addEventListener("online", check);
+  window.addEventListener("pageshow", check);
+  document.addEventListener("visibilitychange", visible);
+  const poll = window.setInterval(check, 60_000);
+  return () => {
+    watching = false;
+    window.clearInterval(poll);
+    window.removeEventListener("focus", check);
+    window.removeEventListener("online", check);
+    window.removeEventListener("pageshow", check);
+    document.removeEventListener("visibilitychange", visible);
+  };
+}
 const awards = (event: "load" | "action" | "day", launchLine?: number) => {
   if (!parked) checkCareer(game, event, launchLine);
 };
@@ -335,7 +413,7 @@ export function closeAnnualReport() {
 export function changeSpeed(n: number) {
   if (annualReportPause !== undefined) return;
   reviewing = null;
-  speed = game.ending || interviewDue(game) ? 0 : n;
+  speed = game.ending || interviewDue(game) || releaseNotice() ? 0 : n;
   if (speed) interviewPause = undefined;
   log("speed", { speed });
   update();
@@ -483,6 +561,9 @@ function hiresJurist(a: Action) {
   return a.kind === "staff" && a.team === juristTeam && a.delta > 0;
 }
 export function dispatch(a: Action): boolean {
+  if (releaseNotice()) return false;
+  // Interviews and coverage reviews require a decision while time is stopped.
+  if (a.kind === "claim" && clockPaused()) return false;
   if (parked?.accepts && !parked.accepts(a)) return false;
   if (game.ending || (a.kind === "tune" && game.campaign?.mode === "ranked"))
     return false;
@@ -572,6 +653,13 @@ export async function archivedRows() {
   return historyRows();
 }
 export async function launch(setup: Setup, seed?: number) {
+  if (setup.mode === "ranked" && watching) {
+    await checkRelease();
+    if (release === "stale")
+      throw Error("Reload the game to start a ranked company.");
+    if (release !== "current")
+      throw Error("Connect to check the ranked balance and try again.");
+  }
   leaveVisit();
   const random = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
   const next = startCompany(
@@ -621,6 +709,7 @@ function replace(next: Game) {
 }
 // Put a company on screen with nothing left over from the previous one.
 function display(next: Game, at: ScreenId, history: typeof logs) {
+  finalCheck = undefined;
   clearTimeout(timer);
   game = next;
   juristAdviceDue = false;
@@ -731,6 +820,18 @@ function playDay() {
   update();
   return stop;
 }
+export function clockPaused() {
+  return (
+    !speed ||
+    reviewing !== null ||
+    game.office < 0 ||
+    !!game.ending ||
+    !!game.audit.pending ||
+    workforceAlertDue() ||
+    interviewDue(game) ||
+    editionDue(game)
+  );
+}
 // A game saved while an emergency was open may now have its type muted.
 answerMutedEmergencies();
 let elapsed = 0,
@@ -740,19 +841,29 @@ window.setInterval(() => {
     dt = Math.min(1000, now - previous);
   previous = now;
   if (
-    !speed ||
-    reviewing !== null ||
-    game.office < 0 ||
-    game.ending ||
-    game.audit.pending ||
-    workforceAlertDue() ||
-    interviewDue(game) ||
-    editionDue(game)
+    releaseNotice() ||
+    (checking && ranked() && !oldChallenge(game)) ||
+    clockPaused()
   )
     return;
   elapsed += dt * speed;
   const interval = (minutesPerYear(game) * 60000) / 365;
   while (speed && elapsed >= interval && !game.ending) {
+    if (
+      watching &&
+      ranked() &&
+      !oldChallenge(game) &&
+      game.day === game.p.years * 365 - 1 &&
+      finalCheck !== game
+    ) {
+      const finishing = game;
+      void checkRelease().then(() => {
+        if (game === finishing && release === "current" && speed)
+          finalCheck = game;
+      });
+      return;
+    }
+    finalCheck = undefined;
     elapsed -= interval;
     if (playDay()) {
       elapsed = 0;

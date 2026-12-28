@@ -21,7 +21,7 @@ Three timing details matter when moving code between stages.
 
 - **Resignation day.** Payroll and commission rates use the opening staff. Claims use the staff who remain. Moving payroll calculation after resignations would drop a day's pay for departing employees.
 - **Month end.** The first monthly review runs on day 31. [Analytics](../src/engine/analytics.ts) archives that month at the start of day 32, before new accruals. Use `isMonthEnd` for last-day work and `beginDay` for rollover.
-- **Year end.** Bankruptcy on day 364 produces a partial report and leaves the ledger open. On day 365 the full year rolls over even if the company fails. [`totals`](../src/engine/state.ts) counts closed years and the open ledger once.
+- **Year end.** Licence revocation on day 364 produces a partial report and leaves the ledger open. On day 365 the full year rolls over even if the company fails. [`totals`](../src/engine/state.ts) counts closed years and the open ledger once.
 
 ## Mass incident reports
 

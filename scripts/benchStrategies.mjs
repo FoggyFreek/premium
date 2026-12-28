@@ -49,9 +49,28 @@ const integrated = {
   trading: "mixedSignals",
 };
 const four = { ...direct, offices: "000", lines: "historyFour" };
+// Every non-idle variant starts with the same six teams, even without projects.
+function motorPair(...actions) {
+  return {
+    ...direct,
+    name: "Motor pair, " + (actions.join(" + ") || "staff"),
+    offices: "000",
+    lines: "01",
+    pricing: "fixed",
+    studies: false,
+    motor: actions,
+  };
+}
 
 export const strategies = [
   hq,
+  { ...motorPair("idle"), idle: true },
+  motorPair(),
+  motorPair("prevention"),
+  motorPair("ICT"),
+  motorPair("pricing"),
+  motorPair("ICT", "prevention"),
+  motorPair("ICT", "prevention", "pricing"),
   {
     name: "History four, idle",
     ...four,

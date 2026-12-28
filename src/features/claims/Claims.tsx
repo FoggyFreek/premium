@@ -1,4 +1,5 @@
 import { Pagination } from "../../components/Pagination";
+import { Help } from "../../components/Help";
 import { Metrics } from "../../components/Metrics";
 import {
   investigationCapacity,
@@ -8,7 +9,7 @@ import {
 import { CarrierText } from "../../components/Carrier";
 import { useState } from "react";
 import { InterviewDesk } from "./Interview";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Pause } from "lucide-react";
 import { Screen } from "../../lib/screens";
 import { DisasterCards, ImpactReview } from "../../components/ImpactReview";
 import { StpReview } from "../../components/StpReview";
@@ -26,6 +27,7 @@ import {
 } from "../../engine/systems";
 import {
   useGame,
+  clockPaused,
   dispatch,
   go,
   rule,
@@ -66,6 +68,7 @@ export function Claims() {
   }
   const rate = baseDetection(g);
   const paused = operationsPaused(g);
+  const timePaused = view === "queue" && clockPaused();
   const overdue = overdueClaims(g);
   const longWaits = overdueClaims(g, longWaitDays);
   return (
@@ -286,6 +289,13 @@ export function Claims() {
               "Status",
               history ? "Finding" : "Action",
             ]}
+            headerActions={{
+              Action: timePaused && (
+                <Help label={tr("Time paused")} icon={Pause}>
+                  {tr("Resume time to handle claims.")}
+                </Help>
+              ),
+            }}
           >
             {items.slice((page - 1) * pageSize, page * pageSize).map((q) => (
               <tr key={q.id}>
@@ -359,7 +369,7 @@ export function Claims() {
                           key={choice}
                           data-choice={choice}
                           data-risk={q.score}
-                          disabled={paused}
+                          disabled={paused || timePaused}
                           className="secondary"
                           onClick={() =>
                             dispatch({ kind: "claim", id: q.id, choice })

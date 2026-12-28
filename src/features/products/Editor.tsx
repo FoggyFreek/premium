@@ -580,7 +580,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                   <dd>{money(forecast.expectedPremium)}</dd>
                   <dt>{tr("Expected claims")}</dt>
                   <dd>{money(-forecast.expectedLoss || 0)}</dd>
-                  <dt>{tr("Broker commissions and devices")}</dt>
+                  <dt>{tr("Direct costs incl. processing")}</dt>
                   <dd>{money(-forecast.expectedDirectCosts || 0)}</dd>
                   <dt>{tr("Annual contribution")}</dt>
                   <dd>{money(forecast.contribution)}</dd>

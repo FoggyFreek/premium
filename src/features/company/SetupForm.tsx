@@ -368,6 +368,15 @@ export function SetupForm({ close }: { close: () => void }) {
       {error && (
         <p className="bad" role="alert">
           {tr(error)}
+          {error === "Reload the game to start a ranked company." && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => location.reload()}
+            >
+              {tr("Reload game")}
+            </button>
+          )}
         </p>
       )}
       {!tutorial && (

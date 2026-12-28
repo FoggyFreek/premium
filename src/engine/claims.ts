@@ -7,6 +7,7 @@ import { limitOf } from "./coverage";
 import { activeMeasures, perils } from "./risk";
 import { trackClaim } from "./analytics";
 import { preventionEstimate } from "./impact";
+import { intakeCost } from "./processing";
 import { hazardPeril, localFrequency } from "./localRisk";
 import type { Game, Person, Claim } from "./model";
 import { partnerClaim, partnerSeverity } from "./partners";
@@ -416,6 +417,7 @@ function reportLoss(
     partner = claim.partner ?? -1;
   const impact = g.impact.current;
   impact.reported++;
+  if (!delegated) cost(g, intakeCost(g, l), "claimIntake");
   impact.gross += amount;
   const event = claimEvent(g, claim);
   if (event) {

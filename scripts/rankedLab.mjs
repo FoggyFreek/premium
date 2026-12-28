@@ -289,6 +289,35 @@ function jurists(g) {
         Math.ceil((demand - annualSalary(g, juristTeam) / legalFee) / capacity),
       );
 }
+function manageMotor(g, send, modes, lastHire) {
+  // Fill vacancies immediately. Allow two weeks for a hire to ease overload.
+  for (const team of [6, 1, 0, 3, 4, 8]) {
+    const t = g.teams[team];
+    if (!t.count || (t.over >= 14 && g.day - lastHire[team] >= 14)) {
+      if (send({ kind: "staff", team, delta: 1 })) lastHire[team] = g.day;
+    }
+  }
+  if (
+    modes.includes("ICT") &&
+    !g.rd.active &&
+    !g.rd.backlog.length &&
+    g.day % 14 === 0
+  ) {
+    const projects = developmentBatch(
+      g,
+      ["stp", "tickets", "claimsapp", "portal"],
+      capital(g) - required(g) * g.p.buffer,
+    );
+    if (projects.length) send({ kind: "backlog", projects });
+  }
+  if (modes.includes("pricing") && [0, 182].includes(g.day % 365))
+    reviewPrices(g, send, false);
+  if (modes.includes("prevention") && g.day % 28 === 0) {
+    const plan = targetedPlan(g);
+    if (plan) send({ kind: "prevent", plan });
+  }
+}
+
 function play(job) {
   const {
     years,
@@ -385,8 +414,10 @@ function play(job) {
     net = 0;
   const trace = job.timeline ? tracer(g) : undefined;
   const manageDay = ((job.manageFrom ?? 4) - 1) * 365;
+  const lastHire = [];
   while (!g.ending) {
-    if (job.idle) {
+    if (job.idle || job.motor) {
+      if (!job.idle) manageMotor(g, doIt, job.motor, lastHire);
       tick(g);
       trace?.day();
       min = Math.min(min, ratio(g));
@@ -649,6 +680,13 @@ function play(job) {
     legalDesk: g.rd.done.legalDesk,
     partnerFees: items.partners ?? 0,
     development: items.projects ?? 0,
+    processing: [
+      "policyAdmin",
+      "correspondence",
+      "payments",
+      "documents",
+      "claimIntake",
+    ].reduce((sum, key) => sum + (items[key] ?? 0), 0),
     jurists: items["salary" + juristTeam] ?? 0,
     legalUnits: g.legal,
     legalOpen: g.queue.filter((q) => q.legal).length,
@@ -738,6 +776,7 @@ for (const challenge of challenges) {
         annualPricing = false,
       } = strategy;
       const rest = [...offices].map(Number);
+      const limited = strategy.idle || strategy.motor;
       jobs.push({
         ...base,
         ...run,
@@ -746,12 +785,13 @@ for (const challenge of challenges) {
         reinsurance: strategy.reinsurance,
         strategy: strategy.trading,
         idle: strategy.idle,
+        motor: strategy.motor,
         costWatch: strategy.costWatch,
         manageFrom: strategy.manageFrom,
         stopReviews: strategy.stopReviews,
         priceReviews: strategy.priceReviews,
         outageHelp: strategy.outageHelp,
-        portfolio: strategy.trading || strategy.idle ? "" : base.portfolio,
+        portfolio: strategy.trading || limited ? "" : base.portfolio,
         name,
         lines: lines ?? "01234567",
         pricing,
@@ -759,7 +799,7 @@ for (const challenge of challenges) {
         roadmap,
         training,
         onlyKey,
-        features: strategy.idle
+        features: limited
           ? []
           : [
               ...(strategy.features ?? []),

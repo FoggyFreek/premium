@@ -254,6 +254,8 @@ test("first visits can be hidden or replayed and career awards survive a new com
   refresh(() => {
     store.dispatch({ kind: "staff", team: 1, delta: 4200 });
     tick(store.game);
+    assert.equal(store.game.solvencyReview?.outcome, "warning");
+    while (!store.game.ending && store.game.day < 100) tick(store.game);
     checkCareer(store.game, "day");
   });
   assert.ok(readCareer().earned.bankrupt);

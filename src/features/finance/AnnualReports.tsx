@@ -144,7 +144,7 @@ export function AnnualReports({
             {tr("Solvency")}
             <b
               className={
-                y.solvency < game.p.solvency
+                y.solvency <= game.p.solvency
                   ? "bad"
                   : y.solvency < game.p.warning
                     ? "amber"

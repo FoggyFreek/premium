@@ -56,8 +56,8 @@ Storm paths narrow as landfall approaches. Storms can miss the country and river
 | --- | --- |
 | Aurel | Base skill 4 across all teams |
 | Brennick | Claims handlers and fraud investigators start at skill 5 |
-| Highfold | Product & ICT starts at skill 5 and delivers 20% more developer-weeks |
-| Saltmere | Analysts start at skill 5, studies take 35% less time and general overhead is halved |
+| Highfold | Product & ICT starts at skill 5 and delivers 35% more developer-weeks |
+| Saltmere | Analysts start at skill 5, studies take 35% less time and general overhead falls by 30% |
 
 One analyst unlocks fraud statistics, competitor share and comparisons of recent three-year averages. Effective skill 3 adds correlations in annual changes. Skill 4 adds possible explanations and persistent risk alerts. With skill 4, **Early-warning models** and enough observations, analysts can forecast a year ahead using published figures. The **Fraud signals** overlay requires three analysts.
 
@@ -123,7 +123,7 @@ The **Daily Paper** pauses play 30 days before a product’s first renewal month
 
 Price and cover still determine whether the customer accepts. Check **Market potential** before expanding. Existing direct customers keep their group size when they renew. Pending offers keep the size quoted.
 
-**Annual contribution** estimates direct premium left after claims, broker commissions and devices over a full quoting cycle. Compare the total across your products with current payroll including training, rent, overhead and IT upkeep. Sales build through the first year. Allow for recruitment, studies and unexpected expenses. More policies can bring a claims backlog. Watch overdue cases and add handlers before late costs build up.
+**Annual contribution** estimates direct premium left after claims, processing, broker commissions, unpaid premiums, checks and devices over a full quoting cycle. Compare the total across your products with current payroll including training, rent, overhead and IT upkeep. Sales build through the first year. Allow for recruitment, studies and unexpected expenses. More policies can bring a claims backlog. Watch overdue cases and add handlers before late costs build up.
 
 Open **Launch research** before setting a price. Compare each line’s most recent published year with its own three-year mean. An analyst unlocks the change against the preceding three years. Pick a line and a risk to compare provinces in the same units. The last twelve closed months of your own reports, earned premiums and loss ratios appear alongside those figures.
 
@@ -172,7 +172,9 @@ Customer service also builds reputation and prevents monthly complaints, even wh
 
 ### Manage the claims queue
 
-In **Claims & fraud**, let handlers process the queue or choose **Pay** or **Investigate** on a claim. Stricter screening catches more fraud and flags more honest customers. A fraud-system outage interrupts automatic checks. A partner with claims authority settles on its own schedule. Fraud investigators can automatically investigate queued claims scoring at least 70 and worth at least €1,000. Each check costs the same as a manual investigation. Investigating honest customers hurts reputation. Turn this off in **Review policy**.
+In **Claims & fraud**, let handlers process the queue or handle claims yourself. You can inspect the queue while paused. Resume time to choose **Pay**, **Approve intake** or **Investigate**.
+
+Stricter screening catches more fraud and flags more honest customers. A fraud-system outage interrupts automatic checks. A partner with claims authority settles on its own schedule. Fraud investigators can automatically investigate queued claims scoring at least 70 and worth at least €1,000. Each check costs the same as a manual investigation. Investigating honest customers hurts reputation. Turn this off in **Review policy**.
 
 To unlock **Instant settlement (STP)** in ICT & projects, complete both paths in either order.
 
@@ -388,6 +390,18 @@ Open **Country → Map key → National awareness** for estimates by product and
 
 Open **Combined** in the top bar and select **Premium**, **Incurred** or **Costs**. Expand premium by product and source book, incurred losses by payments and reserve movements, or expenses by category. Switch years to compare the same items.
 
+Processing costs apply alongside payroll. The table shows Car and Motorbike rates. Other products need less paperwork. Completed ICT projects cut future costs, including on policies already in force.
+
+| Cost category | Work | Manual cost | ICT saving |
+| --- | --- | ---: | --- |
+| Premises & overhead | Policy administration | €33.25 per policy-year | 70% with Policy automation |
+| Premises & overhead | Customer correspondence | €17.10 per policy-year | 70% with Ticket system |
+| Premises & overhead | Payment processing | €11.40 per policy-year | 80% with Customer portal |
+| Claims & risk control | Document verification | €42.75 per new policy issued in-house | 70% with Policy automation |
+| Claims & risk control | Claim processing | €114 per claim reported in-house | 65% with Digital claims intake |
+
+Annual costs accrue daily on all active policies. Renewals, book transfers and partner-bound sales skip document verification. Delegated claims skip intake. Prevention can save both payouts and intake charges by preventing claims.
+
 | Measure | How the game calculates it |
 | --- | --- |
 | Earned premium | Each day earns 1/365 of the annual premium on active policies. |
@@ -404,7 +418,16 @@ For background on the accounting concepts, see [EIOPA's combined ratio note](htt
 
 ### Failure and audits
 
-Under standard rules, solvency below 100% causes bankruptcy. A company with less than 5% market share and solvency between 100% and 110% for twelve consecutive monthly checks faces takeover.
+The first time solvency closes at **100% or less**, the regulator issues one warning in the Daily Paper. Open **Solvency** to review the targets and dates. Both deadlines run from the original warning, even if you recover early.
+
+| Check | Deadline | Required closing solvency |
+| --- | --- | --- |
+| A | Three calendar months | Higher than on the warning day |
+| B | Six calendar months | Above 100% |
+
+The Daily Paper reports each result. Missing either target costs you your licence. After passing B, any new close at 100% or less revokes the licence immediately. The warning is separate from conduct audits.
+
+A company with less than 5% market share and solvency above 100% and up to 110% for twelve consecutive monthly checks faces takeover.
 
 Misleading sales, discrimination, wrongful refusals, understated reserves and insider access can leave audit evidence. Complaints from roughly the last 12 months raise the chance of an audit and of active violations being caught. Fifty double it and one hundred or more triple it. Older complaints stay in your total but no longer count.
 

@@ -102,13 +102,13 @@ test("following a lesson beats ignoring it", () => {
 });
 
 test("disaster, growth, price and conduct lessons end the company", () => {
-  for (const [id, ending] of [
-    ["storm", "Bankrupt"],
-    ["solvency", "Bankrupt"],
-    ["price", "Bankrupt"],
-    ["conduct", "Licence revoked"],
-  ])
-    assert.equal(sets[id].without.ending, ending, id);
+  for (const id of ["storm", "solvency", "price", "conduct"])
+    assert.equal(sets[id].without.ending, "Licence revoked", id);
+  for (const id of ["storm", "solvency", "price"]) {
+    const { without, with: advised } = sets[id];
+    assert.equal(without.values.length - 1, without.day, id);
+    assert.equal(advised.values.length - 1, advised.day, id);
+  }
 });
 
 // After a simulation, balance or lesson change, run

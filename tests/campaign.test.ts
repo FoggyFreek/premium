@@ -118,7 +118,7 @@ test("negative scores qualify, empty insurers, modified rules and non-official s
   assert.equal(result(g).eligible, false);
 });
 
-test("bankruptcy freezes the partial ledger exactly once and persists through duplicate archive attempts", async () => {
+test("solvency revocation freezes the partial ledger exactly once and persists through duplicate archive attempts", async () => {
   const g = startCompany(
     {
       name: "Squeeze",
@@ -133,7 +133,8 @@ test("bankruptcy freezes the partial ledger exactly once and persists through du
     bot(g, "balanced", { holdPrice: true });
     tick(g);
   }
-  assert.equal(g.ending, "Bankrupt");
+  assert.equal(g.ending, "Licence revoked");
+  assert.equal(g.solvencyReview?.day, g.day);
   assert.ok(g.day % 365);
   const r = result(g);
   assert.equal(r.eligible, false);

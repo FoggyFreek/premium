@@ -9,6 +9,7 @@ import {
   unpaidRate,
 } from "./applicationRisk";
 import { expectedLoss, protectionShare, selectTerms } from "./coverage";
+import { documentCost, intakeCost, serviceCost } from "./processing";
 import { customerEffect, shoppingChance } from "./prevention";
 import { customerReason } from "./renewalReviews";
 import { caseModifier } from "./interviewImpact";
@@ -429,6 +430,7 @@ export function opportunity(g: Game, line: number, x: Product, newInArea?: numbe
     { deter } = fraudFactors(g);
   const draftPrice = x.base;
   const newSize = newBusinessSize(g, line);
+  const documents = documentCost(g, line);
   const uptake: Record<string, number> = {};
   const perilForecast = perils[line].map((name) => ({
     name,
@@ -550,12 +552,13 @@ export function opportunity(g: Game, line: number, x: Product, newInArea?: numbe
     premium += billed;
     if (!a.count)
       directCosts +=
-        take * (screening?.condition ? staffCheckFee : collectionFee(a, 1));
+        take * (documents + (screening?.condition ? staffCheckFee : collectionFee(a, 1)));
     directCosts +=
       billed * unpaidRate(screening) +
       (a.channel ? billed * p.commission * brokerCostFactor(g) : 0) +
       take * deviceCost(terms, line, a.segment);
   }
+  directCosts += expected * serviceCost(g, line) + events * intakeCost(g, line);
   const shares = active ? book : regions;
   const peak = Math.max(...shares);
   return {

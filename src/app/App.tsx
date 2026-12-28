@@ -25,6 +25,9 @@ import {
   editionDue,
   reviewing,
   interviewFocus,
+  releaseNotice,
+  checkRelease,
+  continueUnranked,
 } from "../stores/game";
 import { Screen } from "../lib/screens";
 import { DailyPaper } from "../features/news/DailyPaper";
@@ -41,6 +44,66 @@ import { WorkforceAlert } from "../features/workforce/WorkforceAlert";
 import { Dialog } from "./Dialog";
 
 const tr = translator("app");
+
+function ReleaseNotice({
+  notice,
+}: {
+  notice: NonNullable<ReturnType<typeof releaseNotice>>;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <dialog
+      className="dialog"
+      aria-labelledby="release-title"
+      ref={(element) => {
+        if (element && !element.open) element.showModal();
+      }}
+      onCancel={(event) => event.preventDefault()}
+    >
+      <h2 id="release-title">
+        {tr(notice === "old" ? "Previous balance" : "Ranked game paused")}
+      </h2>
+      {notice === "old" ? (
+        <>
+          <p>
+            {tr(
+              "This company started on an older balance. You can finish it outside the leaderboard.",
+            )}
+          </p>
+          <button className="primary" onClick={continueUnranked}>
+            {tr("Continue unranked")}
+          </button>
+        </>
+      ) : notice === "stale" ? (
+        <>
+          <p>
+            {tr(
+              "The balance has changed. Reload to continue this company unranked or start a new ranked game.",
+            )}
+          </p>
+          <button className="primary" onClick={() => location.reload()}>
+            {tr("Reload game")}
+          </button>
+        </>
+      ) : (
+        <>
+          <p>{tr("Connect to check the ranked balance and try again.")}</p>
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await checkRelease();
+              setBusy(false);
+            }}
+          >
+            {tr("Retry")}
+          </button>
+        </>
+      )}
+    </dialog>
+  );
+}
 
 function NewsFeed({ news }: { news: string[] }) {
   const [copies, setCopies] = useState(2);
@@ -87,6 +150,7 @@ function NewsFeed({ news }: { news: string[] }) {
 }
 
 export function App() {
+  const balanceNotice = releaseNotice();
   useSyncExternalStore(subscribeLanguage, getLanguage);
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const g = useGame(),
@@ -244,6 +308,7 @@ export function App() {
       {yearEnd ? null : edition ? (
         <DailyPaper
           onNavigate={() => show("")}
+          onSolvency={() => show("Solvency breakdown")}
           hint={
             session?.lesson.id === "events" && <KitHint session={session} />
           }
@@ -251,6 +316,7 @@ export function App() {
       ) : (
         !dialog && !g.ending && workforceAlertDue() && <WorkforceAlert />
       )}
+      {balanceNotice && <ReleaseNotice notice={balanceNotice} />}
     </>
   );
 }

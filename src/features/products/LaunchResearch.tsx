@@ -165,7 +165,7 @@ export function LaunchResearch({
             [tr("Annual premium"), money(offer.expectedPremium, true)],
             [tr("Expected claims"), money(offer.expectedLoss, true)],
             [
-              tr("Broker commissions and devices"),
+              tr("Direct costs incl. processing"),
               money(offer.expectedDirectCosts, true),
             ],
           ]}

@@ -42,7 +42,7 @@ test("HQ benefits apply to hires and overhead grows only up to the local cap", (
     const g = opening(city);
     act(g, { kind: "staff", team, delta: 2 });
     assert.equal(g.teams[team].skill, expected);
-    const full = g.p.overhead * (city === 3 ? 0.5 : 1);
+    const full = g.p.overhead * (city === 3 ? 0.7 : 1);
     assert.equal(overhead(g), full / 4);
     g.annual = 2.5e6;
     assert.equal(overhead(g), full * 0.625);
@@ -68,8 +68,8 @@ test("Highfold improves both planned and delivered capacity", () => {
     act(g, { kind: "sprintCapacity", value: 100 });
     tick(g);
   }
-  assert.ok(Math.abs(local.rd.worked - control.rd.worked * 1.2) < 1e-8);
-  assert.ok(Math.abs(quarterWeeks(local) - quarterWeeks(control) * 1.2) < 1e-8);
+  assert.ok(Math.abs(local.rd.worked - control.rd.worked * 1.35) < 1e-8);
+  assert.ok(Math.abs(quarterWeeks(local) - quarterWeeks(control) * 1.35) < 1e-8);
 });
 
 test("specialist boost previews the new catalogue and tapers across all lines", () => {

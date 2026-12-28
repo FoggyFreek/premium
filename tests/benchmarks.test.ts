@@ -15,7 +15,7 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
   for (const benchmark of benchmarks) {
     const challenge = challenges.find((c) => c.years === benchmark.years)!;
     const runs = challenges.flatMap((c) => [...benchmarkRuns(benchmark, c, 2)]);
-    const count = challenge.years === 3 ? 43 : challenge.years === 7 ? 12 : 14;
+    const count = challenge.years === 3 ? 50 : challenge.years === 7 ? 12 : 14;
     assert.equal(runs[count - 5].strategy.openingPair, "02");
     assert.equal(runs.length, count * 2);
     const names = runs.slice(0, count).map((r) => r.strategy.name);
@@ -97,6 +97,30 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
         ["HQ only", "Liability, LexAid and training"],
       );
     }
+  }
+});
+
+test("the seven motor pairs use the same two products and only the requested actions", () => {
+  const rows = [
+    ...benchmarkRuns(benchmarks[0], challenges[0], 1, "Motor pair"),
+  ].slice(1);
+  assert.deepEqual(
+    rows.map(({ strategy }) => strategy.motor),
+    [
+      ["idle"],
+      [],
+      ["prevention"],
+      ["ICT"],
+      ["pricing"],
+      ["ICT", "prevention"],
+      ["ICT", "prevention", "pricing"],
+    ],
+  );
+  for (const { strategy } of rows) {
+    assert.equal(strategy.city, 1);
+    assert.equal(strategy.lines, "01");
+    assert.equal(strategy.pricing, "fixed");
+    assert.equal(!!strategy.idle, strategy.motor.includes("idle"));
   }
 });
 

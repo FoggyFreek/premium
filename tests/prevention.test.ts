@@ -63,6 +63,24 @@ test("community credit fades, press coverage leaves stock prices alone, and stop
   launch(g, "driver");
 });
 
+test("driving courses reduce collision frequency and severity only on the insured line", () => {
+  const g = company();
+  advance(g, 150);
+  const [car, motorbike] = [0, 1].map((line) =>
+    g.book.map((id) => g.agents[id]).find((a) => a.line === line)!,
+  );
+  const driver = launch(g, "driver");
+  const rider = launch(g, "refresher");
+  advance(g, 14);
+  driver.strength = rider.strength = 1;
+  close(protection(g, car, 0, false).freq, 0.82);
+  close(protection(g, motorbike, 0, false).freq, 0.8);
+  for (const a of [car, motorbike]) {
+    close(protection(g, a, 0, false).sev, 0.92);
+    assert.deepEqual(protection(g, a, 1, false), { freq: 1, sev: 1 });
+  }
+});
+
 test("overlapping prevention respects both caps and doesn't fund equipment already required", () => {
   const g = company();
   advance(g, 150);

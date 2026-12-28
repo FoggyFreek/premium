@@ -196,9 +196,11 @@ function Opportunity({ id }: { id: number }) {
 
 export function DailyPaper({
   onNavigate,
+  onSolvency,
   hint,
 }: {
   onNavigate?: () => void;
+  onSolvency?: () => void;
   hint?: ReactNode;
 }) {
   const g = useGame();
@@ -524,7 +526,17 @@ export function DailyPaper({
           )}
           {!current && (
             <div className="paperActions">
-              {regulator && !g.ending && (
+              {regulator?.solvency && onSolvency && !g.ending && !warning && (
+                <button
+                  onClick={() => {
+                    dismissPaper(true);
+                    onSolvency();
+                  }}
+                >
+                  {tr("Review solvency")}
+                </button>
+              )}
+              {(regulator?.audit || regulator?.intervention) && !g.ending && (
                 <button onClick={reviewCompliance}>
                   {tr("Review compliance")}
                 </button>

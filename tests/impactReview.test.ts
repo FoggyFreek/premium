@@ -25,9 +25,15 @@ test("decision trends stop at the selected quarter and show no invented baseline
     createElement(ImpactReview, {}),
   );
   const firstQuarter = render(createElement(DisasterCards));
-  assert.equal(firstQuarter.container.childElementCount, 0);
+  const placeholder = firstQuarter.getByText(
+    "disaster with significant impact will appear here",
+  );
+  const collection = placeholder.parentElement;
+  assert.equal(firstQuarter.queryByRole("article"), null);
   game.impact.current.hazards[1].claims = 1;
   firstQuarter.rerender(createElement(DisasterCards));
+  assert.equal(placeholder.isConnected, false);
+  assert.equal(firstQuarter.getByRole("article").parentElement, collection);
   assert.match(firstQuarter.getByRole("article").textContent!, /Storm Iris/);
   assert.equal(firstQuarter.queryByRole("combobox"), null);
   firstQuarter.unmount();

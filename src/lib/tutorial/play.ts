@@ -11,7 +11,12 @@ export const stepDone = (g: Game, step: Step, since: number) =>
     ? step.done(g)
     : step.days !== undefined && g.day >= since + step.days;
 
-export const sampleDays = (days: number) => Math.max(1, Math.round(days / 40));
+// A solvency deadline can fall between ordinary chart samples. Keep both
+// comparisons and the player's trace on the exact same day in those lessons.
+export const sampleDays = (
+  lesson: Lesson,
+  days = lesson.compare?.days ?? 1000,
+) => (lesson.compare?.daily ? 1 : Math.max(1, Math.round(days / 40)));
 type Trace = { values: number[]; day: number; ending: string };
 
 // Play one side of a comparison. With `steps` the lesson's own answers are
@@ -22,7 +27,7 @@ export function play(lesson: Lesson, g: Game, steps: boolean, days?: number) {
   const first = g.day,
     base = m.total ? m.value(g) : 0,
     limit = days ?? 1000,
-    every = sampleDays(limit),
+    every = sampleDays(lesson, limit),
     values = [m.value(g) - base];
   let step = 0,
     since = g.day,

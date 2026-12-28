@@ -25,6 +25,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { ShareBar } from "../../components/Metrics";
+import type { Game } from "../../engine/model";
 import { lessons } from "../../lib/tutorial/lessons";
 import { metric } from "../../lib/tutorial/metrics";
 import { grouped } from "../../lib/format";
@@ -47,6 +48,25 @@ import { metricText } from "./metricText";
 import { useSpotlight } from "./useSpotlight";
 
 const tr = translator("tutorial");
+
+function revocationReason(g: Game) {
+  const review = g.solvencyReview;
+  if (review?.day === g.day) {
+    if (review.outcome === "failedA")
+      return tr(
+        "Check A failed. After three months, solvency was no higher than on your warning day.",
+      );
+    if (review.outcome === "failedB")
+      return tr(
+        "Check B failed. Six months after the warning, solvency was still at or below 100%.",
+      );
+    if (review.outcome === "relapse")
+      return tr(
+        "Solvency fell back to 100% or less after check B. You only get one warning.",
+      );
+  }
+  return tr("The regulator revoked your licence after repeated violations.");
+}
 
 function Kit() {
   return (
@@ -367,11 +387,7 @@ export function Coach({
                     </p>
                   )}
                   {state === "failed" && g.ending === "Licence revoked" && (
-                    <p>
-                      {tr(
-                        "The regulator revoked your licence after repeated violations.",
-                      )}
-                    </p>
+                    <p>{revocationReason(g)}</p>
                   )}
                   <p>{tr(lesson.consequence)}</p>
                 </div>

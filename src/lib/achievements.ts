@@ -1,6 +1,14 @@
 import { type Game, overdueClaims, ratio } from "../engine/model";
 import { filters } from "../engine/underwriting";
 
+export function earlySolvencyLoss(g: Game) {
+  return (
+    g.day <= 365 &&
+    (g.ending === "Bankrupt" ||
+      (g.ending === "Licence revoked" && g.solvencyReview?.day === g.day))
+  );
+}
+
 // Stable keys are shared across companies and releases.
 export const achievements = {
   office: {
@@ -174,9 +182,9 @@ export const achievements = {
   bankrupt: {
     name: "Short shelf life",
     group: "Hard lessons",
-    rule: "Go bankrupt in your first year.",
+    rule: "Lose your licence over solvency in your first year.",
     topic: "buffer",
-    hint: "Under standard rules, solvency below 100% ends the company. Check the buffer before expanding.",
+    hint: "You get one solvency warning. Check your capital buffer before expanding.",
   },
   upside: {
     name: "Upside down",
@@ -302,7 +310,7 @@ export function observe(
   const treaties = Object.values(g.reinsurance.years);
   has("treaty", treaties.length > 0);
   has("storm", treaties.some((t) => t.paid.xl > 0) && ratio(g) >= g.p.solvency);
-  has("bankrupt", g.ending === "Bankrupt" && g.day <= 365);
+  has("bankrupt", earlySolvencyLoss(g));
   has(
     "expired",
     g.desk.recent.some(

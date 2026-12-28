@@ -8,8 +8,8 @@ import { bonus } from "./systemStatus";
 export const officeBenefits = [
   "Talent 4 across all teams, including analysts and developers.",
   "Claims handlers and fraud investigators start at skill 5.",
-  "Product & ICT starts at skill 5 and delivers 20% more developer-weeks.",
-  "Analysts start at skill 5. Studies take 35% less time. Shared offices cut general overhead by 50%.",
+  "Product & ICT starts at skill 5 and delivers 35% more developer-weeks.",
+  "Analysts start at skill 5. Studies take 35% less time. Shared offices cut general overhead by 30%.",
 ];
 
 export function hireSkill(g: Game, team: number, hires = 1) {
@@ -26,7 +26,7 @@ export function overhead(g: Game) {
   return (
     g.p.overhead *
     (0.25 + 0.75 * scale) *
-    (g.office === 3 ? 0.5 : 1) *
+    (g.office === 3 ? 0.7 : 1) *
     (1 - bonus(g, "admin")) *
     economicYear(g.seed, g.period).index
   );

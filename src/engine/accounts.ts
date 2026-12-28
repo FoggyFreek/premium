@@ -8,6 +8,8 @@ import type { Game, Report } from "./model";
 import { totalRent } from "./offices";
 import { lineLedger, rolloverLines, type LineYear } from "./performance";
 import { cost, news } from "./posting";
+import { servicePolicies } from "./processing";
+import { reviewSolvency } from "./regulation";
 import { capital, combined, incurred, ledger, ratio, required } from "./state";
 import { upkeep } from "./systems";
 import type { Payroll } from "./workforce";
@@ -25,6 +27,7 @@ export function createAccounts() {
 }
 
 export function accruePortfolio(g: Game) {
+  servicePolicies(g);
   for (const key in g.moduleRows) {
     const row = g.moduleRows[key];
     row.days += row.active;
@@ -134,7 +137,7 @@ function endYear(g: Game) {
 export function closeAccounts(g: Game, dayOfYear: number) {
   const { p } = g;
   if (g.cash < required(g) * p.buffer) g.buffered = false;
-  if (!g.ending && ratio(g) < p.solvency) g.ending = "Bankrupt";
+  if (!g.ending) reviewSolvency(g);
   // An early failure leaves no later ticks to recognise outstanding losses.
   if (g.ending) reportIncidents(g, true);
   if (dayOfYear === 364) endYear(g);

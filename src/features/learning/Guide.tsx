@@ -13,7 +13,12 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { achievements, type Badge, type Topic } from "../../lib/achievements";
+import {
+  achievements,
+  earlySolvencyLoss,
+  type Badge,
+  type Topic,
+} from "../../lib/achievements";
 import { Screen, type ScreenId } from "../../lib/screens";
 import { dismiss, setGuide, useCareer, visit } from "../../stores/career";
 import { go, openUnderwriting, useGame } from "../../stores/game";
@@ -462,7 +467,7 @@ export function AwardNotice({ id, show }: { id: Badge; show: Show }) {
 
 export function BankruptcyLesson({ show }: { show: Show }) {
   const g = useGame();
-  if (g.ending !== "Bankrupt" || g.day > 365) return null;
+  if (!earlySolvencyLoss(g)) return null;
   return (
     <div className="kitLoss">
       <Medal id="bankrupt" size={82} />
@@ -472,7 +477,7 @@ export function BankruptcyLesson({ show }: { show: Show }) {
           {tr("Hard lesson")}
         </small>
         <h3>{tr("Short shelf life")}</h3>
-        <p>{tr("Your company went bankrupt before its first birthday.")}</p>
+        <p>{tr("Low solvency ended your company in its first year.")}</p>
         <p>
           <Lightbulb size={14} />{" "}
           {tr(

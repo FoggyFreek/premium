@@ -29,11 +29,38 @@
   --scene: right bottom;
 }
 .eventCollection {
+  --slot-width: 132px;
+  --slot-gap: 12px;
+  --slot-step: calc(var(--slot-width) + var(--slot-gap));
   display: flex;
-  gap: 12px;
+  min-height: 230px;
+  gap: var(--slot-gap);
   overflow-x: auto;
   padding: 8px 4px 12px;
   font-variant-numeric: tabular-nums;
+}
+/* The tile includes its leading gap. Clip the last repeat to a whole slot. */
+.eventCollection::after {
+  content: "";
+  flex: 1;
+  margin-left: calc(-1 * var(--slot-gap));
+  background: url("./emptySlot.svg") left center / var(--slot-step) 100%
+    repeat-x;
+  clip-path: inset(0 mod(100%, var(--slot-step)) 0 0);
+}
+.eventEmpty {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--slot-width);
+  padding: 12px;
+  border: 1px dashed #53627a;
+  background: #ffffff04;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.5;
 }
 .eventSlot {
   display: grid;

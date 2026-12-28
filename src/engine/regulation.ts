@@ -9,9 +9,76 @@ import { clamp, random, type Params, world } from "./core";
 import { detection, nextStep, regulatorFine } from "./formulas";
 import type { Game } from "./model";
 import { complain, cost, news, reput } from "./posting";
+import { monthStarts } from "./seasonality";
 import { capital, ratio, skill } from "./state";
 import { fraudDown, fraudLevel } from "./systemStatus";
 import { biased } from "./underwriting";
+
+export const solvencyHeadlines = {
+  warning: "Regulator issues a one-time solvency warning",
+  improved: "Solvency check A passed",
+  recovered: "Solvency check B passed",
+  failedA: "Licence revoked after failed solvency check A",
+  failedB: "Licence revoked after failed solvency check B",
+  relapse: "Licence revoked after a second solvency breach",
+};
+
+export type SolvencyReview = {
+  initial: number;
+  checkA: number;
+  checkB: number;
+  day: number;
+  value: number;
+  outcome: keyof typeof solvencyHeadlines;
+};
+
+// Day 1 closes on 1 January. Clamp e.g. 31 August + 6 months to 28 February.
+function monthsLater(day: number, months: number) {
+  const offset = (day - 1) % 365;
+  const month = monthStarts.findLastIndex((start) => start <= offset);
+  const target = (month + months) % 12;
+  const year = Math.floor((day - 1) / 365) + Math.floor((month + months) / 12);
+  const date = offset - monthStarts[month] + 1;
+  return (
+    year * 365 +
+    Math.min(monthStarts[target] + date, monthStarts[target + 1] ?? 365)
+  );
+}
+
+export function reviewSolvency(g: Game) {
+  const value = ratio(g);
+  const review = g.solvencyReview;
+  if (!review) {
+    if (value > g.p.solvency) return;
+    g.solvencyReview = {
+      initial: value,
+      checkA: monthsLater(g.day, 3),
+      checkB: monthsLater(g.day, 6),
+      day: g.day,
+      value,
+      outcome: "warning",
+    };
+    news(g, solvencyHeadlines.warning);
+    return;
+  }
+
+  // Keep the original deadlines even if the company recovers early.
+  if (g.day === review.checkA)
+    review.outcome = value > review.initial ? "improved" : "failedA";
+  else if (g.day === review.checkB)
+    review.outcome = value > g.p.solvency ? "recovered" : "failedB";
+  else if (g.day > review.checkB && value <= g.p.solvency)
+    review.outcome = "relapse";
+  else return;
+
+  review.day = g.day;
+  review.value = value;
+  if (review.outcome !== "improved" && review.outcome !== "recovered") {
+    g.step = 5;
+    g.ending = "Licence revoked";
+  }
+  news(g, solvencyHeadlines[review.outcome]);
+}
 
 export function createRegulation(seed: number, p: Params) {
   return {
@@ -24,6 +91,7 @@ export function createRegulation(seed: number, p: Params) {
     cooldown: 0,
     suspended: 0,
     weak: 0,
+    solvencyReview: undefined as SolvencyReview | undefined,
   };
 }
 
@@ -80,7 +148,7 @@ export function reviewConduct(g: Game) {
   }
   auditCompany(g);
   g.weak =
-    ratio(g) >= p.solvency &&
+    ratio(g) > p.solvency &&
     ratio(g) <= p.takeover &&
     g.policies / p.population < p.small
       ? g.weak + 1

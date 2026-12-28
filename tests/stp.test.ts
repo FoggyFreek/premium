@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { createChartWindow } from "./chartWindow";
 import { act } from "../src/engine/actions";
 import { fileLoss } from "../src/engine/claims";
+import { intakeCost } from "../src/engine/processing";
 import { logDecision } from "../src/engine/journal";
 import {
   create,
@@ -98,7 +99,8 @@ test("only new low-risk claims within the net limit settle, releasing their rese
   const a = report(g, 500);
   assert.equal(g.recent[0].instant, true);
   assert.equal(g.recent[0].paid, 500);
-  assert.equal(g.cash, cash - 500);
+  assert.equal(g.cash, cash - intakeCost(g, travel) - 500);
+  assert.equal(g.y.items.claimIntake, 2 * intakeCost(g, travel));
   assert.equal(a.ytdReserve, 100);
   assert.equal(g.lines[travel].reserveChange, 100);
   assert.equal(g.impact.current.settled, 1);

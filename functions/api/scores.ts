@@ -154,6 +154,16 @@ async function trusted(request: Request, token?: string) {
 }
 
 async function queue(db: Database, query: URLSearchParams) {
+  if (query.has("versions")) {
+    const { results } = await db
+      .prepare(
+        "SELECT DISTINCT version FROM scores WHERE checked = ? AND run IS NOT NULL ORDER BY version DESC",
+      )
+      .bind(0)
+      .all<{ version: string }>();
+    return json({ versions: results.map((r) => r.version) });
+  }
+  const version = query.get("version") ?? balance.version;
   const after = Number(query.get("after") ?? 0);
   if (!Number.isSafeInteger(after) || after < 0) return json(null, 400);
   const { results } = await db
@@ -161,9 +171,9 @@ async function queue(db: Database, query: URLSearchParams) {
       `SELECT entry, id, years, nickname, cents, run FROM scores
        WHERE ${waiting} AND entry > ? ORDER BY entry LIMIT 5`,
     )
-    .bind(balance.version, after)
+    .bind(version, after)
     .all<Pending>();
-  return json({ version: balance.version, runs: results });
+  return json({ version, runs: results });
 }
 
 // A replayed run publishes the score its decisions earned and drops the log.
@@ -171,8 +181,13 @@ async function queue(db: Database, query: URLSearchParams) {
 async function decide(request: Request, db: Database) {
   const sent = await body(request, 2048);
   if (typeof sent === "number") return json(null, sent);
-  const { id, cents } = (sent.data ?? {}) as { id?: unknown; cents?: unknown };
+  const {
+    id,
+    cents,
+    version = balance.version,
+  } = (sent.data ?? {}) as { id?: unknown; cents?: unknown; version?: unknown };
   if (
+    typeof version !== "string" ||
     typeof id !== "string" ||
     (cents !== null && !Number.isSafeInteger(cents))
   )
@@ -180,13 +195,15 @@ async function decide(request: Request, db: Database) {
   const { results } = await (
     cents === null
       ? db
-          .prepare("UPDATE scores SET checked = 2 WHERE id = ? RETURNING id")
-          .bind(id)
+          .prepare(
+            `UPDATE scores SET checked = 2 WHERE id = ? AND ${waiting} RETURNING id`,
+          )
+          .bind(id, version)
       : db
           .prepare(
-            "UPDATE scores SET checked = 1, cents = ?, run = NULL WHERE id = ? RETURNING id",
+            `UPDATE scores SET checked = 1, cents = ?, run = NULL WHERE id = ? AND ${waiting} RETURNING id`,
           )
-          .bind(cents as number, id)
+          .bind(cents as number, id, version)
   ).all();
   if (!results.length) return json(null, 404);
   if (cents === null)
@@ -209,11 +226,13 @@ export async function onRequest({
   request: Request;
   env: { SCORES?: Database; VERIFY_TOKEN?: string };
 }) {
+  const query = new URL(request.url).searchParams;
+  if (request.method === "GET" && query.has("release") && !query.has("queue"))
+    return json({ version: balance.version });
   const db = env.SCORES;
   if (!db) return json(null, 503);
   try {
     if (request.method === "POST") return await submit(request, db);
-    const query = new URL(request.url).searchParams;
     const checking = request.method === "GET" && query.has("queue");
     if (request.method === "PUT" || checking) {
       if (!(await trusted(request, env.VERIFY_TOKEN))) return json(null, 403);

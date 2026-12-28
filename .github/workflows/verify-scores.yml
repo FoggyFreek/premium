@@ -1,0 +1,47 @@
+name: Verify leaderboard scores
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-production-scores
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check for pending balances
+        id: queue
+        env:
+          VERIFY_TOKEN: ${{ secrets.VERIFY_TOKEN }}
+        run: |
+          set -euo pipefail
+          count=$(curl --fail --silent --show-error --max-time 30 --retry 2 \
+            -H "Authorization: Bearer $VERIFY_TOKEN" \
+            'https://premium-inc.pages.dev/api/scores?queue&versions' |
+            jq -er '.versions | arrays | length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.queue.outputs.count != '0'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.queue.outputs.count != '0'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+        if: steps.queue.outputs.count != '0'
+      - name: Replay with matching balances
+        if: steps.queue.outputs.count != '0'
+        env:
+          VERIFY_TOKEN: ${{ secrets.VERIFY_TOKEN }}
+        run: node --import tsx scripts/verifyScores.ts https://premium-inc.pages.dev --all

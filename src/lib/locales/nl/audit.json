@@ -1,5 +1,12 @@
 {
   "Regulator audit": "Controle door de toezichthouder",
+  "At warning": "Bij waarschuwing",
+  "Solvency at close on {0}": "Solvabiliteit eind {0}",
+  "Required": "Vereist",
+  "Check A (3 months)": "Controle A (3 maanden)",
+  "Check B (6 months)": "Controle B (6 maanden)",
+  "Miss a target and the regulator revokes your licence.": "Haal je een doel niet, dan trekt de toezichthouder je vergunning in.",
+  "Keep solvency above {0}. Another breach costs you your licence immediately.": "Houd je solvabiliteit boven {0}. Bij een nieuw tekort verlies je direct je vergunning.",
   "Sales resume": "Verkoop hervat op",
   "View results": "Resultaten bekijken",
   "Formal warning": "Officiële waarschuwing",

@@ -283,7 +283,29 @@ test("reports show the retained history by completion date and a lead opens Scan
   const ui = render(createElement(DataRoom));
   fireEvent.click(ui.getByRole("tab", { name: "Studies 6" }));
   const reports = ui.getAllByRole("listitem");
-  assert.equal(reports.length, 6);
+  assert.equal(reports.length, 3);
+  const history = ui.getByRole("button", {
+    name: "Older studies 3",
+    expanded: false,
+  });
+  fireEvent.click(history);
+  const all = ui.getAllByRole("listitem");
+  assert.deepEqual(
+    all.map((item) => item.id),
+    game.studies.map((s) => "study-" + s.id),
+  );
+  fireEvent.click(all[5].querySelector("button")!);
+  assert.ok(ui.getByText("No change needed."));
+  assert.equal(ui.queryByText("No further action."), null);
+  const info = ui.getByRole("button", { name: "About Study details for Car" });
+  fireEvent.click(info);
+  assert.match(ui.getByRole("tooltip").textContent!, /No further action/);
+  fireEvent.keyDown(info, { key: "Escape" });
+  assert.equal(ui.queryByRole("tooltip"), null);
+  assert.equal(ui.queryByText("Follow the lead"), null);
+  fireEvent.click(history);
+  assert.equal(ui.getAllByRole("listitem").length, 3);
+  fireEvent.click(reports[0].querySelector("button")!);
   assert.match(
     reports[0].textContent!,
     /Dig deeper.*Loss ratio.*1\.80× expected/,
@@ -295,6 +317,29 @@ test("reports show the retained history by completion date and a lead opens Scan
     ui.container.querySelector(".focusLabel")!.textContent!,
     /Car › SUV/,
   );
+
+  // Both entry points must reveal a result outside the three most recent.
+  const archived = game.studies[5];
+  archived.focus = game.studies[0].result!.next!;
+  ui.rerender(createElement(DataRoom));
+  fireEvent.click(ui.getByText("View findings and next steps"));
+  const assertArchived = () => {
+    assert.ok(
+      ui.getByRole("button", { name: "Older studies 3", expanded: true }),
+    );
+    assert.ok(
+      ui.getByRole("button", {
+        name: /Car › SUV.*Normal variation/,
+        expanded: true,
+      }),
+    );
+    assert.equal(document.activeElement?.closest("li")?.id, "study-5");
+  };
+  assertArchived();
+  fireEvent.click(ui.getByRole("button", { name: "Older studies 3" }));
+  fireEvent.click(ui.getByRole("button", { name: /Lead investigated/ }));
+  fireEvent.click(ui.getByText("View follow-up report"));
+  assertArchived();
 });
 
 test("a loss lead recommends frequency, resolves once and offers individual follow-up questions", () => {
@@ -354,7 +399,8 @@ test("a loss lead recommends frequency, resolves once and offers individual foll
   assert.ok(ui.getByText("Unlocked · Require an approved lock"));
   fireEvent.click(ui.getByText("View findings and next steps"));
   assert.deepEqual(game.unlocked, ["bike-frame", "bike-lock"]);
-  assert.ok(ui.getByText("Lead investigated · View report"));
+  fireEvent.click(ui.getByRole("button", { name: /Lead investigated/ }));
+  fireEvent.click(ui.getByRole("button", { name: "View follow-up report" }));
   assert.equal(ui.queryByText("Follow the lead"), null);
   fireEvent.click(ui.getByRole("button", { name: /secure overnight storage/ }));
   assert.equal(game.cash, cash - 2 * game.p.studyFee);
@@ -377,6 +423,7 @@ test("a loss lead recommends frequency, resolves once and offers individual foll
     due: game.day + 1,
   });
   ui.rerender(createElement(DataRoom));
+  fireEvent.click(ui.getByRole("button", { name: /Dig deeper/ }));
   fireEvent.click(ui.getByText("Follow the lead"));
   assert.ok(ui.getByText(/This risk is confirmed/));
   assert.equal(ui.queryByRole("button", { name: /^Find out why/ }), null);

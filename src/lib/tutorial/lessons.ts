@@ -74,7 +74,13 @@ export type Lesson = {
   steps: Step[];
   build: () => Game;
   // Compare the same company with and without the steps, over `days`.
-  compare?: { metric: MetricId; days: number; without: string; with: string };
+  compare?: {
+    metric: MetricId;
+    days: number;
+    daily?: boolean;
+    without: string;
+    with: string;
+  };
   // Message kinds that may interrupt this lesson.
   messages?: string[];
 };
@@ -88,6 +94,12 @@ const change = (g: Game, line: number, value: object): Action => ({
   value: { ...structuredClone(g.products[line]!), ...value },
 });
 const launchBase = (g: Game, line: number) => schedule(g.p, line).base;
+// These established motor insurers already automated routine processing.
+// Both paths in each lesson start with the same projects and upkeep.
+function automatedOffice(g: Game) {
+  for (const id of ["stp", "tickets", "claimsapp", "portal"])
+    g.rd.done[id] = 1;
+}
 const openOffer = (g: Game) =>
   g.offers.findIndex((o) => o.state === "pending" && o.arrives <= g.day);
 const keepOffer = (_g: Game, a: Action) =>
@@ -378,7 +390,7 @@ export const chapters: Chapter[] = [
         consideration:
           "A higher premium can cost you customers. Keeping the old price means more sales can deepen the loss.",
         consequence:
-          "New buyers get the new price first. Existing customers keep the old price until renewal, so losses can continue for months.",
+          "Existing customers keep the old price until renewal. If you wait for a solvency warning to raise prices, three months may be too short to reverse the losses.",
         stats: ["profit", "policies", "solvency"],
         build: () => {
           const g = company(
@@ -392,15 +404,17 @@ export const chapters: Chapter[] = [
               Service: 2,
               Compliance: 1,
             },
-            { cash: 6e6 },
+            { cash: 7e6 },
           );
+          automatedOffice(g);
           sell(g, Line.Car, 0.65);
           insure(g, Line.Car, 9000);
           return runTo(g, 300);
         },
         compare: {
           metric: "profit",
-          days: 420,
+          days: 450,
+          daily: true,
           without: "Keep the low price",
           with: "Raise the price",
         },
@@ -784,7 +798,7 @@ export const chapters: Chapter[] = [
         steps: [
           {
             title: "Investigate the riskiest claim",
-            text: "Find the highest risk score and choose Investigate.",
+            text: "Find the highest risk score, resume at 1× and choose Investigate.",
             screen: Screen.Claims,
             target: ".claimsDesk [data-choice=Investigate]",
             accepts: (g, a) =>
@@ -809,7 +823,7 @@ export const chapters: Chapter[] = [
           },
           {
             title: "Pay a low-risk claim",
-            text: "Choose Pay for a claim with a risk score below 40.",
+            text: "Resume at 1× and choose Pay for a claim with a risk score below 40.",
             screen: Screen.Claims,
             target: ".claimsDesk [data-choice=Pay]",
             accepts: (g, a) =>
@@ -1714,19 +1728,20 @@ export const chapters: Chapter[] = [
     lessons: [
       {
         id: "storm",
-        title: "One storm from bankruptcy",
+        title: "One storm puts your licence at risk",
         goal: "Buy reinsurance to keep the company solvent through a storm.",
         problem:
           "You insure over 44,000 homes in Saltmere with no reinsurance. A single storm could exhaust your capital.",
         consideration:
           "A lower retention shifts more loss to the reinsurer but raises the annual price.",
         consequence:
-          "Event XL groups the storm claims together. You pay up to the retention, then the reinsurer pays up to the annual limit. Any excess is yours again.",
+          "Event XL groups storm claims together. The reinsurer pays above your retention up to the annual limit. Without cover, this storm leaves solvency below the warning level at check A.",
         stats: ["solvency", "capital", "policies"],
         build: () => stormBook(351, 5.5e6),
         compare: {
           metric: "solvency",
-          days: 110,
+          days: 160,
+          daily: true,
           without: "No reinsurance",
           with: "Event XL",
         },
@@ -1756,7 +1771,7 @@ export const chapters: Chapter[] = [
         consideration:
           "A price increase can slow growth. How many sales are worth giving up to stay above 100%?",
         consequence:
-          "A higher price reduces demand. Slower growth limits the extra capital you need for new policies, giving the buffer time to recover.",
+          "Slower sales tie up less capital. At check A you must beat the ratio on your warning day. After passing check B, another fall to 100% or less costs you your licence immediately.",
         stats: ["solvency", "policies"],
         build: () => {
           const g = company(
@@ -1770,8 +1785,9 @@ export const chapters: Chapter[] = [
               Service: 5,
               Compliance: 2,
             },
-            { cash: 4.3e6 },
+            { cash: 4.45e6 },
           );
+          automatedOffice(g);
           sell(g, Line.Car, 0.8);
           insure(g, Line.Car, 14000);
           return runTo(g, 60);
@@ -1779,13 +1795,14 @@ export const chapters: Chapter[] = [
         compare: {
           metric: "solvency",
           days: 300,
+          daily: true,
           without: "Keep growing",
           with: "Slow down",
         },
         steps: [
           {
             title: "Look at your buffer",
-            text: "Select Solvency at the top to see what ties up capital.",
+            text: "Select Solvency at the top. At 100% or less the Daily Paper gives one warning. Improve at three months and exceed 100% at six months to keep your licence.",
             target: ".solvencyStat",
             click: ".solvencyStat",
           },
@@ -1943,7 +1960,7 @@ export const chapters: Chapter[] = [
           },
           wait(
             150,
-            "Play until delivery. A ticket system helps staff handle work, but busy developers have less time for maintenance.",
+            "Play until delivery. The ticket system cuts correspondence costs by 70%. Developers have less time for maintenance while building it.",
             {
               screen: Screen.Research,
               done: (g) => g.rd.done.tickets !== undefined,
@@ -2081,7 +2098,8 @@ export const chapters: Chapter[] = [
             },
             { cash: 8e6 },
           );
-          sell(g, Line.Car, 1.03);
+          automatedOffice(g);
+          sell(g, Line.Car, 1.08);
           insure(g, Line.Car, 14000);
           return runTo(g, 480);
         },

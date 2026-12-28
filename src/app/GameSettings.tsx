@@ -27,7 +27,12 @@ import { translator } from "../lib/i18n";
 import { lessons } from "../lib/tutorial/lessons";
 import { useCareer } from "../stores/career";
 import { useTutorial } from "../stores/tutorial";
-import { storageWarning, telemetry, useGame } from "../stores/game";
+import {
+  oldChallenge,
+  storageWarning,
+  telemetry,
+  useGame,
+} from "../stores/game";
 
 const tr = translator("app");
 
@@ -64,7 +69,7 @@ function GameDetails() {
             tr("Tutorial")
           ) : (
             <>
-              {tr(ranked ? "Ranked" : "Sandbox")} ·{" "}
+              {tr(oldChallenge(g) ? "Unranked" : ranked ? "Ranked" : "Sandbox")}{" "}
               {g.p.years === 1
                 ? tr("1 year")
                 : tr("{0} years", grouped(g.p.years))}
@@ -86,7 +91,7 @@ function GameDetails() {
             <dt>{tr("Active policies")}</dt>
             <dd>{grouped(g.policies)}</dd>
           </dl>
-          {ranked && (
+          {ranked && !oldChallenge(g) && (
             <p>
               {g.reports.some((r) => r.premium <= 0) ? (
                 tr("Unranked · A year ended without earned premiums.")

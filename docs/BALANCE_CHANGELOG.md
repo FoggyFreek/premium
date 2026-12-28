@@ -1598,3 +1598,85 @@ Ran `node scripts/bench.mjs --keep --seeds 3 --only "LexAid and training"` befor
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | HQ only | 0.26 | 0.26 | −0.61 | −0.61 | 0/3 | 0/3 |
 | Liability, LexAid and training | 0.14 | 0.14 | −0.32 | −0.32 | 1/3 | 1/3 |
+
+## 0.91.0 Processing, automation and motor prevention
+
+The [financial statement](PLAYING.md#financial-statements) now records servicing, document verification and claim intake under the existing overhead and risk control groups. Annual servicing for Car and Motorbike falls from €65 to €18.30 per policy after all four projects. Verification falls from €45 to €13.50 per new in-house policy and intake from €120 to €42 per in-house report. Processing weights in product order are 1, 1, 0.10, 0.07, 0.25, 0.20, 0.08 and 0.03. A first pass with higher non-motor weights made low-premium books particularly expensive.
+
+Car and Motorbike annual base frequencies rose from 11% and 8.5% to 11.7% and 9%. At standard reach, driver and rider courses cut collision frequency by 18% and 20% respectively and severity by 8%. Winter inspections, car tracking grants, protective gear and secure parking also got stronger. Existing reach, fatigue, equipment exclusions and stacking caps still apply.
+
+Ran `node scripts/bench.mjs --years 3 --keep --only "Motor pair"` on the same 24 seeds before and after. To reproduce the baseline, use the new benchmark scripts with the 0.90.0 simulation and config from `7a975ba`. Brennick, products 0 and 1, 105% price and 85% cover at launch. All rows except idle use identical staffing rules. Pricing starts with a day-zero review. These strategies have no investment returns, so net profit equals underwriting profit. Money in € thousands. Qualification counts include the 23 additional worlds using the official business criteria. The combined ratio pools premiums, losses and expenses across all runs, including early exits.
+
+| Strategy | Median before | Median after | Official before | Official after | Qualified before | Qualified after | Combined after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Idle | −92 | −1,490 | −90 | −1,490 | 6/24 | 0/24 | 121.1% |
+| Staff | 1,848 | −317 | 913 | −360 | 24/24 | 9/24 | 102.8% |
+| Staff + prevention | 2,254 | 706 | 1,207 | 131 | 24/24 | 19/24 | 93.4% |
+| Staff + ICT | 1,584 | 250 | 246 | −511 | 21/24 | 16/24 | 97.6% |
+| Staff + pricing | 2,555 | 150 | 1,591 | −82 | 24/24 | 13/24 | 98.6% |
+| Staff + ICT + prevention | 1,894 | 1,175 | 605 | −13 | 24/24 | 19/24 | 88.8% |
+| Staff + ICT + prevention + pricing | 2,935 | 1,627 | 1,065 | 371 | 24/24 | 21/24 | 85.8% |
+
+Compared with staffing alone in 0.91.0, prevention improved profit on 24 seeds by a mean €930K, ICT on 21 by €513K, and pricing on 18 by €405K. Means include all 24 seeds. The separate multi-product HQ only control dropped from €851K to −€833K median net and from €632K to −€1,076K median underwriting profit. It qualified on 3 seeds, down from 15.
+
+The staged check uses the first eight seeds of each run, reproducible with `--seeds 8`. Figures are median net profit in € thousands. The first ICT pass cut administration and verification by 60% and intake by 50%. The final pass raised those savings to 70%, 70% and 65%.
+
+| Stage | Staff | Staff + ICT | Staff + prevention | Staff + ICT + prevention + pricing |
+| --- | ---: | ---: | ---: | ---: |
+| 0.90.0 | 1,167 | 650 | 1,540 | 2,002 |
+| Manual costs | −139 | −690 | 311 | 278 |
+| ICT savings | −139 | −19 | 311 | 971 |
+| Motor risk and campaigns | −385 | −307 | 226 | 827 |
+| 0.91.0 | −385 | −214 | 226 | 910 |
+
+The full run with `node scripts/bench.mjs --years 3 --keep` produced 472 qualifications in 1,200 games. All 168 motor results matched the filtered run. On the official seed only 3 of 50 strategies qualified, down from 20 with the same bots under 0.90.0. Across the first four paired seeds, qualification dropped from 98/200 to 44/200. Use `--seeds 4` on both versions to repeat that smaller comparison. The HQ control and the official results show the difficulty increase also affects companies selling other products.
+
+## 0.92.0
+
+Saltmere discounts overhead by 30% (previously 50%). Highfold developers complete 35% more work (previously 20%). Both project estimates and daily progress use the new bonus.
+
+For each version, run `node scripts/bench.mjs --keep --years 3 --only "Motor pair"` for each HQ index 0 through 3. In `scripts/benchStrategies.mjs`, set the city on `hq` and add the same `city` after `...direct` in `motorPair()`. The local batch `node reports/four-city-092.mjs` ran all four cities together. Each cell shows median three-year net profit in thousands of euros on the same 24 seeds. Arrows compare 0.91.0 with 0.92.0. All 384 Aurel and Brennick results were unchanged.
+
+| Strategy | Aurel | Brennick | Highfold | Saltmere |
+| --- | ---: | ---: | ---: | ---: |
+| HQ only (control) | -1080 | -833 | -379 → -379 | 308 → 195 |
+| Motor idle | -1298 | -1490 | -654 → -654 | -546 → -619 |
+| Staffing | -120 | -317 | -457 → -457 | 131 → 43 |
+| Pricing | 149 | 150 | -191 → -187 | 433 → 348 |
+| ICT | 553 | 250 | 156 → 188 | 430 → 342 |
+| Prevention | 767 | 706 | 133 → 133 | 619 → 533 |
+| ICT + prevention | 1481 | 1175 | 656 → 687 | 830 → 744 |
+| ICT + prevention + pricing | 1806 | 1627 | 985 → 1065 | 1319 → 1222 |
+
+With all three interventions, Highfold improved on 20 seeds and qualified on 22 (previously 21). Saltmere still qualified on all 24. With staffing alone Saltmere dropped from 16 to 14 qualifications. No idle motor company qualified in any city.
+
+## 0.93.0 Solvency recovery
+
+The first daily close at or below the solvency threshold opens a single recovery period. Solvency must improve after three calendar months and exceed the threshold after six. Missing either check or breaching the threshold after recovery revokes the licence.
+
+Ran `node scripts/bench.mjs --keep --only idle --seeds 4` on both versions with the same three-year settings and seeds 36489, 2654472250, 1013940715 and 3668376476. Amounts are medians in millions of euros. No run qualified in either version.
+
+| Strategy | Net 0.92.0 | Net 0.93.0 | Underwriting 0.92.0 | Underwriting 0.93.0 | Reached day 1095 before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| HQ only | −1.44 | −1.13 | −1.51 | −1.46 | 1 → 3 |
+| Motor pair, idle | −1.55 | −1.55 | −1.55 | −1.55 | 3 → 3 |
+| History four, idle | −0.98 | −0.98 | −0.98 | −0.98 | 4 → 4 |
+
+## 0.94.0
+
+Reduced all five processing rates by 5% across all products. For Car and Motorbike, annual servicing fell from €65 to €61.75, new policy documents from €45 to €42.75 and in-house claim intake from €120 to €114. Product weights and ICT savings are unchanged.
+
+For both versions, run `node scripts/bench.mjs --keep --years 3 --only "Motor pair" --seeds 4` with each of the four HQ indices as described in 0.92.0. The local batches `node reports/admin-093.mjs` and `node reports/admin-094.mjs` used seeds 36489, 2654472250, 1013940715 and 3668376476. Each row pools 16 games per version. The median gain compares each city and seed with its own baseline.
+
+| Strategy | Median net gain (€) | Improved | Qualified before → after |
+| --- | ---: | ---: | ---: |
+| HQ only (control) | 29,975 | 14 | 1 → 1 |
+| Motor idle | 52,165 | 15 | 0 → 1 |
+| Staffing | 56,814 | 16 | 3 → 3 |
+| Prevention | 56,644 | 16 | 11 → 11 |
+| ICT | 25,425 | 16 | 6 → 6 |
+| Pricing | 62,832 | 15 | 5 → 5 |
+| ICT + prevention | 24,815 | 16 | 11 → 12 |
+| ICT + prevention + pricing | 30,865 | 16 | 14 → 14 |
+
+On the official seed, idle Saltmere went from a €39,937 loss to a €6,042 profit. It was the only qualifying idle run in this sample.

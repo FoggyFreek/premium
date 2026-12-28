@@ -200,7 +200,7 @@ export function detection(
   );
 }
 export const solvency = (capital: number, required: number) =>
-  (100 * capital) / required;
+  capital === required ? 100 : (100 * capital) / required;
 export const nextStep = (s: number) => Math.min(world.steps.length - 1, s + 1);
 export const regulatorFine = ({ annual, p }: Game, step: number) =>
   annual * Math.min(p.fineHigh, p.fineLow * (step - 1));

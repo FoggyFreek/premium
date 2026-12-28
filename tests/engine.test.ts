@@ -103,7 +103,9 @@ test("solvency includes portfolio assets and pending losses", () => {
   assert.equal(required(g), reserve + 15000);
   g.cash = required(g) - 500001;
   tick(g);
-  assert.equal(g.ending, "Bankrupt");
+  assert.equal(g.ending, "");
+  assert.equal(g.solvencyReview?.outcome, "warning");
+  assert.equal(g.solvencyReview?.initial, ratio(g));
 });
 test("penalty ladder terminates in revocation", () => {
   let step = 0;

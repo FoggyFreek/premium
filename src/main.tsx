@@ -9,9 +9,12 @@ import "@fontsource/special-elite/latin-400.css";
 import "@fontsource/im-fell-english-sc/latin-400.css";
 import "./app/styles/index.css";
 import { App } from "./app/App";
+import { watchRelease } from "./stores/game";
 import { initializeLanguage } from "./components/LanguageSelect";
 import { preloadTerrain } from "./features/map/atlas";
 
 void preloadTerrain();
 initializeLanguage();
+const stopWatching = watchRelease();
+if (import.meta.hot) import.meta.hot.dispose(stopWatching);
 createRoot(document.getElementById("root")!).render(<App />);

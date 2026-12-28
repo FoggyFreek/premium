@@ -54,7 +54,9 @@ Choose **Share score** after a qualifying finish or open **Leaderboards → Glob
 
 Sharing is optional. It sends the run ID, nickname, company name, term, version, financial totals and the list of decisions you made. Each run can be posted once. Saves and telemetry stay on your device. Nicknames are unverified.
 
-A new score says **Not checked yet**. The owner of the site then [replays the decisions](#checking-shared-scores) from the official start. A replayed score is the profit those decisions really earn, whatever the browser reported, and ranks above scores that are still waiting. Runs that can't be reproduced leave the board. The decisions are deleted once a replay succeeds.
+A new score says **Not checked yet**. A [scheduled check](#checking-shared-scores) replays the decisions from the official start. A replayed score is the profit those decisions really earn, whatever the browser reported, and ranks above scores that are still waiting. Runs that can't be reproduced leave the board. The decisions are deleted once a replay succeeds.
+
+Ranked play requires a connection. The game checks the live balance on load, on return to a tab, on reconnect, every minute, before starting a ranked company and before its final day. A changed balance pauses ranked play until reload. Compatible older saves can continue outside the rankings with their original challenge restrictions. Start a new company to compete on the new balance.
 
 ## Playing guide and experiments
 
@@ -99,7 +101,9 @@ Apply new files in [migrations](migrations) before deploying the code that needs
 
 ### Checking shared scores
 
-Set a long random secret named **VERIFY_TOKEN** in the production configuration of **premium-inc**. Then replay the waiting runs from a checkout of the release that is live:
+Set the same random **VERIFY_TOKEN** secret in Cloudflare Pages production and GitHub Actions. The [verification workflow](.github/workflows/verify-scores.yml) is scheduled every five minutes on master. Scheduling delays are possible. Empty queues need no checkout. Before publishing a balance change, run the workflow manually on master and wait for success. Check the Actions log if a score stays pending.
+
+For manual checks, run from a clean checkout with the matching balance. Use `--all` with full Git history to include late submissions on previous balances. The checker loads the matching simulation from first-parent history into `reports/`. Keep version numbers unique across different rulesets.
 
 ```sh
 VERIFY_TOKEN=... node --import tsx scripts/verifyScores.ts https://premium-inc.pages.dev --dry   # report only
@@ -148,7 +152,7 @@ node scripts/bench.mjs --years 15
 
 | Challenge | Years | Strategies | Official seed | Target | Reference | Full timeline |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| The Founder (default) | 3 | 43 | 36489 | 1,000+ policies or 501+ with underwriting profit above €750,000 | `bench3-last.json` | `benchmark3.html` |
+| The Founder (default) | 3 | 50 | 36489 | 1,000+ policies or 501+ with underwriting profit above €750,000 | `bench3-last.json` | `benchmark3.html` |
 | The CEO | 7 | 12 | 91 | €12M | `bench7-last.json` | `benchmark7.html` |
 | The Tycoon | 15 | 14 | 501 | €90M | `bench15-last.json` | `benchmark15.html` |
 
@@ -156,7 +160,9 @@ Use `node scripts/bench.mjs --years 15 --keep --only "Integrated, none|cost watc
 
 To refresh all three-year timelines on the official seed without changing the comparison reference, run `node scripts/bench.mjs --keep --seeds 1` and open `reports/benchmark3.html`. The report works offline in English and Dutch. Each strategy pairs financial results with staffing. Hover over a month to compare it across charts, or select one strategy and expand its yearly figures and events.
 
-Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The three-year benchmark includes these four and 39 more comparisons. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
+Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The three-year benchmark includes these four and 46 more comparisons. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
+
+Run `node scripts/bench.mjs --keep --only "Motor pair"` to compare seven Car and Motorbike strategies alongside HQ only. Each starts in Brennick with the editor's included modules, 105% of base price and 85% cover. The idle control stops there. The others keep at least one employee in HR, Claims, Underwriting, Data analysis, Customer service and ICT. After 14 consecutive days of overload they hire again, allowing 14 days between hires per team. ICT queues Policy automation, Ticket system, Digital claims intake and Customer portal. Prevention checks campaign payback every 28 days. Pricing reviews tariffs twice a year, starting at launch. None buys partner books, trades or expands.
 
 Compare **Direct, targeted campaigns** with the three early ICT strategies using `node scripts/bench.mjs --keep --only "Direct, targeted campaigns|Early ICT"`. Efficiency starts with tickets and policy automation, then digital claims intake. Data prioritizes the claims data mart, customer and channel view, historical archive and early-warning models. The mixed strategy starts with tickets, the data mart, automation and the customer view. Each returns to the general backlog after those projects finish. Focus or tap a monthly marker to see completed ICT projects and risk measures added or removed.
 

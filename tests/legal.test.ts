@@ -56,7 +56,9 @@ test("outsourcing charges weighted files only after intake, excluding caught fra
   assert.equal(legalUnits(q), 1.5);
   assert.equal(legalUnits({ ...q, peril: 2 }), 0.5);
   assert.equal(legalUnits({ ...q, amount: 10000 }), 4);
-  assert.equal(g.y.costs, 0);
+  assert.equal(g.y.items.legal, undefined);
+  assert.equal(g.y.items.claimIntake, 114 * 0.03);
+  assert.equal(g.y.costs, g.y.items.claimIntake);
   accept(g, q.id);
   accept(g, q.id);
   assert.equal(g.y.items.legal, 750);

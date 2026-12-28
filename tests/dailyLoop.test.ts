@@ -93,12 +93,21 @@ test("reducing staff after a save keeps each remaining consultant's records toge
 test("failure closes a full year once, leaves a partial ledger open and prevents new offices opening", () => {
   for (const day of [364, 365]) {
     const g = company();
+    g.solvencyReview = {
+      initial: 90,
+      checkA: 91,
+      checkB: 182,
+      day: 182,
+      value: 105,
+      outcome: "recovered",
+    };
     g.day = day - 1;
     g.cash = 0;
     g.offices[1].opens = day;
     const ledger = g.y;
     tick(g);
-    assert.equal(g.ending, "Bankrupt");
+    assert.equal(g.ending, "Licence revoked");
+    assert.equal(g.solvencyReview.outcome, "relapse");
     assert.equal(g.offices[1].level, 0);
     assert.equal(g.reports.length, 1);
     assert.equal(g.period, day === 365 ? 1 : 0);

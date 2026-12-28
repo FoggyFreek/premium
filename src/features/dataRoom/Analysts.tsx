@@ -111,15 +111,7 @@ export function Analysts(props: DeskProps) {
   const [tab, setTab] = useState(0);
   const id = useId();
   const body = useRef<HTMLDivElement>(null);
-  const showReport = useRef<number | null>(null);
-  useEffect(() => {
-    if (tab === 1 && showReport.current !== null) {
-      document
-        .getElementById("study-" + showReport.current)
-        ?.scrollIntoView?.({ block: "nearest" });
-      showReport.current = null;
-    }
-  }, [tab]);
+  const [requestedStudy, setRequestedStudy] = useState<number>();
   const running = runningStudies(g),
     slots = studySlots(g),
     regions = regionalAdvice(g);
@@ -145,7 +137,13 @@ export function Analysts(props: DeskProps) {
     <div className="analysts compactDesk">
       <h3>
         {tr("Analyst desk")}
-        <Help label={tr("Analyst desk")}>{help}</Help>
+        <Help label={tr("Analyst desk")}>
+          {tab === 1
+            ? tr(
+                "Open a study to see the finding and next steps. The ratio compares the result with your pricing assumptions. Older studies keep their original report periods.",
+              )
+            : help}
+        </Help>
       </h3>
       <div
         role="tablist"
@@ -162,6 +160,7 @@ export function Analysts(props: DeskProps) {
           )[e.key];
           if (i === undefined) return;
           e.preventDefault();
+          setRequestedStudy(undefined);
           setTab(i);
           e.currentTarget.querySelectorAll("button")[i].focus();
         }}
@@ -176,7 +175,10 @@ export function Analysts(props: DeskProps) {
               aria-selected={i === tab}
               aria-controls={id + "body"}
               tabIndex={i === tab ? 0 : -1}
-              onClick={() => setTab(i)}
+              onClick={() => {
+                setRequestedStudy(undefined);
+                setTab(i);
+              }}
             >
               <Icon size={17} />
               {tr(key)}{" "}
@@ -203,7 +205,7 @@ export function Analysts(props: DeskProps) {
             running={running}
             slots={slots}
             viewReport={(id) => {
-              showReport.current = id;
+              setRequestedStudy(id);
               setTab(1);
             }}
           />
@@ -215,10 +217,16 @@ export function Analysts(props: DeskProps) {
             </div>
             {running.length > slots && (
               <p className="amber">
-                {tr(` · ${running.length - slots} paused until staffed`)}
+                {tr("{0} paused until staffed", running.length - slots)}
               </p>
             )}
-            <AnalystReports g={g} running={running} slots={slots} open={open} />
+            <AnalystReports
+              g={g}
+              running={running}
+              slots={slots}
+              open={open}
+              initialStudy={requestedStudy}
+            />
             <div className="paneLabel">{tr("Per study")}</div>
             <StudyTerms g={g} />
             {partnerWork(g) > 0 && (
