@@ -3,6 +3,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type AnimationEventHandler,
   type CSSProperties,
 } from "react";
 import { Minus, Plus, RotateCw } from "lucide-react";
@@ -260,20 +261,25 @@ function ActivityBlip({
   count,
   day,
   flying,
+  style,
+  onAnimationEnd,
 }: Activity & {
   name: string;
   day: number;
   flying: boolean;
+  style: CSSProperties;
+  onAnimationEnd: AnimationEventHandler<HTMLSpanElement>;
 }) {
   // Keep the old total visible until the incoming count reaches it. A week
   // closing mid-merge must always fly with the complete total.
-  const [settled, setSettled] = useState({ day, count });
+  const [settled, setSettled] = useState({ day, count, lift: 0 });
   const incoming =
     count > settled.count &&
     day > settled.day &&
     !flying &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!incoming && count !== settled.count) setSettled({ day, count });
+  if (!incoming && count !== settled.count)
+    setSettled({ day, count, lift: settled.lift });
   const total = incoming ? settled.count : count;
   const marker = useRef<HTMLSpanElement>(null);
   const previous = useRef(total);
@@ -298,7 +304,12 @@ function ActivityBlip({
   const Product = lineIcons[line];
   const size = Math.min(20, 12 + 1.25 * Math.log2(total));
   return (
-    <>
+    <span
+      className="activityFlight"
+      data-flying={flying || undefined}
+      style={{ ...style, "--lift": settled.lift } as CSSProperties}
+      onAnimationEnd={onAnimationEnd}
+    >
       <span
         ref={marker}
         className="activityBlip"
@@ -317,14 +328,18 @@ function ActivityBlip({
           data-activity={kind}
           aria-hidden="true"
           onAnimationEnd={(event) => {
-            if (event.target === event.currentTarget)
-              setSettled({ day, count });
+            if (event.target !== event.currentTarget) return;
+            // Each merge adds 2 map units for a single event and approaches
+            // 6 for large batches, keeping the week's rise within one row.
+            const added = count - total;
+            const lift = settled.lift + (6 * added) / (added + 2);
+            setSettled({ day, count, lift });
           }}
         >
           <span className="activityDrop">{rounded(count - total)}</span>
         </span>
       )}
-    </>
+    </span>
   );
 }
 
@@ -391,10 +406,14 @@ function ActivityBlips({
                 const column = index % 3;
                 const bar = `--bar-${area}`;
                 return (
-                  <span
+                  <ActivityBlip
                     key={kind + line}
-                    className="activityFlight"
-                    data-flying={flying || undefined}
+                    name={name}
+                    kind={kind}
+                    line={line}
+                    count={count}
+                    day={g.day}
+                    flying={flying}
                     style={
                       {
                         "--target-x": `var(${bar}-x)`,
@@ -402,7 +421,6 @@ function ActivityBlips({
                         "--center": ((columns - 1) / 2 - column) * 100 + "%",
                         "--row": row,
                         "--merge-duration": Math.min(480, dayMs * 0.75) + "ms",
-                        "--age": Math.max(0, Math.min(g.day - start, 6)),
                         "--duration":
                           duration &&
                           duration - 65 * (columns - column - 1) + "ms",
@@ -417,16 +435,7 @@ function ActivityBlips({
                           active.filter((batch) => batch.start !== start),
                         );
                     }}
-                  >
-                    <ActivityBlip
-                      name={name}
-                      kind={kind}
-                      line={line}
-                      count={count}
-                      day={g.day}
-                      flying={flying}
-                    />
-                  </span>
+                  />
                 );
               })}
             </div>

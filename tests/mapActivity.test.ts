@@ -323,7 +323,7 @@ test("Your policies controls live blips across statistics without replaying miss
   assert.ok(ui.getByRole("button", { name: "Demographics", pressed: false }));
 });
 
-test("weekly blips rise in place, then fly together while the next week accumulates", async (t) => {
+test("weekly blips rise on matching merges, then fly together while the next week accumulates", async (t) => {
   const w = createChartWindow();
   t.after(() => w.close());
   const { render, cleanup, fireEvent } = await import("@testing-library/react");
@@ -355,9 +355,12 @@ test("weekly blips rise in place, then fly together while the next week accumula
       return { cancel() {} };
     },
   });
-  assert.equal(pin.style.getPropertyValue("--age"), "0");
+  const lift = (flight: HTMLElement) =>
+    Number(flight.style.getPropertyValue("--lift"));
+  assert.equal(lift(pin), 0);
   for (g.day = 2; g.day <= 6; g.day++) {
     const before = sale.textContent;
+    const previousLift = lift(pin);
     if (g.day === 3) recordActivity(g, a, "claim", 1);
     if (g.day !== 4) recordActivity(g, a, "new", 2);
     ui.rerender(layer());
@@ -366,6 +369,11 @@ test("weekly blips rise in place, then fly together while the next week accumula
       sale.textContent,
       before,
       "the running count waits for contact",
+    );
+    assert.equal(
+      lift(pin),
+      previousLift,
+      "no tick until a drop reaches the blip",
     );
     const drops = ui.container.querySelectorAll(".activityDrop");
     assert.equal(drops.length, g.day === 4 ? 0 : 1);
@@ -384,8 +392,17 @@ test("weekly blips rise in place, then fly together while the next week accumula
       assert.equal(sale.textContent, String(Number(before) + 2));
     }
     assert.equal(pin.hasAttribute("data-flying"), false);
-    assert.equal(pin.style.getPropertyValue("--age"), String(g.day - 1));
+    if (g.day === 4)
+      assert.equal(lift(pin), previousLift, "quiet days hold still");
+    else assert.ok(lift(pin) > previousLift);
+    if (g.day >= 3)
+      assert.equal(
+        lift(markers()[1].parentElement!),
+        0,
+        "sales do not lift claims",
+      );
   }
+  const weekLift = lift(pin);
   assert.equal(sale.textContent, "11");
   assert.equal(bumps, 4, "only increases bump the existing marker");
   ui.rerender(layer());
@@ -398,7 +415,12 @@ test("weekly blips rise in place, then fly together while the next week accumula
   const [old, claim, fresh] = markers();
   assert.equal(old, sale);
   assert.equal(old.textContent, "15");
-  assert.equal(pin.style.getPropertyValue("--age"), "6");
+  assert.equal(
+    lift(pin),
+    weekLift,
+    "the flight starts at the last settled height",
+  );
+  assert.equal(lift(fresh.parentElement!), 0, "the new week starts at the pin");
   assert.equal(pin.hasAttribute("data-flying"), true);
   assert.equal(claim.parentElement!.hasAttribute("data-flying"), true);
   assert.equal(fresh.parentElement!.hasAttribute("data-flying"), false);
@@ -440,6 +462,10 @@ test("weekly blips rise in place, then fly together while the next week accumula
     markers().map((m) => m.textContent),
     ["11", "!3", "5"],
   );
+  fireEvent.animationEnd(incoming()[0]);
+  const [large, small, waiting] = markers().map((m) => lift(m.parentElement!));
+  assert.ok(large > small && small > 0, "seven additions lift more than two");
+  assert.equal(waiting, 0, "the town waits for its own drop");
   g.day = 15;
   ui.rerender(layer());
   assert.equal(incoming().length, 0, "week end cancels unfinished merges");

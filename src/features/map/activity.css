@@ -296,7 +296,8 @@
   /* Stack groups of three above the pin, sharing the widest column. */
   grid-area: 1 / 1;
   --blip-x: var(--center);
-  --blip-y: calc((-42 - 2 * var(--age) - 54 * var(--row)) * var(--map-unit));
+  /* Leave room for six independent lifts of up to 6 units in each row. */
+  --blip-y: calc((-42 - var(--lift) - 78 * var(--row)) * var(--map-unit));
   transform: translate(calc(-1 * var(--blip-x)), var(--blip-y));
   transition:
     --blip-x 140ms ease-out,
@@ -438,7 +439,7 @@
     opacity: 0;
   }
   .activityFlight {
-    --age: 0 !important;
+    --lift: 0 !important;
     transition: none;
   }
   .activityFlight[data-flying] {
