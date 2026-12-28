@@ -14,7 +14,13 @@ import {
 import { RegionalPricing } from "./RegionalPricing";
 import { officeBenefits } from "../../engine/growth";
 import { announceHeadquarters, dispatch } from "../../stores/game";
-import { money, rounded, decimal, grouped } from "../../lib/format";
+import {
+  abbreviatedMoney,
+  money,
+  rounded,
+  decimal,
+  grouped,
+} from "../../lib/format";
 import { world, type Game } from "../../engine/model";
 import {
   familyInfo,
@@ -182,7 +188,7 @@ export function SitePanel({
               }}
             >
               <span>{tr("Open office")}</span>
-              <b>{money(price)}</b>
+              <b title={money(price)}>{abbreviatedMoney(price)}</b>
               <ArrowRight size={17} aria-hidden="true" />
             </button>
           )}

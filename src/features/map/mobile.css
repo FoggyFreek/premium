@@ -302,15 +302,6 @@
 .siteHero {
   min-height: clamp(178px, 52vw, 226px);
 }
-@media (max-width: 370px) {
-  .siteIdentity .primary {
-    width: 100%;
-    grid-template-columns: 1fr auto auto;
-  }
-  .siteIdentity .primary svg {
-    grid-area: auto;
-  }
-}
 .capitalChoices {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
