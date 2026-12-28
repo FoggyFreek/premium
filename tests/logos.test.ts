@@ -43,9 +43,12 @@ test("founding a company keeps the chosen logo and custom colors through a save"
   const { SetupForm } = await import("../src/features/company/SetupForm");
   const store = await import("../src/stores/game");
   const { deserializeGame, serializeGame } = await import("../src/stores/save");
-  let closed = false;
+  let launched = false;
   const ui = render(
-    createElement(SetupForm, { close: () => void (closed = true) }),
+    createElement(SetupForm, {
+      close() {},
+      onLaunch: () => void (launched = true),
+    }),
   );
   t.after(cleanup);
   const pick = (name: string) =>
@@ -76,7 +79,7 @@ test("founding a company keeps the chosen logo and custom colors through a save"
     target: { value: "North Star" },
   });
   fireEvent.submit(ui.container.querySelector("form")!);
-  await waitFor(() => assert.ok(closed));
+  await waitFor(() => assert.ok(launched));
   const logo = { id: "stag", colors: [stag.colors[0], "#abcdef"] };
   assert.deepEqual(store.game.campaign?.logo, logo);
   assert.deepEqual(

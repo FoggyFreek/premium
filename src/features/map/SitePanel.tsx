@@ -69,6 +69,9 @@ export function SitePanel({
   const info = world.cities[site.area];
   const BenefitIcon = benefitIcons[site.area];
   const capital = site.kind === "city";
+  const photo = `/valdoria/${info.name.toLowerCase()}`;
+  const canChooseHQ = g.office === -1 && capital && !whole;
+  const price = g.p["office" + site.area];
   const scope = whole ? { province: site.area } : site.id;
   const chronicle = [
     ...rep.regionalEvents
@@ -122,21 +125,69 @@ export function SitePanel({
   ].sort((a, b) => b.t - a.t);
   return (
     <aside className="sitePanel">
-      {minimize && (
-        <button
-          className="close minimizeStats"
-          onClick={minimize}
-          aria-label={tr("Collapse statistics")}
-        >
-          <Minus />
+      <div className="siteTools">
+        {minimize && (
+          <button
+            className="close minimizeStats"
+            onClick={minimize}
+            aria-label={tr("Collapse statistics")}
+          >
+            <Minus />
+          </button>
+        )}
+        <button className="close" onClick={onClose} aria-label={tr("Close")}>
+          <X />
         </button>
-      )}
-      <button className="close" onClick={onClose} aria-label={tr("Close")}>
-        <X />
-      </button>
-      <h2>
-        <MapPin size={19} /> {whole ? tr(info.label) : site.name}
-      </h2>
+      </div>
+      <div className="siteHero">
+        <img
+          alt=""
+          src={photo + ".webp"}
+          srcSet={`${photo}-480.webp 480w, ${photo}.webp 960w, ${photo}-1536.webp 1536w`}
+          sizes="(max-width: 960px) 100vw, 408px"
+        />
+        <div className="siteKind">
+          <MapPin size={14} aria-hidden="true" />
+          {whole
+            ? tr("Province with {0} settlements", ids.length)
+            : capital
+              ? tr("Provincial capital")
+              : tr(
+                  site.kind === "town" ? "Town in {0}" : "Village in {0}",
+                  tr(info.label),
+                )}
+        </div>
+        <div className="siteIdentity">
+          <div>
+            <h2>{whole ? tr(info.label) : site.name}</h2>
+            <div className="sitePopulation">
+              <UsersRound size={16} aria-hidden="true" />
+              <span>
+                {tr(
+                  "{0} residents",
+                  rounded(value(rep, "population", scope, t)),
+                )}
+              </span>
+              <time>{yearLabel(t)}</time>
+            </div>
+          </div>
+          {canChooseHQ && (
+            <button
+              className="primary"
+              disabled={g.cash < price}
+              onClick={() => {
+                if (!dispatch({ kind: "office", city: site.area })) return;
+                onClose();
+                announceHeadquarters();
+              }}
+            >
+              <span>{tr("Open office")}</span>
+              <b>{money(price)}</b>
+              <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
       {chooseCapital && (
         <div className="capitalChoices">
           {rep.sites
@@ -152,66 +203,53 @@ export function SitePanel({
             ))}
         </div>
       )}
-      <p>
-        {whole
-          ? tr("Province · {0} settlements", ids.length)
-          : tr(
-              capital
-                ? "Provincial capital"
-                : site.kind === "town"
-                  ? "Town"
-                  : "Village",
-            ) +
-            " · " +
-            tr(info.label)}{" "}
-        ·{" "}
-        <time>
-          {demographic && demographic.filter.metric !== "population"
-            ? tr("Current sample")
-            : yearLabel(t)}
-        </time>
-      </p>
-      <div className="siteReading">
-        {demographic ? (
-          <DemographicReading data={demographic} scope={scope} />
-        ) : (
-          <Reading rep={rep} scope={scope} stat={stat} t={t} mode={mode} />
-        )}
-      </div>
+      {(demographic || stat !== "population" || mode === "trend") && (
+        <div className="siteReading">
+          {demographic ? (
+            <>
+              {demographic.filter.metric !== "population" && (
+                <b>{tr("Current sample")}</b>
+              )}
+              <DemographicReading
+                data={demographic}
+                scope={scope}
+                includePopulation={false}
+              />
+            </>
+          ) : (
+            <Reading
+              rep={rep}
+              scope={scope}
+              stat={stat}
+              t={t}
+              mode={mode}
+              includePopulation={false}
+            />
+          )}
+        </div>
+      )}
       {(whole || capital) && (
         <p className="localRisks">
           <TriangleAlert size={15} aria-hidden="true" />
           <span>
-            <b>{tr(whole ? "Regional risks" : "Local risks")}</b> ·{" "}
+            <b>{tr(whole ? "Regional risks" : "Local risks")}</b>{" "}
             {tr(info.info)}
           </span>
         </p>
       )}
-      {g.office === -1 && capital && !whole && (
+      {canChooseHQ && (
         <section className="office">
           <header className="officeBenefit">
             <BenefitIcon size={20} aria-hidden="true" />
             <div>
-              <h3>{tr("HQ benefit · {0}", info.name)}</h3>
+              <h3>{tr("HQ benefit in {0}", info.name)}</h3>
               <p>{tr(officeBenefits[site.area])}</p>
             </div>
           </header>
-          <button
-            className="primary"
-            disabled={g.cash < g.p["office" + site.area]}
-            onClick={() => {
-              if (!dispatch({ kind: "office", city: site.area })) return;
-              onClose();
-              announceHeadquarters();
-            }}
-          >
-            {tr("Open office ·")} {money(g.p["office" + site.area])}
-            <ArrowRight size={17} />
-          </button>
           <Metrics
             items={[
               [tr("Talent"), grouped(info.talent) + " / 5", info.talent / 5],
-              [tr("Annual rent"), money(g.p["office" + site.area] * g.p.rent)],
+              [tr("Annual rent"), money(price * g.p.rent)],
             ]}
           />
         </section>

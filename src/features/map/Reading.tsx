@@ -22,13 +22,14 @@ export function Reading({
   stat,
   t,
   mode,
+  includePopulation = true,
 }: Pick<Look, "stat" | "t" | "mode"> & {
   rep: Republic;
   scope: Scope;
+  includePopulation?: boolean;
 }) {
   const trend = mode === "trend";
-  const population = value(rep, "population", scope, t);
-  const rate = stat === "population" ? population : value(rep, stat, scope, t);
+  const rate = value(rep, stat, scope, t);
   const ratio = trend
     ? trendOf(rep, stat, scope, t)
     : stat === "population"
@@ -36,8 +37,16 @@ export function Reading({
       : rate / nationalValue(rep, stat, t);
   return (
     <dl className="siteStats">
-      <dt>{tr("Population")}</dt>
-      <dd>{rounded(population)}</dd>
+      {includePopulation && (
+        <>
+          <dt>{tr("Population")}</dt>
+          <dd>
+            {rounded(
+              stat === "population" ? rate : value(rep, "population", scope, t),
+            )}
+          </dd>
+        </>
+      )}
       {stat !== "population" && (
         <>
           <dt>{tr(statLabel(stat))}</dt>

@@ -242,6 +242,7 @@ test("company setup remembers the language without changing player input or the 
     return createElement(CampaignCenter, {
       initial: "New company",
       close() {},
+      onLaunch() {},
     });
   }
   const before = serializeGame(game);

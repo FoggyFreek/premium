@@ -15,9 +15,11 @@ const icons = [Building2, Trophy, Archive];
 export function CampaignCenter({
   initial,
   close,
+  onLaunch,
 }: {
   initial: string;
   close: () => void;
+  onLaunch: () => void;
 }) {
   const g = useGame(),
     [tab, setTab] = useState(initial);
@@ -72,7 +74,7 @@ export function CampaignCenter({
           </p>
         )}
         <div hidden={tab !== sections[0]}>
-          <SetupForm close={close} />
+          <SetupForm close={close} onLaunch={onLaunch} />
         </div>
         {tab !== sections[0] && (
           <Results key={tab} history={tab === sections[2]} />

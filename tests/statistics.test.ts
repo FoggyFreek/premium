@@ -446,16 +446,34 @@ test("all seven layers have records, trends and consistent denominators across t
     );
   const panels = [renderPanel(false), renderPanel(true)];
   const panel = window.document.createElement("div");
+  for (const site of rep.sites.filter((s) => s.kind === "city")) {
+    for (const whole of [false, true]) {
+      panel.innerHTML = renderPanel(whole, site);
+      assert.equal(
+        panel.querySelector(".siteHero img")?.getAttribute("src"),
+        `/valdoria/${site.name.toLowerCase()}.webp`,
+      );
+      assert.equal(!!panel.querySelector(".siteHero button"), !whole);
+    }
+  }
   panel.innerHTML = panels[0];
-  assert.equal(panel.querySelectorAll(".siteReading dt").length, 4);
-  assert.equal(panel.querySelectorAll(".siteReading dd").length, 4);
+  assert.equal(panel.querySelectorAll(".siteReading dt").length, 3);
+  assert.equal(panel.querySelectorAll(".siteReading dd").length, 3);
+  assert.equal(
+    panel.querySelector(".sitePopulation span")!.textContent,
+    rounded(rep.popAt(0, t)) + " residents",
+  );
+  assert.match(
+    panel.querySelector(".siteHero button")!.textContent,
+    /Open office.*€/,
+  );
   assert.match(
     panel.querySelector(".officeBenefit")!.textContent,
-    /HQ benefit · Aurel.*Talent 4/,
+    /HQ benefit in Aurel.*Talent 4/,
   );
   assert.match(
     panel.querySelector(".office")!.textContent,
-    /HQ benefit.*Open office.*Talent.*Annual rent/,
+    /HQ benefit.*Talent.*Annual rent/,
   );
   assert.match(panel.querySelector(".localRisks")!.textContent, /high theft/);
   assert.equal(panel.querySelector(".office .localRisks"), null);
@@ -481,6 +499,11 @@ test("all seven layers have records, trends and consistent denominators across t
     const site = rep.sites.find((s) => s.kind === kind && s.area === 0)!;
     panel.innerHTML = renderPanel(true, site);
     assert.equal(panel.querySelector(".office"), null);
+    assert.equal(panel.querySelector(".siteHero button"), null);
+    assert.equal(
+      panel.querySelector(".sitePopulation span")!.textContent,
+      rounded(total(rep, "population", province, t)) + " residents",
+    );
     assert.match(
       panel.querySelector(".localRisks")!.textContent,
       /Regional risks.*high theft/,
@@ -491,7 +514,6 @@ test("all seven layers have records, trends and consistent denominators across t
         (d) => d.textContent,
       ),
       [
-        rounded(total(rep, "population", province, t)),
         rounded(total(rep, "travelDisruption", province, t)),
         decimal(rate, 1),
         rounded((100 * rate) / nationalRate(rep, f, t)) + "%",
@@ -506,6 +528,7 @@ test("all seven layers have records, trends and consistent denominators across t
   ]) {
     panel.innerHTML = html;
     assert.equal(panel.querySelector(".office"), null);
+    assert.equal(panel.querySelector(".siteHero button"), null);
     assert.doesNotMatch(panel.querySelector("h2")!.textContent, /HQ/);
     assert.doesNotMatch(panel.textContent, /policies in force|open claims/);
     assert.ok(panel.querySelector(".records .spark"));

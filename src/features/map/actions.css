@@ -30,17 +30,11 @@
 .atlas[data-office-selection] .layers {
   z-index: 5;
 }
-.atlas[data-office-selection] .sitePanel h2 {
-  padding-right: 56px;
-}
 .atlas[data-office-selection] .regionalPricing th {
   white-space: normal;
 }
 .atlas[data-office-selection] .regionalPricing :is(th, td) {
   padding-inline: 2px;
-}
-.sitePanel .minimizeStats {
-  right: 44px;
 }
 .restoreStats {
   position: absolute;
@@ -142,7 +136,7 @@
   }
   .atlas[data-office-selection] .sitePanel {
     width: 374px;
-    padding-inline: 10px;
+    --site-padding: 10px;
   }
   .atlas[data-office-selection]:has(.sitePanel) .zoom {
     right: 399px;

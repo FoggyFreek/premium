@@ -226,9 +226,11 @@ export function DemographicKey({ data }: { data: DemographicData }) {
 export function DemographicReading({
   data,
   scope,
+  includePopulation = true,
 }: {
   data: DemographicData;
   scope: Scope;
+  includePopulation?: boolean;
 }) {
   const { filter } = data;
   const province = typeof scope !== "number";
@@ -237,12 +239,20 @@ export function DemographicReading({
   const population = filter.metric === "population";
   const [amount, share] = labels(filter);
   return (
-    <dl className="siteStats demographicReading" data-mode={filter.mode}>
-      <dt>{amount}</dt>
-      <dd>
-        {row.sample ? formatValue(row.amount, income, false) : tr("No data")}
-      </dd>
-      <dt>{population && province ? tr("Share of country") : share}</dt>
+    <dl className="siteStats demographicReading">
+      {(!population || includePopulation) && (
+        <>
+          <dt data-active={filter.mode === "density"}>{amount}</dt>
+          <dd>
+            {row.sample
+              ? formatValue(row.amount, income, false)
+              : tr("No data")}
+          </dd>
+        </>
+      )}
+      <dt data-active={filter.mode === "concentration"}>
+        {population && province ? tr("Share of country") : share}
+      </dt>
       <dd>{formatValue(concentration(row), income, true)}</dd>
       {!population && (
         <>
