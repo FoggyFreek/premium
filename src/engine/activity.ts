@@ -50,25 +50,41 @@ export function activityByProduct(g: Game, area: number) {
 
 // Only the daily counts belong to the company. Never save or replay the
 // queue of individual map animations.
+type ActivitySites = Map<number, Activity[]>;
 const pending = new WeakMap<
   Game,
-  { sites: Map<number, Activity[]>; line: number }
+  { weeks: Map<number, ActivitySites>; line: number }
 >();
 
+// Day zero is setup. The first simulation week runs from day 1 through day 7.
+export function activityWeekStart(day: number) {
+  return 1 + 7 * Math.floor(Math.max(0, day - 1) / 7);
+}
+
 export function watchActivity(g: Game, line = -1) {
-  const sites = new Map<number, Activity[]>();
-  pending.set(g, { sites, line });
+  const weeks = new Map<number, ActivitySites>();
+  pending.set(g, { weeks, line });
   return {
-    take(perSite: number) {
+    batches() {
+      return Array.from(weeks, ([start, sites]) => ({
+        start,
+        rows: Array.from(sites, ([site, items]) => ({ site, items })),
+      }));
+    },
+    take(perSite: number, week?: number) {
       const batch = [];
-      for (const [site, events] of sites) {
-        batch.push({ site, items: events.splice(0, perSite) });
-        if (!events.length) sites.delete(site);
+      for (const [start, sites] of weeks) {
+        if (week !== undefined && start !== week) continue;
+        for (const [site, events] of sites) {
+          batch.push({ site, items: events.splice(0, perSite) });
+          if (!events.length) sites.delete(site);
+        }
+        if (!sites.size) weeks.delete(start);
       }
       return batch;
     },
     disconnect() {
-      if (pending.get(g)?.sites === sites) pending.delete(g);
+      if (pending.get(g)?.weeks === weeks) pending.delete(g);
     },
   };
 }
@@ -94,7 +110,10 @@ export function recordActivity(
 
   const watch = pending.get(g);
   if (!watch || (watch.line >= 0 && watch.line !== line)) return;
-  const { sites } = watch;
+  // Split at recording time because fast-forward can cross a week between renders.
+  const start = activityWeekStart(g.day);
+  let sites = watch.weeks.get(start);
+  if (!sites) watch.weeks.set(start, (sites = new Map()));
   const events = sites.get(site);
   if (!events) {
     sites.set(site, [{ line, kind, count }]);

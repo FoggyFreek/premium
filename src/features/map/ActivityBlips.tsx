@@ -11,6 +11,7 @@ import {
   activityKinds,
   activityByProduct,
   activityWindowDays,
+  activityWeekStart,
   provinceActivity,
   watchActivity,
   type Activity,
@@ -19,7 +20,7 @@ import { world, type Game } from "../../engine/model";
 import type { Site } from "../../engine/republic";
 import { rounded } from "../../lib/format";
 import { translator } from "../../lib/i18n";
-import { speed } from "../../stores/game";
+import { minutesPerYear, speed } from "../../stores/game";
 import { activityOrder } from "./mapLayout";
 import { PolicyMix } from "./PolicyMix";
 
@@ -225,9 +226,9 @@ export function ProvinceActivity({
 }
 
 type Batch = {
-  id: number;
-  duration: number;
+  start: number;
   rows: { site: number; items: Activity[] }[];
+  duration?: number;
 };
 
 function signalArrival(
@@ -252,6 +253,81 @@ function signalArrival(
   );
 }
 
+function ActivityBlip({
+  name,
+  kind,
+  line,
+  count,
+  day,
+  flying,
+}: Activity & {
+  name: string;
+  day: number;
+  flying: boolean;
+}) {
+  // Keep the old total visible until the incoming count reaches it. A week
+  // closing mid-merge must always fly with the complete total.
+  const [settled, setSettled] = useState({ day, count });
+  const incoming =
+    count > settled.count &&
+    day > settled.day &&
+    !flying &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!incoming && count !== settled.count) setSettled({ day, count });
+  const total = incoming ? settled.count : count;
+  const marker = useRef<HTMLSpanElement>(null);
+  const previous = useRef(total);
+  useLayoutEffect(() => {
+    const grew = total > previous.current;
+    previous.current = total;
+    if (
+      !grew ||
+      flying ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+
+    // Scale independently of the daily lift, even once the font size caps out.
+    const bump = marker.current?.animate?.(
+      [{ scale: 1 }, { scale: 1.1, offset: 0.35 }, { scale: 1 }],
+      { duration: 220, easing: "ease-out" },
+    );
+    return () => bump?.cancel();
+  }, [total, flying]);
+
+  const Product = lineIcons[line];
+  const size = Math.min(20, 12 + 1.25 * Math.log2(total));
+  return (
+    <>
+      <span
+        ref={marker}
+        className="activityBlip"
+        data-activity={kind}
+        role="img"
+        aria-label={`${name} · ${tr(world.lines[line])} · ${tr(labels[kind])} · ${rounded(count)}`}
+        style={{ fontSize: `calc(${size} * var(--map-unit))` }}
+      >
+        <Indicator kind={kind} />
+        <Product size="1.2em" />
+        {rounded(total)}
+      </span>
+      {incoming && (
+        <span
+          className="activityDropPath"
+          data-activity={kind}
+          aria-hidden="true"
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget)
+              setSettled({ day, count });
+          }}
+        >
+          <span className="activityDrop">{rounded(count - total)}</span>
+        </span>
+      )}
+    </>
+  );
+}
+
 function ActivityBlips({
   g,
   line,
@@ -263,46 +339,41 @@ function ActivityBlips({
   sites: Site[];
   targets: CSSProperties;
 }) {
-  const [batches, setBatches] = useState<Batch[]>([]);
-  const flush = useRef<() => void>(null);
+  const [watch, setWatch] = useState<ReturnType<typeof watchActivity>>();
+  const [flights, setFlights] = useState<Batch[]>([]);
   useLayoutEffect(() => {
-    const watch = watchActivity(g, line);
-    let next = 0,
-      cooldown = 0;
-
-    // Let each row clear the pin before launching another, even if several
-    // game days arrive together. Matching items still waiting are combined.
-    function show() {
-      if (cooldown) return;
-      const rows = watch.take(3);
-      if (!rows.length) return;
-      const duration = speed >= 4 ? 1000 : speed === 2 ? 1350 : 1750;
-      const batch = { id: next++, duration, rows };
-      setBatches((active) => [...active, batch]);
-      cooldown = window.setTimeout(() => {
-        cooldown = 0;
-        show();
-      }, duration * 0.4);
-    }
-
-    flush.current = show;
-    return () => {
-      watch.disconnect();
-      window.clearTimeout(cooldown);
-    };
+    const next = watchActivity(g, line);
+    setWatch(next);
+    setFlights([]);
+    return next.disconnect;
   }, [g, line]);
 
-  // Country rerenders after each store update, including decisions between days.
-  useLayoutEffect(() => flush.current?.());
+  const current = activityWeekStart(g.day);
+  useLayoutEffect(() => {
+    if (!watch) return;
+    const ready: Batch[] = [];
+    for (const { start } of watch.batches()) {
+      if (start >= current) continue;
+      const rows = watch.take(Infinity, start);
+      ready.push({
+        start,
+        rows,
+        duration: speed >= 4 ? 850 : speed === 2 ? 1100 : 1350,
+      });
+    }
+    if (ready.length) setFlights((active) => [...active, ...ready]);
+  }, [watch, current]);
 
+  const dayMs = (minutesPerYear(g) * 60000) / (365 * Math.max(1, speed));
+  const batches: Batch[] = [...flights, ...(watch?.batches() ?? [])];
   return (
     <div className="activityFlights" style={targets}>
-      {batches.flatMap(({ id, duration, rows }) =>
-        rows.map(({ site, items }, row) => {
+      {batches.flatMap(({ start, rows, duration }) =>
+        rows.map(({ site, items }, rowIndex) => {
           const { x, y, area, name } = sites[site];
           return (
             <div
-              key={`${id}/${site}`}
+              key={`${start}/${site}`}
               className="activityRow"
               style={
                 {
@@ -312,50 +383,49 @@ function ActivityBlips({
               }
             >
               {items.map(({ kind, line, count }, index) => {
-                const Product = lineIcons[line];
-                const size = Math.min(20, 12 + 1.25 * Math.log2(count));
-                const bar = `--bar-${area}`;
-                // Every row's last product finishes together. Use the final
-                // fade as the clock, including with reduced motion or slow frames.
+                const flying = duration !== undefined;
                 const last =
-                  row === rows.length - 1 && index === items.length - 1;
+                  rowIndex === rows.length - 1 && index === items.length - 1;
+                const row = Math.floor(index / 3);
+                const columns = Math.min(3, items.length - row * 3);
+                const column = index % 3;
+                const bar = `--bar-${area}`;
                 return (
                   <span
                     key={kind + line}
                     className="activityFlight"
+                    data-flying={flying || undefined}
                     style={
                       {
                         "--target-x": `var(${bar}-x)`,
                         "--target-y": `calc(var(--baseline) - var(--track-height) * var(--midpoint-${area}-${kind}))`,
-                        // Undo each equal-width column's offset as the row converges.
-                        "--center":
-                          ((items.length - 1) / 2 - index) * 100 + "%",
+                        "--center": ((columns - 1) / 2 - column) * 100 + "%",
+                        "--row": row,
+                        "--merge-duration": Math.min(480, dayMs * 0.75) + "ms",
+                        "--age": Math.max(0, Math.min(g.day - start, 6)),
                         "--duration":
-                          duration *
-                            (0.94 - 0.05 * (items.length - index - 1)) +
-                          "ms",
+                          duration &&
+                          duration - 65 * (columns - column - 1) + "ms",
                       } as CSSProperties
                     }
-                    onAnimationEnd={(event) => {
-                      if (event.target === event.currentTarget)
-                        signalArrival(event.currentTarget, area, kind);
+                    onAnimationEnd={(e) => {
+                      if (!flying || e.animationName === "activityRise") return;
+                      if (e.target === e.currentTarget)
+                        signalArrival(e.currentTarget, area, kind);
                       else if (last)
-                        setBatches((active) =>
-                          active.filter((batch) => batch.id !== id),
+                        setFlights((active) =>
+                          active.filter((batch) => batch.start !== start),
                         );
                     }}
                   >
-                    <span
-                      className="activityBlip"
-                      data-activity={kind}
-                      role="img"
-                      aria-label={`${name} · ${tr(world.lines[line])} · ${tr(labels[kind])} · ${rounded(count)}`}
-                      style={{ fontSize: `calc(${size} * var(--map-unit))` }}
-                    >
-                      <Indicator kind={kind} />
-                      <Product size="1.2em" />
-                      {rounded(count)}
-                    </span>
+                    <ActivityBlip
+                      name={name}
+                      kind={kind}
+                      line={line}
+                      count={count}
+                      day={g.day}
+                      flying={flying}
+                    />
                   </span>
                 );
               })}

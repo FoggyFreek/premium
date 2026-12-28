@@ -243,8 +243,14 @@ test("Your policies controls live blips across statistics without replaying miss
     animate: () => arrivals++,
   });
   fireEvent.animationEnd(sale);
-  assert.equal(arrivals, 0, "the product's fade does not pulse the segment");
-  assert.equal(markers().length, 2, "the first fade leaves the row intact");
+  assert.equal(arrivals, 0, "rising above the pin does not pulse the segment");
+  assert.equal(markers().length, 2);
+  g.day = 7;
+  ui.rerender(createElement(Country));
+  assert.equal(flights[1].hasAttribute("data-flying"), false);
+  g.day = 8;
+  ui.rerender(createElement(Country));
+  assert.equal(flights[1].hasAttribute("data-flying"), true);
   fireEvent.animationEnd(flights[1]);
   fireEvent.animationEnd(flights[1]);
   assert.equal(arrivals, 1, "simultaneous arrivals share a pulse");
@@ -298,6 +304,8 @@ test("Your policies controls live blips across statistics without replaying miss
     markers()[0].parentElement!.style.getPropertyValue("--target-y"),
     /--midpoint-3-claim/,
   );
+  g.day = 15;
+  ui.rerender(createElement(Country));
   fireEvent.animationEnd(markers()[0]);
   assert.equal(
     markers().length,
@@ -313,6 +321,132 @@ test("Your policies controls live blips across statistics without replaying miss
     panel().querySelector('.activityBreakdown [data-activity="lapse"]'),
   );
   assert.ok(ui.getByRole("button", { name: "Demographics", pressed: false }));
+});
+
+test("weekly blips rise in place, then fly together while the next week accumulates", async (t) => {
+  const w = createChartWindow();
+  t.after(() => w.close());
+  const { render, cleanup, fireEvent } = await import("@testing-library/react");
+  t.after(cleanup);
+  const { ProvinceActivity } =
+    await import("../src/features/map/ActivityBlips");
+  const { republic } = await import("../src/engine/republic");
+  const g = create(51, { ...defaults, samples: 100 });
+  const a = { area: 0, site: 0, line: 0 };
+  const layer = () =>
+    createElement(ProvinceActivity, {
+      g,
+      sites: republic(g.seed).sites,
+      line: -1,
+      setLine: () => {},
+    });
+  const ui = render(layer());
+  const markers = () =>
+    Array.from(ui.container.querySelectorAll<HTMLElement>(".activityBlip"));
+  g.day = 1;
+  recordActivity(g, a, "new", 3);
+  ui.rerender(layer());
+  const [sale] = markers();
+  const pin = sale.parentElement!;
+  let bumps = 0;
+  Object.assign(sale, {
+    animate: () => {
+      bumps++;
+      return { cancel() {} };
+    },
+  });
+  assert.equal(pin.style.getPropertyValue("--age"), "0");
+  for (g.day = 2; g.day <= 6; g.day++) {
+    const before = sale.textContent;
+    if (g.day === 3) recordActivity(g, a, "claim", 1);
+    if (g.day !== 4) recordActivity(g, a, "new", 2);
+    ui.rerender(layer());
+    assert.equal(markers()[0], sale);
+    assert.equal(
+      sale.textContent,
+      before,
+      "the running count waits for contact",
+    );
+    const drops = ui.container.querySelectorAll(".activityDrop");
+    assert.equal(drops.length, g.day === 4 ? 0 : 1);
+    if (g.day !== 4) {
+      const drop = drops[0];
+      assert.equal(drop.textContent, "2");
+      assert.equal(drop.closest(".activityFlight"), pin);
+      ui.rerender(layer());
+      assert.equal(
+        pin.querySelector(".activityDrop"),
+        drop,
+        "same drop while paused",
+      );
+      fireEvent.animationEnd(drop.parentElement!);
+      assert.equal(pin.querySelector(".activityDrop"), null);
+      assert.equal(sale.textContent, String(Number(before) + 2));
+    }
+    assert.equal(pin.hasAttribute("data-flying"), false);
+    assert.equal(pin.style.getPropertyValue("--age"), String(g.day - 1));
+  }
+  assert.equal(sale.textContent, "11");
+  assert.equal(bumps, 4, "only increases bump the existing marker");
+  ui.rerender(layer());
+  assert.equal(bumps, 4, "no repeat when paused");
+  // A fast clock can deliver the last and first day in a single render.
+  recordActivity(g, a, "new", 4);
+  g.day = 8;
+  recordActivity(g, a, "new", 9);
+  ui.rerender(layer());
+  const [old, claim, fresh] = markers();
+  assert.equal(old, sale);
+  assert.equal(old.textContent, "15");
+  assert.equal(pin.style.getPropertyValue("--age"), "6");
+  assert.equal(pin.hasAttribute("data-flying"), true);
+  assert.equal(claim.parentElement!.hasAttribute("data-flying"), true);
+  assert.equal(fresh.parentElement!.hasAttribute("data-flying"), false);
+  assert.equal(fresh.textContent, "9");
+  recordActivity(g, a, "new", 2);
+  ui.rerender(layer());
+  assert.equal(old.textContent, "15");
+  assert.equal(fresh.textContent, "11");
+  fireEvent.animationEnd(claim);
+  assert.deepEqual(markers(), [fresh]);
+
+  g.day = 9;
+  const town = { area: 1, site: 7, line: 3 };
+  recordActivity(g, town, "renewal", 5);
+  recordActivity(g, a, "claim", 1);
+  ui.rerender(layer());
+  assert.equal(ui.container.querySelector(".activityDrop"), null);
+  g.day = 10;
+  recordActivity(g, town, "renewal", 6);
+  recordActivity(g, a, "claim", 2);
+  recordActivity(g, a, "new", 3);
+  recordActivity(g, a, "new", 4);
+  ui.rerender(layer());
+  const incoming = () =>
+    Array.from(ui.container.querySelectorAll(".activityDropPath"));
+  assert.deepEqual(
+    incoming().map((drop) => [
+      drop.getAttribute("data-activity"),
+      drop.textContent,
+    ]),
+    [
+      ["new", "7"],
+      ["claim", "2"],
+      ["renewal", "6"],
+    ],
+  );
+  fireEvent.animationEnd(incoming()[1]);
+  assert.deepEqual(
+    markers().map((m) => m.textContent),
+    ["11", "!3", "5"],
+  );
+  g.day = 15;
+  ui.rerender(layer());
+  assert.equal(incoming().length, 0, "week end cancels unfinished merges");
+  assert.deepEqual(
+    markers().map((m) => m.textContent),
+    ["18", "!3", "11"],
+  );
 });
 
 test("one product filter updates the map, activity and flights while tooltips compare all products", async (t) => {

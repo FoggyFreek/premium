@@ -273,16 +273,37 @@
   pointer-events: none;
   width: max-content;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
   translate: var(--origin-x) var(--origin-y);
   transform: translate(-50%, -50%);
+}
+/* Interpolate the offsets themselves so the incoming drop can undo the
+   current offset even while a second product recentres the row. */
+@property --blip-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+@property --blip-y {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
 }
 .activityFlight {
   display: flex;
   justify-content: center;
   align-items: center;
   padding-inline: 5px;
+  /* Stack groups of three above the pin, sharing the widest column. */
+  grid-area: 1 / 1;
+  --blip-x: var(--center);
+  --blip-y: calc((-42 - 2 * var(--age) - 54 * var(--row)) * var(--map-unit));
+  transform: translate(calc(-1 * var(--blip-x)), var(--blip-y));
+  transition:
+    --blip-x 140ms ease-out,
+    --blip-y 140ms ease-out;
+}
+.activityFlight[data-flying] {
+  transition: none;
   animation: activityTravel var(--duration) cubic-bezier(0.42, 0, 0.42, 1) both;
 }
 .activityBlip {
@@ -298,6 +319,10 @@
   font-weight: 700;
   line-height: 1;
   box-shadow: 0 2px 5px #27180466;
+  animation: activityRise 200ms ease-out;
+  transition: font-size 140ms ease-out;
+}
+.activityFlight[data-flying] .activityBlip {
   animation: activityArc var(--duration) ease-in-out both;
 }
 .activityBlip > svg {
@@ -309,37 +334,96 @@
   left: -0.45em;
   box-shadow: 0 0 0 1px #fff4d8;
 }
-/* The outer motion connects the pin to the summary. The inner motion lifts
-   the product above the pin, then tapers into the destination segment. */
-@keyframes activityTravel {
-  0%,
-  26% {
+/* The path fills the same grid cell as the weekly marker, so undoing
+   the column offset and lift puts the drop back on the settlement pin. */
+.activityDropPath {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  animation: activityMerge var(--merge-duration) cubic-bezier(0.45, 0, 0.7, 0.8)
+    both;
+}
+.activityDrop {
+  display: grid;
+  place-items: center;
+  min-width: 1.8em;
+  height: 1.8em;
+  padding-inline: 0.35em;
+  border-radius: 2em;
+  color: white;
+  background: var(--activity-ink);
+  border: 1.5px solid #fff4d8;
+  box-shadow:
+    inset 0 2px 3px var(--activity-accent),
+    0 2px 4px #27180455;
+  font:
+    700 calc(12 * var(--map-unit)) / 1 Inter,
+    sans-serif;
+  animation: activityDissolve var(--merge-duration) ease-in-out both;
+}
+@keyframes activityMerge {
+  from {
+    transform: translate(var(--blip-x), calc(-1 * var(--blip-y)));
+  }
+  to {
     transform: translate(0, 0);
   }
+}
+@keyframes activityDissolve {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  18% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  48% {
+    color: white;
+    border-color: #fff4d8;
+    transform: scale(0.96, 1.08);
+    opacity: 1;
+  }
+  68% {
+    transform: scale(0.85, 1.22);
+    border-radius: 50% 50% 45% 45%;
+    color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
   100% {
+    transform: scale(0.5, 0.32);
+    color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    opacity: 0;
+  }
+}
+@keyframes activityRise {
+  from {
+    transform: translateY(24px) scale(0.75);
+    opacity: 0;
+  }
+}
+/* Start from the last daily tick and converge on the live bar segment. */
+@keyframes activityTravel {
+  from {
+    transform: translate(calc(-1 * var(--blip-x)), var(--blip-y));
+  }
+  to {
     transform: translate(
-      calc(var(--target-x) - var(--origin-x) + var(--center)),
+      calc(var(--target-x) - var(--origin-x)),
       calc(var(--target-y) - var(--origin-y))
     );
   }
 }
 @keyframes activityArc {
-  0% {
-    transform: translateY(-10px) scale(0.65);
-    opacity: 0;
+  38% {
+    transform: translateY(-28px) scale(0.92);
   }
-  12% {
-    transform: translateY(-34px) scale(1);
-    opacity: 1;
-  }
-  30% {
-    transform: translateY(-40px) scale(1);
-  }
-  57% {
-    transform: translateY(-64px) scale(0.92);
-  }
-  82% {
-    transform: translateY(-20px) scale(0.68);
+  76% {
+    transform: translateY(-14px) scale(0.68);
     opacity: 1;
   }
   100% {
@@ -348,22 +432,28 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .activityDropPath,
+  .activityDrop {
+    animation-duration: 1ms;
+    opacity: 0;
+  }
   .activityFlight {
+    --age: 0 !important;
+    transition: none;
+  }
+  .activityFlight[data-flying] {
     animation: none;
   }
   .activityBlip {
-    transform: translateY(-34px);
-    animation-name: activityFade;
+    animation: none;
+    transition: none;
+  }
+  .activityFlight[data-flying] .activityBlip {
+    animation: activityFade 250ms ease-out both;
   }
   @keyframes activityFade {
-    0%,
-    40%,
-    100% {
+    to {
       opacity: 0;
-    }
-    5%,
-    32% {
-      opacity: 1;
     }
   }
 }
