@@ -48,7 +48,7 @@ const { render, fireEvent, cleanup, within } =
   await import("@testing-library/react");
 const { Products } = await import("../src/features/products/Products");
 const { game } = await import("../src/stores/game");
-const { money, pct } = await import("../src/lib/format");
+const { money, pct, decimal, scoreMoney } = await import("../src/lib/format");
 afterEach(cleanup);
 after(() => window.close());
 
@@ -650,6 +650,43 @@ test("comparing other products leaves the original price draft intact", () => {
     (ui.getByLabelText("Annual base premium") as HTMLInputElement).value,
     "810",
   );
+});
+
+test("launch research shows forecast costs and paid claim rates without history", (t) => {
+  const office = game.office;
+  game.office = 0;
+  t.after(() => {
+    game.office = office;
+  });
+  const ui = editor();
+  fireEvent.click(ui.getByRole("button", { name: "Launch research" }));
+  assert.ok(ui.getByText("Annual forecast by peril"));
+  assert.ok(ui.getByRole("button", { name: "Data room ↗" }));
+  const table = within(
+    ui.getByRole("rowheader", { name: "Collision" }).closest("table")!,
+  );
+  assert.equal(table.queryByText("Reports"), null);
+  assert.equal(table.queryByText("Policy-years"), null);
+  const offer = opportunity(game, 0, {
+    ...schedule(game.p, 0),
+    base: Math.round(market(game, 0)),
+  });
+  const cells = (name: string) =>
+    within(table.getByText(name).closest("tr")!)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+  for (const p of offer.perilForecast) {
+    assert.deepEqual(cells(p.name), [
+      decimal((100 * p.claims) / offer.expectedPolicies, 2),
+      money(p.cost / p.claims),
+      scoreMoney(p.cost / offer.expectedPolicies),
+      pct((100 * p.cost) / offer.expectedLoss),
+    ]);
+  }
+  assert.deepEqual(cells("Total").slice(2), [
+    scoreMoney(offer.expectedLoss / offer.expectedPolicies),
+    pct(100),
+  ]);
 });
 
 test("launch research, module controls, regional prices and forecast stay connected", (t) => {

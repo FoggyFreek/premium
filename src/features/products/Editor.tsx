@@ -57,6 +57,7 @@ import {
 } from "../../engine/productLimits";
 import {
   useGame,
+  announceProduct,
   dispatch,
   reviewClaims,
   productFocus,
@@ -328,8 +329,9 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
   function save() {
     if (!ok || locked) return;
     if (!dispatch({ kind: "product", line, value: draftTerms })) return;
-    if (product) setRenewals(repricingSchedule(g, line));
-    notify(product ? "Changes saved" : "Product launched");
+    if (!product) return announceProduct(line);
+    setRenewals(repricingSchedule(g, line));
+    notify("Changes saved");
   }
   function reset() {
     set(current);

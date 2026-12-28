@@ -186,6 +186,8 @@
 .dailyPaper h2 {
   font: bold clamp(26px, 6vw, 38px)/1.08 Georgia, serif;
   text-wrap: balance;
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 /* Initial reading focus keeps Space away from the paid action. */
 .dailyPaper h2[tabindex="-1"]:focus {

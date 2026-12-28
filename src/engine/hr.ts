@@ -1,7 +1,7 @@
 import type { Game } from "./model";
 
 export const hrTeam = 6;
-export const staffPerHR = 20;
+export const staffPerHR = 10;
 
 // Use headcount directly so hiring decisions don't depend on yesterday's
 // workload. Avoid calling efficiency here: it includes onboarding.
@@ -20,12 +20,18 @@ export const annualSkillLoss = 1;
 const trainingMultiplier = (support: number) => 1 + 0.5 * support;
 const coaching = (support: number) => 0.2 * support;
 
-export const yearlyDevelopment = (
+export function annualSkillChange(
   g: Game,
   support = hrSupport(g),
   training = g.rules.training,
-) =>
-  (training / g.p.training) * trainingMultiplier(support) + coaching(support);
+) {
+  const net =
+    (training / g.p.training) * trainingMultiplier(support) +
+    coaching(support) -
+    annualSkillLoss;
+  // Slow improvement without changing the budget needed to maintain skill.
+  return net > 0 ? net / 2 : net;
+}
 
 export const maintenanceBudget = (g: Game, support = hrSupport(g)) =>
   ((annualSkillLoss - coaching(support)) * g.p.training) /
@@ -43,8 +49,8 @@ export function nextSkill(
   support: number,
   training: number,
 ) {
-  const gain = yearlyDevelopment(g, support, training);
-  const next = Math.max(1, Math.min(5, skill + (gain - annualSkillLoss) / 365));
+  const change = annualSkillChange(g, support, training);
+  const next = Math.max(1, Math.min(5, skill + change / 365));
   // Daily fractions can otherwise leave a whole year's progress just shy of a skill threshold.
   const whole = Math.round(next);
   return Math.abs(next - whole) < 1e-10 ? whole : next;

@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { act } from "../src/engine/actions";
 import { create, defaults } from "../src/engine/model";
 import {
+  annualSkillChange,
   hrSupport,
   maintenanceBudget,
   onboardingOutput,
-  yearlyDevelopment,
 } from "../src/engine/hr";
 import { tick } from "../src/engine/tick";
 import { salary } from "../src/engine/markets";
@@ -26,7 +26,7 @@ test("staff lose one point gradually over a year and training offsets the loss",
   for (const [training, change] of [
     [0, -1],
     [15000, 0],
-    [30000, 1],
+    [30000, 0.5],
   ]) {
     const g = setup(0);
     act(g, { kind: "rule", key: "training", value: training });
@@ -46,7 +46,7 @@ test("skill stops at one and can recover through training", () => {
   assert.equal(g.teams[1].skill, 1);
   g.rules.training = 30000;
   tick(g);
-  assert.equal(g.teams[1].skill, 1 + 1 / 365);
+  assert.equal(g.teams[1].skill, 1 + 0.5 / 365);
 });
 
 test("HR coaching reduces the budget needed to hold skill and continues at the cap", () => {
@@ -73,8 +73,10 @@ test("a day at maximum skill skips paid training, then decay restarts it", () =>
   assert.equal(g.teams[1].skill, 5 - 1 / 365);
   assert.equal(g.y.items.salary1, base / 365);
   tick(g);
+  assert.ok(Math.abs(g.teams[1].skill - (5 - 0.5 / 365)) < 1e-9);
+  tick(g);
   assert.equal(g.teams[1].skill, 5);
-  assert.equal(g.y.items.salary1, base / 365 + (base + 30000) / 365);
+  assert.ok(Math.abs(g.y.items.salary1 - (3 * base + 60000) / 365) < 1e-9);
 });
 
 test("training stops at skill 5 and resumes when hiring lowers team skill", () => {
@@ -102,14 +104,16 @@ test("training stops at skill 5 and resumes when hiring lowers team skill", () =
 test("HR improves recruitment and development within headcount and skill limits", () => {
   const g = setup(1);
   assert.equal(hrSupport(g), 0.8);
+  assert.equal(hrSupport(g, 8), 0.8);
+  assert.equal(hrSupport(g, 9), (10 / 11) * 0.8);
   assert.equal(g.teams[1].skill, 4.8);
   assert.equal(g.teams[6].skill, 4);
-  assert.ok(yearlyDevelopment(g) > 0);
+  assert.equal(annualSkillChange(g, 1, 30000), 1.1);
   g.rules.training = g.p.training;
-  assert.ok(Math.abs(yearlyDevelopment(g) - 1.56) < 1e-8);
+  assert.ok(Math.abs(annualSkillChange(g) - 0.28) < 1e-8);
   tick(g);
   assert.ok(g.teams[1].skill > 4.8);
-  act(g, { kind: "staff", team: 0, delta: 38 });
+  act(g, { kind: "staff", team: 0, delta: 18 });
   const partial = hrSupport(g);
   assert.equal(partial, g.teams[6].skill / 10);
   act(g, { kind: "staff", team: 6, delta: 1 });

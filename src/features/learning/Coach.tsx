@@ -179,7 +179,7 @@ export function Coach({
   useLayoutEffect(() => {
     collapse(false);
     setMissingSelection(false);
-    setChart(false);
+    setChart(state !== "playing");
     setReview(false);
   }, [step, state]);
 

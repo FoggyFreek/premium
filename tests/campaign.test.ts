@@ -59,7 +59,7 @@ test("negative scores qualify, empty insurers, modified rules and non-official s
     ...report(g),
     premium: i === 0 ? 60 : 20,
   }));
-  g.policies = 10_000;
+  g.policies = 1_000;
   g.y.costs = 140;
   g.y.claims = 28;
   g.y.reserveChange = 20;
@@ -73,10 +73,23 @@ test("negative scores qualify, empty insurers, modified rules and non-official s
   g.y.investments = -88;
   g.policies = 0;
   assert.equal(result(g).eligible, false);
-  g.policies = 9_999;
+  g.policies = 999;
   assert.equal(result(g).eligible, false);
-  assert.equal(result(g).reason, "Fewer than 10,000 active policies at finish");
-  g.policies = 10_000;
+  assert.equal(
+    result(g).reason,
+    "Below 1,000 active policies, underwriting profit must exceed €750,000",
+  );
+  g.policies = 501;
+  g.reports[0].premium += 749_998;
+  g.y.investments = 100;
+  assert.equal(result(g).eligible, false);
+  g.reports[1].premium += 0.01;
+  g.y.investments = -88;
+  assert.equal(result(g).eligible, true);
+  g.policies = 500;
+  assert.equal(result(g).reason, "Fewer than 501 active policies at finish");
+  g.reports[0].premium = 60;
+  g.policies = 1_000;
   g.reports[2].premium = 0;
   g.reports[1].premium = 40;
   assert.equal(result(g).eligible, false);
@@ -150,7 +163,8 @@ test("a full campaign uses the closed ledger, and failures include the following
   assert.equal(
     result(g).eligible,
     totals(g).underwriting > 0 &&
-      g.policies >= 10_000 &&
+      (g.policies >= 1_000 ||
+        (g.policies > 500 && totals(g).underwriting > 750_000)) &&
       g.reports.every((r) => r.premium > 0),
   );
   assert.ok(Math.abs(g.totalProfit - totals(g).profit) < 0.01);

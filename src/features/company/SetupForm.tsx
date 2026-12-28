@@ -20,8 +20,8 @@ import {
   sandboxFields,
 } from "../../engine/campaign";
 import { archiveStatus, launch, useGame } from "../../stores/game";
-import { grouped, money } from "../../lib/format";
-import { RankedGoal } from "./RankedGoal";
+import { money } from "../../lib/format";
+import { FounderRules, RankedGoal } from "./RankedGoal";
 import { LessonPicker } from "../../components/LessonPicker";
 import { translator } from "../../lib/i18n";
 import { logos, type CompanyLogo } from "../../config/logos";
@@ -227,20 +227,17 @@ export function SetupForm({ close }: { close: () => void }) {
             <p>
               <b>{tr("Ranked scoring")}</b>{" "}
               <Help label={tr("ranked scoring")}>
-                {tr(
-                  "Any positive underwriting profit counts. Investments only affect your score.",
-                )}{" "}
+                {tr("Investments only affect your score.")}{" "}
                 {tr(challenge.brief)}
               </Help>
               <br />
-              {challenge.minPolicies > 1
-                ? tr(
-                    "Earn premiums every year. Finish with at least {0} active policies and positive cumulative underwriting profit.",
-                    grouped(challenge.minPolicies),
-                  )
-                : tr(
-                    "Earn premiums every year. Finish with active policies and positive cumulative underwriting profit.",
-                  )}
+              {challenge.years === 3 ? (
+                <FounderRules />
+              ) : (
+                tr(
+                  "Earn premiums every year. Finish with active policies and positive cumulative underwriting profit.",
+                )
+              )}
             </p>
           </div>
         </>

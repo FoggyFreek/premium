@@ -40,11 +40,11 @@ Pick one of 12 two-color logos when you found a company. Each starts with its ow
 
 | Challenge | Term | World seed | Goal |
 | --- | ---: | ---: | ---: |
-| The Founder | 3 years | 36489 | 10,000 active policies at finish |
+| The Founder | 3 years | 36489 | 1,000+ active policies or 501+ with underwriting profit above €750,000 |
 | The CEO | 7 years | 91 | €12 million |
 | The Tycoon | 15 years | 501 | €90 million |
 
-Finish the official term, earn premiums every year and make a positive cumulative underwriting profit before investments. The Founder requires at least 10,000 active policies at the finish. The CEO and The Tycoon require at least one. The score adds investment results to underwriting profit and rounds once to cents. Even a negative score can qualify. Local boards group results by term and balance version. Earlier finishes win ties.
+Finish the official term, earn premiums every year and make a positive cumulative underwriting profit before investments. The Founder requires at least 1,000 active policies at the finish, or at least 501 if cumulative underwriting profit exceeds €750,000. The CEO and The Tycoon require at least one. The score adds investment results to underwriting profit and rounds once to cents. Even a negative score can qualify. Local boards group results by term and balance version. Earlier finishes win ties.
 
 To practise The Founder, select its ranked card, switch to **Sandbox** and click **Practice 3y challenge**. The practice button copies the selected seed and term and enables [ranked product licences](docs/PLAYING.md#product-licences). You can turn licences off again before starting. Sandbox keeps its own trading and capital rules. In development, **Ctrl+Shift+B** opens balance controls during an unfinished Sandbox run.
 
@@ -148,7 +148,7 @@ node scripts/bench.mjs --years 15
 
 | Challenge | Years | Strategies | Official seed | Target | Reference | Full timeline |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| The Founder (default) | 3 | 43 | 36489 | 10,000 policies | `bench3-last.json` | `benchmark3.html` |
+| The Founder (default) | 3 | 43 | 36489 | 1,000+ policies or 501+ with underwriting profit above €750,000 | `bench3-last.json` | `benchmark3.html` |
 | The CEO | 7 | 12 | 91 | €12M | `bench7-last.json` | `benchmark7.html` |
 | The Tycoon | 15 | 14 | 501 | €90M | `bench15-last.json` | `benchmark15.html` |
 

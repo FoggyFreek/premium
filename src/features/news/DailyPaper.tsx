@@ -1,8 +1,9 @@
 import { Metrics } from "../../components/Metrics";
+import { CompanyLogo } from "../../components/CompanyLogo";
 import { EventArt } from "../../components/EventArt";
 import { carrierMottos, PartnerLogo } from "../../components/Carrier";
 import { MuteMessage } from "../../components/EventMessages";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { date, decimal, money, grouped } from "../../lib/format";
 import { Screen } from "../../lib/screens";
 import {
@@ -13,6 +14,7 @@ import {
   newsDue,
   openUnderwriting,
   opportunity,
+  launchEdition,
   paperContent,
   dismissPaper,
   missedPartnerRenewals,
@@ -40,6 +42,99 @@ import { RegulatorNews } from "./RegulatorNews";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("news");
+
+// In world.lines order. Keep the copy independent of optional cover.
+const launchCopy = [
+  {
+    name: "car insurance",
+    note: "Fair premium for drivers",
+  },
+  {
+    name: "motorbike and moped insurance",
+    note: "Fair premium for motorcyclists and moped riders",
+  },
+  {
+    name: "bike and e-bike insurance",
+    note: "Fair premium for cyclists and e-bike riders",
+  },
+  {
+    name: "travel insurance",
+    note: "Fair premium for travellers",
+  },
+  {
+    name: "caravan and camper insurance",
+    note: "Fair premium for caravan and camper owners",
+  },
+  {
+    name: "home buildings insurance",
+    note: "Fair premium for homeowners",
+  },
+  {
+    name: "home contents insurance",
+    note: "Fair premium for renters and homeowners",
+  },
+  {
+    name: "liability insurance",
+    note: "Fair premium for individuals and families",
+  },
+];
+
+const openingQuotes = [
+  "We’re here to help people do more and worry less.",
+  "For us, people matter most. That starts with picking up the phone when they need us.",
+  "Behind every claim is someone who wants to get back to normal. That’s where we come in.",
+  "Our customers make plans for the future. We’re here for the days that don’t go to plan.",
+];
+
+function Headquarters() {
+  const g = useGame();
+  const company = g.campaign?.name ?? "PREMIUM";
+  const [quote] = useState(
+    () => openingQuotes[Math.floor(Math.random() * openingQuotes.length)],
+  );
+  return (
+    <article>
+      <h2>
+        {tr(
+          "{0} opens brand new HQ in {1}",
+          company,
+          world.cities[g.office].name,
+        )}
+      </h2>
+      <p>“{tr(quote)}”</p>
+      <div className="offerSignature">
+        {g.campaign?.logo && <CompanyLogo logo={g.campaign.logo} size={36} />}
+        <strong>{tr("CEO of {0}", company)}</strong>
+      </div>
+    </article>
+  );
+}
+
+function ProductLaunch({ line }: { line: number }) {
+  const g = useGame();
+  const launch = g.products[line]!;
+  const { name, note } = launchCopy[line];
+  return (
+    <article>
+      <h2>
+        {tr(
+          "{0}-based {1} launches their new {2}",
+          world.cities[g.office].name,
+          g.campaign?.name ?? "PREMIUM",
+          tr(name),
+        )}
+      </h2>
+      <p>{tr(note)}</p>
+      <Metrics
+        items={[
+          [tr("Product"), tr(world.lines[line])],
+          [tr("Annual base premium"), money(launch.base)],
+          [tr("Deductible"), money(launch.excess)],
+        ]}
+      />
+    </article>
+  );
+}
 
 function Opportunity({ id }: { id: number }) {
   const g = useGame();
@@ -117,7 +212,24 @@ export function DailyPaper({
   const kinds = new Set(stories.map((story) => story.kind));
   if (current) kinds.add(emergencyKind(g, current));
   const response = events.cards.find((spec) => spec.emergency)!;
-  const showOffer = !g.ending && opportunity >= 0 && !newsDue(g);
+  const showOffer =
+    !launchEdition && !g.ending && opportunity >= 0 && !newsDue(g);
+  const closeButtons = (
+    <>
+      {!warning && speed > 0 && (
+        <button onClick={() => dismissPaper(true)}>{tr("Stay paused")}</button>
+      )}
+      {!warning && (
+        <button onClick={() => dismissPaper()}>
+          {g.ending
+            ? tr("View results")
+            : speed > 0
+              ? tr("Continue at {0}×", speed)
+              : tr("Close edition")}
+        </button>
+      )}
+    </>
+  );
   function reviewCompliance() {
     if (warning) acknowledgeAudit();
     else dismissPaper(true);
@@ -148,7 +260,28 @@ export function DailyPaper({
           event.preventDefault();
       }}
     >
-      {showOffer ? (
+      {launchEdition ? (
+        <>
+          <div id="paper-title">{tr("The Daily Paper")}</div>
+          <div className="edition">
+            <span>{tr("Valdoria")}</span>
+            <b>
+              {tr(
+                launchEdition.kind === "headquarters"
+                  ? "Grand opening"
+                  : "Product launch",
+              )}
+            </b>
+            <time>{date(g.day)}</time>
+          </div>
+          {launchEdition.kind === "headquarters" ? (
+            <Headquarters />
+          ) : (
+            <ProductLaunch line={launchEdition.line} />
+          )}
+          <div className="paperActions">{closeButtons}</div>
+        </>
+      ) : showOffer ? (
         <Opportunity id={opportunity} />
       ) : (
         <>
@@ -396,20 +529,7 @@ export function DailyPaper({
                   {tr("Review compliance")}
                 </button>
               )}
-              {!warning && speed > 0 && (
-                <button onClick={() => dismissPaper(true)}>
-                  {tr("Stay paused")}
-                </button>
-              )}
-              {!warning && (
-                <button onClick={() => dismissPaper()}>
-                  {g.ending
-                    ? tr("View results")
-                    : speed > 0
-                      ? tr("Continue at {0}×", speed)
-                      : tr("Close edition")}
-                </button>
-              )}
+              {closeButtons}
             </div>
           )}
         </>

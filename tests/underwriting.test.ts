@@ -8,6 +8,7 @@ import {
   type Game,
 } from "../src/engine/model";
 import { act } from "../src/engine/actions";
+import { schedule } from "../src/engine/coverage";
 import { tick } from "../src/engine/tick";
 import { opportunity, screen, batchSize } from "../src/engine/underwriting";
 import { policyYear } from "../src/engine/performance";
@@ -58,6 +59,33 @@ test("market size uses ownership, quotes use accessible samples, previews leave 
   const live = opportunity(g, 0, x);
   assert.equal(live.active, g.lines[0].active);
   assert.ok(Math.abs(live.shares.reduce((s, n) => s + n, 0) - 1) < 1e-8);
+});
+test("peril forecasts reconcile with direct losses before launch and respect cover", () => {
+  const g = create(537);
+  act(g, { kind: "office", city: 0 });
+  const seed = g.rng;
+  for (const [line] of world.lines.entries()) {
+    const x = schedule(g.p, line);
+    const offer = opportunity(g, line, x);
+    assert.ok(offer.expectedPolicies > 0);
+    assert.ok(offer.perilForecast.every((p) => p.claims > 0 && p.cost > 0));
+    const cost = offer.perilForecast.reduce((sum, p) => sum + p.cost, 0);
+    assert.ok(Math.abs(cost - offer.expectedLoss) < 1e-6);
+  }
+  const car = schedule(g.p, 0);
+  car.modules.pop();
+  const limited = opportunity(g, 0, car);
+  assert.deepEqual(limited.perilForecast[2], {
+    name: "Theft",
+    claims: 0,
+    cost: 0,
+  });
+  const noExcess = opportunity(g, 0, { ...car, excess: 0 });
+  assert.ok(
+    limited.perilForecast[1].claims / limited.expectedPolicies <
+      noExcess.perilForecast[1].claims / noExcess.expectedPolicies,
+  );
+  assert.equal(g.rng, seed);
 });
 test("small books start with automatic acceptance and explicit review still takes priority", () => {
   const g = start();

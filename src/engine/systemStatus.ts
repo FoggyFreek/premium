@@ -142,6 +142,11 @@ export function satisfaction(g: Game) {
   );
 }
 export const attrition = (g: Game) => 2 ** ((BASE_MOOD - satisfaction(g)) / 30);
+export function baseEfficiency(team: number) {
+  return team === 1 || team === 3 || team === ictTeam || team === juristTeam
+    ? 1
+    : 1.2;
+}
 // Output per employee relative to the basic systems every company starts with.
 export function efficiency(g: Game, team: number) {
   let n =
@@ -153,11 +158,7 @@ export function efficiency(g: Game, team: number) {
   if (down(g, ARCHITECTURE, "workplace"))
     n *= team === 1 && networkDown(g) ? 0.5 : 0.55;
   if (down(g, ARCHITECTURE, "breach", "ransomware")) n *= 0.85;
-  const base =
-    team === 1 || team === 3 || team === ictTeam || team === juristTeam
-      ? 1
-      : 1.2;
-  return base * n * onboardingOutput(g, team);
+  return baseEfficiency(team) * n * onboardingOutput(g, team);
 }
 // Fraud detection in scoring levels; an overloaded system skips part of its checks.
 export const fraudLevel = (g: Game) =>

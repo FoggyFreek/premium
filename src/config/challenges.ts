@@ -7,7 +7,8 @@ export const challenges = [
     seed: 36489,
     title: "The Founder",
     brief: "Keep early costs low as theft and travel claims rise.",
-    minPolicies: 10_000,
+    minPolicies: 1_000,
+    alternative: { minPolicies: 501, profitAbove: 750_000 },
     target: null,
   },
   {
@@ -34,4 +35,26 @@ export function rankedChallenge(years: number) {
 }
 export function rankedSeed(years: number) {
   return rankedChallenge(years).seed;
+}
+
+export function rankedBusinessReason(
+  years: number,
+  policies: number,
+  underwriting: number,
+) {
+  const challenge = rankedChallenge(years);
+  if (challenge.years === 3) {
+    const { alternative } = challenge;
+    if (policies < alternative.minPolicies)
+      return "Fewer than 501 active policies at finish";
+    if (
+      policies < challenge.minPolicies &&
+      !(underwriting > alternative.profitAbove)
+    )
+      return "Below 1,000 active policies, underwriting profit must exceed €750,000";
+  } else if (policies < challenge.minPolicies)
+    return "No active policies at finish";
+  return underwriting > 0
+    ? ""
+    : "No underwriting profit before investment returns";
 }

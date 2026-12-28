@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createElement } from "react";
+import { createElement, Fragment } from "react";
 import LZ from "lz-string";
 import { createChartWindow } from "./chartWindow";
 import { money } from "../src/lib/format";
@@ -15,12 +15,19 @@ test("decision trends stop at the selected quarter and show no invented baseline
   const { render, cleanup, fireEvent } = await import("@testing-library/react");
   t.after(cleanup);
   const { game } = await import("../src/stores/game");
-  const { ImpactReview } = await import("../src/components/ImpactReview");
+  const { ImpactReview, DisasterCards } =
+    await import("../src/components/ImpactReview");
   game.impact.current.hazards[1] = hazardImpact("Storm Iris");
-  const firstQuarter = render(createElement(ImpactReview, {}));
+  const page = createElement(
+    Fragment,
+    null,
+    createElement(DisasterCards),
+    createElement(ImpactReview, {}),
+  );
+  const firstQuarter = render(createElement(DisasterCards));
   assert.equal(firstQuarter.container.childElementCount, 0);
   game.impact.current.hazards[1].claims = 1;
-  firstQuarter.rerender(createElement(ImpactReview, {}));
+  firstQuarter.rerender(createElement(DisasterCards));
   assert.match(firstQuarter.getByRole("article").textContent!, /Storm Iris/);
   assert.equal(firstQuarter.queryByRole("combobox"), null);
   firstQuarter.unmount();
@@ -58,6 +65,7 @@ test("decision trends stop at the selected quarter and show no invented baseline
       ...hazardImpact("Storm Iris"),
       claims: 3,
       settled: 2,
+      paid: 12560,
       days: 7,
       rep: -0.25,
     },
@@ -67,9 +75,7 @@ test("decision trends stop at the selected quarter and show no invented baseline
     5: { ...hazardImpact("Motorway pile-up · Aurel"), claims: 2 },
     6: hazardImpact("Epidemic"),
   };
-  const { container, unmount, getByRole } = render(
-    createElement(ImpactReview, {}),
-  );
+  const { container, unmount, getByRole } = render(page);
   assert.equal(container.querySelector("details"), null);
   const events = container.querySelectorAll("article");
   assert.equal(events.length, 7);
@@ -83,11 +89,11 @@ test("decision trends stop at the selected quarter and show no invented baseline
   const stats = (card: Element) =>
     Array.from(card.querySelectorAll("dd"), (dd) => dd.textContent);
   assert.match(events[1].textContent!, /Storm.*1 open/);
-  assert.deepEqual(stats(events[1]), ["-0.25", "2 / 3", "3.5"]);
+  assert.deepEqual(stats(events[1]), ["-0.25", "2 / 3", "3.5", "13K"]);
   assert.match(events[2].textContent!, /floods.*Handled/);
-  assert.deepEqual(stats(events[2]), ["+0.10", "1 / 1", "0.0"]);
+  assert.deepEqual(stats(events[2]), ["+0.10", "1 / 1", "0.0", "0K"]);
   assert.ok(events[3].textContent!.includes(money(125, true) + " saved"));
-  assert.deepEqual(stats(events[3]), ["—", "—", "—"]);
+  assert.deepEqual(stats(events[3]), ["—", "—", "—", "0K"]);
   assert.equal(
     container.querySelectorAll(".eventEmblem svg").length,
     events.length,
@@ -101,15 +107,18 @@ test("decision trends stop at the selected quarter and show no invented baseline
     container.textContent!,
     /Campaign spending|estimated losses avoided/i,
   );
-  const storm = getByRole("button", { name: "About Storm Iris" });
-  fireEvent.click(storm);
-  assert.match(
-    getByRole("tooltip").textContent!,
-    /Gross claims.*Settlements paid.*Estimated losses avoided/,
+  assert.match(events[1].textContent!, /Claims paid13K/);
+  assert.equal(events[1].querySelector("button"), null);
+  fireEvent.focus(events[1]);
+  assert.equal(
+    window.document.querySelector(".eventPreview")?.textContent,
+    events[1].textContent,
   );
-  fireEvent.click(storm);
+  assert.equal(window.document.querySelector('[role="tooltip"]'), null);
+  fireEvent.keyDown(events[1], { key: "Escape" });
+  assert.equal(window.document.querySelector(".eventPreview"), null);
   const table = getByRole("table", { name: "Quarterly results" });
-  assert.ok(table.parentElement?.nextElementSibling?.contains(events[0]));
+  assert.ok(events[0].parentElement?.nextElementSibling?.contains(table));
   assert.equal(container.querySelector(".pagination"), null);
   const row = () => table.querySelector("tbody tr")!;
   assert.equal(row().querySelector(".good")?.textContent, "+" + money(200));
@@ -191,42 +200,57 @@ test("decision trends stop at the selected quarter and show no invented baseline
 test("card finishes reflect scale, service and late settlements", async (t) => {
   const window = createChartWindow();
   t.after(() => window.close());
-  const { render, cleanup, fireEvent } = await import("@testing-library/react");
+  const { render, cleanup } = await import("@testing-library/react");
   t.after(cleanup);
   const { game } = await import("../src/stores/game");
-  const { ImpactReview } = await import("../src/components/ImpactReview");
+  const { DisasterCards } = await import("../src/components/ImpactReview");
   const storm = {
     ...hazardImpact("Storm Iris"),
     claims: 1,
     settled: 1,
-    gross: 24999,
-    rep: 0.05,
+    gross: 49999,
+    rep: 0.1,
   };
-  const pending = { ...storm, claims: 5, settled: 4 };
+  const pending = { ...storm, claims: 10, settled: 9 };
   game.impact.current.hazards = {
     1: storm,
     2: { ...storm, prevented: 1 },
-    3: { ...storm, rep: -0.1 },
-    4: { ...storm, gross: 25000, days: game.p.late + 1 },
-    5: { ...storm, gross: 25000, rep: 0 },
-    6: { ...hazardImpact("Theft wave"), prevented: 25000 },
+    3: { ...storm, rep: -0.25 },
+    4: { ...storm, gross: 50000, days: 2 * game.p.late + 1 },
+    5: { ...storm, gross: 50000, rep: 0.09 },
+    6: { ...hazardImpact("Theft wave"), prevented: 50000 },
     7: pending,
+    8: { ...storm, claims: 9, settled: 9 },
+    9: { ...storm, rep: -0.24 },
+    10: { ...storm, gross: 50000, days: game.p.late },
+    11: { ...storm, gross: 50000, days: game.p.late + 1 },
+    12: { ...storm, claims: 2, settled: 2, days: 4 * game.p.late },
+    13: { ...storm, claims: 2, settled: 2, days: 4 * game.p.late + 1 },
   };
   game.impact.history = [];
-  const ui = render(createElement(ImpactReview, {}));
+  const ui = render(createElement(DisasterCards));
   const cards = ui.getAllByRole("article");
   assert.deepEqual(
-    cards.map((card) => card.dataset.finish),
-    ["standard", "foil", "damaged", "damaged", "standard", "foil", "standard"],
+    cards.map((card) => card.firstElementChild?.getAttribute("data-finish")),
+    [
+      "standard",
+      "foil",
+      "damaged",
+      "damaged",
+      "standard",
+      "foil",
+      "standard",
+      "standard",
+      "standard",
+      "foil",
+      "standard",
+      "standard",
+      "damaged",
+    ],
   );
   pending.settled++;
-  ui.rerender(createElement(ImpactReview, {}));
-  assert.equal(cards[6].dataset.finish, "foil");
-  fireEvent.click(cards[6].querySelector("button")!);
-  assert.match(ui.getByRole("tooltip").textContent!, /Foil card/);
-  fireEvent.click(cards[6].querySelector("button")!);
-  fireEvent.click(cards[2].querySelector("button")!);
-  assert.match(ui.getByRole("tooltip").textContent!, /Damaged card/);
+  ui.rerender(createElement(DisasterCards));
+  assert.equal(cards[6].firstElementChild?.getAttribute("data-finish"), "foil");
   ui.unmount();
 });
 
@@ -236,7 +260,8 @@ test("first-quarter cards survive the eight-quarter trend window and reloading",
   const { render, cleanup, fireEvent } = await import("@testing-library/react");
   t.after(cleanup);
   const { game } = await import("../src/stores/game");
-  const { ImpactReview } = await import("../src/components/ImpactReview");
+  const { ImpactReview, DisasterCards } =
+    await import("../src/components/ImpactReview");
   const played = replay({
     seed: 1,
     initial: { ...defaults, samples: 100 },
@@ -248,18 +273,25 @@ test("first-quarter cards survive the eight-quarter trend window and reloading",
   const event = Object.values(first.hazards)[0];
   assert.ok(event);
   // This office-only replay has no policies. Give one disaster a prevention result.
-  event.prevented = 30000;
+  event.prevented = 50000;
   const raw = serializeGame(played);
   for (const save of [raw, "lz:" + LZ.compressToUTF16(raw)]) {
     game.impact = deserializeGame(save).impact;
-    const ui = render(createElement(ImpactReview, {}));
+    const ui = render(
+      createElement(
+        Fragment,
+        null,
+        createElement(DisasterCards),
+        createElement(ImpactReview, {}),
+      ),
+    );
     const select = ui.getByRole("combobox") as HTMLSelectElement;
     assert.equal(select.options.length, 8);
     assert.equal(select.options[7].value, "2");
     fireEvent.change(select, { target: { value: "2" } });
     const oldest = ui.getAllByRole("article").at(-1)!;
     assert.equal(ui.getAllByRole("article").length, 1);
-    assert.equal(oldest.dataset.finish, "foil");
+    assert.equal(oldest.firstElementChild?.getAttribute("data-finish"), "foil");
     assert.ok(oldest.textContent!.includes(event.name));
     assert.match(oldest.textContent!, /Q1 2025/);
     ui.unmount();

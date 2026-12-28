@@ -28,39 +28,28 @@
 .eventArt[data-kind="epidemic"] {
   --scene: right bottom;
 }
-.claimImpact {
-  display: grid;
-  grid-template-columns: clamp(510px, 51%, 625px) minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-.claimImpact .decisionTrends {
-  margin: 0;
-  min-width: 0;
-  position: sticky;
-  top: 12px;
-}
-.claimImpact .decisionTrends :is(th, td) {
-  padding-inline: 6px;
-}
-.claimImpact .quarterBars span {
-  width: 9px;
-}
-.claimImpact > :only-child {
-  grid-column: 1 / -1;
-}
-@container (width < 944px) {
-  .claimImpact {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .claimImpact .decisionTrends {
-    position: static;
-  }
-}
 .eventCollection {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 8px 4px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.eventSlot {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 198px), 1fr));
-  gap: 18px;
+  flex: none;
+  cursor: zoom-in;
+  border-radius: 8px;
+}
+.eventSlot > .eventCard {
+  zoom: 0.5;
+}
+.eventPreview {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+
+  font-variant-numeric: tabular-nums;
 }
 .eventCard {
   --foil: #c596ff;
@@ -78,7 +67,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr;
-  max-width: 264px;
+  width: 264px;
   padding: 8px 8px 0;
   border: 5px solid #090a10;
   border-radius: 15px;
@@ -122,7 +111,7 @@
   --foil: #ff9caf;
   --ink: #801d47;
 }
-.eventCard:is(:hover, :focus-within) {
+.eventPreview .eventCard {
   box-shadow:
     inset 0 0 0 1px #fff3bf,
     0 0 16px color-mix(in srgb, var(--foil) 45%, transparent);
@@ -262,7 +251,7 @@
   align-items: center;
   gap: 5px;
   margin: 0 -8px;
-  padding: 5px 30px 4px 10px;
+  padding: 5px 10px 4px;
   border-radius: 0 0 9px 9px;
   color: #f9dfa5;
   background: linear-gradient(transparent, #090a10 40%);
@@ -347,7 +336,7 @@
     100% 0 / 320% 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .eventCard[data-finish="foil"]:is(:hover, :focus-within)::after {
+  .eventPreview .eventCard[data-finish="foil"]::after {
     transition: background-position 1s ease-in-out;
     background-position: 0 0;
   }
@@ -402,44 +391,6 @@
 }
 .eventCard[data-finish="damaged"] .eventImprint {
   padding-right: 64px;
-}
-.eventCard[data-finish="damaged"] button.gameHelp {
-  padding-right: 42px;
-  z-index: 1;
-}
-.eventCard button.gameHelp {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  align-items: flex-end;
-  justify-content: flex-end;
-  padding: 4px 8px;
-  cursor: help;
-  color: #ffe4ab;
-  background: transparent;
-}
-.eventDetails {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 8px;
-}
-.eventDetails b {
-  text-align: right;
-}
-.eventDetails span {
-  grid-column: 1 / -1;
-}
-.eventCondition {
-  margin-top: 4px;
-  border-top: 1px solid var(--line);
-  padding-top: 6px;
-  color: #ffdf97;
-}
-.eventDetails strong,
-.eventDetails strong + b {
-  color: var(--gold);
 }
 .impactReview {
   container-type: inline-size;

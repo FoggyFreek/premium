@@ -1,5 +1,6 @@
 // node --import tsx scripts/rankedLab.mjs [systems|tune|final|cash|ethics|events|markets|shorts|offices|officeControl|oneOffice|treaties|bench3|bench7|bench15]
 // Run the ranked benchmarks through bench.mjs for a faster prebuilt bot.
+import { rankedBusinessReason } from "../src/config/challenges.ts";
 import { challenges, startCompany, result } from "../src/engine/campaign.ts";
 import { eventLog } from "./eventLog.mjs";
 import { tracer } from "./timeline/trace.ts";
@@ -674,6 +675,7 @@ function play(job) {
     costs,
     eligible,
     completed,
+    qualifyingBook: !rankedBusinessReason(years, policies, underwriting),
     premiumsEveryYear:
       g.reports.length === years && g.reports.every((r) => r.premium > 0),
     decisions: job.name ? { ...decisions, discoveries: g.insights } : undefined,

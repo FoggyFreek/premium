@@ -393,6 +393,18 @@ export function paperContent(g: Game) {
 }
 // A transient introduction only. The offer itself follows its usual lifecycle.
 export let opportunity = -1;
+// Each launch gets its own edition, independent of the day's read status.
+export let launchEdition:
+  { kind: "headquarters" } | { kind: "product"; line: number } | undefined;
+export function announceHeadquarters() {
+  if (parked) return;
+  launchEdition = { kind: "headquarters" };
+  update();
+}
+export function announceProduct(line: number) {
+  launchEdition = { kind: "product", line };
+  go(Screen.Country);
+}
 export function closeOpportunity(view = false) {
   const id = opportunity;
   opportunity = -1;
@@ -436,9 +448,20 @@ export function newsDue(g: Game) {
   );
 }
 export function editionDue(g: Game) {
-  return newsDue(g) || (!g.ending && g === game && opportunity >= 0);
+  return (
+    newsDue(g) ||
+    (!g.ending &&
+      g === game &&
+      (opportunity >= 0 || launchEdition !== undefined))
+  );
 }
 export function dismissPaper(paused = false) {
+  if (launchEdition) {
+    launchEdition = undefined;
+    if (paused) changeSpeed(0);
+    else update();
+    return;
+  }
   if (game.ending) {
     closingEdition = false;
     update();
@@ -605,6 +628,7 @@ function display(next: Game, at: ScreenId, history: typeof logs) {
   workloadTeams = [];
   annualReportPause = undefined;
   closingEdition = false;
+  launchEdition = undefined;
   editionMutes = mutedMessages();
   opportunity = partnerFocus = -1;
   officeFocus = -1;

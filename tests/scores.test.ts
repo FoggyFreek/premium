@@ -18,7 +18,7 @@ const score = {
   mode: "ranked",
   day: 1095,
   eligible: true,
-  policies: 10_000,
+  policies: 1_000,
   premium: 100,
   claims: 48,
   costs: 50,
@@ -222,8 +222,10 @@ test(
       { eligible: false },
       { day: 1094 },
       { policies: 0 },
-      { policies: 9_999 },
-      { policies: 10_000.5 },
+      { policies: 999 },
+      { policies: 501, premium: 750_098, investments: 100 },
+      { policies: 500, premium: 750_099 },
+      { policies: 1_000.5 },
       { costs: 52 },
       { investments: "1" },
       { investments: 1e30 },
@@ -246,11 +248,22 @@ test(
         years,
         day: years * 365,
         seed: rankedSeed(years),
-        policies: years === 3 ? 10_000 : 1,
+        policies: years === 3 ? 1_000 : 1,
         costs: 51.99,
       });
       assert.equal(response.status, 201);
     }
+    assert.equal(
+      (
+        await call({
+          ...score,
+          id: crypto.randomUUID(),
+          policies: 501,
+          premium: 750_098.01,
+        })
+      ).status,
+      201,
+    );
     const old = await call(undefined, "?years=3&version=0.1.0");
     assert.deepEqual((await old.json()).scores, []);
   },

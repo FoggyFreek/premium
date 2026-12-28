@@ -1,5 +1,5 @@
 {
-  "version": "0.88.0",
+  "version": "0.90.0",
   "rankedThreeYearCash": 4000000,
   "rankedEquityWeight": 0.39,
   "values": {
@@ -280,7 +280,7 @@
       "start": 15000,
       "min": 8000,
       "max": 30000,
-      "comment": "Annual training cost per employee skill point"
+      "comment": "Annual training cost per employee to maintain skill without HR"
     },
     "reputationFade": {
       "start": 0.02,

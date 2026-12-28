@@ -1010,7 +1010,7 @@ export const chapters: Chapter[] = [
           },
           {
             title: "Hire HR",
-            text: "One HR employee supports 20 colleagues.",
+            text: "One HR employee supports up to 10 people.",
             screen: Screen.Workforce,
             target: hireTarget("HR"),
             done: (g) => teamSize(g, "HR") >= 1,

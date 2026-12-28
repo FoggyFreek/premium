@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { RegionalPricing } from "./RegionalPricing";
 import { officeBenefits } from "../../engine/growth";
-import { dispatch } from "../../stores/game";
+import { announceHeadquarters, dispatch } from "../../stores/game";
 import { money, rounded, decimal, grouped } from "../../lib/format";
 import { world, type Game } from "../../engine/model";
 import {
@@ -215,11 +215,9 @@ export function SitePanel({
             className="primary"
             disabled={g.cash < g.p["office" + site.area]}
             onClick={() => {
-              if (
-                dispatch({ kind: "office", city: site.area }) &&
-                chooseCapital
-              )
-                onClose();
+              if (!dispatch({ kind: "office", city: site.area })) return;
+              onClose();
+              announceHeadquarters();
             }}
           >
             {tr("Open office ·")} {money(g.p["office" + site.area])}

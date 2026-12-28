@@ -185,7 +185,6 @@ export function Prevention() {
               color={tone(saved - spent)}
             />
           </div>
-          <CampaignEffectiveness edit={edit} />
           {(event || (!active.length && !scheduled.length)) && (
             <section className="box pvStart">
               <div className="pvIntro">
@@ -360,19 +359,22 @@ export function Prevention() {
           </div>
         </>
       ) : (
-        section(
-          "History",
-          all.filter((r) => r.finished),
-          true,
-        ) || (
-          <div className="box pvEmpty">
-            <History size={30} />
-            <h2>{tr("No past campaigns")}</h2>
-            <button className="secondary" onClick={() => select("Catalogue")}>
-              {tr("Browse initiatives")} <ArrowRight size={15} />
-            </button>
-          </div>
-        )
+        <>
+          <CampaignEffectiveness edit={edit} />
+          {section(
+            "History",
+            all.filter((r) => r.finished),
+            true,
+          ) || (
+            <div className="box pvEmpty">
+              <History size={30} />
+              <h2>{tr("No past campaigns")}</h2>
+              <button className="secondary" onClick={() => select("Catalogue")}>
+                {tr("Browse initiatives")} <ArrowRight size={15} />
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

@@ -1,5 +1,9 @@
 import { create, type Game } from "./model";
-import { horizons, rankedChallenge, rankedSeed } from "../config/challenges";
+import {
+  horizons,
+  rankedBusinessReason,
+  rankedSeed,
+} from "../config/challenges";
 import type { CompanyLogo } from "../config/logos";
 import { type Params, defaults, balance } from "./core";
 import { totals, capital, invested, required, ratio } from "./state";
@@ -137,13 +141,7 @@ export function result(g: Game) {
           g.reports.length !== c.years ||
           g.reports.some((r) => !(r.premium > 0))
         ? "Earn premiums every year"
-        : g.policies < rankedChallenge(c.years).minPolicies
-          ? c.years === 3
-            ? "Fewer than 10,000 active policies at finish"
-            : "No active policies at finish"
-          : !(t.underwriting > 0)
-            ? "No underwriting profit before investment returns"
-            : "";
+        : rankedBusinessReason(c.years, g.policies, t.underwriting);
   return {
     ...c,
     ...t,

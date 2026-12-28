@@ -137,7 +137,9 @@ test("campaign desk filters, previews, schedules, cancels and shows active and h
   for (let d = 0; d < 40; d++) tick(game);
   ui.rerender(createElement(Prevention));
   assert.ok(ui.getByText(/Residual benefits · 1/));
+  assert.equal(ui.queryByText("Campaign effectiveness"), null);
   click("History");
+  assert.ok(ui.getByRole("heading", { name: "Campaign effectiveness" }));
   assert.ok(ui.getByText("Completed"));
   click("Recommendations");
   assert.ok(ui.getByText(/Hire an analyst/));
@@ -166,9 +168,7 @@ test("campaign desk filters, previews, schedules, cancels and shows active and h
     ui.rerender(createElement(Prevention));
     assert.deepEqual(
       ui.getAllByRole("heading").map((h) => h.textContent),
-      game.impact.history.length
-        ? ["Campaign effectiveness", "Plan a prevention campaign"]
-        : ["Plan a prevention campaign"],
+      ["Plan a prevention campaign"],
     );
     assert.ok(ui.getByText(new RegExp(event)));
     const cards = ui.container.querySelectorAll(".pvStarters strong");

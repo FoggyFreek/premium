@@ -309,8 +309,7 @@ export function targetHit(r) {
   return (
     r.completed &&
     r.premiumsEveryYear &&
-    r.policies >= r.minPolicies &&
-    r.underwriting > 0 &&
+    r.qualifyingBook &&
     (r.target === null || r.profit >= r.target)
   );
 }

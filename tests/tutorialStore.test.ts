@@ -401,10 +401,29 @@ test("lessons run on the browser clock and leave the player's company alone", as
         }
       });
       assert.equal(store.game.ending, "Bankrupt");
+      assert.ok(document.querySelector(".coachCompare[open] .lessonChart"));
       fireEvent.click(page.getByRole("button", { name: "Try again" }));
       assert.equal(store.game.ending, "");
       assert.equal(tutorial.tutorialState().session!.state, "playing");
       assert.ok(page.getByText("Goal"));
+      click("Let’s begin");
+      act(() => {
+        store.dispatch({
+          kind: "reinsurance",
+          year: 1,
+          choice: { xl: 6, stop: 0 },
+        });
+      });
+      assert.ok(document.querySelector(".coachCompare:not([open])"));
+      act(() => {
+        tutorial.playOn();
+        for (let i = 0; i < 200 && store.speed; i++) {
+          now += 100;
+          advance();
+        }
+      });
+      assert.equal(tutorial.tutorialState().session!.state, "complete");
+      assert.ok(document.querySelector(".coachCompare[open] .lessonChart"));
       act(() => tutorial.startLesson("cover"));
       click("Let’s begin");
       click("Open Data room");

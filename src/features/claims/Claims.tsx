@@ -10,7 +10,7 @@ import { useState } from "react";
 import { InterviewDesk } from "./Interview";
 import { ArrowUpRight } from "lucide-react";
 import { Screen } from "../../lib/screens";
-import { ImpactReview } from "../../components/ImpactReview";
+import { DisasterCards, ImpactReview } from "../../components/ImpactReview";
 import { StpReview } from "../../components/StpReview";
 import {
   fraudDown,
@@ -86,6 +86,7 @@ export function Claims() {
             g.easy >= g.p.easyMonths ? "Easy target" : "Standard",
         }}
       />
+      <DisasterCards />
       <div className="split claimsControls">
         <Box title={tr("Fraud system")}>
           {paused || fraudDown(g) ? (

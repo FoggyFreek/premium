@@ -114,6 +114,16 @@ test("Dutch uses local insurance vocabulary, units and nested saved text", (t) =
     "Claimfrequentie lag in Aurel 65% hoger dan in Brennick.",
   );
   assert.equal(
+    company("Fewer than 501 active policies at finish"),
+    "Minder dan 501 actieve polissen aan het einde",
+  );
+  assert.equal(
+    company(
+      "Below 1,000 active policies, underwriting profit must exceed €750,000",
+    ),
+    "Bij minder dan 1.000 actieve polissen moet de verzekeringstechnische winst hoger zijn dan €750.000",
+  );
+  assert.equal(
     company("Fewer than 10,000 active policies at finish"),
     "Minder dan 10.000 actieve polissen aan het einde",
   );

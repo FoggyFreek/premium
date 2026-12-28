@@ -17,7 +17,7 @@ import { catalogueSize, specialist } from "./growth";
 import { economicYear, costPressure } from "./economy";
 import type { Game, Person, Product } from "./model";
 import { legalReach } from "./legal";
-import { deviceCost, excluded, perilProfile, demandFactor } from "./risk";
+import { deviceCost, excluded, perilProfile, perils, demandFactor } from "./risk";
 import { type Params, random, world, clamp } from "./core";
 import {
   employeeCapacity,
@@ -430,6 +430,11 @@ export function opportunity(g: Game, line: number, x: Product, newInArea?: numbe
   const draftPrice = x.base;
   const newSize = newBusinessSize(g, line);
   const uptake: Record<string, number> = {};
+  const perilForecast = perils[line].map((name) => ({
+    name,
+    claims: 0,
+    cost: 0,
+  }));
   const audience: { reach: number; probability: (price: number) => number }[] =
     [];
   let quotes = 0,
@@ -521,12 +526,25 @@ export function opportunity(g: Game, line: number, x: Product, newInArea?: numbe
         a.local.severity[k] *
         (effect?.severity ?? 1);
       events += rate;
-      loss +=
+      // Count only claims with a payout, under the same terms and fraud
+      // detection assumptions as the expected cost.
+      const forecast = (count: boolean) =>
         rate *
-        ((1 - fraud) * expectedLoss(terms, line, k, severity, p.sigma) +
+        ((1 - fraud) * expectedLoss(terms, line, k, severity, p.sigma, count) +
           fraud *
             (1 - detected) *
-            expectedLoss(terms, line, k, severity * p.severityFraud, p.sigma));
+            expectedLoss(
+              terms,
+              line,
+              k,
+              severity * p.severityFraud,
+              p.sigma,
+              count,
+            ));
+      const cost = forecast(false);
+      loss += cost;
+      perilForecast[k].cost += cost;
+      perilForecast[k].claims += forecast(true);
     });
     const billed = take * quote(p, terms, a) * adjust;
     premium += billed;
@@ -555,6 +573,7 @@ export function opportunity(g: Game, line: number, x: Product, newInArea?: numbe
     expectedPolicies: expected,
     expectedPremium: premium,
     expectedLoss: loss,
+    perilForecast,
     expectedDirectCosts: directCosts,
     contribution: premium - loss - directCosts,
     uptake: Object.fromEntries(

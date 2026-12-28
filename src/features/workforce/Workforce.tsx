@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Metrics, ShareBar } from "../../components/Metrics";
 import { Bell, BellOff, CircleAlert, Plus, Minus } from "lucide-react";
 import {
+  annualSkillChange,
   annualSkillLoss,
   hrSupport,
   maintenanceSetting,
@@ -9,7 +10,6 @@ import {
   trainingStep,
   onboardingDays,
   trainingRate,
-  yearlyDevelopment,
 } from "../../engine/hr";
 import {
   adviceUnits,
@@ -25,7 +25,8 @@ import { Help } from "../../components/Help";
 import { DepartmentEffects } from "./DepartmentEffects";
 import { officeBenefits } from "../../engine/growth";
 import {
-  efficiency,
+  baseEfficiency,
+  employeeCapacity,
   ictTeam,
   onMaintenance,
   satisfaction,
@@ -75,12 +76,15 @@ export function Workforce() {
     support = hrSupport(g),
     t = g.teams;
   const pay = (i: number) => annualSalary(g, i);
+  const output = t.map((team, i) =>
+    team.count ? employeeCapacity(g, i) / baseEfficiency(i) : null,
+  );
   const trainees = t.reduce(
     (sum, x, i) => sum + (trainingRate(g, i) ? x.count : 0),
     0,
   );
   const training = trainees * g.rules.training;
-  const net = yearlyDevelopment(g, support) - annualSkillLoss;
+  const net = annualSkillChange(g, support);
   const maintain = maintenanceSetting(g);
   const maintaining = onMaintenance(g);
   const department = (i: number) =>
@@ -138,6 +142,13 @@ export function Workforce() {
               "Salary / yr",
             ]}
             headerActions={{
+              Output: (
+                <Help label={tr("Output")}>
+                  {tr(
+                    "100% is standard output per employee at skill 3/5. Skill, sick leave, onboarding, staff satisfaction and systems affect output.",
+                  )}
+                </Help>
+              ),
               Workload: alertBell(
                 tr("Alert on high workload for 2 consecutive weeks"),
                 workloadAlerts,
@@ -163,7 +174,7 @@ export function Workforce() {
                         "Case hints, offers and maps",
                         "Without customer service, complaints can build up every month, even when claims are paid on time. An effective team can halve the risk of complaints about overdue claims. Staff also build reputation, lower broker fees and help direct customers renew.",
                         "Compliance checks partner invoices and sales. It reduces partner commissions, complaints about delegated sales and the risk of regulatory action.",
-                        "Each HR employee supports 20 staff. Skill and sick leave affect recruitment, retention, development and onboarding.",
+                        "Each HR employee supports up to 10 people. Skill and sick leave affect recruitment, retention, development and onboarding.",
                         "After {0} days on staff, each investment team member starts giving advice and helps make market forecasts more accurate.",
                         "Adjust sprint capacity in ICT & projects to change development speed and workload. Click Safe there to give the team time to recover.",
                         "Jurists assess liability after coverage checks. Skill improves capacity and settlement accuracy.",
@@ -228,12 +239,9 @@ export function Workforce() {
                 </td>
                 <td
                   data-label={tr("Output")}
-                  className={efficiency(g, i) < 0.9 ? "bad" : ""}
-                  title={tr(
-                    "Output per employee including systems and onboarding",
-                  )}
+                  className={(output[i] ?? 1) < 0.9 ? "bad" : ""}
                 >
-                  {Math.round(100 * efficiency(g, i))}%
+                  {output[i] === null ? "—" : decimal(100 * output[i], 0) + "%"}
                 </td>
                 <td
                   data-label={tr("Sick leave")}

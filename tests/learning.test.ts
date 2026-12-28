@@ -192,7 +192,28 @@ test("first visits can be hidden or replayed and career awards survive a new com
     ui.getByRole("button", { name: "Launch product" }),
   );
   click("Launch product");
+  assert.equal(ui.container.querySelector(".tariffSubmit"), null);
+  assert.ok(ui.getByText("Product launch"));
+  assert.ok(ui.getByText("Fair premium for cyclists and e-bike riders"));
+  assert.ok(
+    ui.getByRole("heading", {
+      name: "Aurel-based Sandbox launches their new bike and e-bike insurance",
+    }),
+  );
+  click("Close edition");
+  if (ui.queryByText("Home base")) click("Dismiss achievement");
   assert.ok(ui.getByText("Open for business"));
+  click("Products & pricing");
+  click("Launch product");
+  assert.ok(ui.getByText("Product launch"));
+  assert.ok(within(ui.getByRole("dialog")).getByText("Car"));
+  assert.ok(ui.getByText("Fair premium for drivers"));
+  assert.ok(
+    ui.getByRole("heading", {
+      name: "Aurel-based Sandbox launches their new car insurance",
+    }),
+  );
+  click("Close edition");
   click("Workforce");
   assert.equal(guide(), null);
   const first = readCareer();

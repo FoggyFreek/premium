@@ -1,5 +1,5 @@
 import balance from "../../balance.json";
-import { challenges } from "../../src/config/challenges";
+import { challenges, rankedBusinessReason } from "../../src/config/challenges";
 import type { Pending, Submission, Score } from "../../src/lib/scores";
 
 // Only the D1 operations needed here. Local development uses the same SQL.
@@ -61,7 +61,6 @@ function validate(data: unknown) {
     s.eligible !== true ||
     !s.policies ||
     !Number.isSafeInteger(s.policies) ||
-    s.policies < challenge.minPolicies ||
     typeof s.run !== "string" ||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(s.run)
   )
@@ -79,7 +78,14 @@ function validate(data: unknown) {
   )
     return;
   const underwriting = premium - claims - costs;
-  if (Math.round(underwriting * 100) <= 0) return;
+  if (
+    rankedBusinessReason(
+      challenge.years,
+      s.policies,
+      Math.round(underwriting * 100) / 100,
+    )
+  )
+    return;
   const cents = Math.round((underwriting + investments) * 100);
   return [s.id, s.version, challenge.years, nickname, company, cents, s.run];
 }

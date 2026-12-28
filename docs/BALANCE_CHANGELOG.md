@@ -1569,3 +1569,32 @@ Ran `node scripts/bench.mjs --keep --seeds 3 --only "research by settlement"` be
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | HQ only | 0.26 | 0.26 | −0.61 | −0.61 | 0/3 | 0/3 |
 | History four, research by settlement | 1.19 | 1.29 | 0.21 | 0.14 | 3/3 | 2/3 |
+
+## 0.89.0 Founder qualification
+
+At the end of year three, require 1,000 active policies and positive cumulative underwriting profit, or at least 501 active policies and more than €750,000 cumulative underwriting profit. Premiums must still be earned every year. Investment returns only affect the score.
+
+Run `node scripts/bench.mjs --keep --only liability --seeds 3` and apply both qualification rules to the same 39 rows in `reports/rank-bench3.jsonl`. This isolates eligibility from simulation changes. The campaign and API tests cover the smaller books.
+
+| Sample | Previous 10,000 minimum | New rule |
+| --- | ---: | ---: |
+| Baseline and liability strategies, three seeds | 8/39 | 8/39 |
+
+## 0.90.0 HR coverage and training
+
+Each HR employee supports 10 people including HR, down from 20. Positive net skill gains are halved at every level. Maintenance budgets and skill decline are unchanged.
+
+At €30,000 per employee per year, with constant support and room to improve, the annual rates are:
+
+| HR support | Before | After |
+| --- | ---: | ---: |
+| 0% | +1.00 | +0.50 |
+| 80% | +1.96 | +0.98 |
+| 100% | +2.20 | +1.10 |
+
+Ran `node scripts/bench.mjs --keep --seeds 3 --only "LexAid and training"` before and after both changes on the same working tree. These strategies use no training or maintenance training, so this checks for unintended changes outside accelerated growth. Amounts are medians in millions of euros.
+
+| Strategy | Net before | Net after | Underwriting before | Underwriting after | Qualified before | Qualified after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| HQ only | 0.26 | 0.26 | −0.61 | −0.61 | 0/3 | 0/3 |
+| Liability, LexAid and training | 0.14 | 0.14 | −0.32 | −0.32 | 1/3 | 1/3 |

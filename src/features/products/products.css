@@ -525,6 +525,10 @@
   background: #f2b33d12;
   box-shadow: inset 3px 0 var(--gold);
 }
+.launchResearch .forecastTotal > * {
+  color: var(--text);
+  font-weight: 700;
+}
 @container (max-width:980px) {
   .nationalMarket {
     grid-template-columns: 1fr 1fr;

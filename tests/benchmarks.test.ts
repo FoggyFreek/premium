@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prices } from "../src/engine/reinsurance";
-import { challenges } from "../src/config/challenges";
+import { challenges, rankedBusinessReason } from "../src/config/challenges";
 import { create, standard } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { economicYear } from "../src/engine/economy";
@@ -203,7 +203,7 @@ test("each term owns its reports without overwriting five-year references", () =
 
 test("Founder accepts a cent of underwriting profit, longer benchmarks keep net targets", () => {
   for (const { target, minPolicies, years } of challenges) {
-    assert.equal(minPolicies, years === 3 ? 10_000 : 1);
+    assert.equal(minPolicies, years === 3 ? 1_000 : 1);
     assert.equal(target === null, years === 3);
     const row = {
       target,
@@ -211,11 +211,25 @@ test("Founder accepts a cent of underwriting profit, longer benchmarks keep net 
       profit: target ?? -100,
       completed: true,
       premiumsEveryYear: true,
-      policies: minPolicies,
+      policies: Number(minPolicies),
       underwriting: 0.01,
       official: false,
     };
-    assert.equal(targetHit(row), true);
+    const hit = (r: typeof row) =>
+      targetHit({
+        ...r,
+        qualifyingBook: !rankedBusinessReason(
+          years,
+          r.policies,
+          r.underwriting,
+        ),
+      });
+    assert.equal(hit(row), true);
+    if (years === 3)
+      assert.equal(
+        hit({ ...row, policies: 501, underwriting: 750000.01 }),
+        true,
+      );
     for (const change of [
       ...(target === null ? [] : [{ profit: target - 1 }]),
       { completed: false },
@@ -223,6 +237,6 @@ test("Founder accepts a cent of underwriting profit, longer benchmarks keep net 
       { policies: minPolicies - 1 },
       { underwriting: 0 },
     ])
-      assert.equal(targetHit({ ...row, ...change }), false);
+      assert.equal(hit({ ...row, ...change }), false);
   }
 });

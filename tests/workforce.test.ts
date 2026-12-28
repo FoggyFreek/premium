@@ -23,6 +23,7 @@ test("workforce explains department effects and professional development on hove
   for (const [label, expected] of [
     ["recruitment and dismissal costs", /7 days.*30 days.*one-time.*payroll/],
     ["Base hiring skill", /Talent 4 across all teams/],
+    ["Output", /100%.*skill 3\/5.*sick leave/],
     ["Investment team", /After 30 days.*advice.*forecasts/],
     ["Underwriting", /reducing claim frequency by 10%/],
     [
@@ -45,11 +46,21 @@ test("workforce explains department effects and professional development on hove
       assert.doesNotMatch(effect.getAttribute("aria-label")!, /[0-9%€]/);
   }
   assert.equal(rows[4].querySelectorAll(".bad").length, 4);
+  const outputs = ui.container.querySelectorAll('td[data-label="Output"]');
+  assert.equal(outputs[4].textContent, "—");
+  assert.ok(!outputs[4].classList.contains("bad"));
   const complaints = ui.getByRole("button", { name: "About More complaints" });
   fireEvent.pointerOver(complaints, { pointerType: "mouse" });
   assert.equal(ui.getByRole("tooltip").textContent, "More complaints");
   fireEvent.pointerOut(complaints, { pointerType: "mouse" });
   fireEvent.click(ui.getByTitle("Hire for Customer service"));
+  // Skill 4 and first-day onboarding, relative to the department's own base.
+  assert.equal(outputs[4].textContent, "90%");
+  const service = store.game.teams[4];
+  service.onboarding[0] = 0;
+  service.sick = 0.1;
+  ui.rerender(createElement(Workforce));
+  assert.equal(outputs[4].textContent, "108%");
   assert.equal(rows[4].querySelectorAll(".good").length, 4);
   for (const detail of [
     "Reduces complaints",
@@ -59,6 +70,7 @@ test("workforce explains department effects and professional development on hove
   ])
     ui.getByRole("button", { name: "About " + detail });
   fireEvent.click(ui.getByTitle("Dismiss an employee from Customer service"));
+  assert.equal(outputs[4].textContent, "—");
   assert.equal(rows[4].querySelectorAll(".bad").length, 4);
   select("Legal handling");
   const legalHelp = ui.getByRole("button", { name: "About Legal handling" });

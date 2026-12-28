@@ -8,7 +8,7 @@ import { productResearch } from "../../engine/productResearch";
 import { operatingBudget } from "../../engine/review";
 import { opportunity } from "../../engine/underwriting";
 import { openingSchedule } from "./openingSchedule";
-import { money, pct, decimal, grouped } from "../../lib/format";
+import { money, pct, decimal, grouped, scoreMoney } from "../../lib/format";
 import { world } from "../../engine/model";
 import { ArrowUpRight } from "lucide-react";
 import { Help } from "../../components/Help";
@@ -39,6 +39,12 @@ export function LaunchResearch({
     line,
     g.products[line] ?? openingSchedule(g, line),
   );
+  const { expectedPolicies, expectedLoss, perilForecast } = offer;
+  const total = {
+    name: "Total",
+    claims: perilForecast.reduce((sum, p) => sum + p.claims, 0),
+    cost: expectedLoss,
+  };
   const [index, choose] = useState(0);
   const metric = focus.national[index] ?? focus.national[0];
   return (
@@ -217,34 +223,48 @@ export function LaunchResearch({
           })}
         </Comparison>
         <div className="tariffTitle">
-          <h3>{tr("Reported losses by peril")}</h3>
+          <h3>
+            {tr("Annual forecast by peril")}{" "}
+            <Help label={tr("Annual forecast by peril")}>
+              {tr(
+                "Estimates use your current or opening terms. Only claims with a payout count. Costs and claim rates are spread across all projected direct policies, including those without the cover.",
+              )}
+            </Help>
+          </h3>
           <button className="link" onClick={() => reviewClaims(line, -1)}>
             {tr("Data room ↗")}
           </button>
         </div>
-        {r.detail ? (
-          <Comparison
-            label={tr("Compare perils by")}
-            initial="Total"
-            columns={["Peril", "Reports", "Policy-years", "Total", "Average"]}
-          >
-            {focus.perils.map((p) => (
-              <ComparisonRow key={p.name}>
-                <th scope="row">{tr(p.name)}</th>
-                <td>{grouped(p.claims)}</td>
-                <td>{decimal(p.exposure, 1)}</td>
-                <td>{money(p.cost, true)}</td>
-                <td>{p.average === null ? "—" : money(p.average)}</td>
-              </ComparisonRow>
-            ))}
-          </Comparison>
-        ) : (
-          <p>
-            {tr(
-              "Reported losses are unavailable while the Data room is offline.",
-            )}
-          </p>
-        )}
+        <Comparison
+          label={tr("Compare perils by")}
+          initial="Cost / policy"
+          columns={[
+            "Peril",
+            "Claims / 100 policies",
+            "Avg claim",
+            "Cost / policy",
+            "Loss share",
+          ]}
+        >
+          {[...perilForecast, total].map((p) => (
+            <ComparisonRow
+              key={p.name}
+              className={p === total ? "forecastTotal" : undefined}
+            >
+              <th scope="row">{tr(p.name)}</th>
+              <td>
+                {expectedPolicies
+                  ? decimal((100 * p.claims) / expectedPolicies, 2)
+                  : "—"}
+              </td>
+              <td>{p.claims ? money(p.cost / p.claims) : "—"}</td>
+              <td>
+                {expectedPolicies ? scoreMoney(p.cost / expectedPolicies) : "—"}
+              </td>
+              <td>{expectedLoss ? pct((100 * p.cost) / expectedLoss) : "—"}</td>
+            </ComparisonRow>
+          ))}
+        </Comparison>
       </section>
     </div>
   );
