@@ -2,6 +2,7 @@ import { recentComplaints } from "../../engine/audit";
 import type { Game } from "../../engine/model";
 import { capital, ratio, totals } from "../../engine/state";
 import { claimsWork } from "../../engine/stp";
+import { money, pct } from "../format";
 
 // What a lesson's chart follows. `floor` marks the level that ends a company.
 // Running totals count from the start of the lesson.
@@ -11,17 +12,20 @@ export type Metric = {
   better: "high" | "low";
   floor?: number;
   total?: boolean;
+  format?: (v: number) => string;
   value: (g: Game) => number;
 };
 export const metrics = {
   combined: {
     label: "Last year’s combined ratio",
+    format: pct,
     unit: "percent",
     better: "low",
     value: (g) => g.reports.at(-1)?.combined ?? 0,
   },
   annualResult: {
     label: "Last year’s underwriting profit",
+    format: money,
     unit: "money",
     better: "high",
     value: (g) => {

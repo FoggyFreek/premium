@@ -24,7 +24,8 @@ import { disrupt } from "../../engine/systems";
 import { ratio } from "../../engine/state";
 import { ARCHITECTURE } from "../../engine/systemStatus";
 import { Screen, type ScreenId } from "../screens";
-import type { MetricId } from "./metrics";
+import { scoreMoney } from "../format";
+import { metrics, type MetricId } from "./metrics";
 import {
   City,
   Line,
@@ -70,6 +71,7 @@ export type Lesson = {
   problem?: string;
   consideration?: string;
   consequence: string;
+  consequenceArgs?: (g: Game) => string[];
   stats: MetricId[];
   steps: Step[];
   build: () => Game;
@@ -917,11 +919,11 @@ export const chapters: Chapter[] = [
         consideration:
           "Allow roughly one service employee for every 8,000 policies, with some room for sick leave.",
         consequence:
-          "Service staff help prevent new complaints. Earlier complaints still count, and customers decide at renewal whether to stay.",
+          "Answering calls helps prevent new service complaints and protects your reputation. Last year’s complaints gradually count less.",
         stats: ["complaints", "policies", "reputation"],
         build: () => {
           const g = company(
-            12,
+            15,
             City.Brennick,
             {
               Underwriting: 4,
@@ -940,7 +942,8 @@ export const chapters: Chapter[] = [
         },
         compare: {
           metric: "policies",
-          days: 300,
+          days: 150,
+          daily: true,
           without: "No customer service",
           with: "Five service employees",
         },
@@ -2141,7 +2144,8 @@ export const chapters: Chapter[] = [
         consideration:
           "Net profit includes investments. Compare earned premiums with claims and operating expenses to judge the insurance business on its own.",
         consequence:
-          "Last year’s combined ratio was about 92%. For every €100 of earned premium, about €8 was left after claims and operating costs.",
+          "Last year, claims and operating costs totalled {0} for every €100 of earned premium. A combined ratio above 100% means an underwriting loss.",
+        consequenceArgs: (g) => [scoreMoney(metrics.combined.value(g))],
         stats: ["combined", "annualResult"],
         build: () => {
           const g = company(
@@ -2164,7 +2168,7 @@ export const chapters: Chapter[] = [
         steps: [
           {
             title: "Open the statement",
-            text: "Open Combined, then select Premium, Incurred or Costs. Compare the figures and close the statement.",
+            text: "Open Combined, then select Premium, Incurred or Costs. Switch to the previous full year, compare the figures and close the statement.",
             target: ["#financials button", ".financialStat"],
             click: "#financials button",
           },
