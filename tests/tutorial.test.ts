@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import datasets from "../src/config/tutorial.json";
 import { act } from "../src/engine/actions";
+import { money, pct, scoreMoney } from "../src/lib/format";
+import { metricText } from "../src/features/learning/metricText";
 import { runTo } from "../src/lib/tutorial/scenario";
-import { lessons } from "../src/lib/tutorial/lessons";
+import { lessonById, lessons } from "../src/lib/tutorial/lessons";
 import { metric } from "../src/lib/tutorial/metrics";
 import { Screen } from "../src/lib/screens";
 import { compare, play, type Dataset } from "../src/lib/tutorial/play";
@@ -76,6 +78,40 @@ test("the price range still shows more departures than sales after a month", () 
     runTo(g, g.day + 31);
     assert.ok(g.policies < before, String(base));
   }
+});
+
+test("the books debrief uses the last full year and the report’s precision", () => {
+  const lesson = lessonById("books")!;
+  const g = lesson.build();
+  const year = g.reports.at(-1)!;
+  const costs = year.claims + year.costs;
+  assert.ok(costs > year.premium);
+  assert.deepEqual(
+    lesson.stats.map((id) => metricText(metric(id), metric(id).value(g))),
+    [pct(year.combined!), money(year.premium - costs)],
+  );
+  assert.ok(lesson.consequence.includes("{0}"));
+  assert.deepEqual(lesson.consequenceArgs!(g), [
+    scoreMoney((100 * costs) / year.premium),
+  ]);
+});
+
+test("staffing the phones improves reputation by the end of the lesson", () => {
+  const lesson = lessonById("service")!;
+  const g = lesson.build();
+  const unattended = structuredClone(g);
+  const reputation = Math.round(g.rep);
+  const complaints = metric("complaints").value;
+  const initial = complaints(g);
+  assert.ok(g.policies > 30000 && initial > 0);
+  const { finished, trace } = play(lesson, g, true);
+  assert.ok(finished);
+  assert.equal(trace.day, lesson.compare!.days);
+  runTo(unattended, g.day);
+  assert.ok(Math.round(g.rep) > reputation);
+  assert.ok(Math.round(g.rep) > Math.round(unattended.rep));
+  assert.ok(complaints(g) < initial && initial < complaints(unattended));
+  assert.ok(g.policies > unattended.policies);
 });
 
 test("every lesson can be finished with its own answers", () => {

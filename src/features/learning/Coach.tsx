@@ -389,7 +389,12 @@ export function Coach({
                   {state === "failed" && g.ending === "Licence revoked" && (
                     <p>{revocationReason(g)}</p>
                   )}
-                  <p>{tr(lesson.consequence)}</p>
+                  <p>
+                    {tr(
+                      lesson.consequence,
+                      ...(lesson.consequenceArgs?.(g) ?? []),
+                    )}
+                  </p>
                 </div>
               </div>
             </div>
