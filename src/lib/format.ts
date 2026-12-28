@@ -1,5 +1,7 @@
-import { currencyLocale, numberLocale } from "./i18n";
+import { currencyLocale, numberLocale, translator } from "./i18n";
 import { world } from "../engine/model";
+
+const tr = translator("common");
 
 export const money = (n: number, compact = false) =>
   new Intl.NumberFormat(currencyLocale(), {
@@ -10,6 +12,20 @@ export const money = (n: number, compact = false) =>
     maximumFractionDigits: compact ? 2 : 0,
     notation: compact ? "compact" : "standard",
   }).format(n);
+export function abbreviatedMoney(amount: number) {
+  if (Math.abs(amount) < 1_000) return money(amount);
+  const millions = Math.abs(amount) >= 1_000_000;
+  const value = (amount / (millions ? 1_000_000 : 1_000)).toLocaleString(
+    currencyLocale(),
+    {
+      style: "currency",
+      currency: "EUR",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    },
+  );
+  return millions ? tr("{0} million", value) : tr("{0}K", value);
+}
 // Three significant digits without a unit, for dense tables that name it in a heading.
 export const short = (n: number) =>
   new Intl.NumberFormat(numberLocale(), {

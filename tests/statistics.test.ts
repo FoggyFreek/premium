@@ -465,7 +465,11 @@ test("all seven layers have records, trends and consistent denominators across t
   );
   assert.match(
     panel.querySelector(".siteHero button")!.textContent,
-    /Open office.*€/,
+    /Open office.*€1\.2 million/,
+  );
+  assert.equal(
+    panel.querySelector(".siteHero button b")?.getAttribute("title"),
+    "€1,200,000",
   );
   assert.match(
     panel.querySelector(".officeBenefit")!.textContent,
@@ -488,6 +492,10 @@ test("all seven layers have records, trends and consistent denominators across t
   try {
     setLanguage("nl");
     panel.innerHTML = renderPanel(false, brennick);
+    assert.match(
+      panel.querySelector(".siteHero button")!.textContent,
+      /Kantoor openen.*€\s800K/,
+    );
     assert.equal(panel.querySelector(".office dd")?.textContent, "3,5 / 5");
   } finally {
     setLanguage("en");

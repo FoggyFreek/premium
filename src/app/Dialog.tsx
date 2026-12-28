@@ -61,7 +61,8 @@ export function Dialog({
   const finalScore = name === g.ending && g.campaign ? result(g) : undefined;
   if (name === "Game settings")
     return <GameSettings show={show} close={close} />;
-  if (name === "Welcome to Valdoria") return <Welcome close={close} />;
+  if (name === "Welcome to Valdoria")
+    return <Welcome capital={g.cash} close={close} />;
   return (
     <div
       className="veil"
