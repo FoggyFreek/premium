@@ -37,6 +37,7 @@ import { RunCard } from "./RunCard";
 import { target, tone, audience } from "./labels";
 import { lineIcons } from "../../components/lineIcons";
 import { Planner } from "./Planner";
+import { ProvinceEffects } from "./ProvinceEffects";
 import { CampaignEffectiveness } from "./CampaignEffectiveness";
 import { Stat } from "./Stat";
 import { CampaignOption } from "./CampaignOption";
@@ -360,6 +361,7 @@ export function Prevention() {
         </>
       ) : (
         <>
+          <ProvinceEffects g={g} />
           <CampaignEffectiveness edit={edit} />
           {section(
             "History",

@@ -1,6 +1,7 @@
 import { CampaignEffects } from "../../components/CampaignEffects";
+import { Help } from "../../components/Help";
 import { Metrics } from "../../components/Metrics";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { useGame, dispatch } from "../../stores/game";
 import { money, date, grouped, decimal } from "../../lib/format";
@@ -126,13 +127,7 @@ export function RunCard({
               ? tr("No effect after the alert ends")
               : tr("{0} week half-life", decimal(r.half, 1))}
           </p>
-          <details>
-            <summary>{tr("Reported claims")}</summary>
-            <p>
-              {tr(
-                "Reported claims in the selected audience. Book size and events can change. Estimates use the same sampled risks with and without prevention.",
-              )}
-            </p>
+          <ReportedClaims history={history}>
             <div className="statCards pvStats">
               {r.observed.map((v, i) => {
                 const span = [
@@ -160,7 +155,7 @@ export function RunCard({
                 );
               })}
             </div>
-          </details>
+          </ReportedClaims>
         </>
       )}
       {!r.finished &&
@@ -194,6 +189,33 @@ export function RunCard({
         ))}
       {r.finished && !g.ending && !x.weather && <FollowUp r={r} edit={edit} />}
     </article>
+  );
+}
+
+function ReportedClaims({
+  history,
+  children,
+}: {
+  history: boolean;
+  children: ReactNode;
+}) {
+  const title = tr("Reported claims");
+  const description = tr(
+    "Reported claims in the selected audience. Book size and events can change. Estimates use the same sampled risks with and without prevention.",
+  );
+  return history ? (
+    <>
+      <small>
+        {title} <Help label={title}>{description}</Help>
+      </small>
+      {children}
+    </>
+  ) : (
+    <details>
+      <summary>{title}</summary>
+      <p>{description}</p>
+      {children}
+    </details>
   );
 }
 

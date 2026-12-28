@@ -26,9 +26,6 @@ import {
   type Republic,
   type Site,
 } from "../../engine/republic";
-import { currentRuns } from "../../engine/prevention";
-import { AwarenessReport } from "./AwarenessReport";
-import { initiative } from "../../engine/initiatives";
 import { type Stat, type Look, known, stats, value } from "./statistics";
 import { Reading } from "./Reading";
 import type { DemographicData } from "./demographics";
@@ -190,18 +187,6 @@ export function SitePanel({
           </span>
         </p>
       )}
-      <AwarenessReport g={g} rep={rep} t={t} area={site.area} />
-      {(whole || capital) &&
-        currentRuns(g)
-          .filter((r) => r.area < 0 || r.area === site.area)
-          .map((r) => (
-            <p key={r.id} className="preventionDot">
-              {tr(r.finished ? "Fading" : "Active")} ·{" "}
-              {tr(initiative[r.key].name)} ·{" "}
-              {Math.round((100 * r.strength) / r.peak)}
-              {tr("% of peak")}
-            </p>
-          ))}
       {g.office === -1 && capital && !whole && (
         <section className="office">
           <header className="officeBenefit">
