@@ -13,6 +13,7 @@ import {
   HardHat,
   Store,
   Landmark,
+  Star,
   LockKeyhole,
   Check,
   ArrowRight,
@@ -703,7 +704,7 @@ export function Country({
                   ) : office && office.level === 1 ? (
                     <Store size={15} />
                   ) : site.id === 0 ? (
-                    "★"
+                    <Star size={15} fill="currentColor" />
                   ) : (
                     ""
                   )
