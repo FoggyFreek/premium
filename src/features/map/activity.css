@@ -1,20 +1,23 @@
 [data-activity="new"] {
-  --activity-ink: #07574c;
-  --activity-accent: #65efd0;
+  --activity-ink: #435e3d;
+  --activity-accent: #a4bd8a;
 }
 [data-activity="claim"] {
-  --activity-ink: #88380e;
-  --activity-accent: #ffcb57;
+  --activity-ink: #784817;
+  --activity-accent: #e6b65f;
 }
 [data-activity="renewal"] {
-  --activity-ink: #254c83;
-  --activity-accent: #9dcaff;
+  --activity-ink: #465e79;
+  --activity-accent: #8fb6cf;
 }
 [data-activity="lapse"] {
-  --activity-ink: #92273d;
-  --activity-accent: #ff98a2;
+  --activity-ink: #803a4d;
+  --activity-accent: #d9959b;
 }
 .activitySign {
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  paint-order: normal;
   display: grid;
   place-items: center;
   width: 1.25em;
@@ -32,6 +35,7 @@
 /* Counter the marker translation so the stacks stay above the timeline.
    The flights share this coordinate system and project their own origins. */
 .activityLayer {
+  --activity-halo: 0 0 2px #fff5dc, 0 0 4px #fff5dc, 0 0 6px #fff5dc;
   position: absolute;
   inset: 0;
   z-index: 4;
@@ -42,43 +46,82 @@
   position: absolute;
   left: var(--activity-center);
   transform: translate(-50%, -100%);
-  pointer-events: auto;
   display: grid;
-  grid-template-columns: 16em 1fr;
-  container-type: inline-size;
-  gap: 1em;
-  padding: 0.8em 1em;
-  width: min(41em, 100% - 24px);
-  border: 1px solid #756348;
-  border-radius: 8px;
-  background: #fcf3ddfa;
-  box-shadow: 0 2px 6px #372e2233;
-  color: #372e22;
+  gap: 0.6em;
+  width: min(21em, 100% - 24px);
+  color: #112638;
+  text-shadow: var(--activity-halo);
   font:
-    500 calc(12 * var(--map-unit)) / 1.2 Inter,
+    600 calc(12 * var(--map-unit)) / 1.25 Inter,
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
-.activityReport {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.45em;
+.portfolioActivity:has(.activityFilter)
+  :is(.activityReport, .activityProvince) {
+  /* Outline the lettering itself so roads and town pins still show through. */
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.5px #fff5dc;
 }
-.activityReport select {
-  color-scheme: light;
-  color: #07574c;
-  background: #fffaf0;
-  border-color: #07574c80;
-  font-weight: 600;
-  padding: 0.35em 0.5em;
+.activityReport {
+  position: absolute;
+  width: max-content;
+  max-width: 18em;
+  display: grid;
+  gap: 0.5em;
+}
+.activityReport .activityBreakdown {
+  grid-template-columns: auto auto 1fr;
+  column-gap: 0.5em;
+}
+.activityReport .activityBreakdown > span {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+.activityReport .activityBreakdown b {
+  grid-area: 1 / 2;
+}
+.activityFilter {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 16em);
+  display: flex;
+  align-items: center;
+  color: white;
+  pointer-events: auto;
+}
+.activityFilter select {
+  appearance: none;
+  width: 100%;
+  padding: 0.6em 30px;
+  border: 1px solid #495a73;
+  border-radius: 8px;
+  background: #192335;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  text-overflow: ellipsis;
   cursor: pointer;
+}
+.activityFilter select:hover {
+  border-color: var(--gold);
+}
+.activityFilter svg {
+  position: absolute;
+  pointer-events: none;
+  left: 10px;
+}
+.activityFilter svg:last-child {
+  left: auto;
+  right: 10px;
 }
 .activityMix {
   position: absolute;
   bottom: calc(100% + 6px);
-  right: 0;
-  width: min(31em, 100%);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(31em, var(--activity-space));
+  text-shadow: none;
   pointer-events: none;
   padding: 0.75em;
   background: #151e2efa;
@@ -93,6 +136,7 @@
 .activityHeading {
   display: grid;
   grid-template-columns: 1fr auto;
+  column-gap: 0.75em;
   align-items: baseline;
   padding-bottom: 0.5em;
   border-bottom: 1px solid #75634855;
@@ -107,7 +151,7 @@
 }
 .activityHeading span,
 .activitySummary span {
-  color: #645338;
+  color: inherit;
   font-size: 0.92em;
 }
 .activityHeading span:last-child {
@@ -121,6 +165,7 @@
 }
 .activitySummary {
   justify-content: space-between;
+  gap: 0.75em;
 }
 .activitySummary span {
   text-align: right;
@@ -128,7 +173,6 @@
 .activityBreakdown {
   display: grid;
   gap: 0.35em;
-  font-weight: 400;
 }
 .activityBreakdown b {
   margin-left: auto;
@@ -143,32 +187,31 @@
 .activityColumns {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  border-left: 1px solid #75634855;
-  padding-left: 0.75em;
+  gap: 4px;
 }
 .activityProvince {
+  pointer-events: auto;
+  text-shadow: inherit;
   flex-direction: column;
   gap: 0.25em;
   padding: 1.8em 0 0.15em;
-  color: #372e22;
-  font-weight: 600;
-  font-size: 0.94em;
+  color: inherit;
+  font-size: inherit;
   border-radius: 5px;
 }
 .activityProvince:is(:hover, :focus-visible, [aria-pressed="true"]) {
-  background: #07574c14;
+  text-decoration: underline;
+  text-underline-offset: 2px;
   filter: none;
-}
-.activityProvince[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px #07574c80;
 }
 .activityTrack {
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
   flex: 1;
-  width: 1.85em;
+  width: 2em;
   min-height: 7em;
+  margin-bottom: 4px;
 }
 .activityTrack[data-empty] {
   border-radius: 3px;
@@ -176,16 +219,28 @@
 }
 .activityVolume {
   flex: none;
-  line-height: 1.5;
-  font-size: 1.1em;
+  font:
+    700 1.3em/1.45 "Space Grotesk",
+    sans-serif;
 }
 .activityBar {
+  box-shadow:
+    0 0 0 1.4px #182e37,
+    0 0 0 2.5px #fff9db;
   flex: none;
   display: flex;
   flex-direction: column-reverse;
   width: 100%;
   border-radius: 3px;
   overflow: hidden;
+}
+.activityTrack[data-empty] .activityBar {
+  box-shadow: 0 0 0 1px #182e37;
+}
+.activityProvince[aria-pressed="true"] .activityBar {
+  box-shadow:
+    0 0 0 2px #112638,
+    0 0 0 4px #ffbc41;
 }
 .activityBar > span {
   container-type: size;
@@ -219,50 +274,26 @@
     max-width: none;
     transition: filter 0.15s;
   }
-  .atlas:has(.portfolioActivity) .legend {
+  .atlas:has(.activityReport) .legend {
     max-width: clamp(165px, var(--activity-room), 320px);
+    max-height: calc(100% - 132px - var(--report-height, 0px));
   }
 }
-@container (761px <= width < 1250px) {
-  .atlas[data-office-selection]:has(.portfolioActivity):has(.sitePanel)
+@container (761px <= width < 1000px) {
+  .atlas[data-office-selection]:has(.activityReport):has(.sitePanel):not(
+      :has(.mapActions)
+    )
     .legend {
-    top: 21px;
-    bottom: auto;
+    bottom: var(--above-activity);
+    max-height: max(
+      42px,
+      100% - var(--above-activity) - var(--report-height) - 32px
+    );
   }
 }
 @container (width < 1100px) or (width < 75rem) {
   .portfolioActivity {
     font-size: calc(11 * var(--map-unit));
-    padding: 0.65em;
-    gap: 0.6em;
-  }
-}
-@container (width < 500px) or (width < 34rem) {
-  .portfolioActivity {
-    width: calc(100% - 16px);
-    grid-template-columns: 1fr;
-    gap: 0.4em;
-  }
-}
-@container (width < 36em) {
-  .activityReport {
-    grid-column: 1 / -1;
-    gap: 0.35em;
-  }
-  .activityBreakdown {
-    grid-template-columns: repeat(2, 1fr);
-    column-gap: 1em;
-  }
-  .activityBreakdown > span {
-    gap: 0.3em;
-  }
-  .activityColumns {
-    grid-column: 1 / -1;
-    border: 0;
-    padding: 0;
-  }
-  .activityTrack {
-    min-height: 4em;
   }
 }
 .activityRow {

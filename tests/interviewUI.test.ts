@@ -184,6 +184,10 @@ test("the interview pauses fast play, hides the finding, and links the Board res
     target: { value: "proof" },
   });
   fireEvent.click(send);
+  assert.equal(ui.queryByRole("dialog"), null);
+  assert.equal(store.speed, 1);
+  ui.rerender(map());
+  click(/Under review/);
   assert.equal(judgement(), null);
   assert.match(ui.container.textContent!, /Review window open/);
   assert.doesNotMatch(ui.container.textContent!, /Genuine loss|Disputes Board/);
@@ -269,6 +273,9 @@ test("the interview pauses fast play, hides the finding, and links the Board res
     click(/Grant €/);
     assert.equal(judgement(), null);
     click(/Confirm grant/);
+    assert.equal(ui.queryByRole("dialog"), null);
+    ui.rerender(map());
+    click(/Read finding/);
     assert.match(judgement()!.textContent!, /Genuine claim paid/);
     assert.ok(judgement()!.textContent!.includes(label));
     assert.match(
@@ -335,9 +342,11 @@ test("the interview pauses fast play, hides the finding, and links the Board res
         target: { value: "witnessCheck" },
       });
       click(/Send refusal/);
+      assert.equal(ui.queryByRole("dialog"), null);
       store.game.day = file.reviewDay;
       update(() => resolveReview(store.game));
       ui.rerender(map());
+      click(/Read finding/);
       assert.match(judgement()!.textContent!, /Well investigated/);
       fireEvent.click(ui.getByText("Findings"));
       assert.match(
@@ -349,6 +358,8 @@ test("the interview pauses fast play, hides the finding, and links the Board res
       click(/Vereist waardebewijs/);
       click(/Toekennen €/);
       click(new RegExp(tr("Confirm grant")));
+      assert.equal(ui.queryByRole("dialog"), null);
+      update(() => store.reviewInterview(file.claim.id));
       assert.match(
         ui.container.textContent!,
         /Goed onderzocht.*\(3328\) teruggestort.*3381 ging naar de andere klant/s,

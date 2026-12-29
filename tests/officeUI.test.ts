@@ -48,15 +48,34 @@ test("Country Actions confirms a purchase and an upgrade, and Investments opens 
       .hasAttribute("disabled"),
     true,
   );
-  assert.ok(ui.getByText(/Earn another €100,000 from insurance/));
-  assert.ok(ui.getByRole("progressbar", { name: /Construction funded/ }));
-  store.dispatch({ kind: "product", line: 0, value: standard(g.p, 0) });
-  g.y.premium = 500000;
+  g.y.reserveChange = 136685;
+  g.cash = 85000;
   ui.rerender(view());
-  assert.ok(ui.getByText("Underwriting profit covers construction."));
-  click(/Build sales office/);
+  assert.ok(ui.getByText("Profit gap"));
+  assert.ok(ui.getByText("€236,685"));
+  assert.ok(ui.getByText("Cash shortfall"));
+  assert.ok(ui.getByText("€15,000"));
+  click(/About Profit gap/);
+  assert.match(
+    ui.getByRole("tooltip").textContent!,
+    /Investment gains do not count/,
+  );
+  click(/About Profit gap/);
+  assert.ok(ui.getByRole("progressbar", { name: /Construction funded/ }));
+  g.y.reserveChange = 0;
+  g.cash = cash;
+  store.dispatch({ kind: "product", line: 0, value: standard(g.p, 0) });
+  ui.rerender(view());
+  assert.equal(ui.container.querySelector("details, summary"), null);
+  assert.ok(ui.getByText("Payback"));
   assert.ok(ui.getByText("No handlers"));
   assert.ok(ui.getByRole("button", { name: /Extra claims handlers/ }));
+  g.y.premium = 500000;
+  ui.rerender(view());
+  assert.ok(ui.getByText("Reached"));
+  assert.equal(ui.queryByText("Cash shortfall"), null);
+  click(/Build sales office/);
+  assert.ok(ui.getByRole("button", { name: "Confirm €100,000" }));
   assert.equal(g.cash, cash);
   const town = republic(g.seed).sites.find(
     (s) => s.kind === "town" && s.area === 1,
@@ -85,6 +104,7 @@ test("Country Actions confirms a purchase and an upgrade, and Investments opens 
   for (let i = 0; i < 60; i++) tick(g);
   setLanguage("nl");
   ui.rerender(view());
+  assert.ok(ui.getByText("Terugverdientijd"));
   click(/Uitbouwen tot regiokantoor/);
   click(/Bevestigen/);
   assert.equal(g.offices[0].opens, 180);

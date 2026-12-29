@@ -6,7 +6,7 @@ import { schedule } from "../src/engine/coverage";
 import type { Interview } from "../src/engine/interviews";
 import { tick } from "../src/engine/tick";
 
-test("claim decisions and later findings resume their own clock speed only on close", async (t) => {
+test("final decisions auto-close and resume play, while later findings wait for dismissal", async (t) => {
   const window = createChartWindow();
   t.after(() => window.close());
   let advance!: () => void;
@@ -62,14 +62,15 @@ test("claim decisions and later findings resume their own clock speed only on cl
   store.closeInterviewFile();
   assert.equal(store.speed, 0);
   store.reviewInterview(id);
+  assert.equal(store.interviewFocus, id);
+  assert.equal(store.speed, 0);
   store.dispatch({
     kind: "assess",
     id,
     ruling: defaultRuling(coverage.assessment),
   });
   assert.ok(coverage.assessment.signed);
-  assert.equal(store.speed, 0);
-  store.closeInterviewFile();
+  assert.equal(store.interviewFocus, undefined);
   assert.equal(store.speed, 4);
   // An offer can arrive on the same day and independently block the clock.
   if (store.opportunity >= 0) store.closeOpportunity();
@@ -79,6 +80,8 @@ test("claim decisions and later findings resume their own clock speed only on cl
 
   assert.equal(arrive(coverage.reviewDay, 2), coverage);
   assert.ok(coverage.result);
+  assert.equal(store.interviewFocus, id);
+  assert.equal(store.speed, 0);
   store.closeInterviewFile();
   assert.equal(store.speed, 2);
 
@@ -87,10 +90,20 @@ test("claim decisions and later findings resume their own clock speed only on cl
     4,
   );
   assert.equal(fraud.assessment, undefined);
+  // A refusal without a citation leaves the decision open.
+  assert.equal(
+    store.dispatch({
+      kind: "decideClaim",
+      id: fraud.claim.id,
+      verdict: "reject",
+    }),
+    false,
+  );
+  assert.equal(store.interviewFocus, fraud.claim.id);
+  assert.equal(store.speed, 0);
   store.dispatch({ kind: "decideClaim", id: fraud.claim.id, verdict: "grant" });
   assert.ok(fraud.result);
-  assert.equal(store.speed, 0);
-  store.closeInterviewFile();
+  assert.equal(store.interviewFocus, undefined);
   assert.equal(store.speed, 4);
 
   store.changeSpeed(0);

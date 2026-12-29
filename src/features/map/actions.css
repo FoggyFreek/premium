@@ -84,9 +84,21 @@
 .site.city.regional i {
   background: #b6e7ff;
 }
-.actionForm summary {
-  cursor: pointer;
-  font-weight: 600;
+.officeLocation {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 15px;
+  border-bottom: 1px solid #39455b;
+  padding-bottom: 8px;
+}
+.officeDuration {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
 }
 .actionForm progress {
   width: 100%;
@@ -112,17 +124,55 @@
 }
 .actionForm dl {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
   gap: 4px;
-  padding-block: 8px;
   margin: 0;
-  border-block: 1px solid #39455b;
   font-variant-numeric: tabular-nums;
+}
+.officeCosts > div,
+.officeForecast dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+.actionForm dt,
+.officeForecast strong {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
 }
 .actionForm dd {
   text-align: right;
   margin: 0;
+}
+.actionForm dd svg {
+  vertical-align: middle;
+}
+.actionForm .officeGap {
+  color: var(--gold);
+}
+.officeForecast {
+  display: grid;
+  gap: 6px;
+  background: #ffffff08;
+  border-radius: 8px;
+  padding: 6px 10px 10px;
+}
+.officeForecast .officeReturn {
+  border-top: 1px solid #39455b;
+  padding-top: 8px;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+}
+.officeReturn dd {
+  font:
+    700 16px/1.4 "Space Grotesk",
+    sans-serif;
+  text-align: left;
+}
+.officeReturn div:last-child :is(dt, dd) {
+  justify-content: end;
+  text-align: right;
 }
 .actionForm .bad {
   color: #ffaaa1;

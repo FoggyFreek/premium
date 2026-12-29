@@ -6,6 +6,54 @@ const tr = translator("claims");
 
 // The player marks up the bill row by row. Every row offers the same
 // choices, so the controls never point at the suspicious ones.
+function BillRow({
+  assessment: d,
+  index: i,
+  value,
+  original,
+}: {
+  assessment: Assessment;
+  index: number;
+  value: number;
+  original?: boolean;
+}) {
+  const line = d.lines[i];
+  return (
+    <div className="billRow">
+      <b>
+        {d.sheet === "bill" && "#" + (i + 1) + (original ? " " : " · ")}
+        {tr(line.name)}
+      </b>
+      {line.quantity !== undefined && (
+        <span>
+          {grouped(line.quantity)} × {money(line.unit!)}
+          <small>
+            {tr("Job")} {line.job}
+          </small>
+        </span>
+      )}
+      <span className="billAmount">
+        {value !== line.filed && <del>{money(line.filed)}</del>}
+        <strong>{money(value)}</strong>
+      </span>
+    </div>
+  );
+}
+
+export function FiledItems({ assessment: d }: { assessment: Assessment }) {
+  return (
+    <div className="billSheet">
+      <ol aria-label={tr("Itemised bill")}>
+        {d.lines.map((line, i) => (
+          <li key={i}>
+            <BillRow assessment={d} index={i} value={line.filed} original />
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export function BillSheet({
   assessment: d,
   ruling: r,
@@ -46,24 +94,7 @@ export function BillSheet({
               data-marked={chosen > 0 || undefined}
               data-missed={(review && chosen !== line.answer) || undefined}
             >
-              <div className="billRow">
-                <b>
-                  {d.sheet === "bill" && "#" + (i + 1) + " · "}
-                  {tr(line.name)}
-                </b>
-                {line.quantity !== undefined && (
-                  <span>
-                    {grouped(line.quantity)} × {money(line.unit!)}
-                    <small>
-                      {tr("Job")} {line.job}
-                    </small>
-                  </span>
-                )}
-                <span className="billAmount">
-                  {value !== line.filed && <del>{money(line.filed)}</del>}
-                  <strong>{money(value)}</strong>
-                </span>
-              </div>
+              <BillRow assessment={d} index={i} value={value} />
               <div
                 className="billMarks"
                 role="group"

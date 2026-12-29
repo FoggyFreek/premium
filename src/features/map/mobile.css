@@ -156,6 +156,157 @@
 .mapYear[aria-expanded="true"] {
   color: var(--gold);
 }
+/* The activity layer cancels the map's pan. Keep the two readouts in
+   the margins and let gestures between the bars reach the terrain. */
+.atlas:has(.portfolioActivity) {
+  --product-width: min(138px, 100cqw - 269px);
+}
+.activityLayer > select {
+  position: absolute;
+  pointer-events: auto;
+  left: 8px;
+  bottom: 8px;
+  height: 44px;
+  width: var(--product-width);
+  border-radius: 8px;
+  padding-inline: 5px;
+  text-overflow: ellipsis;
+  background: #192335;
+  color: white;
+  font:
+    600 12px Inter,
+    sans-serif;
+}
+.atlas:has(.portfolioActivity) .legend {
+  display: block;
+}
+.atlas:has(.portfolioActivity) .legend:has([aria-expanded="false"]) {
+  left: calc(var(--product-width) + 13px);
+  padding: 0;
+}
+.legendTitle[aria-label] {
+  width: 42px;
+  justify-content: center;
+}
+.atlas:has(.portfolioActivity) .mapYear {
+  left: calc(var(--product-width) + 62px);
+  transform: none;
+  font-size: 13px;
+  padding-inline: 4px;
+}
+.activityLegend {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(350px, 100% - 16px);
+  color: #112638;
+  font:
+    600 12px/1.25 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--activity-halo);
+}
+.activityLegend .activitySummary {
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+.activityLegend .activityBreakdown {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  font-size: clamp(10px, 2.95cqw, 12px);
+  font-weight: 600;
+}
+.activityLegend .activityBreakdown > span {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px 5px;
+}
+.activityLegend .activityBreakdown .activityLabel {
+  flex-basis: 100%;
+  text-align: center;
+}
+.activityLegend .activityBreakdown b {
+  order: -1;
+  margin: 0;
+  text-align: center;
+  font:
+    700 16px/1 "Space Grotesk",
+    sans-serif;
+}
+.activityLegend .activitySign {
+  order: -2;
+  font-size: 14px;
+}
+.atlas .portfolioActivity {
+  left: 50%;
+  display: block;
+  width: min(232px, 100% - 16px);
+  padding: 0 0 10px;
+}
+.atlas .activityColumns {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.atlas .activityProvince {
+  min-height: 44px;
+  gap: 4px;
+  padding: 24px 0 0;
+  font-size: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.atlas .activityTrack {
+  width: 26px;
+  height: clamp(28px, 50cqh - 236px, 78px);
+  min-height: 0;
+  flex: none;
+  background: none;
+}
+.atlas .activityVolume {
+  font:
+    700 17px/1.45 "Space Grotesk",
+    sans-serif;
+}
+.atlas .activityBar .activitySign {
+  display: none;
+}
+.atlas .activityNet {
+  font-size: 14px;
+  color: #004f47;
+}
+.atlas .activityNet.loss {
+  color: #8d1737;
+}
+.atlas .mapMarkers:not(.detailed) :is(.policyBar, .policyCount) {
+  display: none;
+}
+.atlas .mapMarkers:not(.detailed):has(.activityLayer) .site.city {
+  z-index: 3;
+}
+.atlas:has(.timeline) .portfolioActivity {
+  visibility: hidden;
+}
+@container (height < 630px) {
+  .atlas:has(.portfolioActivity) .cartouche {
+    display: none;
+  }
+}
+@container (height >= 630px) and (aspect-ratio < 7 / 10) {
+  .overview .activityLegend {
+    top: 114px;
+  }
+}
+@container (width < 370px) {
+  .atlas:has(.portfolioActivity) .mapYear svg {
+    display: none;
+  }
+  .atlas:has(.portfolioActivity) .mapYear {
+    padding-inline: 7px;
+  }
+  .atlas:has(.portfolioActivity) :is(.activityLayer, .legend, .mapYear) {
+    --product-width: calc(100cqw - 237px);
+  }
+}
 .atlas .prompt {
   inset: auto 8px 62px;
   margin: auto;
@@ -391,5 +542,82 @@
   }
   .atlas .prompt h2 {
     font-size: 12px;
+  }
+}
+
+/* Short phones fit the totals beside their stacks, leaving the pins clear. */
+@container (height < 490px) and (width <= 490px) {
+  .activityLegend {
+    top: 54px;
+  }
+  .activityLegend .activitySummary {
+    margin-bottom: 2px;
+  }
+  .atlas .portfolioActivity {
+    padding-bottom: 0;
+  }
+  .atlas .activityProvince {
+    padding-top: 0;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .atlas .activityTrack {
+    position: relative;
+    margin-right: 32px;
+    width: 16px;
+    height: clamp(20px, 30cqh - 92px, 40px);
+  }
+  .atlas .activityVolume {
+    position: absolute;
+    left: calc(100% + 5px);
+    bottom: 0;
+    font-size: 14px;
+  }
+  .atlas .activityProvince .activityNet {
+    display: none;
+  }
+}
+@container (height < 440px) and (width > 490px) {
+  .atlas .portfolioActivity {
+    left: auto;
+    right: 8px;
+    transform: translateY(-100%);
+    width: clamp(176px, 24cqw, 196px);
+    padding: 0;
+  }
+  .atlas .activityProvince {
+    padding-top: 18px;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .activityName {
+    text-transform: uppercase;
+  }
+  .activityName span {
+    display: none;
+  }
+  .atlas .activityColumns {
+    gap: 0;
+  }
+  .atlas .activityTrack {
+    height: clamp(20px, 100cqh - 235px, 58px);
+    width: 20px;
+  }
+  .atlas .activityVolume,
+  .atlas .activityProvince .activityNet {
+    font-size: 13px;
+  }
+  .activityLegend {
+    top: 5px;
+    left: auto;
+    right: 102px;
+    transform: none;
+    width: min(320px, 100% - 260px);
+  }
+  .activityLegend .activitySummary {
+    margin-bottom: 3px;
+  }
+  .activityLegend .activityBreakdown {
+    font-size: 10px;
   }
 }

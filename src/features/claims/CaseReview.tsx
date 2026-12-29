@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import {
   ArrowRight,
   ChevronDown,
@@ -184,16 +184,21 @@ export function CaseReview({
   breakdown,
   findings,
   compare,
+  bodyRef,
   children,
 }: {
   file: Interview;
   breakdown?: ReactNode;
   findings: ReactNode;
   compare?: boolean;
+  bodyRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
   const body = (
-    <div className={compare ? "caseBody caseCompare" : "caseBody"}>
+    <div
+      ref={bodyRef}
+      className={compare ? "caseBody caseCompare" : "caseBody"}
+    >
       {children}
     </div>
   );

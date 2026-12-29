@@ -24,7 +24,7 @@ import {
   type Judgement,
 } from "../../engine/interviewImpact";
 import { Screen } from "../../lib/screens";
-import { Dossier, FileNote, type DossierTab } from "./Dossier";
+import { Dossier, FileNote } from "./Dossier";
 import {
   availableQuestions,
   boardFine,
@@ -46,6 +46,7 @@ import {
   useGame,
 } from "../../stores/game";
 import { translator } from "../../lib/i18n";
+import { CaseSheet, MobileCaseHead, useCaseView } from "./MobileCase";
 import { ExtraTurn } from "./ExtraTurn";
 import { StreakNote } from "./StreakNote";
 
@@ -388,13 +389,17 @@ function InterviewFile({ file: c }: { file: Interview }) {
   const questions = availableQuestions(c).filter(
     (item) => !started || !recordStart(item),
   );
-  const [tab, showTab] = useState<DossierTab>(
-    transcript.length ? "evidence" : "form",
-  );
   const active = !c.refusal && !c.result && !g.ending;
+  const controls = useCaseView(c, active);
+  const { mobile, deciding, tab, selectTab } = controls;
   const judgement = caseJudgement(c);
   const options = refusalReasons(c);
   const remaining = turnsLeft(c);
+  const guidance = tr(
+    c.questions.some(recordStart)
+      ? "Checking each record costs one turn. You can reopen Evidence and Cover for free."
+      : "Customers can lie, records can’t. Each step costs one turn. Small talk shows how this customer normally answers and opens both records after your next question. A change in manner may be a lie or just nerves.",
+  );
   useEffect(() => {
     if (active || interviewFocus === id)
       ref.current?.scrollIntoView?.({ block: "start" });
@@ -402,35 +407,47 @@ function InterviewFile({ file: c }: { file: Interview }) {
   return (
     <article
       className="caseFile"
+      data-mobile-case={mobile ? controls.view : undefined}
       ref={ref}
       aria-label={tr("Claim interview #{0}", id)}
     >
-      <div className="caseHead">
-        <div>
-          <small>
-            {tr(c.illustration === "bear" && "Rare event · ")}
-            {tr("Claim #")}
-            {id} · {date(q.day - 1)} · {tr(c.town)}
-          </small>
-          <h2>{tr(c.title)}</h2>
-        </div>
-        {active && <ReputationStakes file={c} />}
-        {!c.result && (
+      {mobile ? (
+        <MobileCaseHead file={c} />
+      ) : (
+        <div className="caseHead">
           <div>
-            <small>{tr("Claim amount")}</small>
-            <h2>{money(q.amount)}</h2>
+            <small>
+              {tr(c.illustration === "bear" && "Rare event · ")}
+              {tr("Claim #")}
+              {id} · {date(q.day - 1)} · {tr(c.town)}
+            </small>
+            <h2>{tr(c.title)}</h2>
           </div>
-        )}
-      </div>
+          {active && <ReputationStakes file={c} />}
+          {!c.result && (
+            <div>
+              <small>{tr("Claim amount")}</small>
+              <h2>{money(q.amount)}</h2>
+            </div>
+          )}
+        </div>
+      )}
       <CaseReview
+        bodyRef={controls.body}
         file={c}
-        compare={tab === "evidence" && active && !remaining}
+        compare={!mobile && tab === "evidence" && active && !remaining}
         findings={
           judgement && <InterviewFindings file={c} judgement={judgement} />
         }
       >
         <div className="caseIntake">
-          <Dossier file={c} transcript={transcript} tab={tab} show={showTab} />
+          <Dossier
+            file={c}
+            transcript={transcript}
+            tab={tab}
+            show={selectTab}
+            mobile={mobile}
+          />
           <div className="caseTerms">
             {tab === "evidence" && <FileNote file={c} />}
             {c.event && <p className="amber">{tr(c.event)}</p>}
@@ -471,11 +488,7 @@ function InterviewFile({ file: c }: { file: Interview }) {
               <p>
                 {remaining ? (
                   <>
-                    {tr(
-                      c.questions.some(recordStart)
-                        ? "Checking each record costs one turn. You can reopen Evidence and Cover for free."
-                        : "Customers can lie, records can’t. Each step costs one turn. Small talk shows how this customer normally answers and opens both records after your next question. A change in manner may be a lie or just nerves.",
-                    )}
+                    {guidance}
                     {tr(
                       x.proof &&
                         !c.asked.includes("proof") &&
@@ -486,36 +499,38 @@ function InterviewFile({ file: c }: { file: Interview }) {
                   tr("Compare the answers with the evidence before deciding.")
                 )}
               </p>
-              {questions.map((item) => (
-                <button
-                  className={"caseQuestion" + (item.after ? " follow" : "")}
-                  key={item.id}
-                  disabled={!!choice}
-                  onClick={() => {
-                    dispatch({ kind: "askClaim", id, question: item.id });
-                    showTab("evidence");
-                  }}
-                >
-                  <span>
-                    {item.after && (
-                      <small>
-                        {tr("Follow up ·")} {tr(item.source)}
-                      </small>
+              {!mobile &&
+                questions.map((item) => (
+                  <button
+                    className={"caseQuestion" + (item.after ? " follow" : "")}
+                    key={item.id}
+                    disabled={!!choice}
+                    onClick={() => controls.ask(item)}
+                  >
+                    <span>
+                      {item.after && (
+                        <small>
+                          {tr("Follow up ·")} {tr(item.source)}
+                        </small>
+                      )}
+                      {item.id === "proof" && (
+                        <small>
+                          {tr(
+                            x.proof
+                              ? "Required proof of value"
+                              : "Proof of value",
+                          )}
+                        </small>
+                      )}
+                      {tr(item.prompt)}
+                    </span>
+                    {item.after ? (
+                      <Search size={16} />
+                    ) : (
+                      <ArrowRight size={16} />
                     )}
-                    {item.id === "proof" && (
-                      <small>
-                        {tr(
-                          x.proof
-                            ? "Required proof of value"
-                            : "Proof of value",
-                        )}
-                      </small>
-                    )}
-                    {tr(item.prompt)}
-                  </span>
-                  {item.after ? <Search size={16} /> : <ArrowRight size={16} />}
-                </button>
-              ))}
+                  </button>
+                ))}
             </>
           )}
           {c.refusal && (
@@ -535,93 +550,113 @@ function InterviewFile({ file: c }: { file: Interview }) {
           )}
         </div>
       </CaseReview>
-      {active && (
-        <div className="caseDecision">
-          {choice === "reject" && (
-            <>
-              <label>
-                {tr("Reason for refusal")}
-                <select
-                  aria-label={tr("Reason for refusal")}
-                  value={citation}
-                  onChange={(e) => cite(e.target.value)}
-                >
-                  <option value="">{tr("Select evidence…")}</option>
-                  {options.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {tr(o.label)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+      {mobile && active && !deciding && !choice ? (
+        <CaseSheet
+          file={c}
+          controls={controls}
+          questions={questions}
+          help={guidance}
+        />
+      ) : (
+        active && (
+          <div className="caseDecision">
+            {choice === "reject" && (
+              <>
+                <label>
+                  {tr("Reason for refusal")}
+                  <select
+                    aria-label={tr("Reason for refusal")}
+                    value={citation}
+                    onChange={(e) => cite(e.target.value)}
+                  >
+                    <option value="">{tr("Select evidence…")}</option>
+                    {options.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {tr(o.label)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p>
+                  {tr(
+                    "The customer can appeal within 14–21 days. An overturned refusal costs {0} plus a {1} fine and reputation damage.",
+                    money(q.amount),
+                    money(boardFine(q)),
+                  )}
+                  {tr(
+                    c.conclusion &&
+                      " A wrongful refusal makes customers on this product less likely to renew for a year.",
+                  )}
+                </p>
+              </>
+            )}
+            {choice === "grant" && (
               <p>
                 {tr(
-                  "The customer can appeal within 14–21 days. An overturned refusal costs {0} plus a {1} fine and reputation damage.",
+                  "Pay {0} now and close this claim? This decision is final.",
                   money(q.amount),
-                  money(boardFine(q)),
                 )}
                 {tr(
                   c.conclusion &&
-                    " A wrongful refusal makes customers on this product less likely to renew for a year.",
+                    " Paying a fraudulent claim makes your automatic checks less likely to flag fraud on this product for a year.",
                 )}
               </p>
-            </>
-          )}
-          {choice === "grant" && (
-            <p>
-              {tr(
-                "Pay {0} now and close this claim? This decision is final.",
-                money(q.amount),
-              )}
-              {tr(
-                c.conclusion &&
-                  " Paying a fraudulent claim makes your automatic checks less likely to flag fraud on this product for a year.",
-              )}
-            </p>
-          )}
-          <div className="actions">
-            {choice ? (
-              <>
-                <button
-                  className="secondary"
-                  onClick={() => {
-                    choose(undefined);
-                    cite("");
-                  }}
-                >
-                  {tr("Back")}
-                </button>
-                <button
-                  className={choice === "grant" ? "primary" : "danger"}
-                  disabled={choice === "reject" && !citation}
-                  onClick={() =>
-                    dispatch({
-                      kind: "decideClaim",
-                      id,
-                      verdict: choice,
-                      ...(choice === "reject" && { citation }),
-                    })
-                  }
-                >
-                  {tr(choice === "grant" ? "Confirm grant" : "Send refusal")}
-                </button>
-              </>
-            ) : (
-              <>
-                <b aria-live="polite">
-                  {remaining} {tr("of")} {turnLimit(c)} {tr("left")}
-                </b>
-                <ExtraTurn file={c} />
-                <button className="danger" onClick={() => choose("reject")}>
-                  {tr("Reject")}
-                </button>
-                <button className="primary" onClick={() => choose("grant")}>
-                  {tr("Grant")} {money(q.amount)}
-                </button>
-              </>
             )}
+            <div className="actions">
+              {choice ? (
+                <>
+                  <button
+                    className="secondary"
+                    onClick={() => {
+                      choose(undefined);
+                      cite("");
+                    }}
+                  >
+                    {tr("Back")}
+                  </button>
+                  <button
+                    className={choice === "grant" ? "primary" : "danger"}
+                    disabled={choice === "reject" && !citation}
+                    onClick={() =>
+                      dispatch({
+                        kind: "decideClaim",
+                        id,
+                        verdict: choice,
+                        ...(choice === "reject" && { citation }),
+                      })
+                    }
+                  >
+                    {tr(choice === "grant" ? "Confirm grant" : "Send refusal")}
+                  </button>
+                </>
+              ) : (
+                <>
+                  {mobile ? (
+                    <button
+                      className="secondary"
+                      onClick={() => controls.setView("file")}
+                    >
+                      {tr("Back")}
+                    </button>
+                  ) : (
+                    <>
+                      <b aria-live="polite">
+                        {remaining} {tr("of")} {turnLimit(c)} {tr("left")}
+                      </b>
+                      <ExtraTurn file={c} />
+                    </>
+                  )}
+                  <button className="danger" onClick={() => choose("reject")}>
+                    {tr("Reject")}
+                  </button>
+                  <button className="primary" onClick={() => choose("grant")}>
+                    {tr("Grant")} {money(q.amount)}
+                  </button>
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )
       )}
     </article>
   );

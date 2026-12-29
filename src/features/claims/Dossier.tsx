@@ -270,11 +270,13 @@ export function Dossier({
   transcript,
   tab,
   show,
+  mobile,
 }: {
   file: Interview;
   transcript: Question[];
   tab: DossierTab;
   show: (tab: DossierTab) => void;
+  mobile?: boolean;
 }) {
   const q = c.claim;
   return (
@@ -282,23 +284,31 @@ export function Dossier({
       <div className="dossierTabs">
         <button aria-pressed={tab === "form"} onClick={() => show("form")}>
           <FileText size={15} />
-          {tr("Claim form")}
+          {tr(mobile ? "Form" : "Claim form")}
         </button>
         <button
           aria-pressed={tab === "evidence"}
           onClick={() => show("evidence")}
         >
           <Paperclip size={15} />
-          {tr("Evidence ·")} {transcript.length}
+          {mobile ? (
+            <>
+              {tr("Evidence")} <span>{transcript.length}</span>
+            </>
+          ) : (
+            <>
+              {tr("Evidence ·")} {transcript.length}
+            </>
+          )}
         </button>
-        {!c.assessment && (
+        {(mobile || !c.assessment) && (
           <button aria-pressed={tab === "cover"} onClick={() => show("cover")}>
             <ShieldCheck size={15} />
-            {tr("Cover")}
+            {tr(mobile ? "Policy" : "Cover")}
           </button>
         )}
       </div>
-      {tab === "cover" && <InterviewCover file={c} />}
+      {tab === "cover" && !c.assessment && <InterviewCover file={c} />}
       {tab === "form" && (
         <section className="claimPaper" aria-label={tr("Submitted claim")}>
           <div className="documentHeading">
@@ -309,7 +319,9 @@ export function Dossier({
             <span>{date(q.day - 1)}</span>
           </div>
           <h3>
-            {tr(world.lines[q.line])} · {tr(perils[q.line][q.peril!])}
+            {tr(world.lines[q.line])}
+            {mobile ? " / " : " · "}
+            {tr(perils[q.line][q.peril!])}
           </h3>
           <blockquote>“{tr(c.statement)}”</blockquote>
         </section>

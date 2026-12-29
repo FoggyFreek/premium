@@ -2,6 +2,7 @@
 @import "../../features/company/mobile.css";
 @import "../../features/map/mobile.css";
 @import "./mobilePanels.css";
+@import "../../features/claims/mobile.css";
 @import "../../features/products/mobile.css";
 
 #root {
@@ -133,14 +134,24 @@ footer > button:last-child {
   width: 44px;
   height: 100%;
 }
+.routineRequest {
+  bottom: auto;
+}
 .routineRequest > button {
   min-height: 34px;
+  padding: 6px 10px;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
   background: #403225;
   color: var(--gold);
+  font-weight: inherit;
+  box-shadow: none;
+  animation: none;
 }
 .routineRequest > button span {
   display: inline;
   max-width: 32vw;
+  color: var(--text);
 }
 .routineRequest .decisions {
   position: fixed;

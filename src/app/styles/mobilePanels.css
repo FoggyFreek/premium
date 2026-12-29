@@ -90,8 +90,17 @@
   font-size: 16px;
   max-width: 100%;
 }
+/* Keep native track fills and leave the invisible chart scrubber alone. */
+input[type="range"]:not(.economyPlot input) {
+  min-height: 36px;
+}
+input[type="range"]:not(.economyPlot input)::-webkit-slider-thumb {
+  transform: scale(1.6);
+}
+input[type="range"]:not(.economyPlot input)::-moz-range-thumb {
+  transform: scale(1.6);
+}
 .page .sliderRow input[type="range"] {
-  height: 36px;
   width: 100%;
 }
 .page .sliderRow b {
@@ -660,9 +669,6 @@ td[data-label]:before {
 }
 .partnerDeal .actions button {
   flex-basis: 100%;
-}
-.dealQuote input[type="range"] {
-  min-height: 36px;
 }
 
 /* Reports, filters and development projects. */

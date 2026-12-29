@@ -403,6 +403,13 @@ export function Country({
     !g.products.some(Boolean) &&
     !g.offers.some((offer) => offer.state === "signed");
   const showActivity = !!policies && !background;
+  const overlayCount = extras.filter((x) => look.extra[x.id]).length;
+  const policyLabel =
+    phone &&
+    showActivity &&
+    !demographics &&
+    statNow === "population" &&
+    overlayCount === 1;
   const compactKey = actions || preview;
   const statsHidden = actions && !phone && hideStats;
   // A new selection starts at the photo and needs its own panel resize observer.
@@ -644,6 +651,7 @@ export function Country({
             sites={rep.sites}
             line={policyLine}
             setLine={setPolicyLine}
+            phone={phone}
           />
         )}
         {rep.sites.map((site) => {
@@ -820,10 +828,14 @@ export function Country({
             aria-expanded={open}
           >
             <Layers size={17} />
-            {tr(demographics ? "Layers" : statLabel(statNow))}
-            {extras.filter((x) => look.extra[x.id]).length
-              ? " + " + extras.filter((x) => look.extra[x.id]).length
-              : ""}
+            {tr(
+              policyLabel
+                ? "Your policies"
+                : demographics
+                  ? "Layers"
+                  : statLabel(statNow),
+            )}
+            {!policyLabel && overlayCount > 0 && " + " + overlayCount}
             <ChevronDown size={16} />
           </button>
         </section>

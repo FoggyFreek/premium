@@ -211,7 +211,9 @@ Customers can lie. Records can’t. Many fraudsters give one false answer, and t
 
 The **Claim form** gives the customer’s account in their own words. Read the file note below it for context. Each question adds one item to **Evidence**, with the newest first. Compare the customer’s replies with independent records and proof of value. Select an illustration to inspect it. Reviewing evidence uses no turns. Use the record’s labels for exact times, amounts and identifiers. A receipt proves the value of the loss. You still need to connect the incident to this particular customer.
 
-In the separate fraud interview, **Grant** pays the claim immediately. **Reject** requires a reason from the file. The money stays reserved for 14–21 days without overdue charges. A wrongly refused customer may appeal to the Valdoria Disputes Board. An overturned decision costs the full payment, a 50% fine and reputation. Even an unchallenged wrongful refusal brings a complaint. Resume time after answering. Reopen earlier interviews from **Interview files** or **Live news**.
+In the separate fraud interview, **Grant** pays the claim immediately. **Reject** requires a reason from the file. The money stays reserved for 14–21 days without overdue charges. A wrongly refused customer may appeal to the Valdoria Disputes Board. An overturned decision costs the full payment, a 50% fine and reputation. Even an unchallenged wrongful refusal brings a complaint.
+
+Signing a settlement, confirming a grant or sending a refusal closes the window. Play resumes at the previous speed unless something else is keeping the game paused. Reopen earlier interviews from **Interview files** or **Live news**.
 
 **Active claim decisions** shows how closed files affect this product for 365 days. Changes are in percentage points, subject to normal limits and pricing adjustments.
 

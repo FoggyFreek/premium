@@ -1,0 +1,399 @@
+/* Active and pending files. The dossier and the question list scroll independently. */
+.caseModal[open]:has([data-mobile-case]) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+.caseModal:has([data-mobile-case]) .caseClose {
+  position: absolute;
+  right: 12px;
+  margin: 0;
+}
+.caseModal:has([data-mobile-case]) .coachHint {
+  max-height: 22dvh;
+  overflow: auto;
+}
+[data-mobile-case] {
+  --inset: clamp(10px, 3.6vw, 16px);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: #192335;
+  border: none;
+  border-radius: 0;
+}
+.mobileCaseHead {
+  background: linear-gradient(#243149, #1b273c);
+  padding: 15px var(--inset) 12px;
+  border-bottom: 1px solid #43536e;
+}
+.mobileCaseHead small,
+.caseSheet small {
+  color: #aec2da;
+  letter-spacing: 0.8px;
+}
+.caseMeta {
+  --space: 9px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px calc(2 * var(--space));
+  overflow: hidden;
+  padding-right: 45px;
+}
+.caseMeta span + span {
+  position: relative;
+}
+/* Clip the divider when a long place name or date starts a new line. */
+.caseMeta span + span::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(-1 * var(--space));
+  border-left: 1px solid #586783;
+}
+.caseMeta span:last-child {
+  white-space: nowrap;
+}
+.mobileCaseHead h2 {
+  margin: 5px 44px 12px 0;
+  line-height: 1.2;
+}
+.caseStats {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-top: 1px solid #3c4b65;
+  padding-top: 10px;
+}
+.caseStats strong {
+  display: block;
+  color: var(--gold);
+  font-size: 20px;
+}
+[data-mobile-case="review"] .caseStats {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.caseStats .casePaid strong {
+  color: var(--text);
+}
+.casePending {
+  text-align: right;
+}
+.casePending b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  color: #b6d6ff;
+}
+.caseStats .caseReputation {
+  margin: 0;
+}
+.caseStats .caseReputation small {
+  gap: 0;
+}
+.caseStats .gameHelp {
+  margin: -10px 0;
+}
+.caseStats .caseReputation > div {
+  margin-top: 3px;
+  font-size: 16px;
+}
+.caseTurns {
+  text-align: right;
+}
+.caseTurns b {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 5px;
+  font-size: 14px;
+}
+.caseTurns i {
+  width: 7px;
+  height: 13px;
+  border-radius: 2px;
+  background: #455775;
+  transform: skew(-10deg);
+}
+.caseTurns i.available {
+  background: var(--gold);
+}
+.caseTurns i:last-child {
+  margin-right: 3px;
+}
+
+[data-mobile-case] .caseBody {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+[data-mobile-case] :is(.caseIntake, .caseDialogue) {
+  padding: var(--inset);
+  border: none;
+}
+.assessment[data-mobile-case="decision"] .caseIntake,
+.assessment:is([data-mobile-case="questions"], [data-mobile-case="file"])
+  .caseDialogue {
+  display: none;
+}
+[data-mobile-case] .caseIntake .dossierTabs button {
+  min-height: 44px;
+  flex-direction: row;
+  font-size: 12px;
+  gap: 4px;
+}
+[data-mobile-case] .dossierTabs span {
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: #111c3129;
+  font-size: 11px;
+}
+[data-mobile-case] .claimPaper {
+  line-height: 1.4;
+  padding: 15px;
+}
+[data-mobile-case] .claimPaper blockquote {
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.caseSheet {
+  display: flex;
+  flex-direction: column;
+  max-height: min(42dvh, 52%);
+  background: #202d44;
+  box-shadow: 0 -16px 30px -6px #0a111edb;
+  border: 1px solid #455674;
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  padding: 8px calc(var(--inset) - 1px) 10px;
+  z-index: 1;
+}
+.caseSheet::before,
+.caseBar:has([aria-expanded="false"])::before {
+  content: "";
+  width: 38px;
+  height: 4px;
+  border-radius: 4px;
+  background: #697991;
+  margin: 0 auto 2px;
+  flex: none;
+}
+.caseBar:has([aria-expanded="false"]) {
+  touch-action: pan-x pinch-zoom;
+  padding-top: 6px;
+  row-gap: 5px;
+}
+.caseBar::before {
+  grid-column: 1 / -1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .caseSheet {
+    margin-bottom: calc(0px - var(--pull, 0px));
+    transition:
+      translate 160ms ease-out,
+      margin-bottom 75ms ease-out;
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+}
+.sheetHeading {
+  touch-action: pan-x pinch-zoom;
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.sheetHeading button:first-child {
+  flex: 1;
+  min-height: 42px;
+  font:
+    bold 17px "Space Grotesk",
+    sans-serif;
+  text-align: left;
+  gap: 8px;
+}
+.sheetHeading button:first-child svg:first-child {
+  color: var(--gold);
+}
+.sheetHeading button:first-child svg:last-child {
+  margin-left: auto;
+}
+.sheetQuestions {
+  overflow: auto;
+  overscroll-behavior: none;
+  scrollbar-width: thin;
+  scrollbar-color: #5b6c84 transparent;
+}
+.sheetQuestions > * + * {
+  margin-top: 7px;
+}
+.caseSheet .caseQuestion {
+  gap: 10px;
+  padding: 10px 12px;
+  background: #2c3c56;
+  border: 1px solid #415473;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  font-weight: 600;
+  scroll-margin: 0;
+}
+.caseSheet .caseQuestion:first-child {
+  margin: 0;
+}
+.caseSheet .caseQuestion + .caseQuestion {
+  margin-top: 7px;
+}
+.caseSheet .caseQuestion:focus-visible {
+  outline-offset: -3px;
+}
+[data-mobile-case] .billMarks button {
+  min-height: 44px;
+}
+.caseSheet .caseQuestion svg:first-child {
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 8px;
+  background: #1b2b44;
+  color: #afcdf3;
+}
+.caseSheet .caseQuestion span {
+  flex: 1;
+}
+.caseSheet .caseQuestion small {
+  text-align: left;
+  margin: 0 0 3px;
+  color: #aec2da;
+  letter-spacing: 0.6px;
+}
+.caseSheet .follow svg:first-child {
+  background: #4f422a;
+}
+.caseSheet .follow :is(small, svg:first-child) {
+  color: var(--gold);
+}
+.caseSheet .extraTurn {
+  width: 100%;
+  min-height: 44px;
+}
+.caseBar,
+[data-mobile-case] .caseDecision {
+  padding: 10px var(--inset) max(env(safe-area-inset-bottom), 12px);
+  border-top: 1px solid #3c4b65;
+  background: #151f31;
+  z-index: 1;
+}
+.caseBar {
+  display: grid;
+  grid-template-columns: 0.9fr 1fr;
+  align-items: center;
+  gap: 9px;
+}
+.caseBar button {
+  gap: 6px;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 6px;
+}
+.caseBar .secondary {
+  color: var(--gold);
+  background: #342f2a;
+  border-color: #81653a;
+}
+.caseModal [data-mobile-case] .caseDecision {
+  max-height: 60%;
+  overflow: auto;
+}
+[data-mobile-case] .caseDecision .actions > button {
+  flex: 1 1 auto;
+  padding: 8px;
+}
+[data-mobile-case] .caseDecision .actions > .secondary {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 359px), (max-height: 680px) {
+  .mobileCaseHead {
+    padding-block: 9px;
+  }
+  .mobileCaseHead h2 {
+    margin-block: 3px 7px;
+    font-size: 18px;
+  }
+  .caseStats {
+    padding-top: 5px;
+  }
+  .caseStats strong {
+    font-size: 17px;
+  }
+  .caseStats .caseReputation > div {
+    font-size: 14px;
+  }
+  .caseMeta {
+    --space: 5px;
+  }
+  [data-mobile-case] .dossierTabs svg {
+    display: none;
+  }
+  .sheetHeading button:first-child {
+    font-size: 15px;
+  }
+  .caseSheet .caseQuestion {
+    padding: 8px;
+  }
+  .caseSheet {
+    max-height: 41dvh;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  [data-mobile-case] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .mobileCaseHead {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12px;
+    padding-right: 64px;
+  }
+  .mobileCaseHead h2,
+  .caseMeta {
+    padding: 0;
+    margin: 0;
+  }
+  .caseStats {
+    grid-area: 1 / 2 / 3;
+    border: 0;
+    padding: 0;
+    align-self: center;
+  }
+  [data-mobile-case] .caseBody {
+    grid-area: 2 / 1 / 4;
+  }
+  [data-mobile-case]:not(:has(.caseSheet)) .caseBody {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .caseSheet {
+    max-height: none;
+    box-shadow: none;
+    margin-bottom: 0;
+    translate: 0 var(--pull, 0px);
+  }
+  .caseBar,
+  .caseModal [data-mobile-case] .caseDecision {
+    grid-column: 1/-1;
+    max-height: 44dvh;
+  }
+  .caseSheet + .caseBar {
+    grid-column: 2;
+  }
+}

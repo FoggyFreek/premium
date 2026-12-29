@@ -664,11 +664,17 @@ export function dispatch(a: Action): boolean {
   )
     dispatch({ kind: "readPaper" });
   awards("action", launchLine);
-  if (a.kind === "decideClaim" || a.kind === "assess") interviewFocus = a.id;
   if (accepted && a.kind === "office") speed = 1;
-  // Keep the trading day open for follow-up orders until the player resumes.
-  if (speed && before !== investmentValue(a)) changeSpeed(0);
-  else update();
+  if (
+    accepted &&
+    (a.kind === "decideClaim" || a.kind === "assess") &&
+    interviewFocus === a.id
+  ) {
+    closeInterviewFile();
+  } else if (speed && before !== investmentValue(a)) {
+    // Keep the trading day open for follow-up orders until the player resumes.
+    changeSpeed(0);
+  } else update();
   scheduleSave();
   return accepted;
 }

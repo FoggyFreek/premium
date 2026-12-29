@@ -58,13 +58,15 @@ export function watchPortfolioActivity(atlas: HTMLElement, phone: boolean) {
   const timeline = atlas.querySelector<HTMLElement>(".timeline");
   const zoom = atlas.querySelector<HTMLElement>(".zoom")!;
   const stats = atlas.querySelector<HTMLElement>(".sitePanel");
+  const key = phone ? null : atlas.querySelector<HTMLElement>(".legend");
+  const report = panel.querySelector<HTMLElement>(".activityReport");
   const flights = atlas.querySelector<HTMLElement>(".activityFlights")!;
   const tracks = Array.from(
     panel.querySelectorAll<HTMLElement>(".activityTrack"),
   );
   const observer = new ResizeObserver(() => {
     const frame = atlas.getBoundingClientRect();
-    const strip = timeline?.getBoundingClientRect();
+    const strip = phone ? undefined : timeline?.getBoundingClientRect();
     const middle = strip
       ? strip.left - frame.left + strip.width / 2
       : frame.width / 2;
@@ -91,6 +93,15 @@ export function watchPortfolioActivity(atlas: HTMLElement, phone: boolean) {
       frame.height - bottom + box.height + 10 + "px",
     );
     panel.style.top = bottom + "px";
+    // Measure the key after accounting for the city panel and timeline.
+    // The report stays above it as the key expands or switches statistic.
+    if (key && report) {
+      atlas.style.setProperty("--report-height", report.offsetHeight + "px");
+      const pane = key.getBoundingClientRect();
+      const left = Math.min(pane.left, frame.right - report.offsetWidth - 14);
+      report.style.left = left - frame.left - center + box.width / 2 + "px";
+      report.style.bottom = bottom - (pane.top - frame.top) + 12 + "px";
+    }
     flights.style.setProperty(
       "--baseline",
       bottom + bars[0].bottom - box.bottom + "px",
@@ -98,13 +109,18 @@ export function watchPortfolioActivity(atlas: HTMLElement, phone: boolean) {
     flights.style.setProperty("--track-height", bars[0].height + "px");
     bars.forEach((bar, column) => {
       const area = activityOrder[column];
-      const x = center + bar.left - box.left + (bar.width - box.width) / 2;
+      // On phones CSS places the bars beside the country in landscape.
+      const x = phone
+        ? bar.left - frame.left + bar.width / 2
+        : center + bar.left - box.left + (bar.width - box.width) / 2;
       flights.style.setProperty(`--bar-${area}-x`, x + "px");
     });
   });
   for (const node of [atlas, panel, zoom, ...tracks]) observer.observe(node);
   if (timeline) observer.observe(timeline);
   if (stats) observer.observe(stats);
+  if (key) observer.observe(key);
+  if (report) observer.observe(report);
   return () => {
     observer.disconnect();
     atlas.style.removeProperty("--activity-center");
@@ -112,5 +128,6 @@ export function watchPortfolioActivity(atlas: HTMLElement, phone: boolean) {
     atlas.style.removeProperty("--activity-space");
     atlas.style.removeProperty("--activity-room");
     atlas.style.removeProperty("--above-activity");
+    atlas.style.removeProperty("--report-height");
   };
 }

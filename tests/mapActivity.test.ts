@@ -329,6 +329,53 @@ test("Your policies controls live blips across statistics without replaying miss
   assert.ok(ui.getByRole("button", { name: "Demographics", pressed: false }));
 });
 
+test("phone bars inspect a province in the top legend without covering the map", async (t) => {
+  const w = createChartWindow();
+  t.after(() => w.close());
+  const { render, cleanup, fireEvent } = await import("@testing-library/react");
+  t.after(cleanup);
+  const { ProvinceActivity } =
+    await import("../src/features/map/ActivityBlips");
+  const { republic } = await import("../src/engine/republic");
+  const { setLanguage } = await import("../src/lib/i18n");
+  t.after(() => setLanguage("en"));
+  const g = create(51, { ...defaults, samples: 100 });
+  recordActivity(g, { area: 0, site: 0, line: 0 }, "new", 15);
+  recordActivity(g, { area: 1, site: 1, line: 3 }, "new", 7);
+  const layer = (line = -1) =>
+    createElement(ProvinceActivity, {
+      g,
+      sites: republic(g.seed).sites,
+      line,
+      setLine: () => {},
+      phone: true,
+    });
+  const ui = render(layer());
+  const legend = ui.container.querySelector(".activityLegend")!;
+  const sales = () =>
+    legend.querySelector('[data-activity="new"] b')!.textContent;
+  assert.equal(ui.container.querySelector(".activityReport"), null);
+  assert.ok(ui.container.querySelector(".activityLayer > select"));
+  assert.equal(ui.container.querySelectorAll(".activityBar").length, 4);
+  assert.equal(sales(), "22");
+  const aurel = ui.getByRole("button", { name: /^Aurel District/ });
+  fireEvent.click(aurel);
+  assert.equal(sales(), "15");
+  assert.equal(aurel.getAttribute("aria-describedby"), legend.id);
+  assert.equal(ui.queryByRole("tooltip"), null);
+  fireEvent.click(aurel);
+  assert.equal(sales(), "22");
+  fireEvent.click(aurel);
+  setLanguage("nl");
+  ui.rerender(layer(3));
+  assert.equal(sales(), "0");
+  assert.match(legend.textContent!, /Nieuw/);
+  assert.match(legend.textContent!, /Vertrek/);
+  fireEvent.keyDown(aurel, { key: "Escape" });
+  assert.equal(sales(), "7");
+  assert.match(legend.textContent!, /Alle provincies/);
+});
+
 test("province blips fly to the bars seven days after their first event, even with new arrivals", async (t) => {
   const w = createChartWindow();
   t.after(() => w.close());
@@ -611,6 +658,12 @@ test("one product filter updates the map, activity and flights while tooltips co
   recordActivity(g, travel, "renewal", 7);
   const ui = render(createElement(Country));
   const filter = ui.getByRole("combobox", { name: "Policy product" });
+  assert.equal(filter.closest(".activityReport"), null);
+  assert.ok(
+    ui.container
+      .querySelector(".activityColumns + .activityFilter")
+      ?.contains(filter),
+  );
   const city = ui.container.querySelector(".site.city")!;
   const province = ui.container.querySelector('[data-province="Aurel"]')!;
   const count = () => city.querySelector(".policyCount")?.textContent;

@@ -14,14 +14,15 @@ import {
   type Interview,
 } from "../../engine/interviews";
 import { caseStreak } from "../../engine/interviewImpact";
-import { BillSheet } from "./BillSheet";
+import { BillSheet, FiledItems } from "./BillSheet";
+import { CaseSheet, MobileCaseHead, useCaseView } from "./MobileCase";
 import { ExtraTurn } from "./ExtraTurn";
 import { StreakNote } from "./StreakNote";
 import { interviewDue, world } from "../../engine/model";
 import { ModuleTerms } from "../../components/ModuleTerms";
 import { dispatch, useGame } from "../../stores/game";
 import { money, date } from "../../lib/format";
-import { assessmentReport, Dossier, type DossierTab } from "./Dossier";
+import { assessmentReport, Dossier } from "./Dossier";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("claims");
@@ -240,16 +241,20 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
     q = c.claim,
     d = c.assessment!;
   const [draft, set] = useState<Ruling>(() => d.signed ?? defaultRuling(d));
-  const [tab, showTab] = useState<DossierTab>(
-    c.asked.length ? "evidence" : "form",
-  );
   const transcript = c.asked.map((id) =>
     c.questions.find((item) => item.id === id)!,
   );
   const remaining = turnsLeft(c);
+  const guidance = tr(
+    d.sheet === "bill"
+      ? "Read the bill first. Sums and job numbers cost nothing to check. Spend your turns where the money is."
+      : "Verify the incident and the claimed amount. Each check uses one turn and adds a record to Evidence.",
+  );
   const r = d.signed ?? draft;
   const active = !d.signed && interviewDue(g),
     result = c.result;
+  const controls = useCaseView(c, active);
+  const { mobile, deciding, tab, selectTab } = controls;
   const amount = amountFor(c.terms, d, r);
   const sources = [
     { id: "form", source: "Claim form" },
@@ -285,41 +290,63 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
   const accepted = items.reduce((sum, item) => sum + item.eligible, 0);
   const reimbursed = Math.round(accepted * c.terms.cover);
   return (
-    <article className="caseFile assessment">
-      <header className="caseHead">
-        <div>
-          <small>
-            {tr(world.lines[q.line])} · #{q.id} · {tr(c.town)} ·{" "}
-            {date(q.day - 1)}
-          </small>
-          <h2>{tr(c.title)}</h2>
-        </div>
-
-        {active && <ReputationStakes file={c} />}
-        {!result && (
+    <article
+      className="caseFile assessment"
+      data-mobile-case={mobile ? controls.view : undefined}
+    >
+      {mobile ? (
+        <MobileCaseHead file={c} />
+      ) : (
+        <header className="caseHead">
           <div>
-            <small>{tr("Filed")}</small>
-            <h2>{money(c.loss)}</h2>
+            <small>
+              {tr(world.lines[q.line])} · #{q.id} · {tr(c.town)} ·{" "}
+              {date(q.day - 1)}
+            </small>
+            <h2>{tr(c.title)}</h2>
           </div>
-        )}
-      </header>
+
+          {active && <ReputationStakes file={c} />}
+          {!result && (
+            <div>
+              <small>{tr("Filed")}</small>
+              <h2>{money(c.loss)}</h2>
+            </div>
+          )}
+        </header>
+      )}
       <CaseReview
+        bodyRef={controls.body}
         file={c}
         breakdown={<PaymentBreakdown file={c} />}
         findings={<Findings file={c} />}
       >
         <section className="caseIntake">
-          <Dossier file={c} transcript={transcript} tab={tab} show={showTab} />
-          <aside className="caseClue" aria-label={tr("File context")}>
-            <b>{tr(d.public ? "Public dispute" : "Coverage review")}</b>
-            <p>
-              {tr(
-                d.public
-                  ? "A consumer column is following this case. The reputation figures include the extra publicity."
-                  : "An independent review can prevent overpayment. The Board fines half of any overturned shortfall.",
-              )}
-            </p>
-          </aside>
+          <Dossier
+            file={c}
+            transcript={transcript}
+            tab={tab}
+            show={selectTab}
+            mobile={mobile}
+          />
+          {mobile &&
+            active &&
+            tab === "form" &&
+            (d.sheet === "bill" || d.lines.length > 1) && (
+              <FiledItems assessment={d} />
+            )}
+          {tab !== "cover" && (
+            <aside className="caseClue" aria-label={tr("File context")}>
+              <b>{tr(d.public ? "Public dispute" : "Coverage review")}</b>
+              <p>
+                {tr(
+                  d.public
+                    ? "A consumer column is following this case. The reputation figures include the extra publicity."
+                    : "An independent review can prevent overpayment. The Board fines half of any overturned shortfall.",
+                )}
+              </p>
+            </aside>
+          )}
           <h3>{tr("Issued policy")}</h3>
           <p>
             {assessmentReport(d.clause)} {tr(c.discrepancy)}
@@ -342,19 +369,13 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
           {active && <StreakNote streak={caseStreak(g, c)} />}
         </section>
         <section className="caseDialogue">
-          {active && (
+          {active && !mobile && (
             <div className="assessmentQuestions">
               <small>{tr("Interview · Time paused")}</small>
               <h3>{tr("How much should you pay?")}</h3>
               {remaining > 0 ? (
                 <>
-                  <p>
-                    {tr(
-                      d.sheet === "bill"
-                        ? "Read the bill first. Sums and job numbers cost nothing to check. Spend your turns where the money is."
-                        : "Verify the incident and the claimed amount. Each check uses one turn and adds a record to Evidence.",
-                    )}
-                  </p>
+                  <p>{guidance}</p>
                   {c.terms.proof && !c.asked.includes("proof") && (
                     <p className="amber">
                       {tr(
@@ -366,14 +387,7 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
                     <button
                       key={v.id}
                       className="caseQuestion"
-                      onClick={() => {
-                        dispatch({
-                          kind: "askClaim",
-                          id: q.id,
-                          question: v.id,
-                        });
-                        showTab("evidence");
-                      }}
+                      onClick={() => controls.ask(v)}
                     >
                       <span>{tr(v.prompt)}</span>
                       <small>{tr(v.source)}</small>
@@ -553,27 +567,49 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
           )}
         </section>
       </CaseReview>
-      {active && (
-        <div className="caseDecision">
-          <div className="actions">
-            <b aria-live="polite">
-              {tr("{0} of {1} turns left", remaining, turnLimit(c))}
-            </b>
-            <ExtraTurn file={c} />
-            <button
-              className="primary"
-              onClick={() => dispatch({ kind: "assess", id: q.id, ruling: r })}
-            >
-              {paying
-                ? tr("Sign decision · Pay {0}", money(amount))
-                : tr(
-                    r.reason === "exclude"
-                      ? "Sign decision · Decline"
-                      : "Sign decision · Refer for fraud",
-                  )}
-            </button>
+      {mobile && active && !deciding ? (
+        <CaseSheet
+          file={c}
+          controls={controls}
+          questions={availableQuestions(c)}
+          help={guidance}
+        />
+      ) : (
+        active && (
+          <div className="caseDecision">
+            <div className="actions">
+              {mobile ? (
+                <button
+                  className="secondary"
+                  onClick={() => controls.setView("file")}
+                >
+                  {tr("Back")}
+                </button>
+              ) : (
+                <>
+                  <b aria-live="polite">
+                    {tr("{0} of {1} turns left", remaining, turnLimit(c))}
+                  </b>
+                  <ExtraTurn file={c} />
+                </>
+              )}
+              <button
+                className="primary"
+                onClick={() =>
+                  dispatch({ kind: "assess", id: q.id, ruling: r })
+                }
+              >
+                {paying
+                  ? tr("Sign decision · Pay {0}", money(amount))
+                  : tr(
+                      r.reason === "exclude"
+                        ? "Sign decision · Decline"
+                        : "Sign decision · Refer for fraud",
+                    )}
+              </button>
+            </div>
           </div>
-        </div>
+        )
       )}
     </article>
   );

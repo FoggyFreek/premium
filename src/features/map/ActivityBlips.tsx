@@ -8,7 +8,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { Minus, Plus, RotateCw } from "lucide-react";
+import { ChevronDown, ListFilter, Minus, Plus, RotateCw } from "lucide-react";
 import { lineIcons } from "../../components/lineIcons";
 import {
   activityKinds,
@@ -33,6 +33,12 @@ const labels = {
   claim: "Claims",
   renewal: "Renewals",
   lapse: "Customers leaving",
+};
+const shortLabels = {
+  new: "New",
+  claim: "Claims",
+  renewal: "Renewals",
+  lapse: "Leaving",
 };
 
 function Indicator({ kind }: { kind: Activity["kind"] }) {
@@ -85,11 +91,13 @@ export function ProvinceActivity({
   sites,
   line,
   setLine,
+  phone = false,
 }: {
   g: Game;
   sites: Site[];
   line: number;
   setLine: (line: number) => void;
+  phone?: boolean;
 }) {
   const [selected, select] = useState(-1);
   const [hover, inspect] = useState(-1);
@@ -106,7 +114,10 @@ export function ProvinceActivity({
   });
   const total = volumes.reduce((sum, volume) => sum + volume, 0);
   const peak = Math.max(1, ...volumes);
-  const detail = provinces[selected] ?? all;
+  const active = phone && hover >= 0 ? hover : selected;
+  const detail = provinces[active] ?? all;
+  const scope = active < 0 ? tr("All provinces") : world.cities[active].name;
+  const period = tr("Last {0} days", rounded(activityWindowDays));
   const targets: Record<string, number> = {};
   const stacks = activityOrder.map((area) => {
     const counts = provinces[area];
@@ -131,17 +142,25 @@ export function ProvinceActivity({
           rounded(volumes[area]),
           rounded(counts.new - counts.lapse),
         )}
-        aria-describedby={hover === area ? tipId : undefined}
-        onPointerEnter={() => inspect(area)}
+        aria-describedby={(phone ? active : hover) === area ? tipId : undefined}
+        onPointerEnter={(e) => {
+          if (!phone || e.pointerType === "mouse") inspect(area);
+        }}
         onPointerLeave={() => inspect(-1)}
-        onFocus={() => inspect(area)}
+        onFocus={(e) => {
+          if (!phone || e.currentTarget.matches(":focus-visible"))
+            inspect(area);
+        }}
         onBlur={() => inspect(-1)}
         onKeyDown={(e) => {
-          if (e.key === "Escape") inspect(-1);
+          if (e.key === "Escape") {
+            inspect(-1);
+            if (phone) select(-1);
+          }
         }}
         onClick={() => {
           select(selected === area ? -1 : area);
-          inspect(area);
+          inspect(phone ? -1 : area);
         }}
       >
         <span
@@ -165,55 +184,92 @@ export function ProvinceActivity({
           </span>
           <b className="activityVolume">{rounded(volumes[area])}</b>
         </span>
-        {province.name}
+        {phone ? (
+          <span className="activityName">
+            {province.name.slice(0, 3)}
+            <span>{province.name.slice(3)}</span>
+          </span>
+        ) : (
+          province.name
+        )}
         <NetPolicies counts={counts} />
       </button>
     );
   });
+  const filter = (
+    <select
+      aria-label={tr("Policy product")}
+      value={line}
+      onChange={(e) => setLine(Number(e.target.value))}
+    >
+      <option value={-1}>{tr("All products")}</option>
+      {world.lines.map((name, index) => (
+        <option key={index} value={index}>
+          {tr(name)}
+        </option>
+      ))}
+    </select>
+  );
+  const breakdown = (
+    <div className="activityBreakdown">
+      {activityKinds.map((kind) => (
+        <span key={kind} data-activity={kind}>
+          <Indicator kind={kind} />
+          {phone ? (
+            <span className="activityLabel">{tr(shortLabels[kind])}</span>
+          ) : (
+            tr(labels[kind])
+          )}{" "}
+          <b>{rounded(detail[kind])}</b>
+        </span>
+      ))}
+    </div>
+  );
   return (
     <div className="activityLayer">
+      {phone && (
+        <>
+          <div className="activityLegend" id={tipId}>
+            <div className="activitySummary">
+              <strong>{scope}</strong>
+              <span>{period}</span>
+              <NetPolicies counts={detail} />
+            </div>
+            {breakdown}
+          </div>
+          {filter}
+        </>
+      )}
       <section
         className="portfolioActivity"
         aria-label={tr("Portfolio activity")}
       >
-        <div className="activityReport">
-          <div className="activityHeading">
-            <strong>{tr("Portfolio activity")}</strong>
-            <b>{rounded(total)}</b>
-            <span>{tr("Last {0} days", rounded(activityWindowDays))}</span>
-            <span>{tr("events")}</span>
-          </div>
-          <select
-            aria-label={tr("Policy product")}
-            value={line}
-            onChange={(e) => setLine(Number(e.target.value))}
-          >
-            <option value={-1}>{tr("All products")}</option>
-            {world.lines.map((name, index) => (
-              <option key={index} value={index}>
-                {tr(name)}
-              </option>
-            ))}
-          </select>
-          <div className="activitySummary">
-            <strong>
-              {selected < 0 ? tr("All provinces") : world.cities[selected].name}
-            </strong>
-            <span>
-              {tr("Net policies")} <NetPolicies counts={detail} />
-            </span>
-          </div>
-          <div className="activityBreakdown">
-            {activityKinds.map((kind) => (
-              <span key={kind} data-activity={kind}>
-                <Indicator kind={kind} />
-                {tr(labels[kind])} <b>{rounded(detail[kind])}</b>
+        {!phone && (
+          <div className="activityReport">
+            <div className="activityHeading">
+              <strong>{tr("Portfolio activity")}</strong>
+              <b>{rounded(total)}</b>
+              <span>{period}</span>
+              <span>{tr("events")}</span>
+            </div>
+            <div className="activitySummary">
+              <strong>{scope}</strong>
+              <span>
+                {tr("Net policies")} <NetPolicies counts={detail} />
               </span>
-            ))}
+            </div>
+            {breakdown}
           </div>
-        </div>
+        )}
         <div className="activityColumns">{stacks}</div>
-        {hover >= 0 && (
+        {!phone && (
+          <div className="activityFilter">
+            <ListFilter size={15} aria-hidden="true" />
+            {filter}
+            <ChevronDown size={15} aria-hidden="true" />
+          </div>
+        )}
+        {!phone && hover >= 0 && (
           <ActivityMix g={g} area={hover} line={line} id={tipId} />
         )}
       </section>
