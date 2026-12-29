@@ -62,7 +62,7 @@ export function incidents(g: Game, rep: Republic) {
       area,
       sites,
       hazard: -(g.period * 3 + i + 1),
-      end: g.day + 7,
+      end: g.day + (kind === "epidemic" ? 30 : 7),
       incident:
         kind === "epidemic"
           ? "Epidemic · Mass travel cancellations"

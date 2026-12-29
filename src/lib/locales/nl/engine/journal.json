@@ -57,6 +57,8 @@
   "{0} · Base €{1} · Excess €{2}": "{0} · Basispremie €{1} · Eigen risico €{2}",
   "Retire product": "Product uit de verkoop halen",
   "{0} · {1} staff": "{0} · {1} medewerkers",
+  "Auto-cover {0} +{1}%": "Automatisch terugkopen {0} +{1}%",
+  "Short {0} €{1} / Auto-cover +{2}%": "Short gaan op {0} €{1} / Automatisch terugkopen +{2}%",
   "Cover {0} · €{1}": "Shortpositie {0} sluiten · €{1}",
   "Buy {0} · €{1}": "{0} kopen · €{1}",
   "Short {0} · €{1}": "Short gaan op {0} · €{1}",

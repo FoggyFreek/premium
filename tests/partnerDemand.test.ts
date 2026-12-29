@@ -32,6 +32,7 @@ const id = 0,
 function opening() {
   const g = create(23, { ...defaults, cycle: 0 });
   act(g, { kind: "office", city: 0 });
+  g.offers[0].arrives = 1;
   tick(g);
   return g;
 }
@@ -174,7 +175,7 @@ test("competitive pricing earns renewal credit and leaves the partner's own loya
 test("a reviewed book replays and resumes across repricing and the first agreement anniversary", () => {
   const run: Playtest = {
     seed: 1,
-    day: 185,
+    day: 324,
     initial: { ...defaults, turnover: 0, rdIncident: 0 },
     logs: [
       { day: 0, kind: "decision", action: { kind: "office", city: 0 } },
@@ -188,10 +189,10 @@ test("a reviewed book replays and resumes across repricing and the first agreeme
         kind: "decision",
         action: { kind: "staff", team: 3, delta: 1 },
       },
-      { day: 1, kind: "decision", action: { kind: "accept", id } },
-      { day: 91, kind: "decision", action: { kind: "reviewPartner", id } },
+      { day: 140, kind: "decision", action: { kind: "accept", id } },
+      { day: 230, kind: "decision", action: { kind: "reviewPartner", id } },
       {
-        day: 185,
+        day: 324,
         kind: "decision",
         action: { kind: "adjustPartner", id, plan: "expand" },
       },
@@ -202,15 +203,15 @@ test("a reviewed book replays and resumes across repricing and the first agreeme
   assert.ok(standard.ratio > 1 && standard.ratio < 1.5);
   assert.equal(partnerPrice(g, id).ratio, 1);
   const copy = deserializeGame(serializeGame(g));
-  while (copy.day < 366 && !copy.ending) tick(copy);
+  while (copy.day < 505 && !copy.ending) tick(copy);
   assert.ok(act(copy, { kind: "renewPartner", id }));
-  while (copy.day < 457 && !copy.ending) tick(copy);
+  while (copy.day < 596 && !copy.ending) tick(copy);
   run.logs.push({
-    day: 366,
+    day: 505,
     kind: "decision",
     action: { kind: "renewPartner", id },
   });
-  const again = replay({ ...run, day: 457 }, { strict: true });
+  const again = replay({ ...run, day: 596 }, { strict: true });
   assert.ok(partnerBook(again, id).policies > 0);
   assert.deepEqual(again.book, copy.book);
   assert.deepEqual(again.lines, copy.lines);

@@ -88,22 +88,21 @@ export function partnerTerms(
 }
 
 // Keep the calendar independent of household sampling and stable partner IDs.
-function secondOffer(seed: number) {
+function offerArrivals(seed: number, spacing: number) {
   const rng = { rng: Math.imul(seed, 0x9e3779b1) ^ 0x534c27ab || 1 };
-  return {
-    day: 14 + Math.floor(random(rng) * 15),
-    id: 1 + Math.floor(random(rng) * (world.partners.length - 1)),
-  };
+  const first = 14 + Math.floor(random(rng) * 15);
+  const days = world.partners.map((_, i) => first + Math.round(i * spacing));
+  for (let i = days.length - 1; i > 0; i--) {
+    const j = Math.floor(random(rng) * (i + 1));
+    [days[i], days[j]] = [days[j], days[i]];
+  }
+  return days;
 }
 
 export function createOffers(seed: number, p: Params, agents: Person[]) {
   const rng = { rng: (seed ^ 0x2f6b1c3d) >>> 0 || 1 };
   const archive = economicHistory(republic(seed), 0);
-  const second = secondOffer(seed);
-  const arrivals = world.partners.map((_, i) =>
-    i === 0 ? 1 : second.day + Math.round((i - 1) * p.offerDays),
-  );
-  [arrivals[1], arrivals[second.id]] = [arrivals[second.id], arrivals[1]];
+  const arrivals = offerArrivals(seed, p.offerDays);
   return world.partners.map((_, i) =>
     createOffer(rng, seed, p, agents, i, arrivals[i], 1, archive),
   );
@@ -195,15 +194,9 @@ export function refreshOffers(g: Game) {
       365,
       Math.round(g.p.offerDays * world.partners.length),
     );
-    // Only the opening pair is close together. Give LexAid the slot before
-    // the second partner on subsequent rotations.
-    const anchor =
-      o.arrives === 1
-        ? secondOffer(g.seed).day - Math.round(g.p.offerDays)
-        : o.arrives;
     if (
-      g.day < anchor + cadence ||
-      (g.day - anchor) % cadence !== 0 ||
+      g.day < o.arrives + cadence ||
+      (g.day - o.arrives) % cadence !== 0 ||
       (o.signed && g.day <= (o.ended || o.signed) + 365)
     )
       return;

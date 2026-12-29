@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { CircleUserRound, Eye } from "lucide-react";
 import { Screen } from "../../lib/screens";
 import { Help } from "../../components/Help";
@@ -387,174 +387,155 @@ export function MarketDesk() {
                 const pnl = position
                   ? (position.entry - s.price) * position.units
                   : 0;
-                const open =
-                  ticket === i && !value && (!!position || max >= 0.01);
+                const exitDisabled = !!locked || (!position && !value);
                 const reputation = g.p["image" + i];
                 return (
-                  <Fragment key={i}>
-                    <tr
-                      ref={(node) => {
-                        tickers.current[i] = node;
-                      }}
-                      tabIndex={-1}
-                      className={open ? "selectedMarket" : ""}
-                    >
-                      <td className="marketTrend">
-                        <Trend stock={s}>
-                          <strong>{tr(name)}</strong>
-                        </Trend>
-                      </td>
-                      {forecast && (
-                        <td className="marketForecast">
-                          <>
-                            <strong className="amber">
-                              {tr(forecast.action)}
-                            </strong>
-                            <p>
-                              {signed(100 * forecast.estimate)}
-                              {tr(
-                                !insider &&
-                                  " ±" +
-                                    decimal(100 * forecast.uncertainty, 2) +
-                                    " pp",
-                              )}
-                            </p>
-                          </>
-                        </td>
-                      )}
-                      {details && (
+                  <tr
+                    key={i}
+                    ref={(node) => {
+                      tickers.current[i] = node;
+                    }}
+                    tabIndex={-1}
+                  >
+                    <td className="marketTrend">
+                      <Trend stock={s}>
+                        <strong>{tr(name)}</strong>
+                      </Trend>
+                    </td>
+                    {forecast && (
+                      <td className="marketForecast">
                         <>
-                          <td data-label={tr("Expected / yr")}>
-                            {pct(100 * sectors[i].expected)}
-                          </td>
-                          <td data-label={tr("Volatility")}>
-                            {pct(100 * sectors[i].volatility)}
-                          </td>
+                          <strong className="amber">
+                            {tr(forecast.action)}
+                          </strong>
+                          <p>
+                            {signed(100 * forecast.estimate)}
+                            {tr(
+                              !insider &&
+                                " ±" +
+                                  decimal(100 * forecast.uncertainty, 2) +
+                                  " pp",
+                            )}
+                          </p>
                         </>
-                      )}
-                      <td
-                        className="marketReputation"
-                        data-label={tr("Reputation / yr")}
+                      </td>
+                    )}
+                    {details && (
+                      <>
+                        <td data-label={tr("Expected / yr")}>
+                          {pct(100 * sectors[i].expected)}
+                        </td>
+                        <td data-label={tr("Volatility")}>
+                          {pct(100 * sectors[i].volatility)}
+                        </td>
+                      </>
+                    )}
+                    <td
+                      className="marketReputation"
+                      data-label={tr("Reputation / yr")}
+                    >
+                      <span
+                        className={
+                          reputation > 0
+                            ? "tickerGain"
+                            : reputation < 0
+                              ? "tickerLoss"
+                              : undefined
+                        }
                       >
-                        <span
-                          className={
-                            reputation > 0
-                              ? "tickerGain"
-                              : reputation < 0
-                                ? "tickerLoss"
-                                : undefined
+                        {reputation > 0 ? "+" : ""}
+                        {grouped(reputation)}
+                      </span>
+                    </td>
+                    <td className="marketPosition">
+                      {position ? (
+                        <>
+                          <strong className="amber">
+                            {tr("Short")} {money(held, true)}
+                          </strong>
+                          <p className={pnl < 0 ? "bad" : "good"}>
+                            {money(pnl)} {tr("before fees")}
+                          </p>
+                        </>
+                      ) : value ? (
+                        money(value, true)
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td>
+                      <div
+                        className="actions"
+                        role="group"
+                        aria-label={tr(name + " orders")}
+                      >
+                        <button
+                          className="primary"
+                          disabled={limit < lot}
+                          onClick={() => order(i, lot)}
+                        >
+                          {tr("Buy")}
+                        </button>
+                        <button
+                          className="secondary"
+                          disabled={limit < 0.01}
+                          title={tr("Buy up to " + money(limit))}
+                          onClick={() => order(i, limit)}
+                        >
+                          {tr("Max")}
+                        </button>
+                        <button
+                          className="secondary shortButton"
+                          disabled={!position && max < 0.01}
+                          aria-haspopup="dialog"
+                          onClick={() => setTicket(i)}
+                        >
+                          {tr(
+                            position
+                              ? locked
+                                ? "Details"
+                                : "Manage"
+                              : "Short",
+                          )}
+                        </button>
+                        <button
+                          className="secondary"
+                          disabled={exitDisabled}
+                          onClick={() =>
+                            order(i, -Math.min(lot, held || value), !!position)
                           }
                         >
-                          {reputation > 0 ? "+" : ""}
-                          {grouped(reputation)}
-                        </span>
-                      </td>
-                      <td className="marketPosition">
-                        {position ? (
-                          <>
-                            <strong className="amber">
-                              {tr("Short")} {money(held, true)}
-                            </strong>
-                            <p className={pnl < 0 ? "bad" : "good"}>
-                              {money(pnl)} {tr("before fees")}
-                            </p>
-                          </>
-                        ) : value ? (
-                          money(value, true)
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td>
-                        <div
-                          className="actions"
-                          role="group"
-                          aria-label={tr(name + " orders")}
+                          {tr(position ? "Cover" : "Sell")}
+                        </button>
+                        <button
+                          className="secondary"
+                          disabled={exitDisabled}
+                          onClick={() => order(i, -(held || value), !!position)}
                         >
-                          {!position && (
-                            <>
-                              <button
-                                className="primary"
-                                disabled={limit < lot}
-                                onClick={() => order(i, lot)}
-                              >
-                                {tr("Buy")}
-                              </button>
-                              <button
-                                className="secondary"
-                                disabled={limit < 0.01}
-                                title={tr("Buy up to " + money(limit))}
-                                onClick={() => order(i, limit)}
-                              >
-                                {tr("Max")}
-                              </button>
-                            </>
-                          )}
-                          {i > 0 && !value && (
-                            <button
-                              className="secondary shortButton"
-                              disabled={!position && max < 0.01}
-                              aria-expanded={open}
-                              onClick={() => setTicket(open ? null : i)}
-                            >
-                              {tr(
-                                position
-                                  ? locked
-                                    ? "Details"
-                                    : "Manage"
-                                  : "Short",
-                              )}
-                            </button>
-                          )}
-                          {(position || value > 0) && (
-                            <>
-                              <button
-                                className="secondary"
-                                disabled={!!locked}
-                                onClick={() =>
-                                  order(
-                                    i,
-                                    -Math.min(lot, held || value),
-                                    !!position,
-                                  )
-                                }
-                              >
-                                {tr(position ? "Cover" : "Sell")}
-                              </button>
-                              <button
-                                className="secondary"
-                                disabled={!!locked}
-                                onClick={() =>
-                                  order(i, -(held || value), !!position)
-                                }
-                              >
-                                {tr("Exit")}
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                    {open && (
-                      <tr className="shortTicket">
-                        <td colSpan={headers.length}>
-                          <ShortTicket
-                            game={g}
-                            sector={i}
-                            max={max}
-                            close={() => setTicket(null)}
-                            submit={(amount) => order(i, amount, true)}
-                          />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
+                          {tr("Exit")}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
       </section>
+      {ticket !== null &&
+        (g.stocks[ticket].short || shortLimit(g, ticket) >= 0.01) && (
+          <ShortTicket
+            game={g}
+            sector={ticket}
+            max={shortLimit(g, ticket)}
+            close={() => setTicket(null)}
+            submit={(amount, stopPct) => {
+              dispatch({ kind: "short", sector: ticket, amount, stopPct });
+              setTicket(null);
+            }}
+          />
+        )}
     </>
   );
 }

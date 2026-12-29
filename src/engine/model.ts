@@ -237,7 +237,7 @@ export type Action =
   | { kind: "staff"; team: number; delta: number }
   | { kind: "dismissResignation"; team: number; day: number }
   | { kind: "trade"; sector: number; amount: number }
-  | { kind: "short"; sector: number; amount: number }
+  | { kind: "short"; sector: number; amount: number; stopPct?: number }
   // Backlog edits replace waiting work only. Roadmaps remain for old replays.
   | { kind: "sprintCapacity"; value: number }
   | { kind: "backlog"; projects: string[] }

@@ -157,6 +157,7 @@ When keeping a change, bump `version` in `balance.json` and record the table and
 ## Saves and storage
 
 - `stores/save.ts` regenerates households from seed and initial parameters and stores only the positional `mutable` rows, which must have exact lengths. Changing rows, config indices, persistent IDs or packed cohort keys/scales breaks existing saves.
+- Browser autosaves keep closed months compressed under `premium:months`, one line each (`stores/monthHistory.ts`), and pass their count to `serializeGame`. Treat a closed month as final. Expiring its `modules` is the only later change the cache detects.
 - Don't write migration or legacy-restore code. When the format changes, raise `saveVersion` in `stores/save.ts`. **This deletes older active saves and logs on load.**
 - After save changes, run `save`, `saveReset` and the replay tests, covering plain and compressed round trips.
 - Keep IndexedDB archives (`stores/archive.ts`), career awards (`stores/career.ts`) and telemetry separate. [Score sharing](functions/api/scores.ts) is opt-in: Vite dev uses SQLite and Pages uses the D1 binding `SCORES`. A finished company's decisions are archived with it and sent along, so `scripts/verifyScores.ts` can [replay the score](README.md#checking-shared-scores).

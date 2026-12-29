@@ -28,6 +28,7 @@ test("the partner desk lets an insurer review and change future terms without a 
   act(game, { kind: "office", city: 0 });
   act(game, { kind: "staff", team: 3, delta: 1 });
   act(game, { kind: "staff", team: 1, delta: 2 });
+  game.offers[0].arrives = 1;
   tick(game);
   const ui = render(createElement(Partners));
   assert.equal(ui.queryByText("Effects on solvency"), null);
@@ -230,6 +231,7 @@ test("the partner desk lets an insurer review and change future terms without a 
 
   Object.assign(game, create(23));
   act(game, { kind: "office", city: 0 });
+  game.offers[0].arrives = 1;
   tick(game);
   game.offers[0].reputation = 20;
   ui.rerender(createElement(Partners));

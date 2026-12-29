@@ -156,7 +156,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     const offer = g.offers.find(
       (o) => o.state === "pending" && o.arrives <= g.day,
     )!;
-    assert.equal(g.policies, 4020);
+    assert.equal(g.policies, 4152);
     assert.ok(!offer.estimate);
     advance();
     assert.ok(offer.analysis > 0);
@@ -167,7 +167,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
       cash = g.cash;
     advance();
     assert.equal(offer.state, "signed");
-    assert.equal(g.policies - before, 8096);
+    assert.equal(g.policies - before, offer.policies);
     assert.ok(g.cash <= cash - offer.price);
     const signed = g.policies;
     finish();
@@ -312,7 +312,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
   },
 
   reputation({ g, lesson, advance, finish, elapsed }) {
-    queueBriefing(lesson, g, 188);
+    queueBriefing(lesson, g, 187);
     assert.equal(g.rep, 0);
     advance(2);
     range("days to clear backlog", elapsed(), 1, 75);
@@ -600,10 +600,10 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     advance();
     const year = statement(g, g.lineHistory.at(-1)!).totals;
     const loss = year.incurred + year.costs - year.premium;
-    range("last year's underwriting loss", loss, 500000, 550000);
+    range("last year's underwriting loss", loss, 600000, 650000);
     advance();
     const combined = (100 * (year.incurred + year.costs)) / year.premium;
-    assert.equal(Math.round(combined), 107);
+    assert.equal(Math.round(combined), 108);
     assert.equal(g.reports[0].combined, combined);
     finish();
     assert.equal(elapsed(), 0);
@@ -612,7 +612,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
   },
 
   exam({ g, lesson, advance, finish, elapsed }) {
-    queueBriefing(lesson, g, 68);
+    queueBriefing(lesson, g, 51);
     assert.ok(g.rep < 40);
     assert.equal(g.teams[Team.Service].count, 0);
     assert.deepEqual(g.reinsurance.next, { xl: 0, stop: 0 });

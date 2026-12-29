@@ -25,7 +25,7 @@ Three timing details matter when moving code between stages.
 
 ## Mass incident reports
 
-[Pile-ups, theft sprees and epidemics](../src/engine/concentration.ts) sample the opening book once, before renewals. Each resulting claim keeps its ID, incident day, original valuation, delegation and treaty terms. A separate date draw on channel 15 picks the earlier of two dates in the seven days starting on the incident day. The window ends at the campaign deadline. If the company fails early, the remaining reports enter the closing accounts.
+[Pile-ups, theft sprees and epidemics](../src/engine/concentration.ts) sample the opening book once, before renewals. Each resulting claim keeps its ID, incident day, original valuation, delegation and treaty terms. Channel 15 draws two dates per claim. Epidemics use the first date, uniformly distributed over 30 days. Pile-ups and theft sprees use the earlier of the two dates over seven days. Both windows include the incident day and end at the campaign deadline if it comes sooner. If the company fails early, the remaining reports enter the closing accounts.
 
 `incidentReports` holds the unreported files. Reporting starts the handling clock, adds reserves and updates the map and Data room. The original event keeps its claims and settlements across quarter boundaries. Partner turnaround and instant screening still consume their original draws during sampling so the next loss stays reproducible. Automation enabled after the incident uses channel 16.
 

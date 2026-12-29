@@ -109,6 +109,7 @@ test("incremental office forecast matches new direct quotes without changing par
   act(g, hq);
   const x = standard(g.p, 0);
   act(g, { kind: "product", line: 0, value: x });
+  g.offers[0].arrives = 1;
   advance(g, 1);
   act(g, { kind: "accept", id: 0 });
   advance(g, 90);

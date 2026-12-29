@@ -4,7 +4,12 @@ import { Screen, type ScreenId } from "../lib/screens";
 import type { Plan } from "../engine/prevention";
 import { archive, historyRows, packedRun } from "./archive";
 import type { Run } from "../lib/runs";
-import { logDecision, openingLabel } from "../engine/journal";
+import {
+  dailySetting,
+  logDecision,
+  openingLabel,
+  supersedeDecision,
+} from "../engine/journal";
 import { rankedSeed, startCompany, type Setup } from "../engine/campaign";
 import {
   type Action,
@@ -20,8 +25,10 @@ import {
   serializeGame,
   saveKey,
   logKey,
+  monthsKey,
   saveVersion,
 } from "./save";
+import { monthHistory } from "./monthHistory";
 import { checkCareer } from "./career";
 import { advanceDay, dayStops, emergencyCards, stopped } from "./day";
 import {
@@ -45,19 +52,20 @@ function load() {
   // Retire only obsolete active companies and their logs. Archives and preferences are independent.
   for (let i = localStorage.length - 1; i >= 0; i--) {
     const key = localStorage.key(i);
-    const match = key?.match(/^premium:(?:save|log)(?::(\d+))?$/);
+    const match = key?.match(/^premium:(?:save|log|months)(?::(\d+))?$/);
     if (key && match && Number(match[1] ?? 0) < saveVersion)
       localStorage.removeItem(key);
   }
   const raw = localStorage.getItem(saveKey);
   if (raw) {
     try {
-      return deserializeGame(raw);
+      return deserializeGame(raw, localStorage.getItem(monthsKey));
     } catch {
       console.warn("Unable to restore save");
     }
   }
   localStorage.removeItem(logKey);
+  localStorage.removeItem(monthsKey);
   sessionStorage.removeItem("premium:panel");
   return create(1 + Math.floor(Math.random() * 999999));
 }
@@ -243,17 +251,62 @@ let writing = Promise.resolve();
 // Long campaigns can exceed localStorage's
 // quota. Compress off the UI thread, flushing synchronously on page exit.
 let compressor: Worker | undefined;
+type Snapshot = {
+  revision: number;
+  raw: string;
+  log: string;
+  months: ReturnType<typeof monthHistory>;
+};
+let compressing: Snapshot | undefined;
+let waiting: Snapshot | undefined;
 let saveRevision = 0;
-function writeSave(value: string, log: string) {
+let savedRevision = 0;
+function writeSave(value: string, { revision, log, months }: Snapshot) {
+  // Months go first, so a save never counts on history that isn't there yet.
+  // Another tab can replace them. Compare with what is actually stored.
+  if (months.count && localStorage.getItem(monthsKey) !== months.text)
+    localStorage.setItem(monthsKey, months.text);
   localStorage.setItem(saveKey, value);
   localStorage.setItem(logKey, log);
+  if (!months.count) localStorage.removeItem(monthsKey);
+  savedRevision = revision;
   storageWarning = "";
+}
+// Finish one save before starting the next. On a slow computer the clock can
+// ask for saves faster than they compress, so only the newest one waits.
+function compress(next?: Snapshot) {
+  waiting = undefined;
+  if (!next || next.revision <= savedRevision) return;
+  if (!compressor) {
+    compressor = new Worker(new URL("./saveWorker.ts", import.meta.url), {
+      type: "module",
+    });
+    compressor.onmessage = ({ data }) => {
+      const done = compressing;
+      compressing = undefined;
+      // A direct save on page exit or for a new company may be newer.
+      if (done && done.revision > savedRevision)
+        try {
+          writeSave("lz:" + data.compressed, done);
+        } catch {
+          storageWarning = "Autosave failed · Check browser storage";
+        }
+      compress(waiting);
+    };
+    compressor.onerror = () => {
+      compressing = waiting = undefined;
+      storageWarning = "Autosave failed · Compression unavailable";
+    };
+  }
+  compressing = next;
+  compressor.postMessage({ raw: next.raw, revision: next.revision });
 }
 function save(flush = false) {
   if (parked) return;
   const revision = ++saveRevision;
   try {
-    const raw = serializeGame(game);
+    const months = monthHistory(game);
+    const raw = serializeGame(game, months.count);
     // Taken with the game. Decisions made while a worker compresses the save
     // must not end up in the log of an older day.
     const log = JSON.stringify(
@@ -261,29 +314,15 @@ function save(flush = false) {
         ? [...logs, { kind: "staffPlan", day: game.day, actions: staffPlan }]
         : logs,
     );
+    const snapshot = { revision, raw, log, months };
     try {
-      writeSave(raw, log);
+      writeSave(raw, snapshot);
     } catch (error) {
       if ((error as Error).name !== "QuotaExceededError") throw error;
       if (flush || typeof Worker === "undefined") {
-        writeSave("lz:" + LZ.compressToUTF16(raw), log);
-      } else {
-        compressor ??= new Worker(new URL("./saveWorker.ts", import.meta.url), {
-          type: "module",
-        });
-        compressor.onmessage = ({ data }) => {
-          if (data.revision !== saveRevision) return;
-          try {
-            writeSave("lz:" + data.compressed, log);
-          } catch {
-            storageWarning = "Autosave failed · Check browser storage";
-          }
-        };
-        compressor.onerror = () => {
-          storageWarning = "Autosave failed · Compression unavailable";
-        };
-        compressor.postMessage({ raw, revision });
-      }
+        writeSave("lz:" + LZ.compressToUTF16(raw), snapshot);
+      } else if (compressing) waiting = snapshot;
+      else compress(snapshot);
     }
   } catch {
     storageWarning = "Autosave failed · Check browser storage";
@@ -603,12 +642,37 @@ function investmentValue(a: Action) {
 function hiresJurist(a: Action) {
   return a.kind === "staff" && a.team === juristTeam && a.delta > 0;
 }
+// Look back only through today's decisions, including after a mid-day reload.
+// Keep the newest entry in place so its time and order stay accurate.
+function compactDecision(a: Action, before: number) {
+  const setting = dailySetting(a);
+  if (!setting) return;
+  let consecutive = true;
+  for (let i = logs.length - 2; i >= 0 && logs[i].day === game.day; i--) {
+    if (logs[i].kind !== "decision") continue;
+    const previous = logs[i].action as Action;
+    if (dailySetting(previous)?.key === setting.key) {
+      supersedeDecision(game, previous, before);
+      if (
+        setting.replay === "daily" ||
+        (setting.replay === "consecutive" && consecutive)
+      )
+        logs.splice(i, 1);
+      return;
+    }
+    consecutive = false;
+  }
+}
 function recordDecision(a: Action) {
   // Replays follow "decision" entries, so a refused decision is relabelled.
   const entry = log("decision", { action: a });
+  const before = game.journal?.entries.length ?? 0;
   // Construction is recorded by the engine only once the project is funded.
   const undo = a.kind === "branch" ? undefined : logDecision(game, a);
-  if (act(game, a)) return true;
+  if (act(game, a)) {
+    compactDecision(a, before);
+    return true;
+  }
   entry.kind = "refused";
   undo?.();
   return false;

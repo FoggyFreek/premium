@@ -104,9 +104,7 @@ test("fast forward stops only on the last resignation and replacement stays paus
   window.setInterval = interval;
   store.changeSpeed(1e9);
   advance();
-  assert.equal(store.opportunity, 0);
-  store.closeOpportunity();
-  advance();
+  assert.equal(store.opportunity, -1);
   assert.equal(store.game.day, 2);
   assert.equal(store.speed, 0);
   assert.equal(store.game.resignations.length, 2);

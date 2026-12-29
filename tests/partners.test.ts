@@ -23,13 +23,19 @@ import {
   refreshOffers,
   publishOffer,
 } from "../src/engine/partners";
-import { ARCHITECTURE, disrupt, operationsPaused, studySlots } from "../src/engine/systems";
+import {
+  ARCHITECTURE,
+  disrupt,
+  operationsPaused,
+  studySlots,
+} from "../src/engine/systems";
 import { fileLoss } from "../src/engine/claims";
 import { deserializeGame, serializeGame } from "../src/stores/save";
 
 // Standard rates run near a 100% loss ratio: extra capital keeps multi-year tests alive.
 function company(products = true) {
   const g = create(23, { ...defaults, cash: 3 * defaults.cash });
+  g.offers[0].arrives = 1;
   act(g, { kind: "office", city: 0 });
   if (products)
     world.lines.forEach((_, line) =>
@@ -45,28 +51,41 @@ const advance = (g: Game, day: number) => {
 const book = (g: Game, i: number) =>
   g.book.filter((id) => g.contracts[id].partner === i);
 
-test("two seeded opening offers give way to one offer every four months", () => {
+test("the seed schedules all partners starting on days 14-28", () => {
   const schedule = (seed: number) => {
     const g = create(seed);
-    const second = g.offers.findIndex((o) => o.arrives > 1 && o.arrives <= 31);
-    const arrivals: number[] = [];
+    const order = g.offers
+      .map((_, i) => i)
+      .sort((a, b) => g.offers[a].arrives - g.offers[b].arrives);
+    const first = g.offers[order[0]].arrives;
+    assert.ok(first >= 14 && first <= 28);
+    let count = 0;
     for (g.day = 1; g.day <= 5 * 365; g.day++) {
       lapseOffers(g);
       refreshOffers(g);
-      for (const o of g.offers) if (o.arrives === g.day) arrivals.push(g.day);
+      g.offers.forEach((o, id) => {
+        if (o.arrives !== g.day) return;
+        assert.equal(g.day, first + count * 120);
+        assert.equal(id, order[count % order.length]);
+        count++;
+      });
     }
-    assert.equal(arrivals.filter((day) => day <= 31).length, 2);
-    assert.equal(arrivals.length, 17);
-    for (let i = 2; i < arrivals.length; i++)
-      assert.equal(arrivals[i] - arrivals[i - 1], 120);
-    return { second, arrivals };
+    assert.equal(count, 16);
+    return { first, order };
   };
-  assert.deepEqual(schedule(23), schedule(23));
-  assert.notEqual(schedule(23)?.second, schedule(24)?.second);
+  const opening = schedule(25123);
+  assert.deepEqual(opening, schedule(25123));
+  assert.equal(opening.order[0], 0);
+  assert.notEqual(schedule(23).order[0], 0);
 });
 
 test("saved companies and telemetry retain their original offer rules", () => {
-  const run = { seed: 23, day: 0, logs: [], initial: { ...defaults, offerDays: 60 } };
+  const run = {
+    seed: 23,
+    day: 0,
+    logs: [],
+    initial: { ...defaults, offerDays: 60 },
+  };
   const fresh = create(run.seed, run.initial);
   const copy = replay(run);
   assert.deepEqual(deserializeGame(serializeGame(fresh)).offers, fresh.offers);
@@ -239,7 +258,7 @@ test("reputation sets a better fixed quote on the same book, including later rou
     advance(g, 2);
     assert.equal(first.price, price);
     act(g, { kind: "decline", id: 0 });
-    const returns = Math.max(...g.offers.map((o) => o.arrives)) + g.p.offerDays;
+    const returns = first.arrives + g.offers.length * g.p.offerDays;
     advance(g, returns - 1);
     g.rep = g === high ? 90 : 10;
     advance(g, returns);
@@ -315,7 +334,7 @@ test("paid reviews share analyst capacity, survive saves and only reprice future
   advance(saved, 732);
   assert.equal(book(saved, 0).length, 0);
   assert.equal(saved.offers[0].state, "ended");
-  advance(saved, 1334);
+  advance(saved, o.arrives + 2 * saved.p.offerDays * saved.offers.length);
   assert.equal(saved.offers[0].round, 2);
   assert.equal(saved.offers[0].previous?.outcome, "ended");
   assert.equal(saved.offers[0].plan, "standard");

@@ -117,6 +117,7 @@ test("the introductory review cannot start early", () => {
 
 test("purchase and project projections reconcile with commitments", () => {
   const g = opening();
+  g.offers[0].arrives = 1;
   tick(g);
   const services = { accept: true, claims: true };
   const offer = acquisitionPreview(g, 0, services);

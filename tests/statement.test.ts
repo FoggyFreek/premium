@@ -13,6 +13,7 @@ function company() {
   );
   act(g, { kind: "staff", team: 1, delta: 3 });
   act(g, { kind: "staff", team: 2, delta: 1 });
+  g.offers[0].arrives = 1;
   tick(g);
   act(g, { kind: "accept", id: 0 });
   return g;

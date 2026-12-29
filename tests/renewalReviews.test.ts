@@ -27,7 +27,7 @@ test("renewal feedback reconciles direct and partner policies across years, repl
     day: 485,
     logs: [
       ...launch.map((action) => ({ day: 0, kind: "decision", action })),
-      { day: 1, kind: "decision", action: { kind: "accept", id: 0 } as const },
+      { day: 254, kind: "decision", action: { kind: "accept", id: 0 } as const },
     ],
   };
   const g = replay(run);

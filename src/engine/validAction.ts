@@ -1,3 +1,4 @@
+import { maxShortStopPct } from "./state";
 import { defaults, world } from "./core";
 import { catalogue, validSchedule } from "./coverage";
 import { snapRegion, validLocalPrices } from "./formulas";
@@ -171,7 +172,11 @@ const shapes: Record<Action["kind"], Shape | null> = {
   staff: { team, delta: among(-1, 1) },
   dismissResignation: { team, day },
   trade: { sector, amount: finite },
-  short: { sector, amount: finite },
+  short: {
+    sector,
+    amount: finite,
+    stopPct: optional(whole(1, maxShortStopPct)),
+  },
   sprintCapacity: { value: whole(0, 1000) },
   backlog: { projects: list(text) },
   hotfix: { system: whole(0, 3) },

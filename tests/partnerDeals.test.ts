@@ -20,6 +20,7 @@ function company(rep = 50, seed = 23) {
   act(g, { kind: "office", city: 0 });
   act(g, { kind: "staff", team: 1, delta: 2 });
   g.rep = rep;
+  g.offers[0].arrives = 1;
   tick(g);
   return g;
 }
@@ -45,6 +46,7 @@ test("LexAid keeps its purchase price and charges 8% for distribution without a 
   g.rep = 50;
   const o = g.offers[0];
   const price = Math.round(o.premium * 0.12);
+  g.offers[0].arrives = 1;
   tick(g);
   assert.equal(o.price, price);
   assert.equal(o.deal.fees.distribution, 0.08);
@@ -369,14 +371,15 @@ test("fixed-seed decision logs replay through two anniversaries", () => {
       act(g, action);
     }
     decide(0, { kind: "office", city: 0 });
-    decide(1, {
+    decide(g.offers[0].arrives, {
       kind: "counterPartner",
       id: 0,
       cuts: { price: 2, distribution: 1, accept: 1, claims: 1 },
       services: { accept: true, claims: true },
     });
-    decide(1, { kind: "accept", id: 0 });
-    for (const day of [366, 731]) {
+    decide(g.offers[0].arrives, { kind: "accept", id: 0 });
+    for (const year of [1, 2]) {
+      const day = g.offers[0].arrives + year * 365;
       decide(day, {
         kind: "counterPartner",
         id: 0,
@@ -384,9 +387,9 @@ test("fixed-seed decision logs replay through two anniversaries", () => {
       });
       decide(day + 2, { kind: "renewPartner", id: 0 });
     }
-    advance(g, 761);
+    advance(g, g.offers[0].arrives + 760);
     assert.equal(g.offers[0].deal.unlocked.length, 2);
-    const copy = replay({ seed, initial, logs, day: 761 });
+    const copy = replay({ seed, initial, logs, day: g.day });
     assert.equal(copy.rng, g.rng);
     assert.deepEqual(copy.offers, g.offers);
     assert.deepEqual(copy.book, g.book);

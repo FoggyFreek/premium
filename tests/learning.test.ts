@@ -58,6 +58,7 @@ test("the first partnership and trade require a transfer and a real purchase", (
   act(g, { kind: "office", city: 0 });
   act(g, { kind: "accept", id: 0 });
   assert.ok(!observe(g, progress).includes("partner"));
+  g.offers[0].arrives = 1;
   tick(g);
   act(g, { kind: "accept", id: 0 });
   assert.ok(observe(g, progress).includes("partner"));

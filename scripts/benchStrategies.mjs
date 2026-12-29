@@ -100,6 +100,12 @@ export const strategies = [
     furtherResearch: true,
   },
   { ...integrated, name: "Managed, history four", lines: "historyFour" },
+  ...[25, 10].map((stopPct) => ({
+    ...integrated,
+    name: `Fixed shorts, ${stopPct}% stop`,
+    trading: "fixed",
+    stopPct,
+  })),
   {
     ...integrated,
     name: "Managed, fixed without studies",

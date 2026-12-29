@@ -38,7 +38,7 @@ test("Only specialists with a matching offer analyse and accept the portfolio", 
   );
   act(g, { kind: "office", city: 3 });
   act(g, { kind: "staff", team: 3, delta: 1 });
-  const id = g.offers.findIndex((o) => o.arrives === 1);
+  const id = g.offers.findIndex((o) => o.arrives <= 28);
   const o = g.offers[id];
   g.day = o.arrives;
   managePartner(g, (o.line + 1) % world.lines.length, () =>

@@ -36,6 +36,7 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     const g = store.game;
     store.dispatch({ kind: "office", city: 0 });
     store.changeSpeed(8);
+    g.offers[0].arrives = 1;
     g.p.oil = g.p.climate = 365;
     g.nextCard = 1;
     g.p.minutes = 0.00001;

@@ -37,6 +37,7 @@ test("the triangle reconciles payments and open reserves with the ledgers", () =
   world.lines.forEach((_, line) =>
     act(g, { kind: "product", line, value: standard(g.p, line) }),
   );
+  g.offers[0].arrives = 1;
   tick(g);
   act(g, { kind: "accept", id: 0, services: { accept: true, claims: true } });
   for (let i = 0; i < 700; i++) {

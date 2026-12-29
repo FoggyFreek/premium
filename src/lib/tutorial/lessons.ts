@@ -1070,9 +1070,9 @@ export const chapters: Chapter[] = [
             },
             { cash: 10e6 },
           );
-          sell(g, Line.Liability, 1.15);
-          insure(g, Line.Liability, 26000);
-          return runTo(g, 60);
+          sell(g, Line.Liability, 1.115);
+          insure(g, Line.Liability, 54000);
+          return runTo(g, 110);
         },
         compare: {
           metric: "profit",
@@ -1115,7 +1115,7 @@ export const chapters: Chapter[] = [
         title: "Win back trust",
         goal: "Win back customers’ trust.",
         problem:
-          "188 claims are waiting. Your reputation has fallen to zero and potential customers are staying away.",
+          "187 claims are waiting. Your reputation has fallen to zero and potential customers are staying away.",
         consideration:
           "If you advertise before clearing the queue, late payments can undo the goodwill you buy.",
         consequence:
@@ -1255,16 +1255,15 @@ export const chapters: Chapter[] = [
         ],
         build: () => {
           const g = company(
-            35,
-            City.Saltmere,
+            10,
+            City.Brennick,
             { Underwriting: 1, Claims: 3, Service: 1 },
             { cash: 6e6 },
           );
           sell(g, Line.Contents);
-          insure(g, Line.Contents, 3000);
-          runTo(g, 300);
-          while (!g.cards.length) runTo(g, g.day + 1);
-          return g;
+          // Concentrate the book in Elmby so the wildfire hits on day 235.
+          insure(g, Line.Contents, 3000, { site: 27, size: 600 });
+          return runTo(g, 230);
         },
         steps: [
           {
@@ -1279,7 +1278,7 @@ export const chapters: Chapter[] = [
             solve: (g) =>
               g.cards.map((c) => ({ kind: "respond", id: c.id, choice: 0 })),
           },
-          wait(120, "Keep playing until the newspaper brings an emergency.", {
+          wait(5, "Keep playing until the newspaper brings an emergency.", {
             screen: Screen.Country,
             done: (g) => g.cards.some((c) => c.type === 9),
           }),
@@ -1640,7 +1639,7 @@ export const chapters: Chapter[] = [
             { cash: 9e6 },
           );
           sell(g, Line.Car, 0.95);
-          insure(g, Line.Car, 10000);
+          insure(g, Line.Car, 9800);
           return runTo(g, 3 * 365 + 330);
         },
         compare: {
@@ -1887,12 +1886,12 @@ export const chapters: Chapter[] = [
           },
           {
             title: "Short a weak sector",
-            text: "Open Short for a sector you expect to fall. A 25% rise closes it at a loss.",
+            text: "Open Short for a sector you expect to fall. Set the auto-cover slider to 10% and confirm.",
             screen: Screen.Investments,
-            target: [".shortTicket .primary", ".shortButton"],
-            done: (g) => g.stocks.some((s) => (s.short?.units ?? 0) > 0),
+            target: [".shortTicket .primary", ".shortButton:enabled"],
+            done: (g) => g.stocks.some((s) => s.short?.stopPct === 10),
             solve: (g) => [
-              { kind: "short", sector: 6, amount: g.p.investUnit },
+              { kind: "short", sector: 6, amount: g.p.investUnit, stopPct: 10 },
             ],
           },
           wait(90, "Prices move every day. News moves them more."),
@@ -2189,7 +2188,7 @@ export const chapters: Chapter[] = [
         title: "Final exam",
         goal: "Clear the backlog, buy reinsurance and restore reputation to 50.",
         problem:
-          "68 claims are waiting. Nobody answers customer calls, reputation is below 40 and next year’s losses are uninsured.",
+          "51 claims are waiting. Nobody answers customer calls, reputation is below 40 and next year’s losses are uninsured.",
         consideration:
           "Staffing, protection and sponsorship all cost money. Can you restore trust while keeping solvency at or above 150%?",
         consequence:

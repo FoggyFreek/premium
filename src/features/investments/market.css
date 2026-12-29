@@ -4,7 +4,7 @@
 .networkTable :is(th, td) {
   padding-block: 8px;
 }
-.networkTable :is(th, td):nth-child(n+3) {
+.networkTable :is(th, td):nth-child(n + 3) {
   text-align: right;
 }
 .networkTable :is(th, td):last-child {
@@ -377,7 +377,7 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.marketTable tbody tr:not(.shortTicket):hover {
+.marketTable tbody tr:hover {
   background: #ffffff06;
 }
 .marketDesk td {
@@ -406,7 +406,11 @@
   border-radius: 3px;
   background: var(--line);
 }
-.kpiTrack > div { height: 100%; background: var(--teal); border-radius: inherit; }
+.kpiTrack > div {
+  height: 100%;
+  background: var(--teal);
+  border-radius: inherit;
+}
 @container (max-width: 550px) {
   .marketKpis {
     grid-template-columns: 1fr;
@@ -430,24 +434,6 @@
   background: #f2b33d12;
   border: 1px solid #f2b33d50;
 }
-.marketTable .selectedMarket,
-.marketTable .shortTicket {
-  background: #12182680;
-}
-.marketTable .shortTicket td {
-  white-space: normal;
-  padding: 14px;
-  line-height: 1.55;
-}
-.marketTable .shortTicket p {
-  font-size: 13px;
-  color: var(--muted);
-}
-.marketTable .shortTicket .actions {
-  display: flex;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
 .marketDesk {
   container-type: inline-size;
 }
@@ -455,24 +441,78 @@
 .marketDesk .advice + p:empty {
   display: none;
 }
-.marketTable .shortTicket .watchNotice {
-  color: var(--gold);
+.shortHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.orderPreview button[aria-pressed="true"] {
-  outline: 1px solid var(--teal);
+.shortHeading strong,
+.shortTicket .actions strong {
+  margin-left: auto;
+  font-size: 18px;
+}
+.shortTicket button[aria-pressed="true"] {
+  border-color: var(--teal);
   color: var(--teal);
+  background: #3fc1a51a;
 }
-.orderPreview {
-  scroll-margin-block: 70px 20px;
+.shortTicket dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
 }
-.orderPreview .actions strong {
-  margin-left: 6px;
+.shortTicket dt,
+.shortTicket small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.shortTicket dd {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.shortTicket small {
+  white-space: nowrap;
+}
+.shortStop {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 14px;
+}
+.shortStop label,
+.shortStop > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.shortStop label strong {
+  color: var(--gold);
+  font-size: 16px;
+}
+.shortStop input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  accent-color: var(--gold);
+}
+.shortStop > div {
+  font-size: 13px;
+  color: var(--muted);
+}
+.shortTicket .shortActions {
+  justify-content: flex-end;
 }
 .marketTable td:last-child:not([colspan]) {
   width: 1%;
   padding-right: 0;
 }
-.marketTable tr:not(.shortTicket) .actions {
+.marketTable tr .actions {
   justify-content: flex-end;
 }
 .marketDesk .lotHint {
@@ -513,9 +553,6 @@
     text-align: right;
     padding-right: 0;
   }
-  .marketDesk .marketTable .shortTicket td {
-    padding-block: 12px;
-  }
 }
 @container (max-width: 720px) {
   .marketTable .marketTrend {
@@ -555,7 +592,7 @@
   .marketTable td[colspan] {
     width: 100%;
   }
-  .marketTable tr:not(.shortTicket) .actions {
+  .marketTable tr .actions {
     justify-content: flex-start;
   }
   .marketTable .actions button {

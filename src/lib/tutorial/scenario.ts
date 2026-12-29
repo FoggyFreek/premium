@@ -102,7 +102,7 @@ export function insure(
   g: Game,
   line: number,
   policies: number,
-  { area = -1, size = 60, segment = -1 } = {},
+  { area = -1, site = -1, size = 60, segment = -1 } = {},
 ) {
   const x = g.products[line]!;
   let left = policies;
@@ -113,6 +113,7 @@ export function insure(
       !a.owns[line] ||
       a.owner === 0 ||
       (area >= 0 && a.area !== area) ||
+      (site >= 0 && a.site !== site) ||
       (segment >= 0 && a.segment !== segment)
     )
       continue;

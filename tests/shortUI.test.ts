@@ -33,6 +33,12 @@ test("investment orders preview Max, support cancellation, partial cover, exit a
     ),
   );
   act(game, { kind: "office", city: 2 });
+  window.HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  window.HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
   const ui = render(createElement(MarketDesk));
   const cards = within(
     ui.getByRole("group", { name: "Investment limits and fees" }),
@@ -57,33 +63,71 @@ test("investment orders preview Max, support cancellation, partial cover, exit a
     within(ui.getByRole("group", { name: sector + " orders" }));
   const click = (label: string) =>
     fireEvent.click(buttons("Tech").getByRole("button", { name: label }));
-  assert.equal(buttons("Bonds").queryByText("Short"), null);
+  const checkOrders = (sector: string, enabled: string[]) => {
+    const orders = buttons(sector).getAllByRole("button");
+    assert.equal(orders.length, 5);
+    assert.deepEqual(
+      orders
+        .filter((button) => !button.hasAttribute("disabled"))
+        .map((button) => button.textContent),
+      enabled,
+    );
+  };
+  checkOrders("Bonds", ["Buy", "Max"]);
+  checkOrders("Tech", ["Buy", "Max", "Short"]);
+  click("Buy");
+  checkOrders("Tech", ["Buy", "Max", "Sell", "Exit"]);
+  click("Exit");
   click("Short");
-  assert.ok(ui.getByText(/€60,000 margin/));
+  const dialog = ui.getByRole("dialog", { name: "Short Tech" });
+  assert.equal(dialog.closest("table"), null);
+  const preview = within(dialog);
+  assert.ok(preview.getByText("€60,000"));
+  assert.ok(preview.getByText("€400"));
+  const slider = preview.getByRole("slider");
+  assert.equal(slider.getAttribute("aria-valuetext"), "€125.00 (+25%)");
+  fireEvent.change(slider, { target: { value: "10" } });
+  assert.equal(slider.getAttribute("aria-valuetext"), "€110.00 (+10%)");
+  assert.ok(preview.getByText("-€10,000"));
+  assert.ok(preview.getByText("90 days"));
   fireEvent.click(ui.getByRole("button", { name: "Max", pressed: false }));
-  assert.ok(ui.getByText(/extra regulatory scrutiny/));
+  assert.ok(preview.getByText(/Regulator watching/));
+  assert.equal(preview.queryByText("€60,000"), null);
   fireEvent.click(ui.getByRole("button", { name: "Cancel" }));
+  assert.equal(ui.queryByRole("dialog"), null);
   assert.equal(shorts(game), 0);
   click("Short");
   fireEvent.click(ui.getByRole("button", { name: "Max", pressed: false }));
   fireEvent.click(ui.getByRole("button", { name: /^Short €/ }));
   assert.ok(ui.getByText("Regulator watching"));
   assert.equal(cards.getAllByText("€0").length, 1);
+  checkOrders("Tech", ["Manage", "Cover", "Exit"]);
   click("Manage");
   assert.ok(ui.getByText(/No room/));
+  fireEvent.change(ui.getByRole("slider"), { target: { value: "15" } });
+  fireEvent.click(ui.getByRole("button", { name: "Save stop" }));
+  assert.equal(game.stocks[4].short?.stopPct, 15);
   const initial = shorts(game);
   click("Cover");
   assert.ok(Math.abs(shorts(game) - initial + 100000) < 0.001);
   click("Exit");
   assert.equal(shorts(game), 0);
   click("Short");
+  fireEvent.change(ui.getByRole("slider"), { target: { value: "35" } });
   fireEvent.click(ui.getByRole("button", { name: "Short €100K" }));
   tick(game);
   ui.rerender(createElement(MarketDesk));
-  assert.ok(buttons("Tech").getByText("Exit").hasAttribute("disabled"));
+  checkOrders("Tech", ["Details"]);
   click("Details");
   assert.ok(ui.getByText(/Average entry/));
+  assert.ok(ui.getByRole("slider").hasAttribute("disabled"));
+  assert.equal(
+    ui.getByRole("slider").getAttribute("aria-valuetext"),
+    "€135.00 (+35%)",
+  );
   assert.equal(ui.queryByRole("button", { name: /^Short €/ }), null);
+  fireEvent(ui.getByRole("dialog"), new window.Event("cancel"));
+  assert.equal(ui.queryByRole("dialog"), null);
   act(game, { kind: "staff", team: 7, delta: 1 });
   for (let i = 0; i < 29; i++) tick(game);
   ui.rerender(createElement(MarketDesk));
@@ -94,12 +138,6 @@ test("investment orders preview Max, support cancellation, partial cover, exit a
   assert.ok(ui.getByText("90-day outlook"));
 
   const foresight = ui.getByRole("button", { name: /Trade with foresight/ });
-  window.HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  window.HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-  };
   fireEvent.click(foresight);
   const warning = within(
     ui.getByRole("alertdialog", { name: "Trade with foresight?" }),

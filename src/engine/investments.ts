@@ -22,7 +22,8 @@ export function createInvestments(seed: number) {
     stocks: world.sectors.map(() => ({
       price: 100,
       units: 0,
-      short: undefined as { units: number; entry: number } | undefined,
+      short: undefined as
+        { units: number; entry: number; stopPct?: number } | undefined,
       history: [] as number[],
       nextDraw: undefined as number | undefined,
     })),

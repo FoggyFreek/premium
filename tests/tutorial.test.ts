@@ -45,7 +45,7 @@ test("briefings distinguish existing problems from decisions and outcomes", () =
   }
   const exam = lessons.find((l) => l.id === "exam")!;
   const company = exam.build();
-  assert.equal(company.queue.length, 68);
+  assert.equal(company.queue.length, 51);
   assert.ok(company.rep < 40);
   assert.equal(exam.steps.at(-1)!.done!(company), false);
 });
@@ -102,6 +102,37 @@ test("matching the car market turns an underwriting loss into a profit at debrie
   }
   assert.equal(without.day, lesson.compare!.days);
   assert.equal(advised.day, lesson.compare!.days);
+});
+
+test("Hybrid turns an outsourcing loss into a profit at the legal debrief and stays profitable in the forecast", () => {
+  const lesson = lessonById("legal")!;
+  const g = lesson.build();
+  const profit = metric("profit").value;
+  const opening = profit(g);
+  const outsourced = structuredClone(g);
+  const { finished, trace } = play(lesson, g, true);
+  assert.ok(finished);
+  assert.equal(g.rules.legal, 1);
+  play(lesson, outsourced, false, trace.day);
+  assert.ok(profit(outsourced) < opening);
+  assert.ok(profit(g) > opening);
+  assert.ok(sets.legal.with.values.at(-1)! > 0);
+});
+
+test("helping with both requests trades cash for trust within five days", () => {
+  const lesson = lessonById("events")!;
+  const g = lesson.build();
+  const { rep, cash } = g;
+  assert.deepEqual(
+    g.cards.map((card) => card.type),
+    [5],
+  );
+  const { finished, trace } = play(lesson, g, true);
+  assert.ok(finished);
+  assert.equal(trace.day, 5);
+  assert.equal(g.cards.length, 0);
+  assert.ok(g.rep > rep);
+  assert.ok(g.cash < cash);
 });
 
 test("the books debrief uses the last full year and the report’s precision", () => {

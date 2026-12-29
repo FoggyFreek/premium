@@ -72,6 +72,7 @@ test("opening HQ closes city stats and announces the company before its first sa
   fireEvent.click(ui.getByRole("button", { name: "Statistics" }));
   fireEvent.click(ui.getByRole("button", { name: "Close" }));
   assert.ok(prompt());
+  g.offers[0].arrives = 1;
   tick(g);
   const id = g.offers.findIndex((offer) => offer.arrives <= g.day);
   act(() => {

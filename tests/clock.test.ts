@@ -25,6 +25,7 @@ test("the default clock advances one day in 1.644s, 822ms or 411ms", async (t) =
   const store = await import("../src/stores/game");
   store.restart(173);
   store.dispatch({ kind: "office", city: 0 });
+  store.game.offers[0].arrives = 1;
   store.game.marketNews.headlines = [];
   for (const [speed, ms] of [
     [1, 1644],

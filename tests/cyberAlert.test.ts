@@ -37,6 +37,7 @@ test("a cyber incident stops fast play, shows actual losses and updates recovery
   store.restart(173);
   store.dispatch({ kind: "office", city: 0 });
   const g = store.game;
+  g.offers[0].arrives = 1;
   tick(g);
   store.dispatch({ kind: "accept", id: 0 });
   g.marketNews.readDay = g.day;

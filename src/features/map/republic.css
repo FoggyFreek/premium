@@ -121,7 +121,7 @@
   gap: 5px;
   margin-top: 3px;
   font-weight: 600;
-  color: #49356d;
+  color: #363636;
 }
 .policyKey svg {
   stroke-width: 4;
@@ -135,8 +135,8 @@
   box-shadow:
     0 0 0 1.5px #fff5d8,
     0 2px 4px #17223180;
-  background: #6a51a3;
-  border: 1px solid #382750;
+  background: #525252;
+  border: 1px solid #252525;
 }
 .mapMarkers.detailed .policyBar {
   transform-origin: bottom;
@@ -154,7 +154,7 @@
   text-shadow: none;
   vertical-align: middle;
   color: white;
-  background: #49356d;
+  background: #363636;
 }
 .site:has(.policyBar) {
   z-index: 2;

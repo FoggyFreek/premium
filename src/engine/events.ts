@@ -225,12 +225,16 @@ export function advanceHazards(g: Game) {
     g.active.push(e);
     g.impact.current.hazards[e.hazard] = hazardImpact(e.incident);
     raiseCard(g, events.cards.length - 1, e.incident, e.hazard);
-    // Taking the earlier of two dates favours prompt reports. Shorten the
-    // window at campaign end so every loss reaches the final accounts.
+    // Spread cancellations uniformly. Other incidents favour prompt reports.
+    // Shorten the window at campaign end so every loss reaches the final accounts.
     const dates = { rng: streamSeed(g, 15, e.hazard) };
     const days = Math.min(e.end - day, g.p.years * 365 - day + 1);
     incidentLosses(g, e, (a, peril, severity) => {
-      const delay = Math.floor(days * Math.min(random(dates), random(dates)));
+      const first = random(dates);
+      const second = random(dates);
+      const delay = Math.floor(
+        days * (e.kind === "epidemic" ? first : Math.min(first, second)),
+      );
       fileLoss(g, a, peril, severity, 1, false, e.hazard, delay);
     });
   }

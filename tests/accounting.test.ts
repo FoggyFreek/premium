@@ -93,6 +93,7 @@ test("catalog edits leave claims on existing contracts unchanged until renewal",
 test("policy and product ledgers reconcile after renewals, lapses, partner books, migration and retirement", () => {
   // Use a book with customers still paying commission in year two.
   const g = start(23);
+  g.offers[0].arrives = 1;
   advance(g, 1);
   act(g, { kind: "accept", id: 0 });
   act(g, { kind: "staff", team: 1, delta: 3 });

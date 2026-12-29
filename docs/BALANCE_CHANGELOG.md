@@ -1694,3 +1694,36 @@ Ran `node scripts/bench.mjs --keep --only "History four, idle|Managed, history f
 | Managed, history four | 2 → 2 | 2 → 2 | −0.35 → −0.35 | −0.58 → −0.58 | 3 → 3 |
 
 The idle strategy’s smaller losses reflect earlier licence revocation. Its median last day fell from 1095 to 303.
+
+## 0.96.0 - Seeded partner introductions
+
+New games have no day-one offer. The seed picks the opening day (14 through 28) and shuffles the six dates across all partners. Each eligible partner returns after a full rotation. At default settings that is 720 days. Seed 25123 opens with LexAid on day 25. Seed 23 opens with Harbour Mutual on day 14 and gets LexAid on day 254.
+
+Run `node scripts/bench.mjs --keep --only LexAid --seeds 4` on both versions. These are selected three-year medians in millions of euros across the same four seeds. Arrival dates also affect the households in each seller's book, so the differences include changes in portfolio mix.
+
+| Strategy | Net 0.95.0 | Net 0.96.0 | Underwriting 0.95.0 | Underwriting 0.96.0 |
+| --- | ---: | ---: | ---: | ---: |
+| HQ only | -1.48 | -1.52 | -1.82 | -1.88 |
+| Liability, LexAid outsourced | -0.31 | -0.31 | -0.85 | -0.73 |
+| Liability, LexAid negotiated | 0.10 | -0.17 | -0.48 | -0.48 |
+| Liability, LexAid and training | -0.19 | -0.10 | -0.56 | -0.54 |
+
+## 0.97.0 — Epidemic reporting
+
+Epidemic cancellations now arrive uniformly over 30 days. Pile-ups and theft sprees keep their seven-day schedule. Run `node --import tsx --test tests/concentration.test.ts` on each version. The Oreby replay uses seed 356 and the same travel portfolio on day 490. The longer test raises the complaint threshold after day 489 to keep the office open for observation.
+
+| Epidemic | Reporting days | First day claims | Claims through day 496 | Total claims | Gross loss |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.96.0 | 7 | 1,363 | 5,272 | 5,272 | €5,890,401 |
+| 0.97.0 | 30 | 173 | 1,233 | 5,272 | €5,890,401 |
+
+## 0.98.0 — Adjustable short buybacks
+
+Players can set auto-cover 1–50% above weighted entry. The default stays at 25%. A stop-only change has no fee and counts as a ranked trading decision. The daily close, cash requirement and end-of-term rules still apply.
+
+Run `node scripts/bench.mjs --keep --only "Fixed shorts" --seeds 4`. Both variants target the same two sectors on the same four three-year seeds. All eight runs traded shorts. The sample checks behaviour and is too small to rank the stops.
+
+| Stop | Median net | Median underwriting | Forced covers before finish | Qualified |
+| --- | ---: | ---: | ---: | ---: |
+| 25% | −€0.39M | −€0.39M | 19 | 2/4 |
+| 10% | −€0.41M | −€0.40M | 20 | 2/4 |

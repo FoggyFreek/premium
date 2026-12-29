@@ -90,7 +90,7 @@ test("the archive indexes historical premiums and claims without manufacturing g
 });
 
 test("the last seller cohort is the actual transfer and diligence reflects the real claims exposure", () => {
-  const g = create(1);
+  const g = create(23);
   act(g, { kind: "office", city: 0 });
   const o = g.offers[study];
   const history = structuredClone(o.history);

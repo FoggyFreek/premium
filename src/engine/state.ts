@@ -67,7 +67,16 @@ export const shortCap = 0.15,
   shortSectorCap = 0.1,
   shortWatch = 0.1;
 export const shortMargin = 0.6,
-  shortStop = 0.25;
+  shortStop = 0.25,
+  maxShortStopPct = 50;
+export const shortCoverPrice = (entry: number, stopPct = shortStop * 100) =>
+  entry + (entry * stopPct) / 100;
+export function shortEntry(s: Game["stocks"][number], amount: number) {
+  const old = s.short;
+  if (!old) return s.price;
+  if (!amount) return old.entry;
+  return (old.entry * old.units + amount) / (old.units + amount / s.price);
+}
 export const newShortBook = () => ({ gross: 0, fees: 0, borrow: 0, calls: 0 });
 export const shortValue = (s: Game["stocks"][number]) =>
   (s.short?.units ?? 0) * s.price;

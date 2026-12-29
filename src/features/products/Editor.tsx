@@ -176,6 +176,16 @@ function NationalMarket({
   );
 }
 
+// Untouched drafts share one forecast with the product on sale.
+function sameTerms(a: Product, b: Product) {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every(
+    (key) =>
+      JSON.stringify(a[key as keyof Product]) ===
+      JSON.stringify(b[key as keyof Product]),
+  );
+}
+
 function moduleDefaultLimit(spec: ModuleSpec, parent?: Module) {
   return spec.kind === "item" && parent
     ? Math.min(parent.limit, spec.limit)
@@ -248,6 +258,8 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     x.excess < g.p["sev" + line] &&
     x.base >= min &&
     x.base <= max;
+  // Another product view is open. Keep the draft without forecasting it daily.
+  if (!visible) return null;
   const locked = !product && availableProducts(g) <= 0;
   const budget = operatingBudget(g);
   const regionalOnly =
@@ -259,7 +271,8 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     ? { ...product, regions: x.regions, localPrices: x.localPrices }
     : x;
   const forecast = opportunity(g, line, draftTerms),
-    previous = opportunity(g, line, baseline);
+    unchanged = sameTerms(draftTerms, baseline),
+    previous = unchanged ? forecast : opportunity(g, line, baseline);
   const prices = new Set(
     Array.from({ length: 31 }, (_, i) => avg * (0.5 + i / 30)),
   );
@@ -273,11 +286,14 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
   prices.add(Math.max(avg * 1.5, x.base * 1.1));
   const curve = [...prices]
     .sort((a, b) => a - b)
-    .map((price) => ({
-      price,
-      demand: 100 * forecast.demandAt(price),
-      saved: 100 * previous.demandAt(price),
-    }));
+    .map((price) => {
+      const demand = 100 * forecast.demandAt(price);
+      return {
+        price,
+        demand,
+        saved: unchanged ? demand : 100 * previous.demandAt(price),
+      };
+    });
   const draft = curve.find((v) => v.price === draftTerms.base)!;
   const measures = lineMeasures(line),
     available = measures.filter(
@@ -374,64 +390,62 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
               {tr(product ? "On sale" : "Preset")}
             </span>
           </div>
-          {visible && (
-            <div className="chart">
-              <ResponsiveContainer>
-                <AreaChart
-                  data={curve}
-                  margin={{ top: 34, right: 21, bottom: 0, left: 0 }}
-                >
-                  <CartesianGrid vertical={false} stroke="#35435a" />
-                  <XAxis
-                    type="number"
-                    domain={["dataMin", "dataMax"]}
-                    dataKey="price"
-                    tickFormatter={(p) => money(p)}
-                  />
-                  <YAxis width={47} unit="%" domain={[0, 100]} />
-                  <Tooltip
-                    contentStyle={tip}
-                    labelFormatter={(v) => money(Number(v))}
-                    formatter={(v, n) => [
-                      pct(Number(v)),
-                      tr(n === "demand" ? "Draft" : "Baseline"),
-                    ]}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="demand"
-                    stroke="#f2b33d"
-                    fill="#f2b33d23"
-                    strokeWidth={2}
-                    isAnimationActive={false}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="saved"
-                    stroke="#a8b4c8"
-                    strokeDasharray="4 4"
-                    fill="transparent"
-                    isAnimationActive={false}
-                  />
-                  <RivalRates game={g} line={line} />
-                  <ReferenceLine
-                    x={draft.price}
-                    stroke="#f2b33d"
-                    strokeDasharray="3 4"
-                  />
-                  <ReferenceDot
-                    className="draft-demand"
-                    x={draft.price}
-                    y={draft.demand}
-                    r={5}
-                    fill="#f2b33d"
-                    stroke="#111827"
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
+          <div className="chart">
+            <ResponsiveContainer>
+              <AreaChart
+                data={curve}
+                margin={{ top: 34, right: 21, bottom: 0, left: 0 }}
+              >
+                <CartesianGrid vertical={false} stroke="#35435a" />
+                <XAxis
+                  type="number"
+                  domain={["dataMin", "dataMax"]}
+                  dataKey="price"
+                  tickFormatter={(p) => money(p)}
+                />
+                <YAxis width={47} unit="%" domain={[0, 100]} />
+                <Tooltip
+                  contentStyle={tip}
+                  labelFormatter={(v) => money(Number(v))}
+                  formatter={(v, n) => [
+                    pct(Number(v)),
+                    tr(n === "demand" ? "Draft" : "Baseline"),
+                  ]}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="demand"
+                  stroke="#f2b33d"
+                  fill="#f2b33d23"
+                  strokeWidth={2}
+                  isAnimationActive={false}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="saved"
+                  stroke="#a8b4c8"
+                  strokeDasharray="4 4"
+                  fill="transparent"
+                  isAnimationActive={false}
+                />
+                <RivalRates game={g} line={line} />
+                <ReferenceLine
+                  x={draft.price}
+                  stroke="#f2b33d"
+                  strokeDasharray="3 4"
+                />
+                <ReferenceDot
+                  className="draft-demand"
+                  x={draft.price}
+                  y={draft.demand}
+                  r={5}
+                  fill="#f2b33d"
+                  stroke="#111827"
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
           <p>
             <b className="amber">
               {money(x.base)} {tr("· Estimated demand")} {pct(draft.demand)}

@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { validAction } from "../src/engine/validAction";
+import { logDecision } from "../src/engine/journal";
+import { setLanguage, translator } from "../src/lib/i18n";
 import { act } from "../src/engine/actions";
 import { closeAllocation, settleShorts } from "../src/engine/allocation";
 import { auditChance, inspectRecords } from "../src/engine/audit";
@@ -147,7 +150,7 @@ test("cash margin, automatic buyback and term close all include costs", () => {
 
 test("saved shorts and replays agree after a month of market moves", () => {
   const g = company();
-  order(g);
+  act(g, { kind: "short", sector: 1, amount: 100000, stopPct: 40 });
   for (let i = 0; i < 30; i++) tick(g);
   close(g.shortBook.gross, (100 - g.stocks[1].price) * 1000);
   const restored = deserializeGame(serializeGame(g));
@@ -160,7 +163,7 @@ test("saved shorts and replays agree after a month of market moves", () => {
       {
         kind: "decision",
         day: 0,
-        action: { kind: "short", sector: 1, amount: 100000 },
+        action: { kind: "short", sector: 1, amount: 100000, stopPct: 40 },
       },
     ],
   });
@@ -179,4 +182,68 @@ test("forecasts distinguish opening and covering shorts", () => {
   order(g);
   g.stocks[1].nextDraw = 10;
   assert.equal(marketAdvice(g).forecasts[1]?.action, "Cover");
+});
+
+test("custom stops apply at the threshold during lock and reject invalid changes", () => {
+  const g = company();
+  const open = {
+    kind: "short",
+    sector: 1,
+    amount: 100000,
+    stopPct: 10,
+  } as const;
+  for (const stopPct of [0, 1.5, 51, NaN]) {
+    const bad = { ...open, stopPct };
+    assert.equal(validAction(bad), false);
+    assert.equal(act(g, bad), false);
+  }
+  assert.equal(validAction(open), true);
+  assert.equal(act(g, open), true);
+  g.day++;
+  assert.equal(act(g, { ...open, amount: 0, stopPct: 15 }), false);
+  g.stocks[1].price = 109.99;
+  settleShorts(g);
+  assert.ok(shorts(g) > 0);
+  g.stocks[1].price = 110;
+  settleShorts(g);
+  assert.equal(shorts(g), 0);
+  assert.equal(g.shortBook.calls, 1);
+});
+test("editing a stop costs nothing and applies to the weighted entry", () => {
+  const g = company("sandbox");
+  order(g);
+  const stock = g.stocks[1];
+  stock.price = 110;
+  const change = { kind: "short", sector: 1, amount: 0, stopPct: 35 } as const;
+  const before = serializeGame(g);
+  assert.equal(act(g, { ...change, stopPct: 10 }), false);
+  assert.equal(serializeGame(g), before);
+  const cash = g.cash;
+  assert.equal(act(g, change), true);
+  assert.equal(g.cash, cash);
+  order(g, 1, 110000);
+  close(stock.short!.entry, 105);
+  assert.equal(stock.short!.stopPct, 35);
+  stock.price = 135;
+  settleShorts(g);
+  assert.ok(shorts(g) > 0);
+  stock.price = 142;
+  settleShorts(g);
+  assert.equal(shorts(g), 0);
+  setLanguage("nl");
+  try {
+    const tr = translator("investments");
+    logDecision(g, { ...change, amount: 100000 });
+    logDecision(g, change);
+    assert.match(
+      tr(g.journal!.entries.at(-2)!.label),
+      /Automatisch terugkopen \+35%/,
+    );
+    assert.match(
+      tr(g.journal!.entries.at(-1)!.label),
+      /Automatisch terugkopen .*\+35%/,
+    );
+  } finally {
+    setLanguage("en");
+  }
 });

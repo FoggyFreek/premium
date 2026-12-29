@@ -28,6 +28,7 @@ import { serializeGame } from "../src/stores/save";
 test("price reviews trade the analyst's margin against demand without reading hidden losses", () => {
   const g = create(23);
   act(g, { kind: "office", city: 0 });
+  g.offers[0].arrives = 1;
   tick(g);
   act(g, { kind: "accept", id: 0 });
   const o = g.offers[0];
@@ -74,6 +75,7 @@ test("counteroffers adjust after a refusal and leave signature and renewal to th
   const g = create(23);
   const send = (a: Action) => act(g, a);
   send({ kind: "office", city: 1 });
+  g.offers[0].arrives = 1;
   tick(g);
   const o = g.offers[0];
   o.estimate = reportedLoss(o);

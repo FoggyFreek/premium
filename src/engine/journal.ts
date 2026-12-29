@@ -121,6 +121,16 @@ function describe(a: Action, g?: Game): string {
       return "Policy · " + words(a.key) + " → " + a.value;
     }
     case "short":
+      if (a.stopPct !== undefined)
+        return a.amount === 0
+          ? "Auto-cover " + world.sectors[a.sector] + " +" + a.stopPct + "%"
+          : "Short " +
+              world.sectors[a.sector] +
+              " €" +
+              a.amount.toLocaleString("en-IE") +
+              " / Auto-cover +" +
+              a.stopPct +
+              "%";
       return (
         (a.amount < 0 ? "Cover " : "Short ") +
         world.sectors[a.sector] +
@@ -149,7 +159,9 @@ function describe(a: Action, g?: Game): string {
         "Study · " +
         (world.lines[a.focus.line] ?? "All products") +
         " · " +
-        (a.topic ? measureById.get(a.topic)?.name ?? a.topic : words(a.metric))
+        (a.topic
+          ? (measureById.get(a.topic)?.name ?? a.topic)
+          : words(a.metric))
       );
     case "reinsurance":
       return (
@@ -247,6 +259,52 @@ function describe(a: Action, g?: Game): string {
       return "Sandbox · " + words(a.key) + " → " + a.value;
   }
 }
+
+// The timeline shows the final setting. Replay also needs any earlier values
+// that affected other decisions, and every action with immediate side effects.
+type Setting = { key: string; replay: "daily" | "consecutive" | "all" };
+export function dailySetting(a: Action): Setting | undefined {
+  switch (a.kind) {
+    case "rule": {
+      const key = "rule:" + a.key;
+      // Insider evidence and automatically issued policies outlive the toggle.
+      if (a.key === "inside" || a.key === "skipConditions")
+        return { key, replay: "all" };
+      // A claim, trade or partner negotiation can use the current rule.
+      if (["legal", "hide", "reserve"].includes(a.key))
+        return { key, replay: "consecutive" };
+      return { key, replay: "daily" };
+    }
+    case "tune":
+      return { key: "tune:" + a.key, replay: "consecutive" };
+    // Product edits post news and measure changes. Regional moves can
+    // cap one local price independently of the other.
+    case "product":
+      return { key: "product:" + a.line, replay: "all" };
+    case "region":
+      return { key: "region:" + a.line + ":" + a.area, replay: "all" };
+    case "reinsurance":
+      return { key: "reinsurance:" + a.year, replay: "daily" };
+    case "sprintCapacity":
+    case "backlog":
+      return { key: a.kind, replay: "daily" };
+  }
+}
+
+// The decision log identifies the setting, so saved entries need no extra IDs.
+// Remove the earlier label only after the replacement has been accepted.
+export function supersedeDecision(g: Game, previous: Action, before: number) {
+  const entries = g.journal?.entries;
+  if (!entries) return;
+  const label = describe(previous);
+  for (let i = before - 1; i >= 0 && entries[i].day === g.day; i--) {
+    if (entries[i].label === label) {
+      entries.splice(i, 1);
+      return;
+    }
+  }
+}
+
 // Returns an undo for a decision the engine turns down. Entries go in before
 // the decision is applied, so its consequences follow it on the timeline.
 export function logDecision(g: Game, action: Action, restoredDay?: number) {

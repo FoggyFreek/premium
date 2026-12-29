@@ -1,4 +1,4 @@
-import { saveKey } from "../src/stores/save";
+import { deserializeGame, monthsKey, saveKey } from "../src/stores/save";
 import LZ from "lz-string";
 import test, { after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -119,7 +119,11 @@ test("quota fallback saves a readable game including the monthly groups", () => 
     assert.ok(raw.startsWith("lz:"));
     const restored = JSON.parse(LZ.decompressFromUTF16(raw.slice(3)));
     assert.equal(restored.day, game.day);
-    assert.deepEqual(restored.months, game.months);
+    assert.deepEqual(restored.months, []);
+    assert.deepEqual(
+      deserializeGame(raw, storage.getItem(monthsKey)).months,
+      game.months,
+    );
     assert.deepEqual(restored.cube.groups, game.cube.groups);
   } finally {
     window.Storage.prototype.setItem = setItem;
@@ -130,6 +134,7 @@ test("partner-only reports keep showing lapses after the agreement ends", () => 
   Object.assign(game, create(211));
   game.p.rdIncident = -1;
   act(game, { kind: "office", city: 0 });
+  game.offers[0].arrives = 1;
   tick(game);
   const ui = render(createElement(DataRoom));
   assert.ok(ui.getByText(/Launch a product and advance time/));
@@ -140,8 +145,8 @@ test("partner-only reports keep showing lapses after the agreement ends", () => 
       services: { accept: true, claims: true },
     }),
   );
-  tick(game);
   const initial = game.policies;
+  tick(game);
   assert.ok(act(game, { kind: "terminate", id: 0 }));
   for (let i = 2; i < 60; i++) tick(game);
   assert.ok(game.policies > 0 && game.policies < initial);

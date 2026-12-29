@@ -4,6 +4,7 @@ import LZ from "lz-string";
 import { act, news } from "../src/engine/actions";
 import { create, defaults, standard } from "../src/engine/model";
 import { tick } from "../src/engine/tick";
+import { monthHistory } from "../src/stores/monthHistory";
 import { deserializeGame, serializeGame } from "../src/stores/save";
 
 test("the ticker rolls over while dated headlines survive a save", () => {
@@ -45,13 +46,50 @@ test("plain and compressed saves resume the same company across year-end", () =>
   const raw = serializeGame(game);
   const plain = deserializeGame(raw);
   const compressed = deserializeGame("lz:" + LZ.compressToUTF16(raw));
-  for (const company of [game, plain, compressed]) {
+  assert.equal(game.months.length, 11);
+  // Older months move out a few per save. Every stage loads the same company.
+  let moved = monthHistory(game);
+  for (const count of [4, 8, 11]) {
+    assert.equal(moved.count, count);
+    const part = serializeGame(game, count);
+    assert.equal(JSON.parse(part).months.length, 11 - count);
+    assert.equal(serializeGame(deserializeGame(part, moved.text)), raw);
+    moved = monthHistory(game);
+  }
+  const history = moved.text;
+  const split = serializeGame(game, 11);
+  const separate = deserializeGame(split, history);
+  assert.deepEqual(monthHistory(separate), moved);
+  for (const company of [game, plain, compressed, separate]) {
     for (let i = 0; i < 10; i++) tick(company);
     assert.equal(company.day, 370);
   }
   const expected = JSON.parse(serializeGame(game));
   assert.deepEqual(JSON.parse(serializeGame(plain)), expected);
   assert.deepEqual(JSON.parse(serializeGame(compressed)), expected);
+  assert.deepEqual(JSON.parse(serializeGame(separate)), expected);
+
+  // A save interrupted after its history was written still finds its months.
+  assert.equal(
+    serializeGame(deserializeGame(split, monthHistory(game).text)),
+    raw,
+  );
+  // Expired module detail must not come back from an earlier copy.
+  delete game.months[0].modules;
+  const { text, count } = monthHistory(game);
+  assert.equal(count, 12);
+  const trimmed = deserializeGame(serializeGame(game, count), text);
+  assert.equal(trimmed.months[0].modules, undefined);
+  assert.ok(trimmed.months[1].modules);
+
+  const other = { ...game, campaign: { ...game.campaign, id: "other" } };
+  for (const wrong of [
+    undefined,
+    null,
+    history.slice(0, history.lastIndexOf("\n")),
+    monthHistory(other).text,
+  ])
+    assert.throws(() => deserializeGame(split, wrong), /month history/i);
 });
 
 test("old formats and incomplete agent rows cannot resume", () => {

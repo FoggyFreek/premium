@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { createElement, Fragment } from "react";
 import LZ from "lz-string";
 import { createChartWindow } from "./chartWindow";
-import { money } from "../src/lib/format";
+import { money, rounded } from "../src/lib/format";
 import { hazardImpact } from "../src/engine/impact";
-import { defaults } from "../src/engine/model";
+import { defaults, standard } from "../src/engine/model";
+import { tick } from "../src/engine/tick";
 import { replay } from "../src/engine/replay";
 import { deserializeGame, serializeGame } from "../src/stores/save";
 
@@ -258,6 +259,53 @@ test("card finishes reflect scale, service and late settlements", async (t) => {
   ui.rerender(createElement(DisasterCards));
   assert.equal(cards[6].firstElementChild?.getAttribute("data-finish"), "foil");
   ui.unmount();
+});
+
+test("one epidemic card counts all 30 days of reports across New Year", async (t) => {
+  const window = createChartWindow();
+  t.after(() => window.close());
+  const { render, cleanup } = await import("@testing-library/react");
+  t.after(cleanup);
+  const { game } = await import("../src/stores/game");
+  const { DisasterCards } = await import("../src/components/ImpactReview");
+  const initial = { ...defaults, cash: 3e7, samples: 1500 };
+  const g = replay({
+    seed: 293,
+    initial,
+    day: 730,
+    logs: [
+      { day: 0, kind: "decision", action: { kind: "office", city: 0 } },
+      {
+        day: 0,
+        kind: "decision",
+        action: { kind: "staff", team: 0, delta: 1 },
+      },
+      {
+        day: 0,
+        kind: "decision",
+        action: { kind: "staff", team: 1, delta: 2 },
+      },
+      {
+        day: 0,
+        kind: "decision",
+        action: { kind: "product", line: 3, value: standard(initial, 3) },
+      },
+    ],
+  });
+  const event = g.impact.current.hazards[-6];
+  const pending = g.incidentReports.filter((r) => r.claim.hazard === -6);
+  assert.ok(pending.length);
+  const total = event.claims + pending.length;
+  game.impact = g.impact;
+  const ui = render(createElement(DisasterCards));
+  const card = () => ui.getByText("Epidemic").closest("article")!;
+  assert.ok(card().textContent!.includes(" / " + rounded(event.claims)));
+  for (let i = 0; i < 29; i++) tick(g);
+  ui.rerender(createElement(DisasterCards));
+  assert.equal(
+    card().querySelectorAll("dd")[1].textContent,
+    rounded(event.settled) + " / " + rounded(total),
+  );
 });
 
 test("first-quarter cards survive the eight-quarter trend window and reloading", async (t) => {

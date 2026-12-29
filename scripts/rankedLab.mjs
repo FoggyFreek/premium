@@ -171,7 +171,8 @@ function prevent(g, doIt) {
 
 // Hold bonds and, for the paired long/short runs, two equally weighted equities.
 // All decisions use only forecasts and prices available on the trading day.
-function rebalance(g, style, doIt) {
+function rebalance(g, style, doIt, stopPct) {
+  const stop = stopPct === undefined ? {} : { stopPct };
   const c = capital(g);
   const f = marketAdvice(g).forecasts;
   const order = f
@@ -200,6 +201,7 @@ function rebalance(g, style, doIt) {
         doIt({
           kind: "short",
           sector: pick,
+          ...stop,
           amount: style === "deskMax" ? max : Math.min(g.p.investUnit, max),
         });
     }
@@ -261,7 +263,7 @@ function rebalance(g, style, doIt) {
       shortLimit(g, sector),
       target(sector) - shortValue(g.stocks[sector]),
     );
-    if (amount > 0) doIt({ kind: "short", sector, amount });
+    if (amount > 0) doIt({ kind: "short", sector, amount, ...stop });
   }
 }
 // Hybrid hires while the forecast fees exceed a salary. In-house sizes for 80%
@@ -596,7 +598,8 @@ function play(job) {
         year: g.period,
         choice,
       });
-    if (job.strategy && g.day % 90 === 0) rebalance(g, job.strategy, doIt);
+    if (job.strategy && g.day % 90 === 0)
+      rebalance(g, job.strategy, doIt, job.stopPct);
     if (portfolio && g.day % 90 === 0) {
       const c = capital(g);
       let sectors = [...portfolio].map(Number);
@@ -784,6 +787,7 @@ for (const challenge of challenges) {
         earlyICT: strategy.earlyICT,
         reinsurance: strategy.reinsurance,
         strategy: strategy.trading,
+        stopPct: strategy.stopPct,
         idle: strategy.idle,
         motor: strategy.motor,
         costWatch: strategy.costWatch,

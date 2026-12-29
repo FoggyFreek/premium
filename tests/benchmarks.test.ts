@@ -15,7 +15,7 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
   for (const benchmark of benchmarks) {
     const challenge = challenges.find((c) => c.years === benchmark.years)!;
     const runs = challenges.flatMap((c) => [...benchmarkRuns(benchmark, c, 2)]);
-    const count = challenge.years === 3 ? 50 : challenge.years === 7 ? 12 : 14;
+    const count = challenge.years === 3 ? 52 : challenge.years === 7 ? 12 : 14;
     assert.equal(runs[count - 5].strategy.openingPair, "02");
     assert.equal(runs.length, count * 2);
     const names = runs.slice(0, count).map((r) => r.strategy.name);
@@ -38,6 +38,15 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
         },
         variants[0],
       );
+    if (challenge.years === 3) {
+      assert.deepEqual(
+        runs
+          .slice(0, count)
+          .filter((r) => r.strategy.trading === "fixed")
+          .map((r) => r.strategy.stopPct),
+        [25, 10],
+      );
+    }
     assert.equal(names[0], "HQ only");
     assert.equal(new Set(names).size, count);
     assert.deepEqual(

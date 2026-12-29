@@ -100,6 +100,40 @@ test("lessons run on the browser clock and leave the player's company alone", as
   assert.ok(storage.getItem(logKey) !== null);
 
   await t.test(
+    "the tutorial wildfire causes losses and enables all responses",
+    async () => {
+      const { render, fireEvent, cleanup } =
+        await import("@testing-library/react");
+      const { ResponseOptions } =
+        await import("../src/features/news/Decisions");
+      tutorial.startLesson("events");
+      const g = store.game;
+      assert.ok(
+        store.dispatch({ kind: "respond", id: g.cards[0].id, choice: 0 }),
+      );
+      tutorial.playOn();
+      for (let i = 0; i < 20 && store.speed; i++) {
+        now += 100;
+        advance();
+      }
+      const card = g.cards[0];
+      assert.ok(card?.hazard !== undefined);
+      const loss = g.impact.current.hazards[card.hazard];
+      assert.ok(loss.claims > 0 && loss.gross > 0);
+      const ui = render(createElement(ResponseOptions, { card }));
+      const buttons = ui.container.querySelectorAll<HTMLButtonElement>(
+        ".responseOptions > button",
+      );
+      assert.equal(buttons.length, 4);
+      assert.ok(Array.from(buttons).every((button) => !button.disabled));
+      fireEvent.click(buttons[1]);
+      assert.equal(tutorial.tutorialState().session!.state, "complete");
+      cleanup();
+      tutorial.leaveTutorial();
+    },
+  );
+
+  await t.test(
     "reject unsuitable premiums before saving and allow nearby prices",
     () => {
       tutorial.startLesson("price");

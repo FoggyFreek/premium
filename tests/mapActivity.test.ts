@@ -23,6 +23,7 @@ test("activity counts agree with the book and reported claims, including delegat
   world.lines.forEach((_, line) =>
     act(g, { kind: "product", line, value: standard(g.p, line) }),
   );
+  g.offers[0].arrives = 1;
   tick(g);
   assert.ok(
     act(g, { kind: "accept", id: 0, services: { accept: true, claims: true } }),

@@ -64,6 +64,7 @@ test("research peaks at four lines and shares reach with active distributors", (
     return researched;
   });
   assert.ok(stages[3] > stages[2]);
+  g.offers[0].arrives = 1;
   tick(g);
   const independent = newBusinessSize(g, 2);
   assert.ok(
