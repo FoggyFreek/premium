@@ -8,6 +8,7 @@ import {
   game,
   go,
   leaveVisit,
+  plannedWorkforce,
   screen,
   speed,
   subscribe as watchGame,
@@ -125,7 +126,7 @@ export function completeStep() {
   const step = currentStep(s);
   if (step.visit || step.click) {
     if (step.screen !== undefined && screen !== step.screen) return;
-  } else if (!stepDone(game, step, s.since)) {
+  } else if (!stepDone(plannedWorkforce(game), step, s.since)) {
     s.retry = true;
     publish();
     return;
@@ -186,6 +187,7 @@ function check() {
       s.trace.push(chartValue(s, game));
   }
   if (s.state !== "playing") return;
+  const preview = plannedWorkforce(game);
   if (game.ending) {
     s.state = "failed";
     publish();
@@ -198,7 +200,7 @@ function check() {
     for (let i = s.step - 1; i >= 0; i--) {
       const prior = s.lesson.steps[i];
       if (prior.days) break;
-      if (prior.solve && prior.done && !prior.done(game)) {
+      if (prior.solve && prior.done && !prior.done(preview)) {
         s.step = i;
         s.retry = true;
         if (speed) changeSpeed(0);
@@ -213,7 +215,7 @@ function check() {
     !step.visit &&
     !step.click &&
     !step.confirm &&
-    stepDone(game, step, s.since);
+    stepDone(preview, step, s.since);
   if (reached) completeStep();
 }
 watchGame(check);

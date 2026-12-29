@@ -18,6 +18,7 @@ const initial = { ...defaults, cash: 3 * defaults.cash };
 function company(rep = 50, seed = 23) {
   const g = create(seed, initial);
   act(g, { kind: "office", city: 0 });
+  act(g, { kind: "staff", team: 1, delta: 2 });
   g.rep = rep;
   tick(g);
   return g;
@@ -138,7 +139,7 @@ test("renewal freezes the contract year, grants partner research and applies val
   g.unlocked.push("proof-7", "liability-dogs", "bike-lock");
   let earned = 0,
     commission = 0;
-  while (g.day < 402) {
+  while (g.day < 402 && !g.ending) {
     assert.equal(d.renewal, null);
     if (g.day === 401) g.rep = 70;
     tick(g);
@@ -146,6 +147,7 @@ test("renewal freezes the contract year, grants partner research and applies val
     earned += b.premium / 365;
     commission += b.commission / 365;
   }
+  assert.equal(g.day, 402);
   const r = d.renewal!;
   assert.equal(r.fees.distribution, 0.09);
   assert.ok(Math.abs(r.earned - earned) < 0.001);

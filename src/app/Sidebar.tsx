@@ -3,7 +3,7 @@ import { Toolbar, ToolbarButton } from "../components/Toolbar";
 import { Ellipsis, LockKeyhole, Map as MapIcon, X } from "lucide-react";
 import { usePhone } from "../components/usePhone";
 import { weatherForecast } from "../engine/weather";
-import { useGame, screen, go } from "../stores/game";
+import { useGame, screen, go, plannedWorkforce } from "../stores/game";
 import { Screen, screenNames, type ScreenId } from "../lib/screens";
 import { panels } from "./panels";
 import type { NavigationStatus } from "./navigationStatus";
@@ -47,7 +47,7 @@ function readMutes(): string[] {
 }
 
 export function Sidebar({ actionSlot }: { actionSlot: Ref<HTMLDivElement> }) {
-  const g = useGame();
+  const g = plannedWorkforce(useGame());
   const phone = usePhone();
   const [compact, setCompact] = useState(compactNav?.matches ?? false);
   const [muted, setMuted] = useState(readMutes);

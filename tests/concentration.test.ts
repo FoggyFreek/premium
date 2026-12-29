@@ -26,6 +26,7 @@ test("one-off incidents strike existing policies once and group claims under the
   const g = create(70, {
     ...defaults,
     cash: 3e7,
+    complaints: 1e6, // Leave every reported incident in the queue for inspection.
     pileupChance: 0,
     spreeChance: 0,
     epidemicChance: 0,

@@ -1,7 +1,7 @@
 import type { Activity } from "../../engine/activity";
 import type { Site } from "../../engine/republic";
 
-const quietDays = 7;
+const collectionDays = 7;
 
 export type ProvinceBlip = Activity & {
   area: number;
@@ -22,22 +22,22 @@ export function advanceBlips(
 ) {
   if (
     !rows.length &&
-    !current.some((b) => !b.duration && today - b.last >= quietDays)
+    !current.some((b) => !b.duration && today - b.start >= collectionDays)
   )
     return current;
   const blips = [...current];
   for (const { day, site, items } of rows) {
     const { area } = sites[site];
     for (const { line, kind, count } of items) {
-      // An arrival on the seventh day keeps a total alive. If fast-forward
-      // skipped seven complete quiet days, start a separate total.
+      // Use the event day when fast-forward crosses a departure. A marker
+      // opened on day 1 collects through day 7, even with daily arrivals.
       const index = blips.findIndex(
         (b) =>
           !b.duration &&
           b.area === area &&
           b.line === line &&
           b.kind === kind &&
-          day - b.last <= quietDays,
+          day - b.start < collectionDays,
       );
       const old = blips[index];
       const drops = old?.last === day ? [...old.drops] : [];
@@ -63,7 +63,7 @@ export function advanceBlips(
     }
   }
   for (const [index, blip] of blips.entries()) {
-    if (!blip.duration && today - blip.last >= quietDays)
+    if (!blip.duration && today - blip.start >= collectionDays)
       blips[index] = { ...blip, duration, drops: [] };
   }
   return blips;
@@ -77,7 +77,7 @@ export function mergeDrop(
   return blips.map((blip) => {
     if (!blip.drops.includes(drop)) return blip;
     const drops = blip.drops.filter((d) => d !== drop);
-    // Keep long-running totals above the capital and within their row.
+    // Keep totals with many arrivals within their row.
     const lift = Math.min(36, blip.lift + (6 * drop.count) / (drop.count + 2));
     return { ...blip, drops, lift };
   });

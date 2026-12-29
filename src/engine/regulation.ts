@@ -146,7 +146,7 @@ export function reviewConduct(g: Game) {
     if (g.step === 5) g.ending = "Licence revoked";
     news(g, "Regulator · " + world.steps[g.step]);
   }
-  auditCompany(g);
+  auditCompany(g, "monthly");
   g.weak =
     ratio(g) > p.solvency &&
     ratio(g) <= p.takeover &&
@@ -156,7 +156,7 @@ export function reviewConduct(g: Game) {
   if (g.weak >= p.weakMonths && !g.ending) g.ending = "Taken over";
 }
 
-function auditCompany(g: Game) {
+export function auditCompany(g: Game, review: "daily" | "monthly") {
   const final = g.day === g.p.years * 365;
   const days = final ? insiderDays(g) : 0;
   const fine = days
@@ -168,7 +168,7 @@ function auditCompany(g: Game) {
   }
   const finding = inspectRecords(
     g,
-    final ? { insiderDays: days, fine } : undefined,
+    final ? { insiderDays: days, fine } : review,
   );
   if (finding) news(g, "Regulator audit · " + finding);
 }

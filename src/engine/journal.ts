@@ -36,11 +36,15 @@ function journal(g: Game) {
 export function recordDay(g: Game) {
   journal(g).days[g.day - 1] = sample(g);
 }
-export function logOpening(g: Game, area: number) {
-  const label =
+export function openingLabel(g: Game, area: number) {
+  return (
     (g.offices[area].level === 1
       ? "Sales office opened in "
-      : "Regional branch opened in ") + world.cities[area].name;
+      : "Regional branch opened in ") + world.cities[area].name
+  );
+}
+export function logOpening(g: Game, area: number) {
+  const label = openingLabel(g, area);
   journal(g).entries.push({ day: g.day, label });
   return label;
 }

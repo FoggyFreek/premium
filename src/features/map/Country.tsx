@@ -20,7 +20,15 @@ import {
 } from "lucide-react";
 import { usePhone } from "../../components/usePhone";
 import { Screen } from "../../lib/screens";
-import { useGame, go, officeFocus, speed } from "../../stores/game";
+import {
+  emergencyCards,
+  plannedWorkforce,
+  useGame,
+  go,
+  officeFocus,
+  speed,
+} from "../../stores/game";
+import { activeDisaster } from "../../stores/messages";
 import {
   access,
   marketAccess,
@@ -29,9 +37,13 @@ import {
 } from "../../engine/offices";
 import { ClaimPin } from "./ClaimPin";
 import { ProvinceActivity } from "./ActivityBlips";
-import { overviewScale, watchPortfolioActivity } from "./mapLayout";
+import {
+  disasterView,
+  overviewScale,
+  watchPortfolioActivity,
+} from "./mapLayout";
 import { useWeather, WeatherControls, WeatherLayer } from "./Weather";
-import { interviewDue, world } from "../../engine/model";
+import { interviewDue, world, type Active } from "../../engine/model";
 import { province } from "../../engine/geo";
 import { published, yearLabel } from "../../engine/republic";
 import { currentRuns } from "../../engine/prevention";
@@ -72,7 +84,8 @@ export function Country({
     rep = useMemo(() => countryStatistics(g), [g, g.period, g.seed]),
     [app, setApp] = useState<PixiApplication | null>(null),
     el = useRef<HTMLDivElement>(null),
-    terrain = useRef<HTMLDivElement>(null);
+    terrain = useRef<HTMLDivElement>(null),
+    disasters = useRef<HTMLCanvasElement>(null);
   const view = useRef({
       zoom: 1,
       pan: [0, 0],
@@ -130,10 +143,13 @@ export function Country({
     moved: boolean;
   } | null>(null);
   const [ready, setReady] = useState(false);
+  const disaster = g.ending
+    ? undefined
+    : activeDisaster(g, emergencyCards(g)[0]);
   useLayoutEffect(() => {
     // Keep the backdrop in sync with the simulation without animating at full speed.
-    if (app) app.ticker.maxFPS = background ? 10 : 0;
-  }, [app, background]);
+    if (app) app.ticker.maxFPS = background && !disaster ? 10 : 0;
+  }, [app, background, disaster]);
   const frame = () => {
     const { zoom, pan, w, h } = view.current,
       base = overviewScale(w, h, view.current.phone, view.current.preview),
@@ -166,6 +182,19 @@ export function Country({
     const { x, y, s } = frame();
     if (s > 0) camera.current.pending = { x, y, s, zoom: view.current.zoom };
   }
+  function centerOn(x: number, y: number, zoom: number) {
+    const v = view.current;
+    v.zoom = zoom;
+    const { s } = frame();
+    v.pan = clampPan([(600 - x) * s, (400 - y) * s], s);
+    queueView();
+  }
+  function focusDisaster(event: Active) {
+    const { w, h } = view.current;
+    if (!w || !h) return;
+    const { x, y, zoom } = disasterView(event, rep, w, h, frame().base);
+    centerOn(x, y, Math.max(minZoom, zoom));
+  }
   useLayoutEffect(() => {
     const state = camera.current;
     const layout = watchLabels(state.markers!, rep.sites);
@@ -186,7 +215,7 @@ export function Country({
     view.current.w = r.width;
     view.current.h = r.height;
     queueView();
-  }, [preview, phone]);
+  }, [preview, phone, disaster]);
   useEffect(() => {
     // Panels overlay the terrain. Only resizing the terrain changes the camera.
     const box = terrain.current!;
@@ -204,6 +233,7 @@ export function Country({
       const { width, height } = box.getBoundingClientRect();
       view.current.w = width;
       view.current.h = height;
+      if (disaster) return focusDisaster(disaster);
       const scale = frame().s;
       if (scale && oldScale) {
         view.current.pan = clampPan(
@@ -215,7 +245,7 @@ export function Country({
     });
     obs.observe(box);
     return () => obs.disconnect();
-  }, [app]);
+  }, [app, disaster]);
   useEffect(() => {
     Promise.all(
       ['20px "Special Elite"', '24px "IM Fell English SC"'].map((f) =>
@@ -234,16 +264,30 @@ export function Country({
       : undefined;
   const town =
     claim && rep.sites[claim.claim.site ?? g.agents[claim.claim.agent].site];
+  // Muted disasters are answered before the next render. Pan only on arrival.
+  const previousEvents = useRef(g.active);
   useLayoutEffect(() => {
-    if (!town) return;
+    const previous = previousEvents.current;
+    previousEvents.current = g.active;
+    if (disaster || town || g.ending) return;
+    const arrival = g.active.find(
+      (event) => event.hazard !== undefined && !previous.includes(event),
+    );
+    if (arrival) focusDisaster(arrival);
+  }, [g.active]);
+  const lastDisaster = useRef(disaster);
+  useLayoutEffect(() => {
+    // Refit once when the paper closes and the full map is available again.
+    const previous = lastDisaster.current;
+    lastDisaster.current = disaster;
+    if (!disaster && !town && !previous) return;
     select(-1);
+    setHover(-1);
     setOpen(false);
-    const v = view.current;
-    v.zoom = 2;
-    const { s } = frame();
-    v.pan = clampPan([(600 - town.x) * s, (400 - town.y) * s], s);
-    queueView();
-  }, [claim?.claim.id, claim?.result?.day]);
+    if (disaster) focusDisaster(disaster);
+    else if (town) centerOn(town.x, town.y, 2);
+    else if (previous) focusDisaster(previous);
+  }, [disaster, claim?.claim.id, claim?.result?.day]);
   // The household sample has no historical series. Keep the timeline selection
   // intact while showing the current market and latest published census.
   const pub = published(g.period),
@@ -354,6 +398,9 @@ export function Country({
       ) + "px";
   }, [tip, look, g.day]);
   const actions = selected >= 0 && g.office >= 0 && !claim;
+  const needsProduct =
+    !g.products.some(Boolean) &&
+    !g.offers.some((offer) => offer.state === "signed");
   const showActivity = !!policies && !background;
   const compactKey = actions || preview;
   const statsHidden = actions && !phone && hideStats;
@@ -527,10 +574,19 @@ export function Country({
               look={look}
               stamp={stamp}
               camera={camera}
+              disasters={disasters}
               phone={phone}
             />
           </Application>
         )}
+        {/* The last scene can still be clearing after its active days end. */}
+        <canvas
+          className="disasterInk"
+          ref={disasters}
+          width={0}
+          height={0}
+          aria-hidden="true"
+        />
       </div>
       <div className="cartouche">
         <small>{tr("REPUBLIC OF")}</small>
@@ -603,6 +659,11 @@ export function Country({
           return (
             <button
               key={site.id}
+              data-affected={
+                (disaster?.kind !== "epidemic" &&
+                  disaster?.sites?.includes(site.id)) ||
+                undefined
+              }
               className={
                 "site " +
                 site.kind +
@@ -931,14 +992,23 @@ export function Country({
       )}
       {(!phone || selected < 0) &&
         g.office >= 0 &&
-        !g.products.some(Boolean) &&
-        !g.offers.some((offer) => offer.state === "signed") && (
-          <button className="prompt" onClick={() => go(Screen.Products)}>
+        (needsProduct ||
+          !plannedWorkforce(g).teams.some((team) => team.count > 0)) && (
+          <button
+            className="prompt"
+            onClick={() =>
+              go(needsProduct ? Screen.Products : Screen.Workforce)
+            }
+          >
             <div className="emblem">
-              <Building2 />
+              {needsProduct ? <Building2 /> : <UsersRound />}
             </div>
             <div>
-              <h2>{tr("Launch your first product")}</h2>
+              <h2>
+                {needsProduct
+                  ? tr("Launch your first product")
+                  : tr("Hire staff to run your business")}
+              </h2>
             </div>
             <ArrowRight />
           </button>

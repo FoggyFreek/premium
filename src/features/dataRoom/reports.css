@@ -1,12 +1,14 @@
 .questionTabs {
   display: flex;
-  justify-content: space-between;
   align-items: stretch;
   gap: 12px;
   border-bottom: 1px solid var(--line);
 }
 .questionTabs button {
-  padding: 0 0 14px;
+  flex-grow: 1;
+  width: auto;
+  justify-content: center;
+  padding: 8px 10px;
   text-align: center;
   gap: 8px;
   color: var(--muted);
@@ -318,9 +320,12 @@
     font-size: 12px;
   }
   .questionTabs button {
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    justify-items: center;
+    text-wrap: balance;
     gap: 5px;
-    padding: 2px 0 9px;
+    padding: 6px;
     font-size: 12px;
     flex: 1;
   }
@@ -350,7 +355,6 @@
 @container (max-width:560px) {
   .questionTabs {
     flex-wrap: wrap;
-    justify-content: start;
   }
   .questionTabs button {
     flex: 1 1 27%;
@@ -371,9 +375,6 @@
 @media (max-height: 920px) {
   .vizData {
     gap: 10px;
-  }
-  .questionTabs button {
-    padding-bottom: 7px;
   }
   .previews {
     margin-top: 9px;

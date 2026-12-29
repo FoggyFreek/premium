@@ -1,3 +1,4 @@
+import { CityPhoto } from "../../components/CityPhoto";
 import { Metrics } from "../../components/Metrics";
 import { useState } from "react";
 import {
@@ -34,6 +35,7 @@ import {
 } from "../../engine/republic";
 import { type Stat, type Look, known, stats, value } from "./statistics";
 import { Reading } from "./Reading";
+import { sitePhoto } from "./sitePhoto";
 import type { DemographicData } from "./demographics";
 import { DemographicReading } from "./DemographicControls";
 import { translator } from "../../lib/i18n";
@@ -75,7 +77,6 @@ export function SitePanel({
   const info = world.cities[site.area];
   const BenefitIcon = benefitIcons[site.area];
   const capital = site.kind === "city";
-  const photo = `/valdoria/${info.name.toLowerCase()}`;
   const canChooseHQ = g.office === -1 && capital && !whole;
   const price = g.p["office" + site.area];
   const scope = whole ? { province: site.area } : site.id;
@@ -146,10 +147,8 @@ export function SitePanel({
         </button>
       </div>
       <div className="siteHero">
-        <img
-          alt=""
-          src={photo + ".webp"}
-          srcSet={`${photo}-480.webp 480w, ${photo}.webp 960w, ${photo}-1536.webp 1536w`}
+        <CityPhoto
+          city={sitePhoto(site, whole)}
           sizes="(max-width: 960px) 100vw, 408px"
         />
         <div className="siteKind">

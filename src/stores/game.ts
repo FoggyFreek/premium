@@ -4,7 +4,7 @@ import { Screen, type ScreenId } from "../lib/screens";
 import type { Plan } from "../engine/prevention";
 import { archive, historyRows, packedRun } from "./archive";
 import type { Run } from "../lib/runs";
-import { logDecision } from "../engine/journal";
+import { logDecision, openingLabel } from "../engine/journal";
 import { rankedSeed, startCompany, type Setup } from "../engine/campaign";
 import {
   type Action,
@@ -34,6 +34,8 @@ import {
 } from "./messages";
 import { cyberReport, paperDue, regulatorNews } from "../engine/marketNews";
 import { act } from "../engine/actions";
+import { validAction } from "../engine/validAction";
+import { editStaffPlan, previewStaff, type StaffChange } from "./staffPlan";
 import { juristTeam } from "../engine/systems";
 import { report } from "../engine/tick";
 
@@ -74,6 +76,19 @@ let revision = 0,
   logs: Record<string, unknown>[] = JSON.parse(
     localStorage.getItem(logKey) || "[]",
   );
+// The autosave log can end in an uncommitted plan. Keep it separate from
+// telemetry and the decisions that replay the company.
+let staffPlan: StaffChange[] = [];
+if (logs.at(-1)?.kind === "staffPlan") {
+  const draft = logs.pop()!;
+  if (!game.ending && draft.day === game.day && Array.isArray(draft.actions))
+    for (const a of draft.actions)
+      if (validAction(a) && a.kind === "staff")
+        editStaffPlan(game, staffPlan, a);
+}
+export function plannedWorkforce(g: Game) {
+  return g === game ? previewStaff(g, staffPlan) : g;
+}
 const cardTimes = new Map<number, number>(
   game.cards.map((c) => [c.id, Date.now()]),
 );
@@ -108,6 +123,7 @@ let parked:
   | {
       game: Game;
       logs: typeof logs;
+      staffPlan: StaffChange[];
       screen: ScreenId;
       accepts?: (action: Action) => boolean;
     }
@@ -240,7 +256,11 @@ function save(flush = false) {
     const raw = serializeGame(game);
     // Taken with the game. Decisions made while a worker compresses the save
     // must not end up in the log of an older day.
-    const log = JSON.stringify(logs);
+    const log = JSON.stringify(
+      staffPlan.length && !game.ending
+        ? [...logs, { kind: "staffPlan", day: game.day, actions: staffPlan }]
+        : logs,
+    );
     try {
       writeSave(raw, log);
     } catch (error) {
@@ -414,7 +434,15 @@ export function changeSpeed(n: number) {
   if (annualReportPause !== undefined) return;
   reviewing = null;
   speed = game.ending || interviewDue(game) || releaseNotice() ? 0 : n;
-  if (speed) interviewPause = undefined;
+  if (speed) {
+    interviewPause = undefined;
+    if (staffPlan.length) {
+      for (const action of staffPlan) recordDecision(action);
+      staffPlan = [];
+      awards("action");
+      scheduleSave();
+    }
+  }
   log("speed", { speed });
   update();
 }
@@ -506,6 +534,20 @@ export function missedPartnerRenewals(g: Game) {
     offer.ended === g.day && offer.deal.response === "missed" ? [id] : [],
   );
 }
+// Use the dated announcements so an unread opening survives a reload.
+export function officeOpenings(g: Game) {
+  const openings: { area: number; headline: string }[] = [];
+  if (g.ending || g.marketNews.readDay === g.day) return openings;
+  for (let i = g.newsArchive.length - 1; i >= 0; i--) {
+    const { day, headline } = g.newsArchive[i];
+    if (day !== g.day) break;
+    const area = g.offices.findIndex(
+      (office, index) => office.level && openingLabel(g, index) === headline,
+    );
+    if (area >= 0) openings.push({ area, headline });
+  }
+  return openings.reverse();
+}
 // The closing edition precedes the score screen. Finished runs are already
 // archived and cannot accept a readPaper action.
 let closingEdition = false;
@@ -514,6 +556,7 @@ export function newsDue(g: Game) {
   if (emergencyCards(g).length) return true;
   if (missedPartnerRenewals(g).length) return true;
   if (renewalReminders(g).length) return true;
+  if (officeOpenings(g).length) return true;
   if (!paperDue(g)) return false;
   const { deliveries, stories, cyber, serviceComplaints, regulator } =
     paperContent(g);
@@ -560,6 +603,16 @@ function investmentValue(a: Action) {
 function hiresJurist(a: Action) {
   return a.kind === "staff" && a.team === juristTeam && a.delta > 0;
 }
+function recordDecision(a: Action) {
+  // Replays follow "decision" entries, so a refused decision is relabelled.
+  const entry = log("decision", { action: a });
+  // Construction is recorded by the engine only once the project is funded.
+  const undo = a.kind === "branch" ? undefined : logDecision(game, a);
+  if (act(game, a)) return true;
+  entry.kind = "refused";
+  undo?.();
+  return false;
+}
 export function dispatch(a: Action): boolean {
   if (releaseNotice()) return false;
   // Interviews and coverage reviews require a decision while time is stopped.
@@ -581,21 +634,28 @@ export function dispatch(a: Action): boolean {
     !parked &&
     !game.rules.legal &&
     !game.teams[juristTeam].count &&
-    !logs.some((e) => e.kind === "decision" && hiresJurist(e.action as Action));
-  // Replays follow "decision" entries, so a refused decision is relabelled.
-  const entry = log("decision", { action: a });
-  // Construction is recorded by the engine only once the project is funded.
-  const undo = a.kind === "branch" ? undefined : logDecision(game, a);
+    !logs.some(
+      (e) =>
+        e.kind === "juristAdvice" ||
+        (e.kind === "decision" && hiresJurist(e.action as Action)),
+    );
+  if (a.kind === "staff" && !speed && game.office >= 0) {
+    if (!editStaffPlan(game, staffPlan, a)) return false;
+    if (firstJurist) {
+      log("juristAdvice");
+      juristAdviceDue = true;
+    }
+    update();
+    scheduleSave();
+    return true;
+  }
   const launchLine =
     a.kind === "product" && !game.products[a.line] ? a.line : undefined;
   const before = investmentValue(a);
   const emergency =
     responding && emergencyCards(game).find((card) => card.id === a.id);
-  const accepted = act(game, a);
-  if (!accepted) {
-    entry.kind = "refused";
-    undo?.();
-  } else if (firstJurist) juristAdviceDue = true;
+  const accepted = recordDecision(a);
+  if (accepted && firstJurist) juristAdviceDue = true;
   if (
     emergency &&
     !game.cards.includes(emergency) &&
@@ -605,7 +665,7 @@ export function dispatch(a: Action): boolean {
     dispatch({ kind: "readPaper" });
   awards("action", launchLine);
   if (a.kind === "decideClaim" || a.kind === "assess") interviewFocus = a.id;
-  if (a.kind === "office") speed = 1;
+  if (accepted && a.kind === "office") speed = 1;
   // Keep the trading day open for follow-up orders until the player resumes.
   if (speed && before !== investmentValue(a)) changeSpeed(0);
   else update();
@@ -708,10 +768,16 @@ function replace(next: Game) {
   update();
 }
 // Put a company on screen with nothing left over from the previous one.
-function display(next: Game, at: ScreenId, history: typeof logs) {
+function display(
+  next: Game,
+  at: ScreenId,
+  history: typeof logs,
+  plan: StaffChange[] = [],
+) {
   finalCheck = undefined;
   clearTimeout(timer);
   game = next;
+  staffPlan = plan;
   juristAdviceDue = false;
   sickLeaveTeams = [];
   workloadTeams = [];
@@ -747,7 +813,7 @@ export function visitCompany(
     changeSpeed(0);
     clearTimeout(timer);
     save(true);
-    parked = { game, logs, screen };
+    parked = { game, logs, screen, staffPlan };
   }
   parked.accepts = accepts;
   setLessonMutes(mutes);
@@ -759,7 +825,7 @@ export function leaveVisit() {
   const own = parked;
   parked = undefined;
   setLessonMutes();
-  display(own.game, own.screen, own.logs);
+  display(own.game, own.screen, own.logs, own.staffPlan);
   update();
 }
 // Keep the saved minutes parameter unchanged because it also sets card frequency.

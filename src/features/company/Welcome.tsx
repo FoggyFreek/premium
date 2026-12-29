@@ -28,7 +28,7 @@ export function Welcome({
         alt=""
         src="/valdoria/valdoria.webp"
         srcSet="/valdoria/valdoria-900.webp 900w, /valdoria/valdoria.webp 1536w"
-        sizes="min(840px, 90vw)"
+        sizes="min(1500px, 94vw)"
         fetchPriority="high"
       />
       <button className="close" aria-label={tr("Close")} onClick={close}>

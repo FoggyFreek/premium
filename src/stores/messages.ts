@@ -161,12 +161,15 @@ function eventTitleKind(title: string) {
   return events.shocks.find(([, title]) => title === name)?.[0];
 }
 
+export function activeDisaster(g: Game, card?: Card) {
+  if (card?.hazard === undefined) return;
+  return g.active.find((event) => event.hazard === card.hazard);
+}
+
 export function emergencyKind(g: Game, card: Card) {
-  const active =
-    card.hazard === undefined
-      ? undefined
-      : g.active.find((event) => event.hazard === card.hazard);
-  return active?.kind ?? eventTitleKind(card.title) ?? "emergency";
+  return (
+    activeDisaster(g, card)?.kind ?? eventTitleKind(card.title) ?? "emergency"
+  );
 }
 
 export function storyKind(title: string) {

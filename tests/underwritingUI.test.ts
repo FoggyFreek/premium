@@ -90,7 +90,10 @@ test("underwriting updates rule choices, violations and quote urgency", async (t
   assert.equal(ui.queryByText("2 days left"), null);
   checkHelp([
     ["About Regulator audits", /evidence/],
-    ["About Complaint threshold", /100 or more.*warning.*licence/],
+    [
+      "About Complaint threshold",
+      /100 or more.*automatically audits.*end of the day.*warning.*licence/,
+    ],
     ["About Discriminatory exclusions", /one violation/],
     ["About Customer treatment", /1 ethics point/],
     ["About Illegal practices", /2 ethics points/],

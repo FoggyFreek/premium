@@ -43,7 +43,13 @@ function company() {
 }
 
 test("strict replay and both save encodings agree through the first mature-book review", () => {
-  const initial = { ...defaults, years: 7, cash: 1e8, samples: 500 };
+  const initial = {
+    ...defaults,
+    years: 7,
+    cash: 1e8,
+    samples: 500,
+    turnover: 0,
+  };
   const run: Playtest = { seed: 501, initial, day: 0, logs: [] };
   const g = create(run.seed, initial);
   const decide = (action: Parameters<typeof act>[1]) => {

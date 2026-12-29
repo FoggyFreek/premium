@@ -309,7 +309,10 @@ export function App() {
           />
         )
       )}
-      {yearEnd ? null : edition ? (
+      {/* Dispatch is blocked until the release notice is resolved. */}
+      {balanceNotice ? (
+        <ReleaseNotice notice={balanceNotice} />
+      ) : yearEnd ? null : edition ? (
         <DailyPaper
           onNavigate={() => show("")}
           onSolvency={() => show("Solvency breakdown")}
@@ -320,7 +323,6 @@ export function App() {
       ) : (
         !dialog && !g.ending && workforceAlertDue() && <WorkforceAlert />
       )}
-      {balanceNotice && <ReleaseNotice notice={balanceNotice} />}
     </>
   );
 }

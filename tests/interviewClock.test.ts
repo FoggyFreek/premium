@@ -20,6 +20,7 @@ test("claim decisions and later findings resume their own clock speed only on cl
   store.restart(1);
   store.dispatch({ kind: "office", city: 1 });
   store.dispatch({ kind: "staff", team: 0, delta: 1 });
+  store.dispatch({ kind: "staff", team: 1, delta: 8 });
   const g = store.game;
   for (let line = 0; line < 8; line++)
     store.dispatch({ kind: "product", line, value: schedule(g.p, line) });

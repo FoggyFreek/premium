@@ -1,6 +1,6 @@
 import { activityWindowDays, type Activity } from "../../engine/activity";
 import { regionFactor } from "../../engine/formulas";
-import { openInterview } from "../../engine/state";
+import { market, openInterview, ratio } from "../../engine/state";
 import { availableQuestions } from "../../engine/interviews";
 import {
   create,
@@ -21,7 +21,6 @@ import { initialProducts } from "../../engine/productLicences";
 import { regionalAdvice } from "../../engine/analystAdvice";
 import { weatherForecast } from "../../engine/weather";
 import { disrupt } from "../../engine/systems";
-import { ratio } from "../../engine/state";
 import { ARCHITECTURE } from "../../engine/systemStatus";
 import { Screen, type ScreenId } from "../screens";
 import { scoreMoney } from "../format";
@@ -99,8 +98,7 @@ const launchBase = (g: Game, line: number) => schedule(g.p, line).base;
 // These established motor insurers already automated routine processing.
 // Both paths in each lesson start with the same projects and upkeep.
 function automatedOffice(g: Game) {
-  for (const id of ["stp", "tickets", "claimsapp", "portal"])
-    g.rd.done[id] = 1;
+  for (const id of ["stp", "tickets", "claimsapp", "portal"]) g.rd.done[id] = 1;
 }
 const openOffer = (g: Game) =>
   g.offers.findIndex((o) => o.state === "pending" && o.arrives <= g.day);
@@ -720,7 +718,7 @@ export const chapters: Chapter[] = [
         title: "Claims pile up",
         goal: "Clear the claims backlog.",
         problem:
-          "113 claims are waiting and you have no claims handlers. Overdue files are already costing you trust.",
+          "121 claims are waiting and you have no claims handlers. Overdue files are already costing you trust.",
         consideration:
           "A larger team costs more in wages. Each claim still open after seven days costs money every day.",
         consequence:
@@ -762,7 +760,7 @@ export const chapters: Chapter[] = [
           },
           {
             title: "Staff the claims desk",
-            text: "Use + to bring Claims to at least five handlers. Each hire costs a week’s pay upfront.",
+            text: "Use + to bring Claims to at least five handlers. When you resume, you pay a week’s salary for each extra handler.",
             screen: Screen.Workforce,
             target: hireTarget("Claims"),
             done: (g) => teamSize(g, "Claims") >= 5,
@@ -1117,7 +1115,7 @@ export const chapters: Chapter[] = [
         title: "Win back trust",
         goal: "Win back customers’ trust.",
         problem:
-          "160 claims are waiting. Your reputation has fallen to zero and potential customers are staying away.",
+          "188 claims are waiting. Your reputation has fallen to zero and potential customers are staying away.",
         consideration:
           "If you advertise before clearing the queue, late payments can undo the goodwill you buy.",
         consequence:
@@ -1627,11 +1625,11 @@ export const chapters: Chapter[] = [
         stats: ["profit", "solvency"],
         build: () => {
           const g = company(
-            30,
-            City.Aurel,
+            3,
+            City.Brennick,
             {
               Underwriting: 2,
-              Claims: 10,
+              Claims: 8,
               Fraud: 1,
               Analysts: 1,
               Service: 2,
@@ -1654,17 +1652,17 @@ export const chapters: Chapter[] = [
         steps: [
           {
             title: "Compare with the market",
-            text: "Try around €900 for Car and save. Compare demand with the old €708 price.",
+            text: "Set Car near the market price of €800 and save. Compare demand with the old €708 price.",
             screen: Screen.Products,
             target: productTarget(Line.Car, ".tariffTerms .sliderRow"),
             ...premium(
+              780,
               820,
-              980,
-              "Use a car premium between €820 and €980 for this example.",
+              "Use a car premium between €780 and €820 for this example.",
             ),
             solve: (g) => [
               change(g, Line.Car, {
-                base: Math.round(1.2 * launchBase(g, Line.Car)),
+                base: Math.round(market(g, Line.Car)),
               }),
             ],
           },

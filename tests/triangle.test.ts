@@ -24,7 +24,12 @@ const near = (a: number, b: number, slack: number, label = "") =>
   assert.ok(Math.abs(a - b) <= slack, label + " " + a + " ≠ " + b);
 
 test("the triangle reconciles payments and open reserves with the ledgers", () => {
-  const g = create(211, { ...defaults, rdIncident: -1, turnover: 0 });
+  const g = create(211, {
+    ...defaults,
+    rdIncident: -1,
+    turnover: 0,
+    complaints: 1e6, // Keep the deliberate backlog through the second year.
+  });
   act(g, { kind: "office", city: 0 });
   act(g, { kind: "staff", team: 0, delta: 3 });
   // One handler builds a backlog, so claims settle months after the report.

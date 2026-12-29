@@ -273,6 +273,7 @@ test("strong loyalty and sales incentives cannot retain a book priced 50% above 
   const g = start();
   act(g, { kind: "staff", team: 0, delta: 1 });
   g.p.reprice = 99999;
+  act(g, { kind: "staff", team: 1, delta: 8 });
   g.cash = 30e6;
   advance(g, 365);
   const oldBook = [...g.book];

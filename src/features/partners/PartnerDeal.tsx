@@ -20,11 +20,12 @@ import {
   reportedLoss,
 } from "../../engine/partnerDeals";
 import { commissionOf, type Services } from "../../engine/partners";
-import { measureById, type Measure } from "../../engine/risk";
+import { measureById } from "../../engine/risk";
 import { date, decimal, money, pct } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 import { dispatch, selectPartner, useGame } from "../../stores/game";
 import { PartnerReaction } from "./PartnerReaction";
+import { RenewalMeasures } from "./RenewalMeasures";
 
 const tr = translator("partners");
 const rate = (n: number) => decimal(n * 100, 2) + "%";
@@ -34,28 +35,6 @@ const fieldNames = {
   accept: "Acceptance",
   claims: "Claims handling",
 } satisfies Record<BidField, string>;
-
-function MeasureEffect({ measure: m }: { measure: Measure }) {
-  const effects = m.effects?.map((effect) => tr(effect)) ?? [
-    m.freq !== 1 && tr("Frequency −{0}", pct((1 - m.freq) * 100)),
-    m.sev !== 1 && tr("Severity −{0}", pct((1 - m.sev) * 100)),
-    m.demand !== 1 && tr("Demand −{0}", pct((1 - m.demand) * 100)),
-  ];
-  return (
-    <>
-      <Help label={tr(m.name)}>{tr(m.info)}</Help>
-      <span>
-        {[
-          m.peril && !m.flag && tr(m.peril),
-          ...effects,
-          m.cost && money(m.cost) + tr("/year"),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </span>
-    </>
-  );
-}
 
 function deskMessage(
   { reason, credit }: ReturnType<typeof deskTerms>,
@@ -115,7 +94,9 @@ export function PartnerDeal({
   const until = renewal
     ? renewal.day + renewalDays - 1
     : o.arrives + Math.round(g.p.offerValid) - 1;
-  const measure = renewal?.measure && measureById.get(renewal.measure);
+  const measure = renewal?.measure
+    ? measureById.get(renewal.measure)
+    : undefined;
   const options = renewal ? renewalOptions(g, id) : [];
   const [required, setRequired] = useState(() =>
     options.filter((m) => o.deal.measures.includes(m.id)).map((m) => m.id),
@@ -171,43 +152,13 @@ export function PartnerDeal({
               ),
             }}
           />
-          {measure && (
-            <div className="dealMeasure">
-              <b>{tr("New at renewal · {0}", tr(measure.name))}</b>
-              <MeasureEffect measure={measure} />
-            </div>
-          )}
-          <fieldset className="dealRequirements">
-            <legend>
-              {tr(
-                "Require your measures · {0}/{1}",
-                required.length,
-                options.length,
-              )}
-            </legend>
-            {!options.length && (
-              <span>{tr("No additional measures unlocked")}</span>
-            )}
-            {options.map((m) => (
-              <div key={m.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={required.includes(m.id)}
-                    onChange={(event) =>
-                      setRequired(
-                        event.target.checked
-                          ? [...required, m.id]
-                          : required.filter((k) => k !== m.id),
-                      )
-                    }
-                  />
-                  {tr(m.name)}
-                </label>
-                <MeasureEffect measure={m} />
-              </div>
-            ))}
-          </fieldset>
+          <RenewalMeasures
+            params={g.p}
+            included={measure}
+            options={options}
+            required={required}
+            setRequired={setRequired}
+          />
         </>
       ) : (
         <>

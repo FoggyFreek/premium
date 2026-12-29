@@ -13,7 +13,7 @@ import { processOverflow } from "./policies";
 import { reviewProductLicence } from "./productLicences";
 import { collectPremiums, fadeReputation, recordInside } from "./posting";
 import { closePrevention } from "./prevention";
-import { reviewConduct } from "./regulation";
+import { auditCompany, reviewConduct } from "./regulation";
 import { renewPolicies, repriceRivals } from "./renewals";
 import { openInterview } from "./state";
 import { advanceStudies, flagLossTrends } from "./studies";
@@ -71,7 +71,7 @@ export function tick(g: Game) {
     fadeReputation(g);
     flagLossTrends(g);
     reviewConduct(g);
-  }
+  } else auditCompany(g, "daily");
   closePrevention(g);
   closeAccounts(g, dayOfYear);
   if (!g.ending) {

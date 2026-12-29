@@ -41,8 +41,14 @@ test("any consultant can resign and their own experience is removed reproducibly
     const { tenure, reason } = g.resignations[0];
     assert.ok(reason);
     tenures.add(tenure);
-    assert.deepEqual(g.consultantDays, [3, 2, 1].filter(n => n !== tenure));
-    assert.deepEqual(g.teams[7].hired, g.consultantDays.map(n => g.day - n));
+    assert.deepEqual(
+      g.consultantDays,
+      [3, 2, 1].filter((n) => n !== tenure),
+    );
+    assert.deepEqual(
+      g.teams[7].hired,
+      g.consultantDays.map((n) => g.day - n),
+    );
   }
   assert.deepEqual(tenures, new Set([1, 2, 3]));
 });
@@ -80,7 +86,11 @@ test("fast forward stops only on the last resignation and replacement stays paus
   const g = company();
   act(g, { kind: "staff", team: 1, delta: 1 });
   g.p.turnover = 10000;
-  g.campaign = startCompany({ mode: "sandbox", name: "Test", years: g.p.years }, g.seed, "staff").campaign;
+  g.campaign = startCompany(
+    { mode: "sandbox", name: "Test", years: g.p.years },
+    g.seed,
+    "staff",
+  ).campaign;
   g.marketNews.headlines = [];
   window.localStorage.setItem(saveKey, serializeGame(g));
   window.sessionStorage.setItem("premium:panel", "4");
@@ -100,7 +110,12 @@ test("fast forward stops only on the last resignation and replacement stays paus
   assert.equal(store.game.day, 2);
   assert.equal(store.speed, 0);
   assert.equal(store.game.resignations.length, 2);
-  const { render, fireEvent, cleanup } = await import("@testing-library/react");
+  const {
+    render,
+    fireEvent,
+    cleanup,
+    act: update,
+  } = await import("@testing-library/react");
   t.after(cleanup);
   const { App } = await import("../src/app/App");
   const ui = render(createElement(App));
@@ -114,9 +129,13 @@ test("fast forward stops only on the last resignation and replacement stays paus
   const before = store.game.cash;
   fireEvent.click(ui.getByRole("button", { name: /Hire replacement/ }));
   assert.equal(store.speed, 0);
-  assert.equal(store.game.teams[1].count, 1);
-  assert.equal(store.game.cash, before - (salary(g.p, 1) * 7) / 365);
+  assert.equal(store.plannedWorkforce(store.game).teams[1].count, 1);
+  assert.equal(store.game.teams[1].count, 0);
+  assert.equal(store.game.cash, before);
   fireEvent.click(ui.getByLabelText("Dismiss resignation for Claims"));
   assert.equal(ui.queryByLabelText("Resignations"), null);
+  update(() => store.changeSpeed(1));
   assert.equal(store.game.teams[1].count, 1);
+  assert.equal(store.game.cash, before - (salary(g.p, 1) * 7) / 365);
+  assert.deepEqual(store.game.resignations, []);
 });

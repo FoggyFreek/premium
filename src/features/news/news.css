@@ -183,6 +183,15 @@
   padding: 18px 0;
   border-bottom: 1px solid #746a56;
 }
+.dailyPaper .paperCity {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  max-height: 24dvh;
+  object-fit: cover;
+  margin-top: 12px;
+  border: 3px double #746a56;
+}
 .dailyPaper h2 {
   font: bold clamp(26px, 6vw, 38px)/1.08 Georgia, serif;
   text-wrap: balance;

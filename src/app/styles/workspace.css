@@ -1,3 +1,70 @@
+.pageLayer,
+.dialog.welcome {
+  --window-gap: clamp(12px, 4vh, 60px);
+  --window-side: clamp(14px, 3vw, 68px);
+  --window-width: 1500px;
+}
+/* The modal welcome dialog sits in the top layer, outside the page layout. */
+.gameWorkspace {
+  anchor-name: --workspace;
+}
+.countryWorkspace .timeline {
+  anchor-name: --history;
+}
+/* Leave the affected settlements visible beside the emergency edition.
+   Keep any open management page mounted so the player returns to their work. */
+@media (min-width: 961px) {
+  #root {
+    --edition-width: min(570px, 48vw);
+    --edition-gap: 2vw;
+  }
+  .dailyPaper[data-disaster] {
+    width: var(--edition-width);
+    margin-right: var(--edition-gap);
+  }
+  .dailyPaper[data-disaster]::backdrop {
+    background: #070e1e33;
+  }
+  .gameWorkspace:has(~ .dailyPaper[data-disaster]) {
+    .pageLayer {
+      visibility: hidden;
+    }
+    .countryWorkspace > .kitRail,
+    .atlas > :not(.terrain, .mapMarkers) {
+      display: none;
+    }
+    .terrain {
+      right: calc(var(--edition-width) + 2 * var(--edition-gap));
+      bottom: 0;
+    }
+    .terrain::after {
+      inset: 0 calc(-1 * var(--edition-width) - 2 * var(--edition-gap)) 0 0;
+    }
+  }
+}
+.dialog.welcome {
+  position: fixed;
+  position-anchor: --workspace;
+  inset: 12dvh var(--window-side) 9dvh;
+  top: calc(anchor(top) + var(--window-gap));
+  bottom: max(
+    calc(anchor(bottom) + var(--window-gap)),
+    calc(anchor(--history top, 0px) + 12px)
+  );
+  width: auto;
+  height: auto;
+  height: stretch;
+  aspect-ratio: 3 / 2;
+  max-width: var(--window-width);
+  max-width: min(
+    var(--window-width),
+    calc(anchor-size(width) - 2 * var(--window-side))
+  );
+  max-height: none;
+}
+.management ~ .dialog.welcome {
+  left: calc(var(--toolbar-width) + var(--window-side));
+}
 /* The page owns its scroll area. Its frame and controls stay in reach, even
    when the guide or a sticky control takes up part of the window. */
 .pageLayer {
@@ -6,7 +73,7 @@
   position: absolute;
   inset: 0;
   display: flex;
-  padding: clamp(12px, 4vh, 60px) clamp(14px, 3vw, 68px);
+  padding: var(--window-gap) var(--window-side);
   background: #101c304d;
 }
 :where(.management + .gameWorkspace) .pageLayer {
@@ -19,7 +86,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  width: min(100%, 1500px);
+  width: min(100%, var(--window-width));
   margin: 0 auto;
   overflow: clip;
   border-radius: 14px;

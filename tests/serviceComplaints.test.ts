@@ -52,9 +52,9 @@ test("only unstaffed service complaints trigger a single paper after ten", async
   g.complaints = 3;
   for (const source of ["claims", "cyber", "partners", "conduct"] as const)
     complain(g, source);
-  store.dispatch({ kind: "staff", team: 4, delta: 1 });
+  act(g, { kind: "staff", team: 4, delta: 1 });
   complain(g, "service");
-  store.dispatch({ kind: "staff", team: 4, delta: -1 });
+  act(g, { kind: "staff", team: 4, delta: -1 });
   for (let i = 0; i < 10; i++) complain(g, "service");
   assert.equal(paperDue(g), false);
   complain(g, "service");

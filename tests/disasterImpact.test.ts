@@ -85,4 +85,20 @@ test("disaster stats use reported losses and only the cover in force at onset", 
     ["Bruto claims", money(12345)],
     ["Eigen behoud stop-loss", money(95000)],
   ]);
+
+  // The remaining policies are at another site or in an unaffected line.
+  g.book = [1, 2];
+  ui.rerender(response());
+  assert.equal(stats()[0][1], "0");
+  assert.deepEqual(
+    Array.from(
+      ui.container.querySelectorAll(".responseOptions > button:enabled"),
+      (button) => button.firstChild?.textContent,
+    ),
+    ["Advies geven"],
+  );
+  assert.equal(
+    ui.container.querySelectorAll(".responseOptions > button:disabled").length,
+    3,
+  );
 });

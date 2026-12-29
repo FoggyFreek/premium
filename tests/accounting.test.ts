@@ -25,6 +25,8 @@ const close = (a: number, b: number) =>
   assert.ok(Math.abs(a - b) < 1e-5, a + " != " + b);
 test("outstanding losses cross year end once, manual payments use the open ledger", () => {
   const g = start();
+  // Keep the entire manual queue open across year-end without a forced audit.
+  g.p.complaints = 1e6;
   advance(g, 365);
   const q = g.queue[0];
   assert.ok(q);
@@ -66,6 +68,7 @@ test("refusal closes the reserve and records zero payout", () => {
 });
 test("catalog edits leave claims on existing contracts unchanged until renewal", () => {
   const g = start();
+  g.p.complaints = 1e6; // Compare the unprocessed claims in both queues.
   advance(g, 200);
   g.suspended = 365;
   const control = structuredClone(g);

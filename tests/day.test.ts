@@ -62,8 +62,11 @@ test("a partner offer is introduced on its day unless offers are muted", () => {
 
 test("closing a year stops play", () => {
   const g = company();
+  act(g, { kind: "staff", team: 1, delta: 3 });
   act(g, { kind: "product", line: 0, value: standard(g.p, 0) });
-  while (g.day < 364) assert.equal(advanceDay(g, watch).yearClosed, false);
+  while (g.day < 364 && !g.ending)
+    assert.equal(advanceDay(g, watch).yearClosed, false);
+  assert.equal(g.day, 364);
   const day = advanceDay(g, watch);
   assert.equal(g.period, 1);
   assert.equal(day.yearClosed, true);

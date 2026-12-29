@@ -266,6 +266,7 @@ test("STP limits and decisions replay through delivery, plain and compressed sav
     decide({ kind: "staff", team: ictTeam, delta: 5 });
     decide({ kind: "sprintCapacity", value: 100 });
     decide({ kind: "staff", team: 0, delta: 2 });
+    decide({ kind: "staff", team: 1, delta: 3 });
     decide({ kind: "product", line: travel, value: standard(g.p, travel) });
     decide({ kind: "backlog", projects: chain(g, "instant") });
     while (!g.rd.done.instant && g.day < 600 && !g.ending) tick(g);

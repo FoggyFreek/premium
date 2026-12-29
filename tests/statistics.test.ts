@@ -456,6 +456,25 @@ test("all seven layers have records, trends and consistent denominators across t
       assert.equal(!!panel.querySelector(".siteHero button"), !whole);
     }
   }
+  for (const [site, expected] of [
+    [
+      rep.sites.find((s) => s.name === "Port Vale")!,
+      /^\/valdoria\/towns\/port-vale\.webp$/,
+    ],
+    [
+      rep.sites.find((s) => s.kind === "village" && s.area === 3)!,
+      /^\/valdoria\/towns\//,
+    ],
+  ] as const) {
+    panel.innerHTML = renderPanel(false, site);
+    const src = panel.querySelector(".siteHero img")!.getAttribute("src")!;
+    assert.match(src, expected);
+    panel.innerHTML = renderPanel(true, site);
+    assert.equal(
+      panel.querySelector(".siteHero img")?.getAttribute("src"),
+      "/valdoria/saltmere.webp",
+    );
+  }
   panel.innerHTML = panels[0];
   assert.equal(panel.querySelectorAll(".siteReading dt").length, 3);
   assert.equal(panel.querySelectorAll(".siteReading dd").length, 3);

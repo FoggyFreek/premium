@@ -1680,3 +1680,17 @@ For both versions, run `node scripts/bench.mjs --keep --years 3 --only "Motor pa
 | ICT + prevention + pricing | 30,865 | 16 | 14 → 14 |
 
 On the official seed, idle Saltmere went from a €39,937 loss to a €6,042 profit. It was the only qualifying idle run in this sample.
+
+## 0.95.0 Automatic complaint audits
+
+At each daily close, 100 recent unreviewed complaints force an audit even during a cooldown. A monthly or final audit on the same day covers the complaints in one report. The threshold, the 12-month estimate and the consequences of a finding are unchanged.
+
+Ran `node scripts/bench.mjs --keep --only "History four, idle|Managed, history four" --seeds 12` on both versions. Each strategy used the same 12 three-year seeds. Revocations include all causes. Profit figures are medians in millions of euros.
+
+| Strategy | Warnings | Revocations | Net profit | Underwriting profit | Qualified |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| HQ only | 0 → 0 | 5 → 5 | −0.87 → −0.87 | −1.38 → −1.38 | 2 → 2 |
+| History four, idle | 12 → 12 | 6 → 12 | −0.60 → −0.09 | −0.60 → −0.09 | 0 → 0 |
+| Managed, history four | 2 → 2 | 2 → 2 | −0.35 → −0.35 | −0.58 → −0.58 | 3 → 3 |
+
+The idle strategy’s smaller losses reflect earlier licence revocation. Its median last day fell from 1095 to 303.

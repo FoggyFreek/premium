@@ -35,7 +35,7 @@ function company(products = true) {
     world.lines.forEach((_, line) =>
       act(g, { kind: "product", line, value: standard(g.p, line) }),
     );
-  act(g, { kind: "staff", team: 1, delta: 3 });
+  act(g, { kind: "staff", team: 1, delta: 10 });
   return g;
 }
 const advance = (g: Game, day: number) => {

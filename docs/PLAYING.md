@@ -244,7 +244,9 @@ A catastrophe takes priority for the same peril. Temperatures in the main affect
 
 **ICT & projects → Outside specialists** lets you handle each outage yourself, automatically call for breaches and ransomware, or call for every new outage. Each call halves the remaining downtime and costs the displayed fee. Automatic calls skip an incident if paying would leave less cash than the current capital requirement. You can still intervene manually. Maintenance and resilience projects reduce the need for calls.
 
-**Workforce** covers ten teams, including Jurists. Recruitment costs seven days of salary and severance costs thirty. New hires start at 75% output and ramp up over 15–60 days depending on HR support. Watch workload, sickness, training and satisfaction. HR improves hiring, development and retention. Each HR employee supports up to 10 people, including HR staff. A resignation that empties a team pauses play.
+**Workforce** covers ten teams, including Jurists. Recruitment costs seven days of salary and severance costs thirty. While paused, you can revise staffing freely. When you resume, only the net change in each team takes effect and you pay the amount shown. During play, each change takes effect immediately.
+
+New hires start at 75% output and ramp up over 15–60 days depending on HR support. Watch workload, sickness, training and satisfaction. HR improves hiring, development and retention. Each HR employee supports up to 10 people, including HR staff. A resignation that empties a team pauses play.
 
 Staffed departments lose one skill point per year, spread evenly over 365 days. Skill stays between 1 and 5. Without HR coaching, €15,000 per employee per year offsets the loss and €30,000 gives a net gain of 0.5 points per year below the cap. With full HR support, €30,000 gives a net gain of 1.1 points per year. HR coaching lowers the budget needed to maintain skill. Choose **Maintain skill** in Workforce to set the minimum training budget at current HR support. Check it again after staffing changes.
 
@@ -431,7 +433,7 @@ A company with less than 5% market share and solvency above 100% and up to 110% 
 
 Misleading sales, discrimination, wrongful refusals, understated reserves and insider access can leave audit evidence. Complaints from roughly the last 12 months raise the chance of an audit and of active violations being caught. Fifty double it and one hundred or more triple it. Older complaints stay in your total but no longer count.
 
-Excessive complaints undermine trust in the whole sector. At each audit, including the final one, **100 or more recent complaints since the previous audit** count as a violation on their own. All causes count. The first finding brings a formal warning. Any fresh finding at a later audit costs you your licence. Open the info button beside **Complaints in 12 months** in Compliance to check how many complaints still await review.
+At **100 or more unreviewed complaints in the last 12 months**, the regulator automatically audits your company at the end of the day, even during a cooldown. All causes count. Excessive complaints alone warrant a formal warning. Any fresh finding at a later audit costs you your licence. Each audit resets the unreviewed count, including a clear audit. Open the info button beside **Complaints in 12 months** in Compliance to check how many complaints still await review.
 
 The final audit checks outstanding evidence even during a cooldown. Each insider access day costs 1% of closing capital before the fine, capped at 30%. Thirty days across the term revoke the licence at the final audit.
 

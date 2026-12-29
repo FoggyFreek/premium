@@ -92,7 +92,7 @@
   border-radius: 5px;
   padding: 10px;
 }
-.responseOptions > button:hover {
+.responseOptions > button:enabled:hover {
   background: #8496ac26;
 }
 .responseOptions small {

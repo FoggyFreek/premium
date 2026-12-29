@@ -14,7 +14,7 @@ The browser clock lives in [game.ts](../src/stores/game.ts). [day.ts](../src/sto
 | Update the book | [Reprice rivals and renew policies](../src/engine/renewals.ts) before accruing earnings and exposure on the active book. Advance studies, collect premiums and update [partner offers](../src/engine/partnerAnalysis.ts). |
 | Report losses | [Generate household claims](../src/engine/claims.ts), process [partner settlements](../src/engine/partners.ts) and expire offers. Reports from mass incidents arrive earlier, during the hazard stage. |
 | Run operations | [Workforce](../src/engine/workforce.ts) calculates pay and processes resignations. Process the in-house claims queue, post operating costs and advance consultant experience. |
-| Review the company | Update [investments](../src/engine/investments.ts) and announce trends. On the last day of the month, apply reputation decay, flag loss trends and [review conduct](../src/engine/regulation.ts). |
+| Review the company | Update [investments](../src/engine/investments.ts) and announce trends. On the last day of the month, apply reputation decay, flag loss trends and [review conduct](../src/engine/regulation.ts). Check unreviewed complaints every day. Reaching the threshold forces a single [audit](../src/engine/audit.ts), including on monthly and closing review days. |
 | Close the day | Close prevention activity and [check solvency and close accounts](../src/engine/accounts.ts). Open [completed offices](../src/engine/offices.ts) only if the company is still running. |
 
 Three timing details matter when moving code between stages.

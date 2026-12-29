@@ -22,6 +22,12 @@
 .terrain:active {
   cursor: grabbing;
 }
+.disasterInk {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
 .terrain:after {
   content: "";
   position: absolute;
@@ -162,6 +168,12 @@
 }
 .site.hq i {
   background: var(--teal);
+}
+.mapMarkers .site[data-affected] i {
+  box-shadow:
+    0 0 0 2px #fff3cc,
+    0 0 0 6px #b5311d,
+    0 0 0 8px #fff3cc;
 }
 .layers,
 .zoom,

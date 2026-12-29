@@ -46,7 +46,6 @@
   justify-content: space-between;
 }
 .dealMeter b,
-.dealMeasure b,
 .dealQuote strong {
   color: var(--teal);
 }
@@ -140,38 +139,109 @@
     letter-spacing: normal;
   }
 }
-.dealMeasure {
-  border-left: 2px solid var(--teal);
+.renewalMeasures {
+  min-width: 0;
+  container-type: inline-size;
+  overflow: auto;
+  background: #141d2e;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.renewalMeasures table {
+  white-space: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.renewalMeasures :is(th, td) {
+  padding: 7px 10px;
+  letter-spacing: normal;
+}
+.renewalMeasures th:first-child {
+  text-align: left;
+  min-width: 170px;
   padding-left: 12px;
 }
-.dealRequirements {
-  padding: 0;
-  border: 0;
-  min-width: 0;
+.renewalMeasures tr > :last-child {
+  padding-right: 14px;
 }
-.dealRequirements legend {
-  padding: 0;
-  margin-bottom: 4px;
-  font-weight: 600;
+.renewalMeasures tbody tr:last-child > * {
+  border-bottom: 0;
 }
-.dealRequirements div,
-.dealMeasure {
+.renewalMeasures thead th {
+  font-size: 12px;
+  padding-block: 4px;
+  text-wrap: balance;
+}
+.measureHeading,
+.renewalName,
+.renewalScope,
+.renewalName label {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  font-size: 13px;
 }
-.dealRequirements label {
-  cursor: pointer;
+.measureHeading,
+.renewalName {
   color: var(--text);
-  justify-content: flex-start;
-  gap: 8px;
-}
-.dealRequirements span,
-.dealMeasure span {
-  color: var(--muted);
   font-size: 13px;
-  margin-left: auto;
+}
+.measureHeading b {
+  margin-left: 8px;
+  margin-right: 4px;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.renewalName label {
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+.renewalName input {
+  margin: 0;
+}
+.renewalName > svg {
+  margin-right: 8px;
+}
+.renewalScope {
+  margin-left: 25px;
+  gap: 2px 8px;
+  flex-wrap: wrap;
+}
+.renewalScope b {
+  background: #3fc1a51c;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.renewalMeasures td {
+  color: #64728a;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+.includedMeasure {
+  background: #3fc1a50c;
+  box-shadow: inset 3px 0 var(--teal);
+}
+.includedMeasure :is(.renewalName, b),
+.renewalMeasures td.benefit {
+  color: var(--teal);
+}
+.renewalMeasures td.tradeoff {
+  color: var(--gold);
+}
+.renewalMeasures tr:has(input):is(:hover, :focus-within) {
+  background: #ffffff08;
+}
+.renewalMeasures > small {
+  display: block;
+  padding: 8px 12px;
+}
+@container (max-width: 620px) {
+  .renewalMeasures :is(th, td):not(:first-child) {
+    padding-inline: 5px;
+  }
+  .renewalMeasures tr > :last-child {
+    padding-right: 10px;
+  }
 }
 .partnerOffers > h3 {
   margin: 10px 10px 8px;

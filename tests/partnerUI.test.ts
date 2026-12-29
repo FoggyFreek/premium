@@ -27,6 +27,7 @@ test("the partner desk lets an insurer review and change future terms without a 
   Object.assign(game, create(23));
   act(game, { kind: "office", city: 0 });
   act(game, { kind: "staff", team: 3, delta: 1 });
+  act(game, { kind: "staff", team: 1, delta: 2 });
   tick(game);
   const ui = render(createElement(Partners));
   assert.equal(ui.queryByText("Effects on solvency"), null);
@@ -196,7 +197,24 @@ test("the partner desk lets an insurer review and change future terms without a 
   ui.rerender(createElement(Partners));
   assert.ok(ui.getByText("Reported claims"));
   assert.equal(ui.getByRole("status").textContent, "");
-  fireEvent.click(ui.getByRole("checkbox", { name: "Proof of purchase" }));
+  const measures = ui.getByRole("table", { name: "Risk measures" });
+  assert.doesNotMatch(measures.textContent!, /·/);
+  assert.ok(ui.getByText("0/1"));
+  const proof = ui.getByRole("checkbox", { name: "Proof of purchase" });
+  const row = proof.closest("tr")!;
+  assert.equal(row.cells[1].textContent, "−8%");
+  const fraud = ui.getByRole("columnheader", { name: "Fraud share" });
+  assert.equal(
+    row.cells[(fraud as HTMLTableCellElement).cellIndex].textContent,
+    "−30%",
+  );
+  assert.equal(
+    ui.queryByRole("columnheader", { name: "Per policy / yr" }),
+    null,
+  );
+  fireEvent.click(proof);
+  assert.ok(ui.getByText("1/1"));
+  assert.ok(!game.offers[0].deal.measures.includes("proof-7"));
   assert.equal(ui.queryByRole("slider", { name: /Purchase price/ }), null);
   cut("Distribution", 3);
   cut("Acceptance", 1);

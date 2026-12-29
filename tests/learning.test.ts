@@ -252,6 +252,7 @@ test("first visits can be hidden or replayed and career awards survive a new com
   click("Replay Products & pricing");
   assert.ok(guide());
   refresh(() => {
+    store.changeSpeed(1);
     store.dispatch({ kind: "staff", team: 1, delta: 4200 });
     tick(store.game);
     assert.equal(store.game.solvencyReview?.outcome, "warning");

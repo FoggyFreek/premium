@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { create, defaults, type Claim } from "../src/engine/model";
-import { act, settle } from "../src/engine/actions";
+import { act, complain, settle } from "../src/engine/actions";
+import { regulatorNews } from "../src/engine/marketNews";
 import {
   auditChance,
   complaintFinding,
@@ -29,7 +30,56 @@ test("complaints below the threshold raise audit odds without a finding", () => 
   assert.equal(g.audit.pending, false);
 });
 
-test("excessive complaints alone warrant a warning and only fresh findings cost the licence", () => {
+test("100 unreviewed complaints force a daily audit even during cooldown", () => {
+  const g = create(22, { ...defaults, investigate: 0 });
+  act(g, { kind: "office", city: 0 });
+  const rng = g.audit.rng;
+  g.complaints = 99;
+  tick(g);
+  assert.equal(g.audit.reports.length, 0);
+  complain(g, "claims");
+  tick(g);
+  const warning = regulatorNews(g)?.audit;
+  assert.equal(warning?.day, 2);
+  assert.equal(warning?.outcome, "Warning");
+  assert.equal(warning?.evidence.complaints, 100);
+  assert.equal(g.audit.pending, true);
+  assert.ok(act(g, { kind: "closeAudit" }));
+  g.complaints += 99;
+  tick(g);
+  assert.equal(g.audit.reports.length, 1);
+  assert.equal(g.audit.pending, false);
+  complain(g, "partners");
+  complain(g, "cyber");
+  tick(g);
+  assert.equal(g.audit.reports.length, 2);
+  assert.equal(g.audit.reports[1].evidence.complaints, 101);
+  assert.equal(g.ending, "Licence revoked");
+  assert.equal(g.reports[0].ending, g.ending);
+  assert.equal(g.audit.rng, rng);
+});
+
+test("complaints trigger just one audit at month end and at the final close", () => {
+  const g = create(22, { ...defaults, years: 1, investigate: 0 });
+  act(g, { kind: "office", city: 0 });
+  const rng = g.audit.rng;
+  for (let day = 1; day <= 30; day++) tick(g);
+  g.complaints = 100;
+  tick(g);
+  assert.notEqual(g.audit.rng, rng);
+  assert.equal(g.audit.reports.length, 1);
+  assert.equal(g.audit.reports[0].outcome, "Warning");
+  for (let day = 32; day <= 364; day++) tick(g);
+  g.complaints += 100;
+  tick(g);
+  assert.equal(g.audit.reports.length, 2);
+  assert.ok(g.audit.reports[1].final);
+  assert.equal(g.audit.reports[1].evidence.complaints, 100);
+  assert.equal(g.audit.pending, false);
+  assert.equal(g.ending, "Licence revoked");
+});
+
+test("a clear audit resets the complaint count but preserves a prior warning", () => {
   const g = create(22);
   g.p.investigate = 10;
   g.day = 31;
@@ -47,8 +97,7 @@ test("excessive complaints alone warrant a warning and only fresh findings cost 
   assert.equal(g.ending, "");
   g.day = 365;
   g.complaints += 120;
-  assert.equal(inspectRecords(g), undefined);
-  assert.equal(inspectRecords(g, { insiderDays: 0, fine: 0 }), "Licence revoked");
+  assert.equal(inspectRecords(g), "Licence revoked");
   assert.equal(g.audit.reports.at(-1)!.evidence.complaints, 120);
   assert.equal(g.ending, "Licence revoked");
 });

@@ -124,8 +124,16 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     // and ordinary choices each clear just the matching storm.
     g.day++;
     const type = events.cards.findIndex((spec) => spec.emergency);
+    g.book = [0];
+    Object.assign(g.agents[0], { site: 0, line: 4, count: 1 });
     for (const [hazard, title] of ["Storm Iris", "Storm Jules"].entries()) {
-      g.active.push({ hazard, kind: "storm", end: g.day + 3, area: 0 });
+      g.active.push({
+        hazard,
+        kind: "storm",
+        end: g.day + 3,
+        area: hazard,
+        sites: [hazard],
+      });
       g.cards.push({
         type,
         hazard,
@@ -151,10 +159,30 @@ test("the Daily Paper freezes fast play and bundles shocks into one edition", as
     });
     const mixed = render(createElement(Edition));
     mixed.getByText("Storm Iris");
+    const editionHazard = () =>
+      mixed.getByRole("dialog").getAttribute("data-disaster");
+    assert.equal(editionHazard(), "0");
+    assert.equal(
+      mixed.container.querySelectorAll(".responseOptions > button:enabled")
+        .length,
+      4,
+    );
     fireEvent.click(mixed.getByText(/Add a handler/));
     assert.equal(mixed.queryByText("Storm Iris"), null);
     mixed.getByText("Storm Jules");
+    assert.equal(editionHazard(), "1");
+    assert.deepEqual(
+      Array.from(
+        mixed.container.querySelectorAll(".responseOptions > button:enabled"),
+        (button) => button.firstChild?.textContent,
+      ),
+      ["Offer advice"],
+    );
+    fireEvent.click(mixed.getByText("Charge emergency rates"));
+    assert.equal(editionHazard(), "1");
     fireEvent.click(mixed.getByText("Offer advice"));
+    assert.equal(editionHazard(), null);
+    g.book = [];
     assert.equal(mixed.queryByText("Storm Jules"), null);
     mixed.getByText("Community campaign");
     fireEvent.click(mixed.getByText("Stay paused"));

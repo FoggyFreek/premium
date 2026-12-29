@@ -108,13 +108,21 @@ export const insiderDays = (g: Game) =>
 export const insiderLicenceLimit = 30;
 export const insiderFineRate = 0.01;
 
-export function inspectRecords(g: Game, final?: AuditReport["final"]) {
+export function inspectRecords(
+  g: Game,
+  review: "daily" | "monthly" | AuditReport["final"] = "monthly",
+) {
   const file = g.audit;
   if (g.ending || g.day <= 0) return;
+  const final = typeof review === "object" ? review : undefined;
   const last = file.reports.at(-1);
-  if (!final && last && g.day - last.day < (g.p.escalate * 365) / 12) return;
-  if (!final && random(file) >= auditChance(g)) return;
+  // Keep the usual monthly draw even when complaints guarantee an audit.
+  const routine =
+    review === "monthly" &&
+    (!last || g.day - last.day >= (g.p.escalate * 365) / 12) &&
+    random(file) < auditChance(g);
   const complaints = complaintFinding(g);
+  if (!final && !routine && !complaints.excessive) return;
   if (complaints.excessive) file.evidence.complaints = complaints.count;
   const found = Object.values(file.evidence).some((n) => n > 0);
   const warned = file.reports.some((r) => r.outcome === "Warning");

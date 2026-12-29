@@ -59,6 +59,7 @@ function near(a: number, b: number) {
 
 test("annual elections lock at inception, expire, and reconcile with the statement", () => {
   const g = company();
+  act(g, { kind: "staff", team: 1, delta: 4 });
   act(g, { kind: "product", line: 0, value: standard(g.p, 0) });
   while (g.day < 200 && !g.ending) tick(g);
   assert.ok(g.annual > 0);

@@ -46,6 +46,7 @@ test("the default clock advances one day in 1.644s, 822ms or 411ms", async (t) =
   // An anniversary pauses a running browser clock until the player views
   // or dismisses the proposal. No automatic decision is made for them.
   store.dispatch({ kind: "accept", id: 0 });
+  store.dispatch({ kind: "staff", team: 1, delta: 2 });
   const g = store.game;
   while (g.day < 367 && !g.ending) tick(g);
   g.marketNews.readDay = g.day;

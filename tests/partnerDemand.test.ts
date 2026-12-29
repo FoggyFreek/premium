@@ -181,6 +181,11 @@ test("a reviewed book replays and resumes across repricing and the first agreeme
       {
         day: 0,
         kind: "decision",
+        action: { kind: "staff", team: 1, delta: 2 },
+      },
+      {
+        day: 0,
+        kind: "decision",
         action: { kind: "staff", team: 3, delta: 1 },
       },
       { day: 1, kind: "decision", action: { kind: "accept", id } },

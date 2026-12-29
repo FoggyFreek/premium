@@ -15,7 +15,7 @@ Use Node 24 or 22.x (22.12+).
 
 ```sh
 npm ci                                                    # fresh checkout
-npm run dev                                               # Vite dev server
+npm run dev -- --host 127.0.0.1 --port 5288 --strictPort   # local game
 node --import tsx --test tests/engine.test.ts tests/save.test.ts   # quick regression check
 node --import tsx --test tests/<name>.test.ts             # one focused test file
 npm test                                                  # all tests
@@ -25,6 +25,14 @@ npx prettier --write <touched files>                      # format only what you
 ```
 
 Don't run `npm run format`, which rewrites all of `src`, `scripts` and `tests`. Generated output belongs in `dist/` or `reports/`.
+
+## Launch the game
+
+When asked to launch PREMIUM, open the game in a visible desktop browser and leave it running.
+
+1. Reuse this checkout's Vite server if it's already running. Otherwise run the local game command above from the project root in a long-lived session. On Windows with restricted networking, request `require_escalated` for the loopback server and readiness check on the first attempt so the browser can reach it. If another project owns port 5288, choose a free port and use it throughout.
+2. Check the URL printed by Vite. In PowerShell, `(Invoke-WebRequest -Uri 'http://127.0.0.1:5288/' -TimeoutSec 5).Content` should contain the PREMIUM title and `/src/main.tsx`.
+3. Open that URL once and verify that company setup or the saved game appears. A cold start can outlast the first navigation timeout. Check the same tab before retrying. Keep the tab open for the player and share the URL.
 
 ## Definition of done
 

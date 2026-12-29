@@ -172,7 +172,8 @@ test("parallel construction, upgrades and dated timeline entries survive both sa
     line: 0,
     value: standard(g.p, 0),
   } as const;
-  for (const action of [hq, product, build, { ...build, area: 3 }]) {
+  const handlers = { kind: "staff", team: 1, delta: 2 } as const;
+  for (const action of [hq, handlers, product, build, { ...build, area: 3 }]) {
     if (action === build) advance(g, 300);
     logs.push({ day: g.day, kind: "decision", action });
     act(g, action);

@@ -1,3 +1,43 @@
+import type { Active } from "../../engine/model";
+import type { Republic } from "../../engine/republic";
+import { pileupRoad } from "./disasterRoutes";
+
+// Fit the whole footprint, including events that cross province boundaries.
+export function disasterView(
+  event: Active,
+  rep: Republic,
+  width: number,
+  height: number,
+  base: number,
+) {
+  const { sites } = rep;
+  const road = event.kind === "pileup" && pileupRoad(rep, event);
+  const ids = road
+    ? [road.a, road.b]
+    : event.sites?.length
+      ? event.sites
+      : [event.area];
+  const xs = ids.map((id) => sites[id].x);
+  const ys = ids.map((id) => sites[id].y);
+  const left = Math.min(...xs),
+    right = Math.max(...xs);
+  const top = Math.min(...ys),
+    bottom = Math.max(...ys);
+  // Leave room around the outer settlements for their names and effects.
+  const fire = event.kind === "fire";
+  const local = road || fire;
+  const scale = Math.min(
+    width / (right - left + (road ? 95 : fire ? 210 : 150)),
+    height / (bottom - top + (fire ? 155 : 120)),
+    local ? 4.5 : 3 * base,
+  );
+  return {
+    x: (left + right) / 2 - (fire && sites[ids[0]].kind === "city" ? 22 : 0),
+    y: (top + bottom) / 2 - (fire ? 20 : 0),
+    zoom: Math.min(6, scale / base),
+  };
+}
+
 export function overviewScale(
   w: number,
   h: number,

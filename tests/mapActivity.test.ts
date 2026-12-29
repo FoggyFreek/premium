@@ -329,7 +329,7 @@ test("Your policies controls live blips across statistics without replaying miss
   assert.ok(ui.getByRole("button", { name: "Demographics", pressed: false }));
 });
 
-test("province blips merge by product and kind and leave independently after seven quiet days", async (t) => {
+test("province blips fly to the bars seven days after their first event, even with new arrivals", async (t) => {
   const w = createChartWindow();
   t.after(() => w.close());
   const { render, cleanup, fireEvent } = await import("@testing-library/react");
@@ -418,7 +418,7 @@ test("province blips merge by product and kind and leave independently after sev
   const easton = { ...a, site: 15 };
   const venn = { ...a, site: 11 };
   const wick = { ...a, area: 1, site: 7 };
-  g.day = 8;
+  g.day = 7;
   recordActivity(g, easton, "new", 4);
   recordActivity(g, easton, "new", 3);
   recordActivity(g, venn, "new", 2);
@@ -458,26 +458,40 @@ test("province blips merge by product and kind and leave independently after sev
   assert.equal(other.textContent, "5");
   assert.equal(ui.container.querySelector(".activityDrop"), null);
 
-  g.day = 9;
+  // The day-seven drop is still moving when the next sales window opens.
+  recordActivity(g, easton, "new", 2);
+  ui.rerender(layer());
+  assert.ok(pin.querySelector(".activityDropPath"));
+  assert.equal(sale.textContent, "20");
+  g.day = 8;
+  recordActivity(g, a, "new", 9);
   ui.rerender(layer());
   const flying = (m: HTMLElement) =>
     m.parentElement!.hasAttribute("data-flying");
-  assert.equal(flying(claim), false);
+  const fresh = markers()[3];
+  assert.deepEqual(markers().filter(flying), [sale]);
+  assert.equal(
+    sale.textContent,
+    "22",
+    "departure includes the unfinished drop",
+  );
+  assert.equal(pin.querySelector(".activityDropPath"), null);
+  assert.equal(fresh.textContent, "9");
+  assert.equal(lift(fresh.parentElement!), 0);
+  fireEvent.animationEnd(sale);
+  assert.deepEqual(markers(), [claim, travel, fresh, other]);
+
   g.day = 10;
   ui.rerender(layer());
   assert.deepEqual(
     markers().filter(flying),
     [claim],
-    "a sale does not keep a claim alive",
+    "claims have their own start day",
   );
   fireEvent.animationEnd(claim);
-  assert.deepEqual(markers(), [sale, travel, other]);
+  assert.deepEqual(markers(), [travel, fresh, other]);
 
   g.day = 14;
-  recordActivity(g, easton, "new", 2);
-  ui.rerender(layer());
-  fireEvent.animationEnd(pin.querySelector(".activityDropPath")!);
-  g.day = 15;
   ui.rerender(layer());
   assert.deepEqual(
     markers().filter(flying),
@@ -486,38 +500,73 @@ test("province blips merge by product and kind and leave independently after sev
   );
   fireEvent.animationEnd(travel);
   fireEvent.animationEnd(other);
-  assert.deepEqual(markers(), [sale]);
-  g.day = 20;
-  ui.rerender(layer());
-  assert.equal(flying(sale), false);
-  g.day = 21;
-  ui.rerender(layer());
-  assert.equal(flying(sale), true);
-  assert.equal(sale.textContent, "22");
-  g.day = 22;
-  recordActivity(g, a, "new", 9);
-  ui.rerender(layer());
-  const fresh = markers()[1];
-  assert.equal(sale.textContent, "22");
-  assert.equal(fresh.textContent, "9");
-  assert.equal(lift(fresh.parentElement!), 0);
-  fireEvent.animationEnd(sale);
   assert.deepEqual(markers(), [fresh]);
+  g.day = 15;
+  ui.rerender(layer());
+  assert.equal(flying(fresh), true);
 });
 
-test("fast-forward preserves arrivals on the seventh day and splits totals after seven empty days", async () => {
+test("unchanged markers skip unrelated merges but follow row changes and language switches", async (t) => {
+  const w = createChartWindow();
+  t.after(() => w.close());
+  const { render, cleanup, fireEvent } = await import("@testing-library/react");
+  t.after(cleanup);
+  const { ProvinceActivity } =
+    await import("../src/features/map/ActivityBlips");
+  const { republic } = await import("../src/engine/republic");
+  const { getLanguage, setLanguage } = await import("../src/lib/i18n");
+  const original = getLanguage();
+  t.after(() => setLanguage(original));
+  const g = create(51, { ...defaults, samples: 100 });
+  const sites = [...republic(g.seed).sites];
+  const capital = sites[0];
+  // Only marker labels read this name. Count work without changing the cached atlas.
+  let reads = 0;
+  sites[0] = {
+    ...capital,
+    get name() {
+      reads++;
+      return capital.name;
+    },
+  };
+  const layer = () =>
+    createElement(ProvinceActivity, { g, sites, line: -1, setLine: () => {} });
+  const ui = render(layer());
+  const car = { area: 0, site: 0, line: 0 };
+  g.day = 1;
+  recordActivity(g, car, "new", 1234);
+  recordActivity(g, { ...car, area: 1, site: 7 }, "new", 5);
+  ui.rerender(layer());
+  const sale = ui.getByRole("img", { name: /Aurel.*Car.*1,234/ });
+  const center = () => sale.parentElement!.style.getPropertyValue("--center");
+  assert.equal(center(), "0%");
+  assert.ok(reads > 0);
+  reads = 0;
+  fireEvent.animationEnd(ui.container.querySelector(".activityDropPath")!);
+  assert.equal(ui.container.querySelector(".activityDropPath"), null);
+  assert.equal(reads, 0, "a Brennick merge leaves Aurel alone");
+
+  recordActivity(g, car, "claim", 1);
+  ui.rerender(layer());
+  assert.equal(center(), "50%");
+  setLanguage("nl");
+  ui.rerender(layer());
+  assert.equal(
+    ui.getByRole("img", { name: /Aurel.*Auto.*Nieuwe polissen.*1\.234/ }),
+    sale,
+  );
+  assert.equal(sale.textContent, "1.234");
+});
+
+test("fast-forward splits continuous activity into seven-day windows from the first event", async () => {
   const { advanceBlips } = await import("../src/features/map/provinceBlips");
   const { republic } = await import("../src/engine/republic");
   const g = create(51, { ...defaults, samples: 100 });
-  const a = { area: 0, site: 0, line: 0 };
+  const easton = { area: 0, site: 15, line: 0 };
   const watch = watchActivity(g);
-  for (const [day, site, count] of [
-    [1, 0, 3],
-    [8, 15, 4],
-    [16, 11, 7],
-  ]) {
+  for (let day = 5; day <= 19; day++) {
     g.day = day;
-    recordActivity(g, { ...a, site }, "new", count);
+    recordActivity(g, easton, "new", day);
   }
   const blips = advanceBlips(
     [],
@@ -527,10 +576,11 @@ test("fast-forward preserves arrivals on the seventh day and splits totals after
     850,
   );
   assert.deepEqual(
-    blips.map((b) => [b.count, b.last, b.duration, b.drops.length]),
+    blips.map((b) => [b.start, b.last, b.count, b.duration, b.drops.length]),
     [
-      [7, 8, 850, 0],
-      [7, 16, undefined, 1],
+      [5, 11, 56, 850, 0],
+      [12, 18, 105, 850, 0],
+      [19, 19, 19, undefined, 1],
     ],
   );
   watch.disconnect();

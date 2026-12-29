@@ -86,6 +86,7 @@ function advance(g: Game, n: number) {
 test("issuance locks rider, tariff and limits across edits, including manual quotes and renewal", () => {
   const g = start(),
     x = schedule(g.p, 3);
+  act(g, { kind: "staff", team: 1, delta: 3 });
   x.base = 78;
   x.modules[2].mode = "optional";
   x.modules[2].price = 8;

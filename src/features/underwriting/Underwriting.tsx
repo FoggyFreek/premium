@@ -227,7 +227,7 @@ function Compliance() {
               {tr("Complaints in 12 months")}
               <Help label={tr("Complaint threshold")}>
                 {tr(
-                  "About {0} recent complaints have not yet been reviewed. At {1} or more, the auditor issues a formal warning to protect trust in the sector. If you already have a warning, you lose your licence.",
+                  "About {0} recent complaints await review. At {1} or more, the regulator automatically audits your company at the end of the day. You get a formal warning. If you already have a warning, you lose your licence.",
                   grouped(finding.count),
                   grouped(finding.threshold),
                 )}

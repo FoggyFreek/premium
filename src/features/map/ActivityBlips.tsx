@@ -1,10 +1,12 @@
 import {
+  memo,
   useId,
   useLayoutEffect,
   useRef,
   useState,
-  type AnimationEventHandler,
   type CSSProperties,
+  type Dispatch,
+  type SetStateAction,
 } from "react";
 import { Minus, Plus, RotateCw } from "lucide-react";
 import { lineIcons } from "../../components/lineIcons";
@@ -19,7 +21,7 @@ import {
 import { world, type Game } from "../../engine/model";
 import type { Site } from "../../engine/republic";
 import { rounded } from "../../lib/format";
-import { translator } from "../../lib/i18n";
+import { getLanguage, translator, type Language } from "../../lib/i18n";
 import { minutesPerYear, speed } from "../../stores/game";
 import { activityOrder } from "./mapLayout";
 import { advanceBlips, mergeDrop, type ProvinceBlip } from "./provinceBlips";
@@ -248,18 +250,24 @@ function signalArrival(
   );
 }
 
-function ActivityBlip({
+// Merging a drop preserves the other blip objects. Keep layout inputs scalar
+// so only changed or repositioned markers need to render again.
+const ActivityBlip = memo(function ActivityBlip({
   blip,
   sites,
-  style,
-  onMerge,
-  onAnimationEnd,
+  row,
+  column,
+  columns,
+  setBlips,
 }: {
   blip: ProvinceBlip;
   sites: Site[];
-  style: CSSProperties;
-  onMerge: (drop: ProvinceBlip["drops"][number]) => void;
-  onAnimationEnd: AnimationEventHandler<HTMLSpanElement>;
+  row: number;
+  column: number;
+  columns: number;
+  // Invalidate translated labels and formatted counts on a language switch.
+  language: Language;
+  setBlips: Dispatch<SetStateAction<ProvinceBlip[]>>;
 }) {
   const { area, kind, line, count, drops, lift, duration } = blip;
   const flying = duration !== undefined;
@@ -291,8 +299,24 @@ function ActivityBlip({
     <span
       className="activityFlight"
       data-flying={flying || undefined}
-      style={{ ...style, "--lift": lift } as CSSProperties}
-      onAnimationEnd={onAnimationEnd}
+      style={
+        {
+          "--target-x": `var(--bar-${area}-x)`,
+          "--target-y": `calc(var(--baseline) - var(--track-height) * var(--midpoint-${area}-${kind}))`,
+          "--center": ((columns - 1) / 2 - column) * 100 + "%",
+          "--row": row,
+          "--lift": lift,
+          "--duration":
+            duration && duration - 65 * (columns - column - 1) + "ms",
+        } as CSSProperties
+      }
+      onAnimationEnd={(e) => {
+        if (!flying || e.animationName === "activityRise") return;
+        if (e.target === e.currentTarget)
+          signalArrival(e.currentTarget, area, kind);
+        else if ((e.target as HTMLElement).classList.contains("activityBlip"))
+          setBlips((active) => active.filter((item) => item !== blip));
+      }}
     >
       <span
         ref={marker}
@@ -320,7 +344,8 @@ function ActivityBlip({
             } as CSSProperties
           }
           onAnimationEnd={(event) => {
-            if (event.target === event.currentTarget) onMerge(drop);
+            if (event.target === event.currentTarget)
+              setBlips((active) => mergeDrop(active, drop));
           }}
         >
           <span className="activityDrop">{rounded(drop.count)}</span>
@@ -328,7 +353,7 @@ function ActivityBlip({
       ))}
     </span>
   );
-}
+});
 
 function ActivityBlips({
   g,
@@ -366,8 +391,17 @@ function ActivityBlips({
   useLayoutEffect(() => flush.current?.(sites));
 
   const dayMs = (minutesPerYear(g) * 60000) / (365 * Math.max(1, speed));
+  const language = getLanguage();
   return (
-    <div className="activityFlights" style={targets}>
+    <div
+      className="activityFlights"
+      style={
+        {
+          ...targets,
+          "--merge-duration": Math.min(480, dayMs * 0.75) + "ms",
+        } as CSSProperties
+      }
+    >
       {world.cities.map((_, area) => {
         const items = blips.filter((blip) => blip.area === area);
         if (!items.length) return null;
@@ -385,44 +419,18 @@ function ActivityBlips({
             }
           >
             {items.map((blip, index) => {
-              const { kind, line, start, duration } = blip;
+              const { kind, line, start } = blip;
               const row = Math.floor(index / 3);
-              const columns = Math.min(3, items.length - row * 3);
-              const column = index % 3;
-              const bar = `--bar-${area}`;
               return (
                 <ActivityBlip
                   key={start + kind + line}
                   blip={blip}
                   sites={sites}
-                  onMerge={(drop) =>
-                    setBlips((active) => mergeDrop(active, drop))
-                  }
-                  style={
-                    {
-                      "--target-x": `var(${bar}-x)`,
-                      "--target-y": `calc(var(--baseline) - var(--track-height) * var(--midpoint-${area}-${kind}))`,
-                      "--center": ((columns - 1) / 2 - column) * 100 + "%",
-                      "--row": row,
-                      "--merge-duration": Math.min(480, dayMs * 0.75) + "ms",
-                      "--duration":
-                        duration &&
-                        duration - 65 * (columns - column - 1) + "ms",
-                    } as CSSProperties
-                  }
-                  onAnimationEnd={(e) => {
-                    if (!duration || e.animationName === "activityRise") return;
-                    if (e.target === e.currentTarget)
-                      signalArrival(e.currentTarget, area, kind);
-                    else if (
-                      (e.target as HTMLElement).classList.contains(
-                        "activityBlip",
-                      )
-                    )
-                      setBlips((active) =>
-                        active.filter((item) => item !== blip),
-                      );
-                  }}
+                  row={row}
+                  column={index % 3}
+                  columns={Math.min(3, items.length - row * 3)}
+                  language={language}
+                  setBlips={setBlips}
                 />
               );
             })}

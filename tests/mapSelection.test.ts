@@ -28,9 +28,9 @@ test("the atlas selects a province only on a land click, including after panning
     "Population + 1",
     "a new game starts with Population and one overlay",
   );
-  const terrain = ui.container.querySelector(".terrain")!;
+  let terrain = ui.container.querySelector(".terrain")!;
   const selection = () =>
-    ui.container.querySelector(".sitePanel h2")?.textContent?.trim();
+    w.document.querySelector(".sitePanel h2")?.textContent?.trim();
   const pointer = (x: number, y: number) => ({
     pointerId: 1,
     isPrimary: true,
@@ -132,4 +132,71 @@ test("the atlas selects a province only on a land click, including after panning
   assert.ok(
     fresh.getByRole("checkbox", { name: "Your policies", checked: true }),
   );
+
+  // Each response moves the centre to the next disaster, including incident IDs.
+  terrain = fresh.container.querySelector(".terrain")!;
+  const { events } = await import("../src/engine/model");
+  const g = store.game;
+  g.office = 0;
+  for (const [area, hazard] of [
+    [1, 0],
+    [2, -1],
+  ]) {
+    g.active.push({
+      hazard,
+      area,
+      sites: [area],
+      kind: hazard === 0 ? "fire" : "pileup",
+      end: 7,
+    });
+    g.cards.push({
+      id: ++g.serial,
+      hazard,
+      type: events.cards.findIndex((c) => c.emergency),
+      day: 0,
+      due: 3,
+      title: "Emergency",
+    });
+  }
+  fresh.rerender(createElement(Country));
+  assert.equal(layers().getAttribute("aria-expanded"), "false");
+  const affected = () =>
+    fresh.container
+      .querySelector("[data-affected]")
+      ?.getAttribute("aria-label");
+  assert.equal(affected(), "Brennick");
+  clickLand(600, 400);
+  assert.equal(selection(), "Brennick");
+  g.cards.shift();
+  fresh.rerender(createElement(Country));
+  assert.equal(selection(), undefined);
+  assert.equal(affected(), "Highfold");
+  clickLand(600, 400);
+  assert.equal(selection(), "Highfold");
+  g.cards.shift();
+  fresh.rerender(createElement(Country));
+  assert.equal(affected(), undefined);
+  // Answering the last card leaves the animation running for the active days.
+  const ink = fresh.container.querySelector("canvas.disasterInk");
+  assert.ok(ink);
+  clickLand(600, 400);
+  assert.equal(selection(), "Highfold");
+
+  // A muted event has already taken the default answer on arrival.
+  g.active = [
+    ...g.active,
+    { hazard: 2, area: 3, sites: [3], kind: "storm", end: 7 },
+  ];
+  fresh.rerender(createElement(Country));
+  clickLand(600, 400);
+  assert.equal(selection(), "Saltmere Coast");
+  fireEvent.click(fresh.getByTitle("Fit country"));
+  g.active = [...g.active];
+  fresh.rerender(createElement(Country));
+  clickLand(620, 440);
+  assert.equal(selection(), "Aurel District");
+  g.active = [];
+  fresh.rerender(createElement(Country));
+  // Keep the same canvas for the final frames after the event expires.
+  assert.equal(fresh.container.querySelector("canvas.disasterInk"), ink);
 });

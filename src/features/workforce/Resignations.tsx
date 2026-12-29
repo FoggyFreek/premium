@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { MuteMessage } from "../../components/EventMessages";
 import { useMutedMessages } from "../../stores/messages";
-import { dispatch } from "../../stores/game";
+import { dispatch, plannedWorkforce } from "../../stores/game";
 import { money, date, pct, decimal } from "../../lib/format";
 import { type Game, world } from "../../engine/model";
 import { annualSalary } from "../../engine/markets";
@@ -9,10 +9,16 @@ import { translator } from "../../lib/i18n";
 
 const tr = translator("workforce");
 
-export function Resignations({ g }: { g: Game }) {
+export function Resignations({ g: current }: { g: Game }) {
   const muted = useMutedMessages();
-  if (g.ending || !g.resignations.length || muted.has("resignation"))
+  if (
+    current.ending ||
+    !current.resignations.length ||
+    muted.has("resignation")
+  )
     return null;
+  const g = plannedWorkforce(current);
+  if (!g.resignations.length) return null;
   const days = (n: number) => n + (n === 1 ? " day" : " days");
   return (
     <section
@@ -57,7 +63,8 @@ export function Resignations({ g }: { g: Game }) {
               className="primary"
               onClick={() => dispatch({ kind: "staff", team, delta: 1 })}
             >
-              {tr("Hire replacement ·")} {money((annualSalary(g, team) * 7) / 365)}
+              {tr("Hire replacement ·")}{" "}
+              {money((annualSalary(g, team) * 7) / 365)}
             </button>
             <button
               aria-label={tr("Dismiss resignation for {0}", tr(name))}

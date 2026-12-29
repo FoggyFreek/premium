@@ -38,6 +38,7 @@ import {
 } from "../../engine/markets";
 import {
   useGame,
+  plannedWorkforce,
   dispatch,
   reviewProject,
   rule,
@@ -72,7 +73,8 @@ function alertBell(label: string, enabled: boolean, toggle: () => void) {
 
 export function Workforce() {
   const [view, setView] = useState("Departments");
-  const g = useGame(),
+  const current = useGame(),
+    g = plannedWorkforce(current),
     support = hrSupport(g),
     t = g.teams;
   const pay = (i: number) => annualSalary(g, i);
@@ -122,14 +124,20 @@ export function Workforce() {
       </div>
       {view === "Departments" && (
         <Box title={tr("Departments")}>
-          <p>
-            {tr("Hire +7 days’ pay · Dismiss +30 days’ pay")}
+          <div className="actions">
+            <span>{tr("Hire 7 days’ pay")}</span>
+            <span>{tr("Dismiss 30 days’ pay")}</span>
             <Help label={tr("recruitment and dismissal costs")}>
               {tr(
-                "Hiring (+) costs 7 days of the employee’s salary. Dismissal (−) costs 30 days. You pay this one-time fee immediately from cash, in addition to regular payroll.",
+                "Hiring costs 7 days’ pay and dismissal costs 30 days’ pay. These one-time fees are separate from payroll. While paused, you can revise each team freely. You pay only for the net change per team when you resume. During play, you pay immediately.",
               )}
             </Help>
-          </p>
+            {g !== current && (
+              <strong className="amber" role="status">
+                {tr("Due on resume {0}", money(current.cash - g.cash))}
+              </strong>
+            )}
+          </div>
           <Table
             head={[
               "Department",
@@ -194,7 +202,13 @@ export function Workforce() {
                     >
                       <Minus size={14} />
                     </button>
-                    {x.count}
+                    <span
+                      className={
+                        x.count !== current.teams[i].count ? "amber" : undefined
+                      }
+                    >
+                      {x.count}
+                    </span>
                     <button
                       title={tr("Hire for {0}", department(i))}
                       onClick={() =>

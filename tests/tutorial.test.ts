@@ -2,13 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import datasets from "../src/config/tutorial.json";
 import { act } from "../src/engine/actions";
+import { market } from "../src/engine/state";
 import { money, pct, scoreMoney } from "../src/lib/format";
 import { metricText } from "../src/features/learning/metricText";
 import { runTo } from "../src/lib/tutorial/scenario";
 import { lessonById, lessons } from "../src/lib/tutorial/lessons";
 import { metric } from "../src/lib/tutorial/metrics";
 import { Screen } from "../src/lib/screens";
-import { compare, play, type Dataset } from "../src/lib/tutorial/play";
+import {
+  compare,
+  play,
+  sampleDays,
+  type Dataset,
+} from "../src/lib/tutorial/play";
 
 const sets = datasets as unknown as Record<string, Dataset>;
 
@@ -78,6 +84,24 @@ test("the price range still shows more departures than sales after a month", () 
     runTo(g, g.day + 31);
     assert.ok(g.policies < before, String(base));
   }
+});
+
+test("matching the car market turns an underwriting loss into a profit at debrief and forecast close", () => {
+  const lesson = lessonById("inflation")!;
+  const g = lesson.build();
+  const action = lesson.steps[0].solve!(g)[0];
+  assert.ok(action.kind === "product" && action.value);
+  assert.equal(action.value.base, Math.round(market(g, action.line)));
+  assert.ok(lesson.steps[0].accepts!(g, action));
+
+  const { without, with: advised } = sets.inflation;
+  const debrief = lesson.steps.at(-1)!.days! / sampleDays(lesson);
+  for (const i of [debrief, -1]) {
+    assert.ok(without.values.at(i)! < 0);
+    assert.ok(advised.values.at(i)! > 0);
+  }
+  assert.equal(without.day, lesson.compare!.days);
+  assert.equal(advised.day, lesson.compare!.days);
 });
 
 test("the books debrief uses the last full year and the report’s precision", () => {

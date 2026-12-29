@@ -4,7 +4,7 @@ import { events, type Active, type Card, type Game } from "../../engine/model";
 import { MuteMessage } from "../../components/EventMessages";
 import { Help } from "../../components/Help";
 import { Metrics } from "../../components/Metrics";
-import { useMutedMessages } from "../../stores/messages";
+import { activeDisaster, useMutedMessages } from "../../stores/messages";
 import { dispatch, reviewing, reviewRequest, useGame } from "../../stores/game";
 import { money, grouped } from "../../lib/format";
 import { hazardLines } from "../../engine/localRisk";
@@ -12,24 +12,26 @@ import { translator } from "../../lib/i18n";
 
 const tr = translator("news");
 
+function exposedPolicies(g: Game, event: Active) {
+  const lines = hazardLines(event.kind);
+  const sites = new Set(event.sites);
+  return g.book.reduce((n, id) => {
+    const a = g.agents[id];
+    return n + (lines.includes(a.line) && sites.has(a.site) ? a.count : 0);
+  }, 0);
+}
+
 function DisasterImpact({
   g,
-  event,
-  day,
+  card,
+  exposed,
 }: {
   g: Game;
-  event: Active;
-  day: number;
+  card: Card;
+  exposed: number;
 }) {
-  const { hazard, sites } = event;
+  const { hazard, day } = card;
   if (hazard === undefined) return null;
-  const lines = hazardLines(event.kind);
-  const exposed = g.book.reduce((n, id) => {
-    const a = g.agents[id];
-    return (
-      n + (lines.includes(a.line) && sites?.includes(a.site) ? a.count : 0)
-    );
-  }, 0);
   const impact = [g.impact.current, ...g.impact.history].find(
     (period) => period.hazards[hazard],
   )?.hazards[hazard];
@@ -82,10 +84,8 @@ export function ResponseOptions({ card }: { card: Card }) {
   const spec = events.cards[card.type];
   const [remember, setRemember] = useState(false);
   const muted = useMutedMessages().has("request:" + card.type);
-  const event =
-    card.hazard === undefined
-      ? undefined
-      : g.active.find((e) => e.hazard === card.hazard);
+  const event = activeDisaster(g, card);
+  const exposed = event && exposedPolicies(g, event);
   return (
     <div className="responseOptions">
       {!spec.emergency && !muted && (
@@ -98,11 +98,12 @@ export function ResponseOptions({ card }: { card: Card }) {
           {tr("Repeat my choice each time, including any cost")}
         </label>
       )}
-      {event && (
+      {event && exposed !== undefined && (
         <>
-          <DisasterImpact g={g} event={event} day={card.day} />
+          <DisasterImpact g={g} card={card} exposed={exposed} />
           {event.end > g.day + 1 && (
             <button
+              disabled={exposed === 0}
               onClick={() => dispatch({ kind: "reinforce", id: card.id })}
             >
               {tr("Add a handler")}
@@ -126,6 +127,7 @@ export function ResponseOptions({ card }: { card: Card }) {
         return (
           <button
             key={choice}
+            disabled={exposed === 0 && choice !== spec.default}
             onClick={() =>
               dispatch({
                 kind: "respond",

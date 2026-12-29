@@ -1,4 +1,5 @@
 import { Metrics } from "../../components/Metrics";
+import { CityPhoto } from "../../components/CityPhoto";
 import { CompanyLogo } from "../../components/CompanyLogo";
 import { EventArt } from "../../components/EventArt";
 import { carrierMottos, PartnerLogo } from "../../components/Carrier";
@@ -12,6 +13,7 @@ import {
   dispatch,
   go,
   newsDue,
+  officeOpenings,
   openUnderwriting,
   opportunity,
   launchEdition,
@@ -24,7 +26,7 @@ import {
   speed,
   useGame,
 } from "../../stores/game";
-import { emergencyKind } from "../../stores/messages";
+import { activeDisaster, emergencyKind } from "../../stores/messages";
 import { ResponseOptions } from "./Decisions";
 import { events, world } from "../../engine/model";
 import { lastDay } from "../../engine/journal";
@@ -86,6 +88,25 @@ const openingQuotes = [
   "Our customers make plans for the future. We’re here for the days that don’t go to plan.",
 ];
 
+function OpeningHeadline({
+  area,
+  children,
+}: {
+  area: number;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <h2>{children}</h2>
+      <CityPhoto
+        city={world.cities[area].name}
+        className="paperCity"
+        sizes="(max-width: 600px) 86vw, 504px"
+      />
+    </>
+  );
+}
+
 function Headquarters() {
   const g = useGame();
   const company = g.campaign?.name ?? "PREMIUM";
@@ -94,13 +115,13 @@ function Headquarters() {
   );
   return (
     <article>
-      <h2>
+      <OpeningHeadline area={g.office}>
         {tr(
           "{0} opens brand new HQ in {1}",
           company,
           world.cities[g.office].name,
         )}
-      </h2>
+      </OpeningHeadline>
       <p>“{tr(quote)}”</p>
       <div className="offerSignature">
         {g.campaign?.logo && <CompanyLogo logo={g.campaign.logo} size={36} />}
@@ -250,6 +271,9 @@ export function DailyPaper({
     <dialog
       ref={dialog}
       className="dailyPaper"
+      data-disaster={
+        launchEdition ? undefined : activeDisaster(g, current)?.hazard
+      }
       aria-labelledby={showOffer ? "opportunity-title" : "paper-title"}
       onCancel={(event) => {
         event.preventDefault();
@@ -433,6 +457,11 @@ export function DailyPaper({
               <MuteMessage kind="renewal" />
             </>
           )}
+          {officeOpenings(g).map(({ area, headline }) => (
+            <article key={area}>
+              <OpeningHeadline area={area}>{tr(headline)}</OpeningHeadline>
+            </article>
+          ))}
           {deliveries.map((item) => {
             const x = projectById(item.id)!;
             return (

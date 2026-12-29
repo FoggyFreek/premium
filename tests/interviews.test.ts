@@ -570,6 +570,7 @@ test("editor products offer a fraud interview after a coverage review and replay
   }
   play({ kind: "office", city: 1 });
   play({ kind: "staff", team: 0, delta: 3 });
+  play({ kind: "staff", team: 1, delta: 8 });
   for (let line = 0; line < 8; line++)
     play({ kind: "product", line, value: schedule(g.p, line) });
   while (g.interviews!.length < 2 && g.day < 730 && !g.ending) tick(g);

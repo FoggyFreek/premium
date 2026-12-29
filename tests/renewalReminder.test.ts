@@ -15,6 +15,7 @@ test("renewal reminders follow each product's first renewal month and count poli
   const g = create(173, { ...defaults, products: 1, years: 2 });
   decide(g, { kind: "office", city: 0 });
   decide(g, { kind: "staff", team: 0, delta: 1 });
+  decide(g, { kind: "staff", team: 1, delta: 4 });
   for (let i = 0; i < 31; i++) tick(g);
   const january = g.lines[0].active;
   assert.ok(january > 0);
@@ -71,6 +72,7 @@ test("a grouped renewal edition stops fast play, waits for emergencies and opens
   store.restart(173, { ...defaults, products: 2 });
   store.dispatch({ kind: "office", city: 0 });
   store.dispatch({ kind: "staff", team: 0, delta: 1 });
+  store.dispatch({ kind: "staff", team: 1, delta: 4 });
   const g = store.game;
   while (g.day < 334 && !g.ending) tick(g);
   store.go(Screen.Products);

@@ -85,6 +85,7 @@ test("counteroffers adjust after a refusal and leave signature and renewal to th
   assert.equal(o.state, "pending");
   assert.ok(o.deal.fees.distribution < ask);
   send({ kind: "accept", id: 0, services });
+  send({ kind: "staff", team: 1, delta: 2 });
   while (g.day < 366 && !g.ending) tick(g);
   assert.ok(o.deal.renewal);
   o.deal.renewal.reputation = 30;
