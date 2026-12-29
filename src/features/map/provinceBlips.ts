@@ -1,0 +1,84 @@
+import type { Activity } from "../../engine/activity";
+import type { Site } from "../../engine/republic";
+
+const quietDays = 7;
+
+export type ProvinceBlip = Activity & {
+  area: number;
+  start: number;
+  lift: number;
+  last: number;
+  drops: { site: number; count: number }[];
+  duration?: number;
+};
+
+export function advanceBlips(
+  current: ProvinceBlip[],
+  rows: { day: number; site: number; items: Activity[] }[],
+  sites: Site[],
+  today: number,
+  duration: number,
+  reducedMotion = false,
+) {
+  if (
+    !rows.length &&
+    !current.some((b) => !b.duration && today - b.last >= quietDays)
+  )
+    return current;
+  const blips = [...current];
+  for (const { day, site, items } of rows) {
+    const { area } = sites[site];
+    for (const { line, kind, count } of items) {
+      // An arrival on the seventh day keeps a total alive. If fast-forward
+      // skipped seven complete quiet days, start a separate total.
+      const index = blips.findIndex(
+        (b) =>
+          !b.duration &&
+          b.area === area &&
+          b.line === line &&
+          b.kind === kind &&
+          day - b.last <= quietDays,
+      );
+      const old = blips[index];
+      const drops = old?.last === day ? [...old.drops] : [];
+      // A capital can open its own marker directly. Other settlements
+      // always send their own drop, including on the very first day.
+      if (!reducedMotion && (site !== area || (old && old.start !== day))) {
+        const previous = drops.findIndex((d) => d.site === site);
+        if (previous < 0) drops.push({ site, count });
+        else drops[previous] = { site, count: drops[previous].count + count };
+      }
+      const next = {
+        area,
+        line,
+        kind,
+        start: old?.start ?? day,
+        last: day,
+        lift: old?.lift ?? 0,
+        count: (old?.count ?? 0) + count,
+        drops,
+      };
+      if (old) blips[index] = next;
+      else blips.push(next);
+    }
+  }
+  for (const [index, blip] of blips.entries()) {
+    if (!blip.duration && today - blip.last >= quietDays)
+      blips[index] = { ...blip, duration, drops: [] };
+  }
+  return blips;
+}
+
+// Match the exact drop so a late animation event cannot change a new total.
+export function mergeDrop(
+  blips: ProvinceBlip[],
+  drop: ProvinceBlip["drops"][number],
+) {
+  return blips.map((blip) => {
+    if (!blip.drops.includes(drop)) return blip;
+    const drops = blip.drops.filter((d) => d !== drop);
+    // Keep long-running totals above the capital and within their row.
+    const lift = Math.min(36, blip.lift + (6 * drop.count) / (drop.count + 2));
+    return { ...blip, drops, lift };
+  });
+}

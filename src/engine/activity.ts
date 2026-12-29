@@ -53,38 +53,26 @@ export function activityByProduct(g: Game, area: number) {
 type ActivitySites = Map<number, Activity[]>;
 const pending = new WeakMap<
   Game,
-  { weeks: Map<number, ActivitySites>; line: number }
+  { days: Map<number, ActivitySites>; line: number }
 >();
 
-// Day zero is setup. The first simulation week runs from day 1 through day 7.
-export function activityWeekStart(day: number) {
-  return 1 + 7 * Math.floor(Math.max(0, day - 1) / 7);
-}
-
 export function watchActivity(g: Game, line = -1) {
-  const weeks = new Map<number, ActivitySites>();
-  pending.set(g, { weeks, line });
+  const days = new Map<number, ActivitySites>();
+  pending.set(g, { days, line });
   return {
-    batches() {
-      return Array.from(weeks, ([start, sites]) => ({
-        start,
-        rows: Array.from(sites, ([site, items]) => ({ site, items })),
-      }));
-    },
-    take(perSite: number, week?: number) {
+    take(perSite: number) {
       const batch = [];
-      for (const [start, sites] of weeks) {
-        if (week !== undefined && start !== week) continue;
+      for (const [day, sites] of days) {
         for (const [site, events] of sites) {
-          batch.push({ site, items: events.splice(0, perSite) });
+          batch.push({ day, site, items: events.splice(0, perSite) });
           if (!events.length) sites.delete(site);
         }
-        if (!sites.size) weeks.delete(start);
+        if (!sites.size) days.delete(day);
       }
       return batch;
     },
     disconnect() {
-      if (pending.get(g)?.weeks === weeks) pending.delete(g);
+      if (pending.get(g)?.days === days) pending.delete(g);
     },
   };
 }
@@ -110,10 +98,10 @@ export function recordActivity(
 
   const watch = pending.get(g);
   if (!watch || (watch.line >= 0 && watch.line !== line)) return;
-  // Split at recording time because fast-forward can cross a week between renders.
-  const start = activityWeekStart(g.day);
-  let sites = watch.weeks.get(start);
-  if (!sites) watch.weeks.set(start, (sites = new Map()));
+  // Keep the actual day and pin, even if the clock advances several days
+  // before the map renders again.
+  let sites = watch.days.get(g.day);
+  if (!sites) watch.days.set(g.day, (sites = new Map()));
   const events = sites.get(site);
   if (!events) {
     sites.set(site, [{ line, kind, count }]);

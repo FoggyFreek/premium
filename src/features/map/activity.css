@@ -296,7 +296,7 @@
   /* Stack groups of three above the pin, sharing the widest column. */
   grid-area: 1 / 1;
   --blip-x: var(--center);
-  /* Leave room for six independent lifts of up to 6 units in each row. */
+  /* Leave room for up to 36 units of lift in each row. */
   --blip-y: calc((-42 - var(--lift) - 78 * var(--row)) * var(--map-unit));
   transform: translate(calc(-1 * var(--blip-x)), var(--blip-y));
   transition:
@@ -335,8 +335,8 @@
   left: -0.45em;
   box-shadow: 0 0 0 1px #fff4d8;
 }
-/* The path fills the same grid cell as the weekly marker, so undoing
-   the column offset and lift puts the drop back on the settlement pin. */
+/* Project each settlement relative to its capital. Undo the marker offset
+   so drops start on their own pins at any pan or zoom. */
 .activityDropPath {
   position: absolute;
   inset: 0;
@@ -365,7 +365,10 @@
 }
 @keyframes activityMerge {
   from {
-    transform: translate(var(--blip-x), calc(-1 * var(--blip-y)));
+    transform: translate(
+      calc(var(--blip-x) + var(--dx) * var(--s)),
+      calc(var(--dy) * var(--s) - var(--blip-y))
+    );
   }
   to {
     transform: translate(0, 0);
@@ -380,13 +383,13 @@
     transform: scale(1.05);
     opacity: 1;
   }
-  48% {
+  66% {
     color: white;
     border-color: #fff4d8;
     transform: scale(0.96, 1.08);
     opacity: 1;
   }
-  68% {
+  86% {
     transform: scale(0.85, 1.22);
     border-radius: 50% 50% 45% 45%;
     color: transparent;
