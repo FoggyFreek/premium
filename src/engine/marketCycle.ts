@@ -14,6 +14,20 @@ function draws(seed: number, line: number) {
   };
 }
 
+/** The moving part of a cycle: a long wave with a shorter ripple. */
+export function cycleWave(
+  years: number,
+  length: number,
+  phase: number,
+  ripple: number,
+) {
+  const turn = (n: number) => Math.sin(2 * Math.PI * n);
+  return (
+    0.6 * turn(years / length + phase) +
+    0.15 * turn((2.3 * years) / length + ripple)
+  );
+}
+
 /** Market tightness from −1 (soft) to 1 (hard) on a game day. */
 export function tightness(seed: number, line: number, day: number): number {
   const draw = draws(seed, line);
@@ -22,13 +36,8 @@ export function tightness(seed: number, line: number, day: number): number {
     phase = draw(),
     ripple = draw(),
     standing = 2 * draw() - 1;
-  const turn = (n: number) => Math.sin(2 * Math.PI * n);
-  return (
-    0.6 * turn(years / length + phase) +
-    0.15 * turn((2.3 * years) / length + ripple) +
-    // Some worlds stay crowded or neglected in a product for the whole term.
-    0.25 * standing
-  );
+  // Some worlds stay crowded or neglected in a product for the whole term.
+  return cycleWave(years, length, phase, ripple) + 0.25 * standing;
 }
 
 /** Factor on the opening market rate before any reaction to the player. */

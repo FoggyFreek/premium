@@ -516,7 +516,7 @@ test("the selected market cycle sits beside country demand in the forecast", () 
   const cycle = market.getByRole("group", { name: "Market cycle" });
   assert.equal(demand.nextElementSibling, cycle);
   assert.ok(
-    within(cycle).getByRole("img", { name: /Benchmark rate over three years/ }),
+    within(cycle).getByRole("img", { name: /market, (rising|falling)/ }),
   );
 });
 

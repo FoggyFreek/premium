@@ -4,9 +4,11 @@ import { act } from "../src/engine/actions";
 import { costPressure, economicYear } from "../src/engine/economy";
 import { marketLevel, tightness } from "../src/engine/marketCycle";
 import {
+  marketDirection,
   marketMovers,
   marketPhase,
-  rateOutlook,
+  phaseOdds,
+  rateForecast,
   yearlyChange,
 } from "../src/engine/marketOutlook";
 import {
@@ -89,7 +91,9 @@ test("quarterly rates follow the cycle and reading them leaves the game untouche
     const expected = marketLevel(g.p, g.seed, line, 720);
     const before = JSON.stringify(g);
     yearlyChange(g, line);
-    rateOutlook(g, line);
+    rateForecast(g, line, 365);
+    marketDirection(g, line);
+    phaseOdds(g, line, 365);
     marketMovers(g);
     assert.equal(JSON.stringify(g), before);
     const frequency = market(g, line) / (g.p["rate" + line] * expected);
@@ -113,29 +117,116 @@ test("both soft and hard markets remain on offer late in a long game", () => {
   }
 });
 
-test("only analysts forecast rates, and skilled teams come closer", () => {
-  const error = (skill: number, period: number) => {
-    let total = 0;
-    for (const seed of seeds) {
-      const g = create(seed);
-      g.office = 0;
-      g.period = period;
-      g.day = g.period * 365 + 35;
-      assert.equal(rateOutlook(g, 0), null);
-      Object.assign(g.teams[3], { count: 1, skill, sick: 0, load: 0 });
-      const forecast = rateOutlook(g, 0)!;
-      const inflation = 1 + economicYear(seed, period).inflation / 100;
-      const actual =
-        (marketLevel(g.p, seed, 0, g.day + 365) * inflation) /
-          marketLevel(g.p, seed, 0, g.day) -
-        1;
-      assert.ok(Math.abs(forecast.change - actual) <= forecast.margin);
-      total += Math.abs(forecast.change - actual);
+// Read-only views of many markets, without building each company's households.
+const template = create(1);
+function markets(count: number, skill = 0) {
+  return Array.from({ length: count }, (_, i) => {
+    const g = {
+      ...template,
+      seed: (90001 + Math.imul(i, 0x9e3779b1)) >>> 0,
+      day: (i * 37) % 1460,
+      teams: template.teams.map((team, id) =>
+        id === 3 && skill
+          ? { ...team, count: 1, skill, sick: 0, load: 0 }
+          : team,
+      ),
+    };
+    g.period = Math.floor(g.day / 365);
+    return { g, line: i % 8 };
+  });
+}
+
+test("the forecast band is honest and skilled analysts narrow it", () => {
+  let error = Infinity,
+    spread = Infinity;
+  for (const skill of [0, 1, 3, 5]) {
+    const sample = markets(400, skill);
+    for (const days of [365, 730]) {
+      let inside = 0,
+        missed = 0,
+        width = 0;
+      for (const { g, line } of sample) {
+        const f = rateForecast(g, line, days);
+        const actual = marketLevel(g.p, g.seed, line, g.day + days);
+        assert.ok(f.low <= f.level && f.level <= f.high);
+        assert.ok(f.low >= 0.8 - 1e-9 && f.high <= 1.2 + 1e-9);
+        if (actual >= f.low && actual <= f.high) inside++;
+        missed += Math.abs(actual - f.level);
+        width += f.high - f.low;
+      }
+      const share = inside / sample.length;
+      assert.ok(share > 0.72 && share < 0.88, `skill ${skill}: ${share}`);
+      if (days === 365) {
+        assert.ok(missed < error, `skill ${skill} error`);
+        assert.ok(width < spread, `skill ${skill} spread`);
+        error = missed;
+        spread = width;
+      }
     }
-    return total;
-  };
-  assert.ok(error(5, 1) < error(1, 1));
-  assert.ok(error(5, 6) < error(1, 6));
+  }
+});
+
+test("the free forecast starts at today's rate and cannot see an unusual turn", () => {
+  const surprised = markets(400).filter(({ g, line }) => {
+    const now = marketLevel(g.p, g.seed, line, g.day);
+    const today = rateForecast(g, line, 0);
+    for (const level of [today.level, today.low, today.high]) close(level, now);
+    const f = rateForecast(g, line, 365);
+    const actual = marketLevel(g.p, g.seed, line, g.day + 365);
+    return actual < f.low || actual > f.high;
+  });
+  assert.ok(surprised.length > 40);
+});
+
+test("the direction agrees with the forecast and usually with the coming year", () => {
+  const sample = markets(400);
+  const right = sample.filter(({ g, line }) => {
+    const now = marketLevel(g.p, g.seed, line, g.day);
+    const direction = marketDirection(g, line);
+    const half = rateForecast(g, line, 182.5).level;
+    assert.equal(direction, half < now ? "Falling" : "Rising");
+    const later = marketLevel(g.p, g.seed, line, g.day + 365);
+    return direction === (later < now ? "Falling" : "Rising");
+  });
+  assert.ok(right.length > 0.8 * sample.length, String(right.length));
+  const { cycle: _, ...older } = template.p;
+  const flat = { ...template, p: older } as typeof template;
+  assert.equal(marketDirection(flat, 0), null);
+  assert.equal(rateForecast(flat, 0, 365).high, 1);
+});
+
+test("each phase follows as often as its odds say", () => {
+  const cases = [0, 3].flatMap((skill) =>
+    [365, 730].map((days) => ({
+      skill,
+      days,
+      groups: Array.from({ length: 5 }, () => ({ n: 0, odds: 0, hit: 0 })),
+    })),
+  );
+  const teams = [0, 3].map((skill) => markets(1, skill)[0].g.teams);
+  // All eight products in every world. Building a world's economy is slow, so
+  // each one serves every case before the next.
+  for (const { g: company } of markets(48))
+    for (let line = 0; line < 8; line++)
+      for (const { skill, days, groups } of cases) {
+        const g = { ...company, teams: teams[skill ? 1 : 0] };
+        const odds = phaseOdds(g, line, days);
+        close(odds.Hard + odds.Balanced + odds.Soft, 1);
+        // The odds hold claims costs at today's level, so the period stays.
+        const later = marketPhase({ ...g, day: g.day + days }, line);
+        for (const phase of ["Hard", "Balanced", "Soft"] as const) {
+          const group = groups[Math.min(4, Math.floor(5 * odds[phase]))];
+          group.n++;
+          group.odds += odds[phase];
+          if (phase === later) group.hit++;
+        }
+      }
+  for (const { skill, days, groups } of cases)
+    for (const { n, odds, hit } of groups)
+      assert.ok(
+        n < 60 || Math.abs(odds - hit) / n < 0.1,
+        `skill ${skill}, ${days} days: ${odds / n} vs ${hit / n} of ${n}`,
+      );
 });
 
 test("rivals ignore a small discounter and answer a large one", () => {

@@ -8,6 +8,14 @@
   stroke-width: 2;
   stroke-linejoin: round;
 }
+.marketCycle polyline.future {
+  stroke-linecap: round;
+  stroke-dasharray: 0 3.6;
+}
+.marketCycle polygon {
+  fill: var(--gold);
+  fill-opacity: 0.24;
+}
 .marketCycle > svg circle {
   fill: var(--gold);
 }
@@ -20,4 +28,14 @@
 }
 .marketCycle p.bad {
   color: var(--red);
+}
+.marketCycle p.amber {
+  color: var(--gold);
+}
+.phaseOdds {
+  margin-block: 6px;
+}
+.phaseOdds :is(th, td) {
+  padding: 2px 14px 2px 0;
+  text-align: left;
 }

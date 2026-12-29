@@ -398,7 +398,7 @@ export function MarketDesk() {
                     tabIndex={-1}
                   >
                     <td className="marketTrend">
-                      <Trend stock={s}>
+                      <Trend stock={s} day={g.day}>
                         <strong>{tr(name)}</strong>
                       </Trend>
                     </td>
