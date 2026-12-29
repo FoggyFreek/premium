@@ -12,7 +12,6 @@ import {
   activityKinds,
   activityByProduct,
   activityWindowDays,
-  activityWeekStart,
   provinceActivity,
   watchActivity,
   type Activity,
@@ -23,6 +22,7 @@ import { rounded } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 import { minutesPerYear, speed } from "../../stores/game";
 import { activityOrder } from "./mapLayout";
+import { advanceBlips, mergeDrop, type ProvinceBlip } from "./provinceBlips";
 import { PolicyMix } from "./PolicyMix";
 
 const tr = translator("map");
@@ -226,12 +226,6 @@ export function ProvinceActivity({
   );
 }
 
-type Batch = {
-  start: number;
-  rows: { site: number; items: Activity[] }[];
-  duration?: number;
-};
-
 function signalArrival(
   flight: HTMLElement,
   area: number,
@@ -255,36 +249,26 @@ function signalArrival(
 }
 
 function ActivityBlip({
-  name,
-  kind,
-  line,
-  count,
-  day,
-  flying,
+  blip,
+  sites,
   style,
+  onMerge,
   onAnimationEnd,
-}: Activity & {
-  name: string;
-  day: number;
-  flying: boolean;
+}: {
+  blip: ProvinceBlip;
+  sites: Site[];
   style: CSSProperties;
+  onMerge: (drop: ProvinceBlip["drops"][number]) => void;
   onAnimationEnd: AnimationEventHandler<HTMLSpanElement>;
 }) {
-  // Keep the old total visible until the incoming count reaches it. A week
-  // closing mid-merge must always fly with the complete total.
-  const [settled, setSettled] = useState({ day, count, lift: 0 });
-  const incoming =
-    count > settled.count &&
-    day > settled.day &&
-    !flying &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!incoming && count !== settled.count)
-    setSettled({ day, count, lift: settled.lift });
-  const total = incoming ? settled.count : count;
+  const { area, kind, line, count, drops, lift, duration } = blip;
+  const flying = duration !== undefined;
+  const capital = sites[area];
+  const total = count - drops.reduce((sum, drop) => sum + drop.count, 0);
   const marker = useRef<HTMLSpanElement>(null);
   const previous = useRef(total);
   useLayoutEffect(() => {
-    const grew = total > previous.current;
+    const grew = previous.current > 0 && total > previous.current;
     previous.current = total;
     if (
       !grew ||
@@ -302,12 +286,12 @@ function ActivityBlip({
   }, [total, flying]);
 
   const Product = lineIcons[line];
-  const size = Math.min(20, 12 + 1.25 * Math.log2(total));
+  const size = Math.min(20, 12 + 1.25 * Math.log2(Math.max(1, total)));
   return (
     <span
       className="activityFlight"
       data-flying={flying || undefined}
-      style={{ ...style, "--lift": settled.lift } as CSSProperties}
+      style={{ ...style, "--lift": lift } as CSSProperties}
       onAnimationEnd={onAnimationEnd}
     >
       <span
@@ -315,30 +299,33 @@ function ActivityBlip({
         className="activityBlip"
         data-activity={kind}
         role="img"
-        aria-label={`${name} · ${tr(world.lines[line])} · ${tr(labels[kind])} · ${rounded(count)}`}
+        aria-label={`${capital.name} · ${tr(world.lines[line])} · ${tr(labels[kind])} · ${rounded(count)}`}
         style={{ fontSize: `calc(${size} * var(--map-unit))` }}
       >
         <Indicator kind={kind} />
         <Product size="1.2em" />
-        {rounded(total)}
+        {total > 0 && rounded(total)}
       </span>
-      {incoming && (
+      {drops.map((drop) => (
         <span
+          key={blip.last + "/" + drop.site}
           className="activityDropPath"
           data-activity={kind}
+          data-site={drop.site}
           aria-hidden="true"
+          style={
+            {
+              "--dx": sites[drop.site].x - capital.x + "px",
+              "--dy": sites[drop.site].y - capital.y + "px",
+            } as CSSProperties
+          }
           onAnimationEnd={(event) => {
-            if (event.target !== event.currentTarget) return;
-            // Each merge adds 2 map units for a single event and approaches
-            // 6 for large batches, keeping the week's rise within one row.
-            const added = count - total;
-            const lift = settled.lift + (6 * added) / (added + 2);
-            setSettled({ day, count, lift });
+            if (event.target === event.currentTarget) onMerge(drop);
           }}
         >
-          <span className="activityDrop">{rounded(count - total)}</span>
+          <span className="activityDrop">{rounded(drop.count)}</span>
         </span>
-      )}
+      ))}
     </span>
   );
 }
@@ -354,94 +341,94 @@ function ActivityBlips({
   sites: Site[];
   targets: CSSProperties;
 }) {
-  const [watch, setWatch] = useState<ReturnType<typeof watchActivity>>();
-  const [flights, setFlights] = useState<Batch[]>([]);
+  const [blips, setBlips] = useState<ProvinceBlip[]>([]);
+  const flush = useRef<(sites: Site[]) => void>(null);
   useLayoutEffect(() => {
-    const next = watchActivity(g, line);
-    setWatch(next);
-    setFlights([]);
-    return next.disconnect;
+    const watch = watchActivity(g, line);
+    let lastDay = g.day;
+    flush.current = (sites) => {
+      const rows = watch.take(Infinity);
+      const today = g.day;
+      if (!rows.length && today === lastDay) return;
+      lastDay = today;
+      const duration = speed >= 4 ? 850 : speed === 2 ? 1100 : 1350;
+      const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      setBlips((current) =>
+        advanceBlips(current, rows, sites, today, duration, reducedMotion),
+      );
+    };
+    return watch.disconnect;
   }, [g, line]);
 
-  const current = activityWeekStart(g.day);
-  useLayoutEffect(() => {
-    if (!watch) return;
-    const ready: Batch[] = [];
-    for (const { start } of watch.batches()) {
-      if (start >= current) continue;
-      const rows = watch.take(Infinity, start);
-      ready.push({
-        start,
-        rows,
-        duration: speed >= 4 ? 850 : speed === 2 ? 1100 : 1350,
-      });
-    }
-    if (ready.length) setFlights((active) => [...active, ...ready]);
-  }, [watch, current]);
+  // Store updates can deliver several days or a decision while paused.
+  useLayoutEffect(() => flush.current?.(sites));
 
   const dayMs = (minutesPerYear(g) * 60000) / (365 * Math.max(1, speed));
-  const batches: Batch[] = [...flights, ...(watch?.batches() ?? [])];
   return (
     <div className="activityFlights" style={targets}>
-      {batches.flatMap(({ start, rows, duration }) =>
-        rows.map(({ site, items }, rowIndex) => {
-          const { x, y, area, name } = sites[site];
-          return (
-            <div
-              key={`${start}/${site}`}
-              className="activityRow"
-              style={
-                {
-                  "--origin-x": `calc(var(--pan-x) + ${x}px * var(--s))`,
-                  "--origin-y": `calc(var(--pan-y) + ${y}px * var(--s))`,
-                } as CSSProperties
-              }
-            >
-              {items.map(({ kind, line, count }, index) => {
-                const flying = duration !== undefined;
-                const last =
-                  rowIndex === rows.length - 1 && index === items.length - 1;
-                const row = Math.floor(index / 3);
-                const columns = Math.min(3, items.length - row * 3);
-                const column = index % 3;
-                const bar = `--bar-${area}`;
-                return (
-                  <ActivityBlip
-                    key={kind + line}
-                    name={name}
-                    kind={kind}
-                    line={line}
-                    count={count}
-                    day={g.day}
-                    flying={flying}
-                    style={
-                      {
-                        "--target-x": `var(${bar}-x)`,
-                        "--target-y": `calc(var(--baseline) - var(--track-height) * var(--midpoint-${area}-${kind}))`,
-                        "--center": ((columns - 1) / 2 - column) * 100 + "%",
-                        "--row": row,
-                        "--merge-duration": Math.min(480, dayMs * 0.75) + "ms",
-                        "--duration":
-                          duration &&
-                          duration - 65 * (columns - column - 1) + "ms",
-                      } as CSSProperties
-                    }
-                    onAnimationEnd={(e) => {
-                      if (!flying || e.animationName === "activityRise") return;
-                      if (e.target === e.currentTarget)
-                        signalArrival(e.currentTarget, area, kind);
-                      else if (last)
-                        setFlights((active) =>
-                          active.filter((batch) => batch.start !== start),
-                        );
-                    }}
-                  />
-                );
-              })}
-            </div>
-          );
-        }),
-      )}
+      {world.cities.map((_, area) => {
+        const items = blips.filter((blip) => blip.area === area);
+        if (!items.length) return null;
+        const { x, y } = sites[area];
+        return (
+          <div
+            key={area}
+            data-area={area}
+            className="activityRow"
+            style={
+              {
+                "--origin-x": `calc(var(--pan-x) + ${x}px * var(--s))`,
+                "--origin-y": `calc(var(--pan-y) + ${y}px * var(--s))`,
+              } as CSSProperties
+            }
+          >
+            {items.map((blip, index) => {
+              const { kind, line, start, duration } = blip;
+              const row = Math.floor(index / 3);
+              const columns = Math.min(3, items.length - row * 3);
+              const column = index % 3;
+              const bar = `--bar-${area}`;
+              return (
+                <ActivityBlip
+                  key={start + kind + line}
+                  blip={blip}
+                  sites={sites}
+                  onMerge={(drop) =>
+                    setBlips((active) => mergeDrop(active, drop))
+                  }
+                  style={
+                    {
+                      "--target-x": `var(${bar}-x)`,
+                      "--target-y": `calc(var(--baseline) - var(--track-height) * var(--midpoint-${area}-${kind}))`,
+                      "--center": ((columns - 1) / 2 - column) * 100 + "%",
+                      "--row": row,
+                      "--merge-duration": Math.min(480, dayMs * 0.75) + "ms",
+                      "--duration":
+                        duration &&
+                        duration - 65 * (columns - column - 1) + "ms",
+                    } as CSSProperties
+                  }
+                  onAnimationEnd={(e) => {
+                    if (!duration || e.animationName === "activityRise") return;
+                    if (e.target === e.currentTarget)
+                      signalArrival(e.currentTarget, area, kind);
+                    else if (
+                      (e.target as HTMLElement).classList.contains(
+                        "activityBlip",
+                      )
+                    )
+                      setBlips((active) =>
+                        active.filter((item) => item !== blip),
+                      );
+                  }}
+                />
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }

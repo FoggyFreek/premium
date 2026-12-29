@@ -70,13 +70,18 @@ test("only pending events with the same settlement, product and kind combine", (
   );
   assert.deepEqual(first, [
     {
+      day: g.day,
       site: a.site,
       items: [
         { kind: "new", line: a.line, count: 7 },
         { kind: "claim", line: a.line, count: 1 },
       ],
     },
-    { site: a.site + 1, items: [{ kind: "new", line: a.line, count: 2 }] },
+    {
+      day: g.day,
+      site: a.site + 1,
+      items: [{ kind: "new", line: a.line, count: 2 }],
+    },
   ]);
   recordActivity(g, a, "claim", 1);
   assert.deepEqual(
@@ -199,6 +204,7 @@ test("Your policies controls live blips across statistics without replaying miss
   assert.deepEqual(weights(), [0, 0, 0, 0]);
   assert.equal(midpoint("claim"), 0);
   assert.equal(markers().length, 0);
+  g.day = 1;
   recordActivity(g, a, "new", 12);
   recordActivity(g, a, "claim", 1);
   ui.rerender(createElement(Country));
@@ -323,7 +329,7 @@ test("Your policies controls live blips across statistics without replaying miss
   assert.ok(ui.getByRole("button", { name: "Demographics", pressed: false }));
 });
 
-test("weekly blips rise on matching merges, then fly together while the next week accumulates", async (t) => {
+test("province blips merge by product and kind and leave independently after seven quiet days", async (t) => {
   const w = createChartWindow();
   t.after(() => w.close());
   const { render, cleanup, fireEvent } = await import("@testing-library/react");
@@ -402,77 +408,132 @@ test("weekly blips rise on matching merges, then fly together while the next wee
         "sales do not lift claims",
       );
   }
-  const weekLift = lift(pin);
+  const lastLift = lift(pin);
   assert.equal(sale.textContent, "11");
   assert.equal(bumps, 4, "only increases bump the existing marker");
   ui.rerender(layer());
   assert.equal(bumps, 4, "no repeat when paused");
-  // A fast clock can deliver the last and first day in a single render.
-  recordActivity(g, a, "new", 4);
-  g.day = 8;
-  recordActivity(g, a, "new", 9);
-  ui.rerender(layer());
-  const [old, claim, fresh] = markers();
-  assert.equal(old, sale);
-  assert.equal(old.textContent, "15");
-  assert.equal(
-    lift(pin),
-    weekLift,
-    "the flight starts at the last settled height",
-  );
-  assert.equal(lift(fresh.parentElement!), 0, "the new week starts at the pin");
-  assert.equal(pin.hasAttribute("data-flying"), true);
-  assert.equal(claim.parentElement!.hasAttribute("data-flying"), true);
-  assert.equal(fresh.parentElement!.hasAttribute("data-flying"), false);
-  assert.equal(fresh.textContent, "9");
-  recordActivity(g, a, "new", 2);
-  ui.rerender(layer());
-  assert.equal(old.textContent, "15");
-  assert.equal(fresh.textContent, "11");
-  fireEvent.animationEnd(claim);
-  assert.deepEqual(markers(), [fresh]);
 
-  g.day = 9;
-  const town = { area: 1, site: 7, line: 3 };
-  recordActivity(g, town, "renewal", 5);
-  recordActivity(g, a, "claim", 1);
+  // Locations in one province contribute distinct drops to a single counter.
+  const easton = { ...a, site: 15 };
+  const venn = { ...a, site: 11 };
+  const wick = { ...a, area: 1, site: 7 };
+  g.day = 8;
+  recordActivity(g, easton, "new", 4);
+  recordActivity(g, easton, "new", 3);
+  recordActivity(g, venn, "new", 2);
+  recordActivity(g, wick, "new", 5);
+  recordActivity(g, { ...a, line: 3 }, "new", 8);
   ui.rerender(layer());
-  assert.equal(ui.container.querySelector(".activityDrop"), null);
-  g.day = 10;
-  recordActivity(g, town, "renewal", 6);
-  recordActivity(g, a, "claim", 2);
-  recordActivity(g, a, "new", 3);
-  recordActivity(g, a, "new", 4);
-  ui.rerender(layer());
-  const incoming = () =>
-    Array.from(ui.container.querySelectorAll(".activityDropPath"));
+  const [same, claim, travel, other] = markers();
+  assert.equal(markers().length, 4);
+  assert.equal(same, sale);
+  assert.equal(sale.textContent, "11");
+  assert.equal(travel.textContent, "8");
+  assert.equal(pin.hasAttribute("data-flying"), false);
+  assert.equal(other.closest(".activityRow")?.getAttribute("data-area"), "1");
+  const incoming = Array.from(
+    pin.querySelectorAll<HTMLElement>(".activityDropPath"),
+  );
   assert.deepEqual(
-    incoming().map((drop) => [
-      drop.getAttribute("data-activity"),
-      drop.textContent,
-    ]),
+    incoming.map((d) => [d.dataset.site, d.textContent]),
     [
-      ["new", "7"],
-      ["claim", "2"],
-      ["renewal", "6"],
+      ["15", "7"],
+      ["11", "2"],
     ],
   );
-  fireEvent.animationEnd(incoming()[1]);
-  assert.deepEqual(
-    markers().map((m) => m.textContent),
-    ["11", "!3", "5"],
+  assert.equal(
+    other.parentElement!.querySelector(".activityDrop")?.textContent,
+    "5",
   );
-  fireEvent.animationEnd(incoming()[0]);
-  const [large, small, waiting] = markers().map((m) => lift(m.parentElement!));
-  assert.ok(large > small && small > 0, "seven additions lift more than two");
-  assert.equal(waiting, 0, "the town waits for its own drop");
+  fireEvent.animationEnd(incoming[1]);
+  assert.equal(sale.textContent, "13");
+  const small = lift(pin) - lastLift;
+  fireEvent.animationEnd(incoming[0]);
+  assert.equal(sale.textContent, "20");
+  assert.ok(lift(pin) - lastLift - small > small && small > 0);
+  fireEvent.animationEnd(
+    other.parentElement!.querySelector(".activityDropPath")!,
+  );
+  assert.equal(other.textContent, "5");
+  assert.equal(ui.container.querySelector(".activityDrop"), null);
+
+  g.day = 9;
+  ui.rerender(layer());
+  const flying = (m: HTMLElement) =>
+    m.parentElement!.hasAttribute("data-flying");
+  assert.equal(flying(claim), false);
+  g.day = 10;
+  ui.rerender(layer());
+  assert.deepEqual(
+    markers().filter(flying),
+    [claim],
+    "a sale does not keep a claim alive",
+  );
+  fireEvent.animationEnd(claim);
+  assert.deepEqual(markers(), [sale, travel, other]);
+
+  g.day = 14;
+  recordActivity(g, easton, "new", 2);
+  ui.rerender(layer());
+  fireEvent.animationEnd(pin.querySelector(".activityDropPath")!);
   g.day = 15;
   ui.rerender(layer());
-  assert.equal(incoming().length, 0, "week end cancels unfinished merges");
   assert.deepEqual(
-    markers().map((m) => m.textContent),
-    ["18", "!3", "11"],
+    markers().filter(flying),
+    [travel, other],
+    "product and province timers are independent",
   );
+  fireEvent.animationEnd(travel);
+  fireEvent.animationEnd(other);
+  assert.deepEqual(markers(), [sale]);
+  g.day = 20;
+  ui.rerender(layer());
+  assert.equal(flying(sale), false);
+  g.day = 21;
+  ui.rerender(layer());
+  assert.equal(flying(sale), true);
+  assert.equal(sale.textContent, "22");
+  g.day = 22;
+  recordActivity(g, a, "new", 9);
+  ui.rerender(layer());
+  const fresh = markers()[1];
+  assert.equal(sale.textContent, "22");
+  assert.equal(fresh.textContent, "9");
+  assert.equal(lift(fresh.parentElement!), 0);
+  fireEvent.animationEnd(sale);
+  assert.deepEqual(markers(), [fresh]);
+});
+
+test("fast-forward preserves arrivals on the seventh day and splits totals after seven empty days", async () => {
+  const { advanceBlips } = await import("../src/features/map/provinceBlips");
+  const { republic } = await import("../src/engine/republic");
+  const g = create(51, { ...defaults, samples: 100 });
+  const a = { area: 0, site: 0, line: 0 };
+  const watch = watchActivity(g);
+  for (const [day, site, count] of [
+    [1, 0, 3],
+    [8, 15, 4],
+    [16, 11, 7],
+  ]) {
+    g.day = day;
+    recordActivity(g, { ...a, site }, "new", count);
+  }
+  const blips = advanceBlips(
+    [],
+    watch.take(Infinity),
+    republic(g.seed).sites,
+    g.day,
+    850,
+  );
+  assert.deepEqual(
+    blips.map((b) => [b.count, b.last, b.duration, b.drops.length]),
+    [
+      [7, 8, 850, 0],
+      [7, 16, undefined, 1],
+    ],
+  );
+  watch.disconnect();
 });
 
 test("one product filter updates the map, activity and flights while tooltips compare all products", async (t) => {
