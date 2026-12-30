@@ -770,12 +770,12 @@ export const terms: GuideEntry[] = [
     source: "insurance",
     meaning:
       "The part of written premium that covers the period after the reporting date. Insurers hold it as a liability to customers.",
-    formula: "Annual premium × days of cover left ÷ 365",
+    formula: "Change in unearned premium = closing amount − opening amount",
     inGame:
-      "An increase means you wrote more premium than you earned, which is normal when you grow. Customers pay PREMIUM daily, so this amount appears in annual reports without affecting cash or solvency.",
+      "The change in unearned premium shows how much the provision grew or shrank over the period. New and renewed policies raise it, each day of cover lowers it. If it rises from 200 to 300 euros, earned premium is 100 euros lower than written premium. Customers pay PREMIUM daily, so this does not affect cash or solvency.",
     related: ["Written premium", "Earned premium", "Premium requirement"],
     keywords:
-      "unearned premium reserve UPR premiereserve voorziening niet-verdiende premie",
+      "change in unearned premium mutatie premievoorziening premiereservering unearned premium reserve UPR premiereserve voorziening niet-verdiende premie",
   },
   {
     title: "Reinsurance costs",
