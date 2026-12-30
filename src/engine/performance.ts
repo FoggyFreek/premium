@@ -67,6 +67,22 @@ export function policyYear(g: Game, a: Person, through = g.day) {
   };
 }
 
+const itemTotal = (items: Record<string, number>, keys: string[]) =>
+  keys.reduce((sum, key) => sum + (items[key] ?? 0), 0);
+
+// The ledger books every expense under costs. Reports show the reinsurance
+// balance and the cost of investing apart from the cost of running the insurer.
+export function splitCosts(costs: number, items: Record<string, number> = {}) {
+  const reinsurance = itemTotal(items, [
+    "xlPremium",
+    "stopPremium",
+    "xlRecovery",
+    "stopRecovery",
+  ]);
+  const investing = itemTotal(items, ["trading", "shortBorrow"]);
+  return { operating: costs - reinsurance - investing, reinsurance, investing };
+}
+
 function costPerDay(g: Game, year?: LineYear) {
   const lines = year?.lines ?? g.lines;
   const total = lines.reduce((s, l) => s + l.policyDays, 0);
@@ -77,7 +93,8 @@ function costPerDay(g: Game, year?: LineYear) {
     0,
   );
   const overhead =
-    (year?.costs ?? g.y.costs) *
+    splitCosts(year?.costs ?? g.y.costs, year ? year.items : g.y.items)
+      .operating *
       (premium > 0 ? Math.min(1, direct / premium) : 0) -
     allocated;
   return total ? overhead / total : 0;

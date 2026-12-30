@@ -14,6 +14,7 @@ import {
 import { useGame, speed, reviewing, changeSpeed } from "../stores/game";
 import { money, date, pct, decimal } from "../lib/format";
 import { incurred, combined, ratio, mood } from "../engine/model";
+import { splitCosts } from "../engine/performance";
 import type { Section } from "../features/finance/Statement";
 import { lastDay } from "../engine/journal";
 import { translator } from "../lib/i18n";
@@ -67,7 +68,12 @@ export function Header({
           [
             ["premium", "Premium", y.premium, "Earned premium by product"],
             ["incurred", "Incurred", incurred(y), "Claims incurred by product"],
-            ["costs", "Costs", y.costs, "Costs by category"],
+            [
+              "costs",
+              "Costs",
+              splitCosts(y.costs, y.items).operating,
+              "Operating costs by category",
+            ],
           ] as const
         ).map(([key, label, value, title]) => (
           <button

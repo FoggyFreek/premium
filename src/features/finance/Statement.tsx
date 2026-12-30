@@ -10,7 +10,8 @@ import {
 } from "lucide-react";
 import { Help } from "../../components/Help";
 import { ReportCover, CombinedRatio } from "./ReportCover";
-import { statement, type Row } from "../../engine/statement";
+import { statement, technicalAccount, type Row } from "../../engine/statement";
+import { report } from "../../engine/tick";
 import { useGame } from "../../stores/game";
 import { money, pct } from "../../lib/format";
 import { translator } from "../../lib/i18n";
@@ -48,6 +49,11 @@ export function Statement({ focus }: { focus?: Section }) {
   const index = periods.indexOf(snapshot);
   const s = statement(g, snapshot),
     t = s.totals;
+  const reports = g.ending ? g.reports : [...g.reports, report(g)];
+  const reported = reports.findIndex(
+    (r) => r.year === (snapshot?.year ?? g.period + 1),
+  );
+  const a = reported < 0 ? null : technicalAccount(g, reports, reported);
   const sections: Row[] = [
     {
       key: "premium",
@@ -57,7 +63,7 @@ export function Statement({ focus }: { focus?: Section }) {
     },
     {
       key: "incurred",
-      label: "Claims incurred",
+      label: "Incurred claims",
       value: t.incurred,
       children: s.incurred,
     },
@@ -68,7 +74,34 @@ export function Statement({ focus }: { focus?: Section }) {
       children: s.costs,
     },
   ];
-  const all = keys(sections);
+  const reinsurance: Row = {
+    key: "reinsurance",
+    label: "Reinsurance costs",
+    value: a?.reinsurance ?? 0,
+    children: s.reinsurance,
+  };
+  const investing = s.investing.map((r) => ({ ...r, value: -r.value }));
+  const investments: Row = {
+    key: "investments",
+    label:
+      a?.interest === undefined
+        ? "Investment result"
+        : "Other investment result",
+    value: a?.otherInvestments ?? 0,
+    children: investing.length
+      ? [
+          {
+            key: "investments.gross",
+            label: "Result before fees",
+            value:
+              (a?.otherInvestments ?? 0) -
+              investing.reduce((sum, r) => sum + r.value, 0),
+          },
+          ...investing,
+        ]
+      : undefined,
+  };
+  const all = keys([...sections, reinsurance, investments]);
   const share = (n: number) =>
     t.premium > 0 ? pct((100 * n) / t.premium) : "—";
   const toggle = (key: string) =>
@@ -124,7 +157,7 @@ export function Statement({ focus }: { focus?: Section }) {
                   width:
                     Math.min(100, (100 * Math.abs(r.value)) / t.premium) + "%",
                   background:
-                    (r.key === "premium" ? r.value : -r.value) < 0
+                    (sign === "− " ? -r.value : r.value) < 0
                       ? "var(--red)"
                       : "var(--teal)",
                 }}
@@ -137,6 +170,16 @@ export function Statement({ focus }: { focus?: Section }) {
     ];
   }
 
+  function total(label: string, value: number) {
+    return (
+      <tr className="total">
+        <th scope="row">{tr(label)}</th>
+        <td className={value < 0 ? "bad" : "good"}>{money(value)}</td>
+        <td>{share(value)}</td>
+      </tr>
+    );
+  }
+
   return (
     <div className="statement annual">
       <ReportCover
@@ -144,9 +187,7 @@ export function Statement({ focus }: { focus?: Section }) {
         index={index}
         select={(i) => setYear(periods[i]?.year ?? 0)}
         period={labels[index]}
-        label={tr(
-          underwriting < 0 ? "Underwriting loss" : "Underwriting result",
-        )}
+        label={tr("Underwriting result before interest")}
         result={underwriting}
       >
         <div>
@@ -199,42 +240,41 @@ export function Statement({ focus }: { focus?: Section }) {
           <tbody>
             {sections.map((r, i) => render(r, 0, ["", "− ", "− "][i]))}
           </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">{tr("Underwriting result")}</th>
-              <td className={underwriting < 0 ? "bad" : "good"}>
-                {money(underwriting)}
-              </td>
-              <td>{share(underwriting)}</td>
-            </tr>
-            {t.investments !== null && (
-              <>
-                <tr className="minor">
-                  <th scope="row">{tr("+ Investment result")}</th>
-                  <td>{money(t.investments)}</td>
-                  <td />
-                </tr>
-                <tr>
-                  <th scope="row">{tr("Net result")}</th>
-                  <td
-                    className={
-                      underwriting + t.investments < 0 ? "bad" : "good"
-                    }
-                  >
-                    {money(underwriting + t.investments)}
-                  </td>
-                  <td />
-                </tr>
-              </>
-            )}
-          </tfoot>
+          <tbody>
+            {total("Underwriting result before interest", underwriting)}
+          </tbody>
+          {a && (
+            <>
+              {a.interest !== undefined && (
+                <tbody>
+                  <tr className="minor">
+                    <th scope="row">
+                      {tr("+ Interest on technical provisions")}
+                    </th>
+                    <td>{money(a.interest)}</td>
+                    <td>{share(a.interest)}</td>
+                  </tr>
+                  {total("Underwriting result after interest", a.afterInterest)}
+                </tbody>
+              )}
+              <tbody>
+                {render(reinsurance, 0, "− ")}
+                {total(
+                  "Underwriting result after reinsurance",
+                  a.afterReinsurance,
+                )}
+              </tbody>
+              <tbody>{render(investments, 0, "+ ")}</tbody>
+              <tfoot>{total("Net result", a.profit)}</tfoot>
+            </>
+          )}
         </table>
       </div>
       <p className="hint">
-        {tr("Incurred claims = payments + reserve change")}
+        {tr("Incurred claims = paid claims + change in claim reserves")}
         <Help label={tr("claim accounting")}>
           {tr(
-            "Settled or refused claims can reduce reserves. Reinsurance premiums increase costs and reimbursements reduce them. Product claims stay gross.",
+            "Settled or refused claims can reduce reserves. Premiums, claims and operating costs are gross, before reinsurance.",
           )}
         </Help>
       </p>

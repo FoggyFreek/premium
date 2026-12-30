@@ -215,6 +215,8 @@ export type Report = {
   step: number;
   complaints: number;
   capital: number;
+  // Closing unearned premium. Missing from years closed before it was recorded.
+  unearned?: number;
   ending: string;
 };
 export type Card = {

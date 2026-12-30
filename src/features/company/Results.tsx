@@ -11,6 +11,7 @@ import {
 } from "../../engine/campaign";
 import { archivedRows, useGame } from "../../stores/game";
 import { money, pct, scoreMoney, grouped } from "../../lib/format";
+import { splitCosts } from "../../engine/performance";
 import { report } from "../../engine/tick";
 import { snapshot } from "../../stores/archive";
 import { CompanyTimeline } from "./CompanyTimeline";
@@ -34,9 +35,11 @@ function Details({
     g.day % 365 && g.reports.length === g.period
       ? [...g.reports, report(g)]
       : g.reports;
-  const items = [...g.lineHistory.map((l) => l.items), g.y.items];
-  const expense = (k: string) =>
-    items.reduce((sum, v) => sum + (v?.[k] ?? 0), 0);
+  const items: Record<string, number> = {};
+  for (const year of [...g.lineHistory.map((l) => l.items), g.y.items])
+    for (const k in year) items[k] = (items[k] ?? 0) + year[k];
+  const expense = (k: string) => items[k] ?? 0;
+  const { operating } = splitCosts(r.costs, items);
   const entries = {
     "Earned premiums": money(r.premium),
     "Incurred claims": money(r.claims),
@@ -49,7 +52,7 @@ function Details({
     Solvency: pct(r.solvency),
     "Loss ratio": r.premium ? pct((100 * r.claims) / r.premium) : "—",
     "Combined ratio": r.premium
-      ? pct((100 * (r.claims + r.costs)) / r.premium)
+      ? pct((100 * (r.claims + operating)) / r.premium)
       : "—",
     "Market share": pct((100 * r.policies) / g.p.population),
     "Active policies": grouped(r.policies),

@@ -10,7 +10,15 @@ import { lineLedger, rolloverLines, type LineYear } from "./performance";
 import { cost, news } from "./posting";
 import { servicePolicies } from "./processing";
 import { reviewSolvency } from "./regulation";
-import { capital, combined, incurred, ledger, ratio, required } from "./state";
+import {
+  capital,
+  combined,
+  incurred,
+  ledger,
+  ratio,
+  required,
+  unearnedPremium,
+} from "./state";
 import { upkeep } from "./systems";
 import type { Payroll } from "./workforce";
 
@@ -88,6 +96,7 @@ export function report(g: Game): Report {
     step: g.step,
     complaints: g.complaints,
     capital: capital(g),
+    unearned: unearnedPremium(g),
     ending: g.ending,
   };
 }

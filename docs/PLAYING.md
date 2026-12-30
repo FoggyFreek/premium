@@ -417,9 +417,13 @@ Annual costs accrue daily on all active policies. Renewals, book transfers and p
 | --- | --- |
 | Earned premium | Each day earns 1/365 of the annual premium on active policies. |
 | Incurred claims | Cash paid plus closing outstanding claims less opening outstanding claims. Both in-house and delegated open claims hold reserves. |
-| Combined ratio | 100 × (incurred claims + costs) / earned premium. Below 100% means an underwriting profit. Without earned premium the ratio is undefined. |
-| Net profit | Earned premium less incurred claims and costs, plus investment results. The office purchase reduces opening cash outside the profit ledger. |
-| Solvency | 100 × capital / required capital. Capital includes cash and long holdings at market value. Required capital includes the operating minimum, premium reserve, both claims queues and investment charges, less reinsurance credit. |
+| Written premium | Earned premium plus the change in unearned premium. Annual reports only. |
+| Unearned premium | Annual premium on active policies × days of cover left / 365. Customers pay daily, so it does not affect cash or solvency. |
+| Combined ratio | 100 × (incurred claims + operating costs) / earned premium. This is the gross ratio, before reinsurance and investment fees. Below 100% means an underwriting profit before interest. Without earned premium the ratio is undefined. |
+| Interest on technical provisions | Investment result after fees × (unearned premium + claim reserves) / capital at the end of the period, up to the full investment result. |
+| Reinsurance costs | Reinsurance premiums less recoveries. |
+| Net profit | Earned premium less incurred claims, operating costs and reinsurance costs, plus the investment result after fees. The office purchase reduces opening cash outside the profit ledger. |
+| Solvency | 100 × capital / required capital. Capital includes cash and long holdings at market value. Required capital includes the operating minimum, premium requirement (12% of annual premium), both claims queues and investment charges, less reinsurance credit. |
 
 A €1,000 claim reported in December increases that year's incurred losses by €1,000. Paying it in full in January releases the same reserve. Cash falls by €1,000 in January and the net impact on the new year's incurred losses is zero.
 
@@ -459,7 +463,7 @@ After issuing policies, choose next January's cover in **Reinsurance**. Revise i
 
 Each cover starts at its base rate. At renewal, a year with no recovery cuts the rate by 10% of the base rate. A paid or pending recovery raises it by 20% of the base rate, once per year. The adjustment accumulates between −50% and +50%. Changing retention keeps the adjustment. Skipping a year resets that cover. The euro premium still depends on the size of your book in January.
 
-Rapid growth after inception can lower the covered share of new claims. The statement records daily premiums and recoveries in **Operating costs → Reinsurance**. Expected outstanding recoveries reduce required capital. See [contract terms and balance tests](research/REINSURANCE.md).
+Rapid growth after inception can lower the covered share of new claims. The statement records daily premiums and recoveries in **Reinsurance costs**. Expected outstanding recoveries reduce required capital. See [contract terms and balance tests](research/REINSURANCE.md).
 
 ## Investments
 

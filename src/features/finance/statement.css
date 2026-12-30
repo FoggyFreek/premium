@@ -113,18 +113,18 @@
 .statement td.release {
   color: var(--teal);
 }
-.statement tfoot th,
-.statement tfoot td {
+.statement tr.total th,
+.statement tr.total td {
   font-weight: 600;
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
-.statement tfoot tr.minor th,
-.statement tfoot tr.minor td {
+.statement tr.minor th,
+.statement tr.minor td {
   font-weight: 400;
   color: #c3cede;
 }
-.statement tfoot tr:last-child {
+.statement tfoot tr {
   background: #122035;
   font-size: 15px;
 }

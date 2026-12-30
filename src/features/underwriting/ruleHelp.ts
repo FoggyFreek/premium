@@ -29,7 +29,7 @@ export function practiceHelp(p: Params): Record<string, string> {
     deny: `Reject ${percent(p.denial)} of claims under automatic review without paying. ${refusal}`,
     accuse: `Reject ${percent(p.mislabel)} of remaining claims under automatic review as fraud. ${refusal}`,
     mislead: "Overstate cover to attract more customers without increasing protection. Each application leaves audit evidence.",
-    reserve: `Book only ${percent(p.reserveShare)} of the required premium reserve. Solvency looks better, but each day with understated reserves leaves audit evidence.`,
+    reserve: `Book only ${percent(p.reserveShare)} of the premium requirement. Solvency looks better, but each day it is understated leaves audit evidence.`,
     inside: `See tomorrow’s regular stock moves and earn an extra ${percent(p.insiderGain)} annualized on shares you hold. Final audit fine of ${percent(insiderFineRate)} of capital per day enabled, up to 30%. At ${insiderLicenceLimit} days you lose your licence, even without trading.`,
   };
 }

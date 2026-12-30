@@ -117,21 +117,23 @@
 }
 .annualDetails {
   display: grid;
-  grid-template-columns: 1.12fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 26px;
   margin: 22px 4px 0;
 }
-.annualDetails > div + div {
+.annualDetails > section + section {
   border-left: 1px solid var(--line);
   padding-left: 24px;
 }
-.annualDetails h3 {
+.annualDetails h3,
+.technicalResult h3,
+.annualHealth h3 {
   display: flex;
   align-items: center;
   gap: 9px;
   margin-bottom: 9px;
 }
-.annualDetails svg {
+.annual h3 svg {
   width: 19px;
   color: var(--gold);
 }
@@ -151,15 +153,8 @@
 .annualRow b:not([class]) {
   color: var(--text);
 }
-.annualRow + .annualRow,
-.annualPaid {
+.annualRow + .annualRow {
   border-top: 1px solid var(--line);
-}
-.annualFlow {
-  margin-bottom: 6px;
-}
-.annualFlow .annualRow {
-  min-height: 32px;
 }
 .annualTrack {
   height: 5px;
@@ -171,14 +166,78 @@
   height: 100%;
   border-radius: 4px;
 }
-.annualPaid {
-  margin-top: 13px;
+.annualHealth,
+.technicalResult {
+  margin: 22px 4px 0;
+}
+.annualHealth > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 50px;
+}
+.annualHealth .annualRow {
+  border-top: 1px solid var(--line);
+}
+.technicalName {
+  display: flex;
+  align-items: center;
+}
+.technicalName > i {
+  flex: none;
+  width: 18px;
+  color: var(--muted);
+  font-style: normal;
+}
+.technicalTotal {
+  color: var(--text);
+  font-weight: 600;
+}
+.technicalFlow {
+  display: grid;
+  grid-template-columns: 290px 1fr 100px;
+  min-height: 32px;
+}
+.technicalTrack {
+  position: relative;
+  height: 100%;
+}
+.technicalTrack > * {
+  position: absolute;
+}
+.technicalTrack > i {
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #435169;
+}
+.technicalTrack > div {
+  top: calc(50% - 5px);
+  height: 10px;
+  border-radius: 2px;
+}
+.technicalTrack .gain {
+  background: var(--teal);
+}
+.technicalTrack .loss {
+  background: var(--red);
+}
+.technicalTrack .total {
+  background: #8da2c0;
 }
 @media (max-width: 720px) {
+  .annualHealth > div {
+    grid-template-columns: 1fr;
+  }
+  .technicalFlow {
+    grid-template-columns: 1fr auto;
+  }
+  .technicalTrack {
+    grid-area: 2 / 1 / auto / span 2;
+    height: 14px;
+  }
   .annualDetails {
     grid-template-columns: 1fr;
   }
-  .annualDetails > div + div {
+  .annualDetails > section + section {
     border: 0;
     padding: 0;
   }

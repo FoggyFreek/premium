@@ -87,7 +87,7 @@ export function KeyFigures({
       <Kpi
         label={tr("Costs allocated")}
         value={money(spend)}
-        note={filtered ? "Share of company costs" : "All operating costs"}
+        note={filtered ? "Share of company costs" : "All company costs"}
       />
       <Kpi
         label={tr("Combined ratio")}

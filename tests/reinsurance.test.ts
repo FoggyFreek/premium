@@ -16,7 +16,7 @@ import {
   renewalAdjustments,
 } from "../src/engine/reinsurance";
 import { changeReserve } from "../src/engine/performance";
-import { statement } from "../src/engine/statement";
+import { statement, technicalAccount } from "../src/engine/statement";
 
 function company() {
   const g = create(70);
@@ -82,7 +82,18 @@ test("annual elections lock at inception, expire, and reconcile with the stateme
   near(g.last.items.xlPremium, t.xlPremium);
   near(g.last.items.stopPremium, t.stopPremium);
   const s = statement(g, g.lineHistory[1]);
-  assert.ok(s.costs.find((r) => r.label === "Reinsurance"));
+  near(
+    s.reinsurance.reduce((x, r) => x + r.value, 0),
+    t.xlPremium + t.stopPremium,
+  );
+  const account = technicalAccount(g, g.reports, 1);
+  near(account.reinsurance, t.xlPremium + t.stopPremium);
+  near(account.costs, s.totals.costs);
+  near(account.combined!, g.reports[1].combined!);
+  near(
+    account.combined!,
+    (100 * (account.incurred + account.costs)) / account.earned,
+  );
   near(
     s.costs.reduce((x, r) => x + r.value, 0),
     s.totals.costs,

@@ -35,7 +35,9 @@ test("reports navigate closed years and the live ledger", async (t) => {
   ui.rerender(createElement(AnnualReports, { game }));
   assert.ok(ui.getByText("+" + money(500)));
   fireEvent.click(ui.getByLabelText("Previous year"));
-  assert.ok(ui.getByText("Claims incurred"));
+  assert.ok(ui.getByText("Written premium"));
+  assert.ok(ui.getByText("Underwriting result before interest"));
+  assert.ok(ui.getByText("Underwriting result after reinsurance"));
   fireEvent.change(ui.getByLabelText("Report year"), {
     target: { value: "2" },
   });

@@ -83,7 +83,6 @@
   "Reject {0} of claims under automatic review without paying. {1}": "Wijs {0} van de automatisch beoordeelde claims af zonder uitbetaling. {1}",
   "Reject {0} of remaining claims under automatic review as fraud. {1}": "Wijs {0} van de overige automatisch beoordeelde claims af wegens fraude. {1}",
   "Overstate cover to attract more customers without increasing protection. Each application leaves audit evidence.": "Stel de dekking ruimer voor dan ze is om klanten te lokken. Elke aanvraag laat bewijs achter voor de toezichthouder.",
-  "Book only {0} of the required premium reserve. Solvency looks better, but each day with understated reserves leaves audit evidence.": "Boek slechts {0} van de vereiste premievoorziening. De solvabiliteit lijkt beter, maar elke dag met te lage voorzieningen levert bewijs op voor de toezichthouder.",
   "See tomorrow’s regular stock moves and earn an extra {0} annualized on shares you hold. Final audit fine of {1} of capital per day enabled, up to 30%. At {2} days you lose your licence, even without trading.": "Bekijk de reguliere koersbewegingen van morgen en verdien op je aandelen {0} extra op jaarbasis. Bij de eindcontrole betaal je per actieve dag een boete van {1} van je kapitaal, tot maximaal 30%. Na {2} dagen verlies je je vergunning, ook zonder transacties.",
   "Unethical": "Onethisch",
   "Each active practice costs 1 ethics point per day, hurts your reputation and raises complaint risk.": "Elke actieve praktijk kost 1 ethiekpunt per dag, schaadt je reputatie en vergroot de kans op klachten.",
@@ -117,5 +116,6 @@
   "Cyber incident · Direct sales paused until": "Cyberincident · Directe verkoop stilgelegd tot",
   ". Renewals continue.": ". Verlengingen gaan door.",
   "New sales suspended until": "Nieuwe verkoop opgeschort tot",
-  "{0} day": "{0} dag"
+  "{0} day": "{0} dag",
+  "Book only {0} of the premium requirement. Solvency looks better, but each day it is understated leaves audit evidence.": "Boek slechts {0} van de kapitaaleis voor premie. De solvabiliteit lijkt beter, maar elke dag dat je te weinig boekt levert bewijs op voor de toezichthouder."
 }
