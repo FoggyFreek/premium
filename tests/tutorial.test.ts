@@ -45,7 +45,7 @@ test("briefings distinguish existing problems from decisions and outcomes", () =
   }
   const exam = lessons.find((l) => l.id === "exam")!;
   const company = exam.build();
-  assert.equal(company.queue.length, 51);
+  assert.equal(company.queue.length, 50);
   assert.ok(company.rep < 40);
   assert.equal(exam.steps.at(-1)!.done!(company), false);
 });
@@ -178,18 +178,52 @@ test("every lesson can be finished with its own answers", () => {
   }
 });
 
-test("following a lesson beats ignoring it", () => {
+// The least a player should gain by following each lesson, in the chart's own
+// unit at the end of the forecast. Regenerating the charts leaves these alone.
+// When one fails, strengthen the lesson before lowering its number.
+const minimumGain: Record<string, number> = {
+  launch: 700, // policies
+  price: 750_000, // underwriting profit
+  cover: 300_000, // claims cost
+  partner: 4_000, // policies
+  underwriters: 600, // applications lost
+  handlers: 25, // reputation
+  service: 5, // complaints
+  team: 0.3, // average skill
+  legal: 40_000, // underwriting profit
+  reputation: 40, // reputation
+  conduct: 40, // reputation
+  measure: 250_000, // underwriting profit
+  prevention: 300_000, // claims cost
+  regions: 100_000, // underwriting profit
+  inflation: 750_000, // underwriting profit
+  awareness: 750, // policies
+  storm: 100, // solvency
+  solvency: 20, // solvency
+  invest: 100_000, // investment result
+  systems: 20, // technical debt
+  outage: 10, // reputation
+  instant: 15, // claims workload
+  branch: 750, // policies
+  exam: 40, // reputation
+};
+
+test("following a lesson makes a difference the player can see", () => {
   const compared = lessons.filter((l) => l.compare).map((l) => l.id);
   assert.deepEqual(Object.keys(sets), compared);
+  assert.deepEqual(Object.keys(minimumGain), compared);
+  const weak = [];
   for (const lesson of lessons) {
     if (!lesson.compare) continue;
     const m = metric(lesson.compare.metric);
     const { without, with: advised } = sets[lesson.id];
     assert.equal(advised.ending, "", lesson.id);
-    if (without.ending) continue;
-    const gain = advised.values.at(-1)! - without.values.at(-1)!;
-    assert.ok(m.better === "high" ? gain > 0 : gain < 0, lesson.id);
+    const change = advised.values.at(-1)! - without.values.at(-1)!;
+    const gain = m.better === "high" ? change : -change;
+    const least = minimumGain[lesson.id];
+    if (gain < least) weak.push(`${lesson.id}: ${gain}, needs ${least}`);
   }
+  assert.deepEqual(weak, []);
 });
 
 test("disaster, growth, price and conduct lessons end the company", () => {

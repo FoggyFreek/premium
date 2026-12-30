@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { JSDOM } from "jsdom";
 import { act } from "../src/engine/actions";
-import { create } from "../src/engine/model";
+import { create, market } from "../src/engine/model";
 import { partnerOutlook } from "../src/engine/partners";
 import { tick } from "../src/engine/tick";
 import { grouped, pct } from "../src/lib/format";
@@ -30,6 +30,8 @@ test("the partner desk lets an insurer review and change future terms without a 
   act(game, { kind: "staff", team: 1, delta: 2 });
   game.offers[0].arrives = 1;
   tick(game);
+  // An offer above the market, whatever this seller usually charges.
+  game.offers[0].base = 1.15 * market(game, game.offers[0].line);
   const ui = render(createElement(Partners));
   assert.equal(ui.queryByText("Effects on solvency"), null);
   assert.equal(ui.queryByText(/have your analysts grade these services/), null);

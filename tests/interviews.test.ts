@@ -586,7 +586,7 @@ test("editor products offer a fraud interview after a coverage review and replay
 
 test("actual filings replay questions, review date and result across saves", () => {
   // This seed produces a clinic case as the first interview.
-  const g = create(31),
+  const g = create(66),
     logs: Playtest["logs"] = [];
   function play(action: Action) {
     logs.push({ day: g.day, kind: "decision", action });

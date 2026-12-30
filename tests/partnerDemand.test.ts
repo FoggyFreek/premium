@@ -95,6 +95,8 @@ test("inflation indexes partner quotes and strong demand softens the same price 
 
 test("offer and plan estimates use the live tariff without changing issued policies or the RNG", () => {
   const g = opening();
+  // An offer above the market, so that a price cut has room to work.
+  priceAt(g, 1.15);
   const before = serializeGame(g);
   const preview = partnerOutlook(g, id);
   assert.equal(serializeGame(g), before);
@@ -174,7 +176,7 @@ test("competitive pricing earns renewal credit and leaves the partner's own loya
 
 test("a reviewed book replays and resumes across repricing and the first agreement anniversary", () => {
   const run: Playtest = {
-    seed: 1,
+    seed: 17, // LexAid prices above the market here.
     day: 324,
     initial: { ...defaults, turnover: 0, rdIncident: 0 },
     logs: [

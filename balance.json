@@ -1,5 +1,5 @@
 {
-  "version": "0.98.0",
+  "version": "0.99.0",
   "rankedThreeYearCash": 4000000,
   "rankedEquityWeight": 0.39,
   "values": {
@@ -562,7 +562,7 @@
       "start": 240,
       "min": 120,
       "max": 540,
-      "comment": "Earliest start day of the guaranteed e-bike theft trend"
+      "comment": "Earliest start day of the first claim trend"
     },
     "studyDays": {
       "start": 9,

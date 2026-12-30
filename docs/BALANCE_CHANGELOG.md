@@ -1727,3 +1727,34 @@ Run `node scripts/bench.mjs --keep --only "Fixed shorts" --seeds 4`. Both varian
 | --- | ---: | ---: | ---: | ---: |
 | 25% | −€0.39M | −€0.39M | 19 | 2/4 |
 | 10% | −€0.41M | −€0.40M | 20 | 2/4 |
+
+## 0.99.0 — Sellers and first trends that differ per world
+
+Each partner now has a pricing habit per seed that lasts all game, between about 26% below and 35% above its usual tariff. Prices level off towards 30% above the market. The first claim trend can be any of the ten instead of always the e-bike theft wave. **Country → History → In the news** lists three claim reports for 2023 and 2024. Only the coming trend rises in both years.
+
+Seller quality was measured by calling `create` for 120 seeds (`7001 + i × 0x9e3779b1`, i from 0 to 119). The ranges are the 10th to 90th percentile of the loss ratio in the first offer.
+
+| Measure | 0.98.0 | 0.99.0 |
+| --- | ---: | ---: |
+| Variation explained by the partner's name | 76% | 63% |
+| Worlds where LexAid is the best seller | 114 | 95 |
+| Mean loss ratio | 75% | 78% |
+| LexAid | 44–55% | 42–63% |
+| StudyGo | 57–88% | 55–93% |
+| Coast Guild | 56–80% | 53–84% |
+| Veritas | 86–132% | 84–145% |
+| Harbour Mutual | 67–82% | 61–94% |
+| Velora | 72–85% | 71–100% |
+
+On the three-year ranked seed the trends change from e-bike thefts (day 284), backpacker medical bills (551) and motorhome thefts (717) to scooter thefts (270), motorhome thefts (692) and speed pedelec injuries (714).
+
+The new trends weakened some tutorial lessons, so every charted lesson now has a minimum gain (`minimumGain` in `tests/tutorial.test.ts`). Three lessons have a stronger opening, and the service lesson charts complaints instead of policies.
+
+| Lesson | Gain before | Gain now | Minimum |
+| --- | ---: | ---: | ---: |
+| Regional prices, underwriting profit | €61k | €157k | €100k |
+| Awareness campaign, policies | 646 | 1,054 | 750 |
+| Second office, policies | 336 | 984 | 750 |
+| Service desk, fewer complaints | 8 | 8 | 5 |
+
+The strategy benchmarks were not compared for this version. Run `node scripts/bench.mjs` for each term against 0.98.0 before tuning further.

@@ -19,7 +19,8 @@ import {
   investigateEra,
   type PublicEra,
 } from "../../engine/eraResearch";
-import { yearLabel, type Republic } from "../../engine/republic";
+import { HISTORY, yearLabel, type Republic } from "../../engine/republic";
+import { earlySignals } from "../../engine/risk";
 import { interpretations } from "../../engine/eraContext";
 import { dataDown } from "../../engine/systems";
 import { rounded, decimal } from "../../lib/format";
@@ -479,6 +480,19 @@ function News({
         label: "National",
         detail: e.description,
       })),
+    ...earlySignals(g).flatMap((s) =>
+      s.changes
+        .map((change, i) => ({
+          t: HISTORY - s.changes.length + i,
+          title: s.title,
+          label: "National",
+          detail: tr(
+            "{0} in one year",
+            (change > 0 ? "+" : "−") + Math.abs(change) + "%",
+          ),
+        }))
+        .filter((e) => inRange(e.t)),
+    ),
     ...rep.regionalEvents
       .filter((e) => local(e.area) && inRange(e.t))
       .map((e) => ({

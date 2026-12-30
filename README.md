@@ -30,7 +30,7 @@ New to the game? Choose **Tutorial** on the company form for [31 short lessons](
 5. Hire an analyst. From day 30, if you have active policies on a product you sell and no unlocked measures, try **Data room → Analyst desk → Start review**. The first review unlocks proof of purchase on your largest eligible line.
 6. Open **R&D**, hire developers and queue projects. Drag waiting projects to reorder them. The Daily Paper announces deliveries and unlocks. The clock also waits for newspaper editions, emergency responses and audit notices. Check for an empty team if play stops after a resignation.
 
-On compact screens, open **More** for the full menu. The in-game **Field guide** explains the controls.
+On compact screens, open **More** for the full menu. Open **Game settings → [Field guide](docs/PLAYING.md#field-guide-and-achievements)** to look up insurance terms, KPI formulas and game rules. **Kit replays** brings back the screen introductions.
 
 ## Company logo
 
@@ -140,7 +140,19 @@ npm run sim -- --seed 42 --years 1 --strategy balanced --out reports/smoke
 node --import tsx scripts/rankedStress.mjs 3 fixedbonds
 ```
 
+### Check the balance
+
+```sh
+npm run balance:3
+npm run balance:7
+npm run balance:15
+```
+
+[Each check](scripts/balanceCheck.mjs) plays an idle and an engaged company on the same 12 seeds and compares them with a saved baseline. Allow about 10 seconds for three years, 30 for seven and 75 for fifteen on 16 threads. The first run saves the baseline. Add `-- --save` to replace it or `-- --set rent=0.12` to try a balance value. The command fails if an idle company wins, or if the engaged one never wins or doesn't beat idle on average and on most seeds. See the [coding guide](AGENTS.md#balance-checks) for details.
+
 ### Benchmark a ranked challenge
+
+Use the full benchmark to compare strategies in depth. Use the balance checks to validate a change.
 
 ```sh
 node scripts/bench.mjs

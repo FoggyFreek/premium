@@ -12,6 +12,9 @@
     "sim:initiatives": "tsx scripts/preventionTrials.ts",
     "sim:prevention": "tsx scripts/prevention.ts",
     "sim": "tsx scripts/sim.ts",
+    "balance:3": "node scripts/balanceCheck.mjs --years 3",
+    "balance:7": "node scripts/balanceCheck.mjs --years 7",
+    "balance:15": "node scripts/balanceCheck.mjs --years 15",
     "test": "tsx --test tests/*.test.ts",
     "playtest": "tsx scripts/playtest.ts",
     "format": "prettier --write src scripts tests"

@@ -156,7 +156,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     const offer = g.offers.find(
       (o) => o.state === "pending" && o.arrives <= g.day,
     )!;
-    assert.equal(g.policies, 4152);
+    assert.equal(g.policies, 4128);
     assert.ok(!offer.estimate);
     advance();
     assert.ok(offer.analysis > 0);
@@ -312,7 +312,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
   },
 
   reputation({ g, lesson, advance, finish, elapsed }) {
-    queueBriefing(lesson, g, 187);
+    queueBriefing(lesson, g, 188);
     assert.equal(g.rep, 0);
     advance(2);
     range("days to clear backlog", elapsed(), 1, 75);
@@ -463,7 +463,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
 
   awareness({ g, advance, finish, idle }) {
     assert.equal(g.prevention.length, 0);
-    range("starting contents policies", g.policies, 5500, 6500);
+    range("starting contents policies", g.policies, 2500, 3500);
     advance();
     const campaign = g.prevention[0];
     assert.equal(campaign.key, "firstCover");
@@ -612,7 +612,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
   },
 
   exam({ g, lesson, advance, finish, elapsed }) {
-    queueBriefing(lesson, g, 51);
+    queueBriefing(lesson, g, 50);
     assert.ok(g.rep < 40);
     assert.equal(g.teams[Team.Service].count, 0);
     assert.deepEqual(g.reinsurance.next, { xl: 0, stop: 0 });

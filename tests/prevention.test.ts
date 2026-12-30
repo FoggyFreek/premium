@@ -21,7 +21,7 @@ import {
 } from "../src/engine/analytics";
 import { recommendations, suggest } from "../src/engine/recommendations";
 import { initiative, initiatives, durations } from "../src/engine/initiatives";
-import { perils } from "../src/engine/risk";
+import { describeTrend, perils } from "../src/engine/risk";
 import {
   defaultPlan,
   catalogueEstimate,
@@ -438,8 +438,10 @@ test("overlap, fatigue, capacity, research, retention and analytics all influenc
     0,
   );
   act(g, { kind: "staff", team: 3, delta: 1 });
-  g.trends[0].start = g.day + 45;
-  g.trends[0].announced = false;
+  Object.assign(g.trends[0], describeTrend(0), {
+    start: g.day + 45,
+    announced: false,
+  });
   assert.ok(
     recommendations(g).some(
       (s) => s.reason.includes("Early warning") && s.plan.segment === 1,

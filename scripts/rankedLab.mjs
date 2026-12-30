@@ -1,12 +1,16 @@
-// node --import tsx scripts/rankedLab.mjs [systems|tune|final|cash|ethics|events|markets|shorts|offices|officeControl|oneOffice|treaties|bench3|bench7|bench15]
-// Run the ranked benchmarks through bench.mjs for a faster prebuilt bot.
+// node --import tsx scripts/rankedLab.mjs [systems|tune|final|cash|ethics|events|markets|shorts|offices|officeControl|oneOffice|treaties|bench3|bench7|bench15|check3|check7|check15]
+// Run bench batches through bench.mjs and check batches through balanceCheck.mjs for a faster prebuilt bot.
 import { rankedBusinessReason } from "../src/config/challenges.ts";
 import { challenges, startCompany, result } from "../src/engine/campaign.ts";
 import { eventLog } from "./eventLog.mjs";
 import { tracer } from "./timeline/trace.ts";
 import { prices } from "../src/engine/reinsurance.ts";
 import { productLimit } from "../src/engine/productLicences.ts";
-import { benchmarks, benchmarkRuns, treatyMatrix } from "./benchStrategies.mjs";
+import {
+  benchmarkGroups,
+  benchmarkRuns,
+  treatyMatrix,
+} from "./benchStrategies.mjs";
 import {
   historyFour,
   communityPlan,
@@ -735,7 +739,9 @@ function play(job) {
   };
 }
 const batch = process.argv[2] ?? "systems";
-const benchmark = benchmarks.find((b) => b.batch === batch);
+const benchmark = Object.values(benchmarkGroups)
+  .flat()
+  .find((b) => b.batch === batch);
 const timeline = process.argv.includes("--timeline");
 const jobs = [];
 // PARAMS='{"rent":0.12}' overrides balance values for one sensitivity batch.

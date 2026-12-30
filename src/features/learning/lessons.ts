@@ -75,6 +75,11 @@ export const lessons: Record<Topic, Lesson> = {
         ".site.city",
       ],
       [
+        "Read the news archive",
+        "Open History. Under In the news, a claim report that rises two years in a row hints at the first trend.",
+        ".historyToggle",
+      ],
+      [
         "Open an office",
         "Choose Open office to start the clock. Press Space to pause while you plan your first sale.",
         ".office .primary",

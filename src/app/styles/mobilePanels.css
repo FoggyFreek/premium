@@ -201,7 +201,6 @@ input[type="range"]:not(.economyPlot input)::-moz-range-thumb {
   margin-top: 0;
   min-height: 34px;
 }
-.dialog.kitDialog .kitGuideContent,
 .dialog.kitDialog .kitTiles {
   padding: 0;
   margin-right: 0;

@@ -191,6 +191,44 @@ export function riskCeiling(trends: Trend[], day: number) {
   return maxSegment * Math.max(1, ...trends.map((t) => trendFactor(t, day)));
 }
 
+// Press reports from the last two years before launch. The first trend rises
+// twice in a row. The others jump once and then settle, so a single headline
+// proves nothing. No game state or random stream is involved.
+export function earlySignals(g: { seed: number; trends: Trend[] }) {
+  if (!g.trends.length) return [];
+  const rng = { rng: (g.seed ^ 0x3c6ef372) >>> 0 || 1 };
+  draw(rng);
+  const between = (low: number, high: number) =>
+    Math.round(low + draw(rng) * (high - low));
+  const coming = new Set(g.trends.map((t) => t.template));
+  const quiet = trendTemplates.map((_, i) => i).filter((i) => !coming.has(i));
+  const reported = [g.trends[0].template];
+  while (reported.length < 3 && quiet.length)
+    reported.push(quiet.splice(Math.floor(draw(rng) * quiet.length), 1)[0]);
+  return reported
+    .map((template, i) => ({
+      template,
+      title: trendTemplates[template].signal,
+      // Percentage change on the year before, oldest first.
+      changes: i
+        ? [between(14, 34), between(-22, -4)]
+        : [between(9, 19), between(22, 38)],
+    }))
+    .sort((a, b) => a.template - b.template);
+}
+
+/** What a trend affects. Timing and strength differ per game. */
+export function describeTrend(template: number) {
+  const t = trendTemplates[template];
+  return {
+    template,
+    line: t.line,
+    segment: t.segment ? segments[t.line].indexOf(t.segment) : -1,
+    peril: perils[t.line].indexOf(t.peril),
+    sev: t.sev,
+  };
+}
+
 export function createTrends(
   seed: number,
   p: Record<string, number>,
@@ -200,8 +238,8 @@ export function createTrends(
   const count = Math.round(
     p.trendsMin + draw(rng) * (p.trendsMax - p.trendsMin),
   );
-  const pool = trendTemplates.map((_, i) => i).slice(1),
-    picked = [0];
+  const pool = trendTemplates.map((_, i) => i),
+    picked: number[] = [];
   while (picked.length < count && pool.length)
     picked.push(pool.splice(Math.floor(draw(rng) * pool.length), 1)[0]);
   return picked.map((template, i): Trend => {
@@ -212,12 +250,8 @@ export function createTrends(
         : 365 + draw(rng) * 365 * Math.max(1, p.years - 4),
     );
     return {
-      template,
-      line: t.line,
-      segment: t.segment ? segments[t.line].indexOf(t.segment) : -1,
-      peril: perils[t.line].indexOf(t.peril),
+      ...describeTrend(template),
       factor: 1 + (t.factor - 1) * p.trendStrength * (0.8 + 0.4 * draw(rng)),
-      sev: t.sev,
       start,
       ramp: Math.round(p.trendRamp * (0.7 + 0.6 * draw(rng))),
       announced: false,

@@ -1,11 +1,10 @@
 import { LessonPicker } from "../components/LessonPicker";
 import { Metrics } from "../components/Metrics";
 import { GameSettings } from "./GameSettings";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import {
   useGame,
-  minutesPerYear,
   reviewInterview,
   reviewNetwork,
   dispatch,
@@ -13,7 +12,7 @@ import {
   retryArchive,
   visiting,
 } from "../stores/game";
-import { money, date, scoreMoney, grouped } from "../lib/format";
+import { money, date, scoreMoney } from "../lib/format";
 import { balance } from "../engine/model";
 import { NewsArchive } from "../features/news/NewsArchive";
 import { Findings } from "../components/Findings";
@@ -24,9 +23,9 @@ import { AnnualReports } from "../features/finance/AnnualReports";
 import { CompanyTimeline } from "../features/company/CompanyTimeline";
 import { Welcome } from "../features/company/Welcome";
 import { ShareScore } from "../features/company/SharedScores";
+import { loadPanel } from "./loadPanel";
 import { Collection } from "../features/learning/Collection";
 import {
-  GuideIndex,
   FinanceGuide,
   BankruptcyLesson,
   type OpenTopic,
@@ -36,6 +35,32 @@ import type { Badge, Topic } from "../lib/achievements";
 import { translator } from "../lib/i18n";
 
 const tr = translator("app");
+
+const FieldGuide = loadPanel(
+  async () => (await import("../features/learning/FieldGuide")).FieldGuide,
+);
+
+function GuideDialog({ open, close }: { open: OpenTopic; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="fieldGuide"
+      aria-label={tr("Field guide")}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <FieldGuide open={open} close={close} />
+    </dialog>
+  );
+}
 
 export function Dialog({
   show,
@@ -61,6 +86,8 @@ export function Dialog({
   const finalScore = name === g.ending && g.campaign ? result(g) : undefined;
   if (name === "Game settings")
     return <GameSettings show={show} close={close} />;
+  if (name === "Field guide")
+    return <GuideDialog open={openTopic} close={close} />;
   if (name === "Welcome to Valdoria")
     return <Welcome capital={g.cash} close={close} />;
   return (
@@ -79,7 +106,7 @@ export function Dialog({
           name === "Financial statement" ||
           name === "Company timeline"
             ? " annualDialog"
-            : ["Achievements", "Field guide", "Tutorial"].includes(name)
+            : ["Achievements", "Tutorial"].includes(name)
               ? " kitDialog"
               : name === "News archive"
                 ? " newsArchive"
@@ -109,169 +136,11 @@ export function Dialog({
             open={openTopic}
           />
         ) : (
-          <h2>
-            {tr(name)}
-            {name === "Field guide" && (
-              <small className="kitVersion">
-                {tr("Balance version")} {g.balanceVersion}
-              </small>
-            )}
-          </h2>
+          <h2>{tr(name)}</h2>
         )}
         {name === "Tutorial" && <LessonPicker close={close} />}
         {name === "Achievements" && (
           <Collection open={openTopic} initial={badge} />
-        )}
-        {name === "Field guide" && (
-          <div className="kitGuideContent">
-            <GuideIndex open={openTopic} />
-            <details className="gameNotes">
-              <summary>{tr("Reputation and new customers")}</summary>
-              <p>
-                {tr(
-                  "When your price is close to the rival average, a reputation above 50 helps you win direct sales and renewals. Below 50 it costs you customers. This effect fades as the price gap grows and disappears at 15% in either direction.",
-                )}
-              </p>
-              <p>
-                {tr(
-                  "Market awareness gives reputation an extra role. Uninsured households who start comparing because of your campaign are more likely to apply to you above 50 and less likely below 50. At 50 the extra effect is neutral. Check local access first, since rivals can win those shoppers too.",
-                )}
-              </p>
-            </details>
-            <details className="gameNotes">
-              <summary>{tr("Choose a campaign")}</summary>
-              <p>
-                {tr(
-                  "In Campaigns → Catalogue, choose Your First Policy to bring more people into the market quickly. Discover the Value of Insurance gives a stronger, longer boost to sales. Compare potential extra premium with the claims and expenses you expect.",
-                )}
-              </p>
-              <p>
-                {tr(
-                  "For prevention, target a peril that drives your losses. The forecast deducts campaign costs from estimated claim savings on today’s policies. Check History for actual spending and observed losses. In Country → Weather you can also schedule a three-day public alert.",
-                )}
-              </p>
-            </details>
-            <details className="gameNotes">
-              <summary>{tr("Found your company")}</summary>
-              <p>
-                {tr(
-                  "Compare the four gold capitals. Opening your HQ starts the clock at 1×. Press Space to pause. Each year takes {0} minutes at that speed. Your term is {1} years unless the company fails or is taken over.",
-                  grouped(minutesPerYear(g)),
-                  grouped(g.p.years),
-                )}
-              </p>
-            </details>
-            <details className="gameNotes">
-              <summary>{tr("Build a regional office")}</summary>
-              <p>
-                {tr(
-                  "Compare provinces in Investments → Office network. For new direct quotes, access outside your home province rises from 35% to 70% with a sales office and to 100% with a regional branch. Renewals and partner sales keep their reach.",
-                )}
-              </p>
-              <p>
-                {tr(
-                  "Select a location in Country and choose Regional office in the navigation bar. Construction takes 60 days for a sales office and another 120 for an upgrade. You need cash and enough cumulative underwriting profit. With products on sale, check payback and claims workload before ordering.",
-                )}
-              </p>
-            </details>
-            <details className="gameNotes">
-              <summary>{tr("Price and renew policies")}</summary>
-              <p>
-                {tr(
-                  "In Products & pricing, compare projected demand with the loss ratio. A low price can trigger a price war as your market share grows. Check Performance & loyalty for actual results. New prices and cover apply to new quotes and renewals. Pending applications keep their original terms.",
-                )}
-              </p>
-              <p>
-                {tr(
-                  "Use the renewal reminder to review replacement costs. Rivals and partner tariffs follow inflation and market cycles. Check your own rates each January. In Country → History → Economy, compare prices, wages, demand and the bank rate.",
-                )}
-              </p>
-            </details>
-            <details className="gameNotes">
-              <summary>{tr("Review applications and complaints")}</summary>
-              <p>
-                {tr(
-                  "Review sends matching applications to your desk for seven days unless a Decline rule takes priority. An underwriter can check conditions automatically. Overflow joins the weekly batch. Without an underwriter, flagged requests that would otherwise pass go to that batch from 5,000 policies.",
-                )}
-              </p>
-              <p>
-                {tr(
-                  "Staff Customer service to help retain customers and prevent complaints. In Compliance, compare complaint causes with audit findings. Complaints from the past year increase audit risk. Fresh violations after a warning can cost you your licence.",
-                )}
-              </p>
-            </details>
-            <details className="gameNotes">
-              <summary>
-                {tr("Handle liability and negotiate with LexAid")}
-              </summary>
-              <p>
-                {tr(
-                  "Claims checks cover first. Jurists then assess liability. In Workforce → Legal handling, compare the cost of outsourcing with hiring. Hybrid sends excess work to outside jurists. In-house keeps it in the queue, where delays can hurt reputation.",
-                )}
-              </p>
-              <p>
-                {tr(
-                  "Build Ticket system and then Legal advice desk. Spare jurist capacity can attract more direct liability customers. Keep LexAid claims and have the desk and a jurist in place 90 days before renewal. Check the shared case discount if your team can cover the work. Enter the offered cut under Distribution before you sign.",
-                )}
-              </p>
-            </details>
-            <details className="gameNotes">
-              <summary>{tr("Investigate claims and disputed bills")}</summary>
-              <p>
-                {tr(
-                  "In an interview, compare the incident, the customer’s story and independent records. A receipt proves value. Check that the damage belongs to this customer. Save a turn for any proof the policy requires.",
-                )}
-              </p>
-              <p>
-                {tr(
-                  "Check quantities, prices and duplicate job numbers before spending a turn on an itemised bill. Use a survey to distinguish old damage from new damage. You can decline an excluded loss without accusing the customer of fraud.",
-                )}
-              </p>
-            </details>
-            <details className="gameNotes">
-              <summary>{tr("Develop your systems")}</summary>
-              <p>
-                {tr(
-                  "Hire developers and drag waiting projects into priority order. You pay when work starts. A failed test adds rework. Between projects, routine maintenance targets the system with the most debt for up to 14 days. Choose a Maintenance sprint to focus on one system yourself.",
-                )}
-              </p>
-              <p>
-                {tr(
-                  "After researching instant settlement, set STP limits by product in Claims & fraud. Check the last 90 days in Workforce before reducing staff. Existing queues and legal reviews still need people.",
-                )}
-              </p>
-            </details>
-            <details className="gameNotes">
-              <summary>{tr("Quarterly results")}</summary>
-              <p>
-                {tr(
-                  "Review the last eight quarters in Claims & fraud for claims handling and projected sales, and in Campaigns for prevention savings. Above 50, reputation fades each month and good service earns less credit. False flags, slow payments and long waits still hurt in full.",
-                )}
-              </p>
-            </details>
-            <details className="gameNotes">
-              <summary>{tr("Invest and protect your capital")}</summary>
-              <p>
-                {tr(
-                  "A combined ratio below 100% means you earned an underwriting profit. Open Solvency to see how claims and investments affect required capital. Keep solvency above {0}% to avoid a regulatory warning.",
-                  grouped(g.p.solvency),
-                )}
-              </p>
-              <p>
-                {tr(
-                  "In Market Pulse → Sector outlook, check the bank rate and sector news. A rate rise can lower the value of existing bonds and increase borrowing costs on shorts. In Ranked, place orders on the same day before the 90-day trading lock.",
-                )}
-              </p>
-            </details>
-            <details className="gameNotes">
-              <summary>{tr("Decisions")}</summary>
-              <p>
-                {tr(
-                  "Open routine requests beside Live news. If time runs out, the default response applies. Emergencies pause the clock for a response in The Daily Paper. Muted emergencies automatically use “Offer advice”. In Game settings you can unmute messages or cancel a repeating choice.",
-                )}
-              </p>
-            </details>
-          </div>
         )}
         {name === "Financial statement" && <Statement focus={focus} />}
         {name === "Solvency breakdown" && <SolvencyBreakdown game={g} />}

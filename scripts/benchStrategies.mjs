@@ -302,6 +302,33 @@ function benchmark(years, strategies) {
   };
 }
 
+// Lean validation batches for balanceCheck.mjs: one idle and one engaged company
+// per term. Both open the same business, then the idle one never acts again.
+// Each term has its own entry, so its engaged player can be tuned separately.
+// Targeted campaigns are left out because quoting them takes a third of the run.
+// General prevention, sponsorship and awareness campaigns remain.
+const engaged = {
+  ...watch,
+  name: "Engaged",
+  features: watch.features.filter((f) => f !== "targeted"),
+};
+export const balanceChecks = [
+  balanceCheck(3, engaged),
+  balanceCheck(7, engaged),
+  balanceCheck(15, engaged),
+];
+function balanceCheck(years, active) {
+  const batch = `check${years}`;
+  return {
+    years,
+    batch,
+    strategies: [{ ...active, name: "Idle", idle: true }, active],
+    lab: `reports/.bench/${batch}.mjs`,
+    lastFile: `reports/${batch}-last.json`,
+  };
+}
+export const benchmarkGroups = { bench: benchmarks, check: balanceChecks };
+
 // Keep the baseline in filtered runs. Pair every strategy on the same worlds.
 export function* benchmarkRuns(benchmark, challenge, seeds, only = "") {
   if (challenge.years !== benchmark.years) return;

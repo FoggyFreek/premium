@@ -98,7 +98,7 @@ function travelRun(
   return replay({ seed, day, initial, logs }, { strict: true });
 }
 
-test("epidemic reports span 30 days and preserve Oreby's 13 cancellations", () => {
+test("epidemic reports span 30 days and preserve Oreby's 19 cancellations", () => {
   const g = travelRun(356, 489);
   g.p.complaints = 1e6; // Keep the company open for the full reporting window.
   const watch = watchActivity(g);
@@ -115,16 +115,16 @@ test("epidemic reports span 30 days and preserve Oreby's 13 cancellations", () =
     assert.ok(g.queue.every((q) => q.day <= day));
     assert.ok(g.incidentReports.every((r) => r.claim.day > day));
   }
-  assert.equal(arrivals.reduce((sum, n) => sum + n, 0), 13);
+  assert.equal(arrivals.reduce((sum, n) => sum + n, 0), 19);
   const event = g.impact.current.hazards[-6];
-  assert.equal(event.claims, 5272);
-  assert.equal(event.gross, 5890401);
+  assert.equal(event.claims, 5388);
+  assert.equal(event.gross, 5963802);
   const oreby = g.queue.filter((q) => q.hazard === -6 && q.site === 24);
   assert.ok(oreby.every((q) => q.incidentDay === 490));
   // Compare by claim ID, independent of reporting order.
   assert.deepEqual(
     oreby.sort((a, b) => a.id - b.id).map((q) => q.amount),
-    [774, 325, 1986, 114, 127, 265, 813, 319, 519, 658, 723, 5249, 650],
+    [906, 260, 918, 345, 50, 216, 210, 1305, 186, 317, 45, 480, 185, 756, 195, 1829, 45, 537, 72],
   );
 });
 

@@ -7,9 +7,8 @@ import { act } from "../src/engine/actions";
 import { economicYear } from "../src/engine/economy";
 import { historyFour, indexPrices } from "../scripts/benchDecisions";
 
-const { benchmarks, benchmarkRuns, targetHit, treatyMatrix } = await import(
-  new URL("../scripts/benchStrategies.mjs", import.meta.url).href
-);
+const { balanceChecks, benchmarks, benchmarkRuns, targetHit, treatyMatrix } =
+  await import(new URL("../scripts/benchStrategies.mjs", import.meta.url).href);
 
 test("ranked benchmarks pair each strategy on the correct challenge and seeds", () => {
   for (const benchmark of benchmarks) {
@@ -106,6 +105,27 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
         ["HQ only", "Liability, LexAid and training"],
       );
     }
+  }
+});
+
+test("each balance check pairs an idle and an engaged company on its own term", () => {
+  assert.deepEqual(
+    balanceChecks.map((b: { years: number }) => b.years),
+    [3, 7, 15],
+  );
+  for (const check of balanceChecks) {
+    const runs = challenges.flatMap((c) => [...benchmarkRuns(check, c, 2)]);
+    const [{ seed }] = challenges.filter((c) => c.years === check.years);
+    assert.deepEqual(
+      runs.map((r) => [r.strategy.name, r.seed]),
+      [seed, (seed + 0x9e3779b1) >>> 0].flatMap((s) => [
+        ["Idle", s],
+        ["Engaged", s],
+      ]),
+    );
+    const [idle, engaged] = runs.map((r) => r.strategy);
+    assert.deepEqual(idle, { ...engaged, name: "Idle", idle: true });
+    assert.ok(!engaged.idle);
   }
 });
 
@@ -219,14 +239,14 @@ test("each term owns its reports without overwriting five-year references", () =
   assert.equal(founder.timeline, "reports/timeline3.html");
   assert.equal(founder.fullTimeline, "reports/benchmark3.html");
   const paths = new Set<string>();
-  for (const b of benchmarks) {
+  for (const b of [...benchmarks, ...balanceChecks]) {
     for (const file of [
       b.lab,
       `reports/rank-${b.batch}.jsonl`,
-      b.officialFile,
       b.lastFile,
-      b.timeline,
-      b.fullTimeline,
+      ...(balanceChecks.includes(b)
+        ? []
+        : [b.officialFile, b.timeline, b.fullTimeline]),
     ]) {
       assert.ok(file && !paths.has(file), file);
       paths.add(file);

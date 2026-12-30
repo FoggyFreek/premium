@@ -13,7 +13,7 @@ import {
 } from "../../engine/model";
 import { blank, monthOf, timeline } from "../../engine/analytics";
 import { pricingStudy } from "../../engine/pricingResearch";
-import { REGIONAL_PRICING } from "../../engine/risk";
+import { describeTrend, REGIONAL_PRICING } from "../../engine/risk";
 import { initiative } from "../../engine/initiatives";
 import { defaultPlan, weatherPlan, type Plan } from "../../engine/prevention";
 import { schedule } from "../../engine/coverage";
@@ -213,7 +213,7 @@ const portfolio = (
     target: `.activityBreakdown [data-activity="${activity}"]`,
   });
 
-// The e-bike theft wave of every country, brought forward to the first months.
+// An e-bike theft wave in the first months, whichever trends this country has.
 function theftWave(day: number) {
   const g = company(
     5,
@@ -228,8 +228,9 @@ function theftWave(day: number) {
     },
     { cash: 8e6 },
   );
-  g.trends.length = 1;
-  Object.assign(g.trends[0], { start: 40, ramp: 60, factor: 5 });
+  g.trends = [
+    { ...describeTrend(0), start: 40, ramp: 60, factor: 5, announced: false },
+  ];
   sell(g, Line.Bike);
   insure(g, Line.Bike, 20000);
   return runTo(g, day);
@@ -939,7 +940,7 @@ export const chapters: Chapter[] = [
           return runTo(g, 250);
         },
         compare: {
-          metric: "policies",
+          metric: "complaints",
           days: 150,
           daily: true,
           without: "No customer service",
@@ -1115,7 +1116,7 @@ export const chapters: Chapter[] = [
         title: "Win back trust",
         goal: "Win back customers’ trust.",
         problem:
-          "187 claims are waiting. Your reputation has fallen to zero and potential customers are staying away.",
+          "188 claims are waiting. Your reputation has fallen to zero and potential customers are staying away.",
         consideration:
           "If you advertise before clearing the queue, late payments can undo the goodwill you buy.",
         consequence:
@@ -1501,7 +1502,9 @@ export const chapters: Chapter[] = [
             { cash: 9e6 },
           );
           sell(g, Line.Contents, 0.88);
-          insure(g, Line.Contents, 20000);
+          // Enough customers in the expensive province for its price to matter.
+          insure(g, Line.Contents, 14000, { area: City.Aurel });
+          insure(g, Line.Contents, 8000, { area: City.Brennick });
           return runTo(g, 340);
         },
         compare: {
@@ -1689,8 +1692,8 @@ export const chapters: Chapter[] = [
             { cash: 7e6 },
           );
           sell(g, Line.Contents);
-          insure(g, Line.Contents, 5000);
-          return runTo(g, 60);
+          insure(g, Line.Contents, 2500);
+          return runTo(g, 30);
         },
         compare: {
           metric: "policies",
@@ -2086,7 +2089,7 @@ export const chapters: Chapter[] = [
         stats: ["policies", "profit"],
         build: () => {
           const g = company(
-            36,
+            3,
             City.Aurel,
             {
               Underwriting: 3,
@@ -2188,7 +2191,7 @@ export const chapters: Chapter[] = [
         title: "Final exam",
         goal: "Clear the backlog, buy reinsurance and restore reputation to 50.",
         problem:
-          "51 claims are waiting. Nobody answers customer calls, reputation is below 40 and next year’s losses are uninsured.",
+          "50 claims are waiting. Nobody answers customer calls, reputation is below 40 and next year’s losses are uninsured.",
         consideration:
           "Staffing, protection and sponsorship all cost money. Can you restore trust while keeping solvency at or above 150%?",
         consequence:

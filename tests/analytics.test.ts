@@ -28,6 +28,10 @@ import {
   excluded,
   segments,
   createTrends,
+  describeTrend,
+  earlySignals,
+  trendTemplates,
+  type Trend,
 } from "../src/engine/risk";
 import { lineResults } from "../src/engine/performance";
 import { partnerResults } from "../src/engine/partners";
@@ -149,8 +153,8 @@ test("locks, trackers and exclusions cut the targeted peril only", () => {
   );
   assert.ok(excluded({ measures: ["bike-speed"] }, 2, speed));
   assert.ok(!excluded({ measures: ["bike-speed"] }, 2, ebike));
-  const trends = createTrends(9, defaults),
-    wave = trends[0];
+  const wave = theftWave(0, 180),
+    trends = [wave];
   assert.equal(segments[wave.line][wave.segment], "E-bike");
   const later = perilProfile(null, 2, ebike, trends, wave.start + wave.ramp);
   assert.ok(later.weights[0] > 1.5 * base.weights[0]);
@@ -162,6 +166,7 @@ test("analysts trace an e-bike theft wave to its root cause, which unlocks the l
   // A steady republic: no regional drift or hazards, so the trend is the only excess.
   steady(77);
   const g = create(77, p);
+  g.trends = [theftWave(200, 60, 3.7)];
   act(g, { kind: "office", city: 0 });
   act(g, { kind: "staff", team: 0, delta: 1 });
   act(g, { kind: "product", line: 2, value: standard(g.p, 2) });
@@ -219,6 +224,46 @@ test("analysts trace an e-bike theft wave to its root cause, which unlocks the l
     (id) => g.contracts[id].measures?.includes("bike-lock"),
   );
   assert.ok(renewed.length > g.book.length * 0.8);
+});
+
+// Trends vary by seed, so these tests bring their own e-bike theft wave.
+function theftWave(start: number, ramp: number, factor = 2.8): Trend {
+  return { ...describeTrend(0), start, ramp, factor, announced: false };
+}
+
+test("the first trend can be any of the ten, and other trends never repeat it", () => {
+  const first = new Map<number, number>();
+  for (let i = 0; i < 1000; i++) {
+    const trends = createTrends((7001 + Math.imul(i, 0x9e3779b1)) >>> 0, defaults);
+    const [t] = trends;
+    first.set(t.template, (first.get(t.template) ?? 0) + 1);
+    assert.ok(t.start >= 240 && t.start <= 420);
+    assert.ok(trends.length >= 3 && trends.length <= 5);
+    assert.equal(new Set(trends.map((x) => x.template)).size, trends.length);
+  }
+  assert.equal(first.size, trendTemplates.length);
+  for (const [template, n] of first) assert.ok(n > 60 && n < 140, template + ": " + n);
+});
+
+test("the archive hints at the first trend with two rises in a row among settled reports", () => {
+  const places = new Set<number>();
+  for (let i = 0; i < 300; i++) {
+    const seed = (7001 + Math.imul(i, 0x9e3779b1)) >>> 0;
+    const trends = createTrends(seed, defaults);
+    const before = JSON.stringify(trends);
+    const signals = earlySignals({ seed, trends });
+    assert.deepEqual(signals, earlySignals({ seed, trends }));
+    assert.equal(JSON.stringify(trends), before);
+    assert.equal(signals.length, 3);
+    const rising = signals.filter((s) => s.changes.every((n) => n > 0));
+    assert.deepEqual(rising.map((s) => s.template), [trends[0].template]);
+    // A false lead never turns into a trend later in the game.
+    for (const s of signals)
+      if (s !== rising[0]) assert.ok(!trends.some((t) => t.template === s.template));
+    places.add(signals.indexOf(rising[0]));
+  }
+  assert.equal(places.size, 3);
+  assert.deepEqual(earlySignals({ seed: 1, trends: [] }), []);
 });
 
 test("claims without trends match the pricing basis, so studies find nothing structural", () => {

@@ -6,6 +6,7 @@ import claims from "./claims.json";
 import common from "./common.json";
 import company from "./company.json";
 import dataRoom from "./dataRoom.json";
+import fieldGuide from "./fieldGuide.json";
 import finance from "./finance.json";
 import investments from "./investments.json";
 import learning from "./learning.json";
@@ -61,6 +62,7 @@ import engine_underwriting from "./engine/underwriting.json";
 import engine_world from "./engine/world.json";
 
 export const nl = {
+  fieldGuide,
   app,
   audit,
   balance,

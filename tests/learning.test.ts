@@ -176,9 +176,17 @@ test("first visits can be hidden or replayed and career awards survive a new com
   click("Hide guide");
   click("Game settings");
   click("Field guide");
-  assert.ok(ui.getByText("Balance version " + store.game.balanceVersion));
+  assert.ok(
+    await ui.findByText("Balance version " + store.game.balanceVersion),
+  );
+  click("Game rules");
+  const index = ui.getByRole("group", { name: "Choose an entry" });
+  fireEvent.click(
+    within(index).getByRole("button", { name: "Reputation and new customers" }),
+  );
+  assert.ok(ui.getByRole("article", { name: "Reputation and new customers" }));
+  click("Kit replays");
   assert.ok(ui.getByText("Reach another province"));
-  assert.ok(ui.getByText("Reputation and new customers"));
   fireEvent.click(ui.getByLabelText("Show Kit on first visits"));
   click("Replay Products & pricing");
   assert.ok(guide());
@@ -239,6 +247,7 @@ test("first visits can be hidden or replayed and career awards survive a new com
   click("Close");
   click("Game settings");
   click("Field guide");
+  click("Kit replays");
   assert.equal(
     (ui.getByLabelText("Show Kit on first visits") as HTMLInputElement).checked,
     false,
@@ -250,6 +259,7 @@ test("first visits can be hidden or replayed and career awards survive a new com
   click("Close");
   click("Game settings");
   click("Field guide");
+  click("Kit replays");
   click("Replay Products & pricing");
   assert.ok(guide());
   refresh(() => {

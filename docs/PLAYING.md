@@ -26,9 +26,14 @@ Lessons never touch your own company. It waits, paused, until you choose **Leave
 
 ## Field guide and achievements
 
-Kit introduces each management screen on your first visit. Choose a step to highlight its controls. Close the guide with **×** to give the game the full workspace. To stop automatic introductions, uncheck **Show Kit on first visits** in **Game settings** or **Field guide**. Open **Game settings → Field guide** to replay any introduction, even with automatic tips off. **Achievements** and **Leaderboards** are also in **Game settings**.
+Open **Game settings → Field guide** to pause and look up a term, a KPI or a game rule. Search by Dutch or English name, abbreviation or a word in the explanation. Use the arrow keys to browse results. Follow **Related entries** to compare terms and **Back** to return to your search.
 
-The Field guide and Kit show your company’s balance version. Before you open your headquarters, you can preview the other management screens’ lessons. Once you open it, replay **Country** to compare locations for a regional office. Scroll down to **Reference notes** for details on reputation, campaigns, liability and expansion.
+- **KPIs** lists the formulas used in PREMIUM. For example, **Loss ratio** explains why reported losses in the Data room can differ from incurred claims in the financial statement.
+- **Glossary** lists insurance terms and KPIs alphabetically. Industry links open in a separate tab. **In PREMIUM** explains how the game uses the term.
+- **Game rules** covers deadlines, pricing, claims, staffing, expansion and other decisions. The guide shows your company’s balance version.
+- **Kit replays** lets you replay any screen introduction, even with automatic tips off. Before choosing headquarters you can preview the other screens. Afterwards **Country** covers regional expansion.
+
+Kit introduces each management screen on your first visit. Choose a step to highlight its controls or **×** to reclaim the workspace. Uncheck **Show Kit on first visits** in **Game settings** or **Kit replays** to stop automatic introductions. **Achievements** and **Leaderboards** are also in **Game settings**.
 
 Open **Achievements** to see your milestones and choose a badge to learn how it works. Hard lessons, including first-year bankruptcy, are tracked separately and never count toward the 24 milestones. Achievements, first visits and your guide preference carry over to new companies in this browser. Clearing site data removes them. They have no effect on ranked scores.
 
@@ -36,7 +41,7 @@ Open **Achievements** to see your milestones and choose a badge to learn how it 
 
 Use **Zoom out** to see a wider area than the starting view. **Fit country** restores the starting zoom and centres the map.
 
-Before opening an office, use **Country → History** to compare the four provinces. Records begin in 1995. At launch the last complete year is 2024. The same seed carries local conditions into play. News can announce an era at the start of a year, while the rates for that year arrive after it closes.
+Before opening an office, use **Country → History** to compare the four provinces. Records begin in 1995. Read **In the news** for early signs of the first claim trend. At launch the last complete year is 2024. The same seed carries local conditions into play. News can announce an era at the start of a year, while the rates for that year arrive after it closes.
 
 Open **Economy** to see how inflation, prices, wages, demand for new policies and extra claims costs changed from 1995 onward. The coloured bands mark economic periods. Select a national era to compare its published years with up to three preceding years. Eras can overlap. Select a year on the chart to see which earlier reports influenced prices and which products faced extra claims costs. Switch back to **Records** to check local risks in the same year.
 
@@ -293,7 +298,7 @@ The analyst desk’s **Scan** compares the selection with the pricing basis. The
 7. In **What do we insure?**, open **Risk measures** to compare annual net savings and projected product COR at full adoption. These estimates use reported losses for up to 12 complete months and assume unchanged demand. Device costs and premiums lost to excluded groups count against savings. Overlapping measures cannot be added together. Add a measure to the product to apply it to new sales and renewals. Gold markers show when terms changed.
 8. Expand an active measure to compare the product’s observed loss ratio before and after the change. The comparison skips the month you changed terms and uses equal numbers of complete months. Prices, events and the mix of customers can also change the ratio. The quarterly estimate of avoided losses groups measures used together.
 
-At standard settings the engine schedules three to five emerging trends, including an early e-bike theft wave. Compare experience with the seasonal baseline before acting on a short spike.
+At standard settings the engine schedules three to five emerging trends. The first starts between day 240 and 420 and can be any of ten, from dog bites to keyless SUV theft. **Country → History → In the news** has a clue: of the three claim reports from 2023 and 2024, the coming trend rose in both years while the others fell back. Compare experience with the seasonal baseline before acting on a short spike.
 
 ### Following analyst advice
 
@@ -335,6 +340,8 @@ Compliance checks partner invoices and delegated sales. At full effectiveness, n
 You can earn premiums without launching a direct product. **Partners & offers** includes LexAid (liability), StudyGo (student travel), Coast Guild (Saltmere homes), Veritas (Brennick cars), Harbour Mutual (contents) and Velora (e-bikes).
 
 Open **Track records** to see how many policies the seller held each year and how its tariff compared with the market. Customers bought and renewed at those prices. The final row gives the number of policies you can buy. Compare the policy count with premium income to see whether growth came from new customers or higher prices. Inflation and the product’s market cycle can change the premium even when the customer count stays flat.
+
+Each country has its own version of every seller. One prices boldly and buys growth at a loss, another charges more than its risks need. That habit lasts all game, so a familiar name is no guarantee. A steady loss ratio and tariff in the track record tell you more.
 
 Sellers balance expected claims and their target margin against competing tariffs. A seller facing high claims costs may have cut its margin to keep customers. Check the estimated loss ratio and commission before signing. Your opening tariff can differ from the last historical tariff because it reflects current market conditions and your reputation.
 

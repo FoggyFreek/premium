@@ -1070,7 +1070,7 @@
   "trends": [
     {
       "title": "E-bike theft wave",
-      "news": "Police report organised gangs stealing e-bikes",
+      "news": "Police report organised gangs stealing e-bikes", "signal": "E-bike thefts",
       "line": 2,
       "segment": "E-bike",
       "peril": "Theft",
@@ -1079,7 +1079,7 @@
     },
     {
       "title": "Speed pedelec crashes",
-      "news": "Hospitals see more injuries from fast electric bikes",
+      "news": "Hospitals see more injuries from fast electric bikes", "signal": "Speed pedelec injuries",
       "line": 2,
       "segment": "Speed pedelec",
       "peril": "Accident damage",
@@ -1088,7 +1088,7 @@
     },
     {
       "title": "Cargo bike thefts",
-      "news": "Thieves target family cargo bikes outside schools",
+      "news": "Thieves target family cargo bikes outside schools", "signal": "Cargo bike thefts",
       "line": 2,
       "segment": "Cargo bike",
       "peril": "Theft",
@@ -1097,7 +1097,7 @@
     },
     {
       "title": "Keyless SUV theft",
-      "news": "Relay attacks spread to keyless SUVs",
+      "news": "Relay attacks spread to keyless SUVs", "signal": "Keyless SUV thefts",
       "line": 0,
       "segment": "SUV",
       "peril": "Theft",
@@ -1106,7 +1106,7 @@
     },
     {
       "title": "Scooter theft ring",
-      "news": "Scooters disappear from city centres overnight",
+      "news": "Scooters disappear from city centres overnight", "signal": "Scooter thefts",
       "line": 1,
       "segment": "Scooter",
       "peril": "Theft",
@@ -1115,7 +1115,7 @@
     },
     {
       "title": "Backpacker medical bills",
-      "news": "Private clinics abroad raise prices for tourists",
+      "news": "Private clinics abroad raise prices for tourists", "signal": "Backpacker medical bills abroad",
       "line": 3,
       "segment": "Backpacking",
       "peril": "Medical",
@@ -1124,7 +1124,7 @@
     },
     {
       "title": "Motorhome theft",
-      "news": "Motorhomes stolen from campsites and driveways",
+      "news": "Motorhomes stolen from campsites and driveways", "signal": "Motorhome thefts",
       "line": 4,
       "segment": "Motorhome",
       "peril": "Theft",
@@ -1133,7 +1133,7 @@
     },
     {
       "title": "Ageing apartment pipes",
-      "news": "Old apartment blocks report burst pipes",
+      "news": "Old apartment blocks report burst pipes", "signal": "Burst pipes in apartments",
       "line": 5,
       "segment": "Apartment",
       "peril": "Water",
@@ -1142,7 +1142,7 @@
     },
     {
       "title": "Battery charging fires",
-      "news": "Fire service warns about charging batteries overnight",
+      "news": "Fire service warns about charging batteries overnight", "signal": "Battery fires",
       "line": 6,
       "segment": "",
       "peril": "Fire",
@@ -1151,7 +1151,7 @@
     },
     {
       "title": "Dog bite claims",
-      "news": "Dog bite incidents rise in public parks",
+      "news": "Dog bite incidents rise in public parks", "signal": "Dog bites",
       "line": 7,
       "segment": "Pet owner",
       "peril": "Pet damage",

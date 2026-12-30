@@ -28,7 +28,7 @@ const study = world.partners.findIndex((p) => p.name === "StudyGo");
 
 test("StudyGo earns its opening customers and cannot recover lost demand by increasing group size", () => {
   const [cheap, normal, expensive] = [0.03, 0.06, 0.09].map(
-    (freq3) => create(1, { ...defaults, cycle: 0, freq3 }).offers,
+    (freq3) => create(3, { ...defaults, cycle: 0, freq3 }).offers,
   );
   const [a, b, c] = [cheap[study], normal[study], expensive[study]];
   assert.ok(a.base < b.base && b.base < c.base);
@@ -147,4 +147,46 @@ test("neither future economic data nor buyer reputation rewrite a seller's histo
     assert.deepEqual(o.history, other.offers[i].history);
     assert.equal(o.members, other.offers[i].members);
   }
+});
+
+test("every world has its own version of each seller, and its track record shows it", () => {
+  const worlds = Array.from(
+    { length: 40 },
+    (_, i) => create((7001 + Math.imul(i, 0x9e3779b1)) >>> 0).offers,
+  );
+  const mean = (list: number[]) =>
+    list.reduce((a, b) => a + b, 0) / list.length;
+  let matching = 0,
+    spread = 0;
+  for (const [i, partner] of world.partners.entries()) {
+    const books = worlds.map((offers) => offers[i]);
+    // Bold prices never price a seller out of its own market.
+    assert.ok(
+      books.every((o) => o.members > 0 && o.base > 0),
+      partner.name,
+    );
+    const losses = books.map((o) => o.loss).sort((a, b) => a - b);
+    spread += (losses[35] - losses[4]) / world.partners.length;
+    // Sellers with a worse record in recent years also hand over worse books.
+    const record = books.map((o) => {
+      const recent = o.history.slice(-3);
+      return (
+        recent.reduce((n, y) => n + y.claims, 0) /
+        recent.reduce((n, y) => n + y.premium, 0)
+      );
+    });
+    const middle = [...record].sort((a, b) => a - b)[20];
+    const good = books.filter((_, j) => record[j] < middle),
+      bad = books.filter((_, j) => record[j] >= middle);
+    if (mean(good.map((o) => o.loss)) < mean(bad.map((o) => o.loss)))
+      matching++;
+  }
+  assert.ok(spread > 0.28, String(spread));
+  assert.equal(matching, world.partners.length);
+  // A good name is no guarantee: some worlds have a better seller than LexAid.
+  assert.ok(
+    worlds.filter((offers) =>
+      offers.slice(1).some((o) => o.loss < offers[0].loss),
+    ).length >= 4,
+  );
 });

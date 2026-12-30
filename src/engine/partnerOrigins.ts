@@ -32,6 +32,22 @@ function sellerTariff(target: number, market: number) {
   return market * (1 + gap / (2 + 4 * Math.abs(gap)));
 }
 
+// Every world has its own version of each seller. One prices boldly and buys
+// growth at a loss, another asks more than its risks need. The habit stays the
+// same for every offer in that world, so the track record gives it away.
+function pricingHabit(seed: number, i: number) {
+  const rng = { rng: streamSeed({ seed, day: 0 }, 18, i) };
+  const habit = Math.exp(0.2 * clamp(normal(rng), -1.5, 1.5));
+  return (target: number, market: number) => {
+    const ratio = (habit * sellerTariff(target, market)) / market;
+    // Above 10% over the market, price rises level off towards 30%. Even an
+    // expensive seller keeps enough customers for a book and follows its costs.
+    return (
+      market * (ratio > 1.1 ? 1.3 - 0.2 * Math.exp((1.1 - ratio) / 0.2) : ratio)
+    );
+  };
+}
+
 export function sellerBook(
   rng: { rng: number },
   seed: number,
@@ -45,6 +61,7 @@ export function sellerBook(
   const info = world.partners[i],
     line = info.line;
   const rep = republic(seed);
+  const tariff = pricingHabit(seed, i);
   const sales = { rng: streamSeed({ seed, day: arrives }, 16, i) };
   // Sample a wider audience than the normal book, so discounts can win
   // extra customers. Selection still favours the partner's preferred risks.
@@ -122,7 +139,7 @@ export function sellerBook(
       : average;
     const price = partnerDemand(
       p,
-      sellerTariff(desired, average),
+      tariff(desired, average),
       average,
       year.sensitivity,
     );
@@ -171,7 +188,7 @@ export function sellerBook(
   // Offer amounts are in launch euros until publication. Price the actual
   // survivors and expose any shortfall against the seller's target to diligence.
   const pure = units ? (expected * national) / units : 0;
-  const base = units ? sellerTariff(pure / target, rate) : rate;
+  const base = units ? tariff(pure / target, rate) : rate;
   return {
     base,
     count,

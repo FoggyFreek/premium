@@ -132,7 +132,7 @@ export function Preferences({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function GuideIndex({ open }: { open: OpenTopic }) {
+export function KitReplays({ open }: { open: OpenTopic }) {
   const g = useGame(),
     { seen } = useCareer();
   const [preview, pick] = useState<Topic>();
@@ -185,7 +185,6 @@ export function GuideIndex({ open }: { open: OpenTopic }) {
           </section>
         ))}
       </div>
-      <h3>{tr("Reference notes")}</h3>
     </>
   );
 }
@@ -198,7 +197,8 @@ function Reading({ topic }: { topic: Topic }) {
       <p>{tr(lesson.intro)}</p>
       {lesson.steps.map(([name, copy]) => (
         <p key={name}>
-          <strong>{tr(name)}</strong> · {tr(copy)}
+          <strong>{tr(name)}</strong> <br />
+          {tr(copy)}
         </p>
       ))}
     </>

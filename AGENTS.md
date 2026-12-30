@@ -20,7 +20,8 @@ node --import tsx --test tests/engine.test.ts tests/save.test.ts   # quick regre
 node --import tsx --test tests/<name>.test.ts             # one focused test file
 npm test                                                  # all tests
 npm run build                                             # tsc --noEmit + vite build
-node scripts/bench.mjs                                    # balance benchmark, see below
+npm run balance:3                                         # quick balance check, also balance:7 and balance:15
+node scripts/bench.mjs                                    # full strategy benchmark, see below
 npx prettier --write <touched files>                      # format only what you changed
 ```
 
@@ -37,6 +38,7 @@ When asked to launch PREMIUM, open the game in a visible desktop browser and lea
 ## Definition of done
 
 - **Code:** focused tests for the system you touched (see the system map below), then `npm test` and `npm run build` both pass.
+- **Balance or simulation:** also run the [balance check](#balance-checks) for each affected term, all three when unsure. Every rule must pass. Report the change from the baseline.
 - **UI:** check the change in a real desktop browser against `npm run dev`, in Dutch and English. Desktop first; mobile only when it is in scope.
 - **PixiJS map:** check zoom drift at `/tests/map-performance.html` in a foreground Vite tab.
 - **Atlas artwork and labels:** compare the vector and WebP layers at 1×, 2×, 4× and 6× in [the reference page](tests/atlas-reference.html) on Vite (add `?lang=en` for English). In Country, check that closing the guide fills the available width and enlarged text stays legible.
@@ -59,7 +61,7 @@ Inside `src/`, a file may import from its own layer or any layer to its left. Fe
 - **New player action:** extend `Action` in `engine/model.ts`, route it through `act` (`engine/actions.ts`) to the system that validates and applies it, describe it in `engine/journal.ts` and give it a shape in `engine/validAction.ts`. `act` returns whether it accepted the decision, and a refusal must leave the game untouched. Components read `useGame()` and call `dispatch` in `stores/game.ts`, which logs, acts, notifies and autosaves. Refused decisions stay out of the timeline and replay log.
 - **Browser day:** `stores/day.ts` plays one day and lists the reasons to stop, without a clock, storage or screen. The timer and the player's screen stay in `stores/game.ts`.
 - **Store tests:** set up jsdom before importing `stores/game.ts`. Importing it loads saves and starts the clock. Browser pauses and the unattended `tick` defaults are separate paths, so test each.
-- **Tutorial:** a lesson is a scripted company plus steps in `lib/tutorial/lessons.ts`. `visitCompany` parks the player’s own game, so nothing in a lesson may save, archive or award. Each step needs a `solve`, `click`, `visit` or `days` so the tests can finish it. A new player feature needs a lesson or a step. After changing a lesson, the simulation or `balance.json`, run `node --import tsx scripts/tutorialDatasets.ts` to refresh the outcome charts in `config/tutorial.json`.
+- **Tutorial:** a lesson is a scripted company plus steps in `lib/tutorial/lessons.ts`. `visitCompany` parks the player’s own game, so nothing in a lesson may save, archive or award. Each step needs a `solve`, `click`, `visit` or `days` so the tests can finish it. A new player feature needs a lesson or a step. After changing a lesson, the simulation or `balance.json`, run `node --import tsx scripts/tutorialDatasets.ts` to refresh the outcome charts in `config/tutorial.json`. `minimumGain` in `tests/tutorial.test.ts` sets the least each charted lesson must gain. When one falls short, strengthen the lesson before lowering its number.
 - **New screen:** append a stable ID and label in `lib/screens.ts` (sessions and telemetry depend on them). Then update `app/panels.ts`, `app/Sidebar.tsx`, `features/learning/lessons.ts` and `tests/navigation.test.ts`. Load colocated CSS through `app/styles/index.css`, keeping its order.
 - **Map rendering:** when the fixed geography or artwork through the rivers changes, regenerate `src/features/map/terrain.webp` from the reference page's terrain export using the encoder settings in [its source](tests/atlas-reference.html). Check the displayed grain seed against `grainSeed` in `atlas.ts`. Roads, translated labels and paper grain are drawn at runtime. Run `atlas`, `labelLayout`, `mapSelection` and `demographics` tests.
 
@@ -99,7 +101,26 @@ Read [the simulation guide](docs/SIMULATION.md) for daily stage order, state own
 - **Money:** the Data room uses reported losses and statements use incurred losses. Only the claim triangle follows settlement in the Data room. Release reserves through `releaseReserve` (`settlement.ts`) so it stays reconciled with the ledger. Route every expense through `cost` (`posting.ts`) and give it a category in `statement.ts`. Totals count closed years plus the open ledger once, even when the run fails.
 - **Balance:** for ranked challenge or simulation changes, bump `version` in [balance.json](balance.json) and record reproducible comparisons (same seeds and settings) in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
 
+## Balance checks
+
+Validate changes with these quick checks. Each term runs on its own and takes about 10, 30 and 75 seconds on 16 threads. Each uses every core, so run one at a time.
+
+```sh
+npm run balance:3                         # The Founder
+npm run balance:7                         # The CEO
+npm run balance:15                        # The Tycoon
+npm run balance:3 -- --set rent=0.12      # trial value from balance.json
+npm run balance:3 -- --save               # accept the current results as the baseline
+```
+
+- **Strategies:** both companies open the same business on the official seed and 11 more. **Idle** never acts again. **Engaged** manages staff, prices, claims, partners, studies, R&D, campaigns, offices and investments. Each term has its own entry in `balanceChecks` in [benchStrategies.mjs](scripts/benchStrategies.mjs).
+- **Baseline:** the first run saves `reports/check3-last.json`, `reports/check7-last.json` or `reports/check15-last.json`. Later runs compare each seed with it and leave it alone until `--save`. Save on the old code before a change, then again once you keep the change. The files are local to each checkout.
+- **Rules:** Idle never wins, Engaged wins on at least one seed, and Engaged beats Idle on average and on most seeds. A failed rule exits with an error. A pass doesn't mean the balance is unchanged, so read the comparison column too. `unchanged` means every seed matched to the cent.
+- **Noise:** 12 seeds show large shifts. Use `--seeds 24` on both sides when a change is close.
+
 ## Balance benchmarks
+
+Use the full benchmark to compare strategies, such as products, partners, offices, legal services or reinsurance, and to draw timelines. It isn't needed to validate a change.
 
 `node scripts/bench.mjs` plays 39 named strategies on the three-year ranked challenge. Use `--years 7` for 11 strategies or `--years 15` for 13. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
 
@@ -152,7 +173,7 @@ node scripts/bench.mjs --keep --set rate7=70 --set rent=0.12   # trial values, r
 - **Columns:** judge on median net and underwriting profit, mean change, share of seeds better and target hits (€1M, €12M or €90M). Hits require completion, premiums every year, policies at finish and positive underwriting. For expansion, compare median final policies, the number of builders and their median first order day. The official seed alone is mostly noise, because one early change sends partner deals and claims down another path.
 - **Timeline:** each run writes `reports/timeline3.html`, `reports/timeline7.html` or `reports/timeline15.html` for the official seed. Runs without `--only` or `--set` also update that term's `benchmark*.html`. The batches are `bench3`, `bench7` and `bench15`. To draw another batch, add `--timeline` to `node --import tsx scripts/rankedLab.mjs <batch>` and pass its `reports/rank-<batch>.jsonl` to [scripts/timeline.ts](scripts/timeline.ts).
 
-When keeping a change, bump `version` in `balance.json` and record the table and command in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
+When keeping a balance change, bump `version` in `balance.json` and record the balance check or benchmark table and its command in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).
 
 ## Saves and storage
 

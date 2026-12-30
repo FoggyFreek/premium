@@ -384,37 +384,18 @@
   height: 34px;
   width: 34px;
 }
-.kitDialog:has(.kitGuideContent) {
-  width: min(820px, 94vw);
-}
-.kitVersion {
-  display: inline-block;
-  margin-left: 12px;
-  color: #64d6be;
-  font-size: 12px;
-  font-weight: 500;
-}
-.kitDialog:has(.kitPreview),
 .kitDialog:has(.kitDetail) {
   width: min(470px, 94vw);
 }
-.kitDialog:has(.kitDetail) > h2,
-.kitPreview ~ .gameNotes {
+.kitDialog:has(.kitDetail) > h2 {
   display: none;
 }
-.kitGuideContent,
 .kitTiles {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   margin-right: -12px;
   padding-right: 12px;
-}
-.kitGuideContent > * + * {
-  margin-top: 16px;
-}
-.kitGuideContent .gameNotes + .gameNotes {
-  margin-top: 4px;
 }
 .kitCollection {
   display: flex;
@@ -430,8 +411,7 @@
   text-align: center;
   padding: 28px 8px;
 }
-.kitTiles button:focus-visible,
-.kitGuideContent button:focus-visible {
+.kitTiles button:focus-visible {
   outline-offset: -2px;
 }
 .kitChapters {
