@@ -1,3 +1,4 @@
+import { marketShare } from "../config/challenges";
 import { accrue } from "./analytics";
 import { publishStatistics } from "./calendar";
 import { reportIncidents } from "./claims";
@@ -91,7 +92,7 @@ export function report(g: Game): Report {
     cash: g.cash,
     solvency: ratio(g),
     reputation: g.rep,
-    share: (100 * g.policies) / g.p.population,
+    share: marketShare(g.policies, g.p.population),
     fraud: (100 * y.frauds) / (y.claimCount || 1),
     step: g.step,
     complaints: g.complaints,

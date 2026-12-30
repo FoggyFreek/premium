@@ -65,7 +65,6 @@ const scenarios = awareness
                 strategy: "balanced",
                 years: 5,
                 ranked: false,
-                target: 1e6,
               })),
             ),
         ];
@@ -177,7 +176,7 @@ function prevention(g: Game, mode: string, partners: boolean) {
   }
 }
 function run(index: number, mode: string) {
-  const { seed, title, years, ranked, strategy, target } = scenarios[index];
+  const { seed, title, years, ranked, strategy } = scenarios[index];
   const g = startCompany(
     {
       name: "Test",
@@ -261,8 +260,7 @@ function run(index: number, mode: string) {
     profit: r.profit,
     underwriting: r.underwriting,
     eligible: r.eligible,
-    target,
-    hit: r.eligible && (target === null || r.profit >= target),
+    hit: r.eligible,
     completed: r.completed,
     ending: r.ending,
     policies: r.policies,

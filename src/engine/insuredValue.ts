@@ -1,13 +1,14 @@
 import type { Screening } from "./applicationRisk";
 import type { Person, Product } from "./model";
 import { limitOf } from "./coverage";
+import { bikePrices, bikeValue } from "./bikes";
 
 // Reporting estimates per policy in euros, in risks.json segment order.
-// Neither the insured object nor its price is a claim limit.
+// Bike theft also uses the value at issue as the gross loss.
 const referenceValues = [
   [18000, 30000, 45000, 42000], // car
   [1800, 3200, 15000, 12500], // motorbike / moped
-  [650, 2500, 4500, 3800], // bike
+  bikePrices,
   [350, 1100, 1400, 1800], // travel per person
   [6500, 23000, 48000, 82000], // caravan / camper
   [180000, 260000, 450000, 195000], // buildings
@@ -28,6 +29,10 @@ export function issueContract(a: Person, terms: Product): Contract {
   const contract: Contract = { ...terms };
   delete contract.screening;
   if (a.line === liabilityLine) return contract;
+  if (a.line === 2) {
+    contract.insuredValue = bikeValue(a, Math.max(0, a.years - 1));
+    return contract;
+  }
   const base = referenceValues[a.line][a.segment] * a.value;
   if (a.line !== 3) {
     contract.insuredValue = Math.round(base);

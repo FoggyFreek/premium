@@ -1,3 +1,4 @@
+import { challenges, marketShare } from "../../config/challenges";
 import { ShareBar } from "../../components/Metrics";
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowLeft, Trophy, Download } from "lucide-react";
@@ -10,7 +11,7 @@ import {
   type Result,
 } from "../../engine/campaign";
 import { archivedRows, useGame } from "../../stores/game";
-import { money, pct, scoreMoney, grouped } from "../../lib/format";
+import { money, pct, scoreMoney, grouped, goalPercent } from "../../lib/format";
 import { splitCosts } from "../../engine/performance";
 import { report } from "../../engine/tick";
 import { snapshot } from "../../stores/archive";
@@ -41,6 +42,11 @@ function Details({
     for (const k in year) items[k] = (items[k] ?? 0) + year[k];
   const expense = (k: string) => items[k] ?? 0;
   const { operating } = splitCosts(r.costs, items);
+  const challenge =
+    r.mode === "ranked" && r.version === balance.version
+      ? challenges.find((c) => c.years === r.years)
+      : undefined;
+  const share = marketShare(r.policies, g.p.population);
   const entries = {
     "Earned premiums": money(r.premium),
     "Incurred claims": money(r.claims),
@@ -52,10 +58,14 @@ function Details({
     "Required capital": money(r.required),
     Solvency: pct(r.solvency),
     "Loss ratio": r.premium ? pct((100 * r.claims) / r.premium) : "—",
-    "Combined ratio": r.premium
-      ? pct((100 * (r.claims + operating)) / r.premium)
-      : "—",
-    "Market share": pct((100 * r.policies) / g.p.population),
+    "Combined ratio": challenge
+      ? goalPercent(r.cumulativeCOR, 100)
+      : r.premium
+        ? pct((100 * (r.claims + operating)) / r.premium)
+        : "—",
+    "Market share": challenge
+      ? goalPercent(share, challenge.minShare)
+      : pct(share),
     "Active policies": grouped(r.policies),
     Employees: g.teams.reduce((s, t) => s + t.count, 0),
     "Projects delivered": Object.keys(g.rd.done).length,
@@ -279,7 +289,7 @@ export function Results({ history }: { history: boolean }) {
             {history
               ? tr("Your first result will appear when the company closes.")
               : tr(
-                  "Complete a {0}-year ranked campaign with profitable underwriting and active policies to set the first score.",
+                  "Meet the goals of the {0}-year ranked challenge to set the first score.",
                   years,
                 )}
           </p>

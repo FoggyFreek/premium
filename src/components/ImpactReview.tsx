@@ -8,12 +8,18 @@ import {
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { EventArt } from "./EventArt";
-import { useRef, useState, useLayoutEffect, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useLayoutEffect,
+  type ReactNode,
+} from "react";
 import { money, rounded, decimal } from "../lib/format";
 import { useGame } from "../stores/game";
 import { quarterLabel } from "../engine/systems";
 import { measureById } from "../engine/risk";
-import { longWaitDays, world } from "../engine/model";
+import { type Game, longWaitDays, world } from "../engine/model";
 import type { Review } from "../engine/impact";
 import { translator } from "../lib/i18n";
 
@@ -131,18 +137,144 @@ function EventPreview({
   );
 }
 
+type Disaster = { key: string; quarter: number; event: Hazard };
+
+function disasterCards({ current, history }: Game["impact"]) {
+  const cards: Disaster[] = [];
+  for (const { quarter, hazards } of [current, ...history]) {
+    for (const [id, event] of Object.entries(hazards)) {
+      if (hasImpact(event))
+        cards.push({ key: quarter + "/" + id, quarter, event });
+    }
+  }
+  return cards;
+}
+
+function DisasterCard({
+  disaster: { quarter, event: e },
+  late,
+}: {
+  disaster: Disaster;
+  late: number;
+}) {
+  const open = e.claims - e.settled;
+  const finish = cardFinish(e, late);
+  const [name, detail] = tr(e.name).split(" · ");
+  const period = tr(quarterLabel(quarter));
+  const reputation = e.settled ? signed(e.rep, 2) : "—";
+  const settled = e.claims
+    ? rounded(e.settled) + " / " + rounded(e.claims)
+    : "—";
+  const days = e.settled ? decimal(e.days / e.settled, 1) : "—";
+  return (
+    <div className="eventCard" data-finish={finish}>
+      <div className="eventName">
+        <strong>{name}</strong>
+        {detail && <span>{detail}</span>}
+      </div>
+      <EventArt title={e.name} withEmblem />
+      <div className="eventHeading">
+        <span>{period}</span>
+        <span className={!e.claims ? "" : open ? "amber" : "good"}>
+          {!e.claims
+            ? e.prevented
+              ? tr("{0} saved", money(e.prevented, true))
+              : tr("No claims")
+            : open
+              ? tr("{0} open", rounded(open))
+              : tr("Handled")}
+        </span>
+      </div>
+      <dl>
+        <div>
+          <dt aria-label={tr("Reputation change")}>
+            <Star />
+            {tr("Reputation")}
+          </dt>
+          <dd className={e.rep > 0 ? "good" : e.rep < 0 ? "bad" : ""}>
+            {reputation}
+          </dd>
+        </div>
+        <div>
+          <dt aria-label={tr("Settled to date")}>
+            <FileCheck2 />
+            {tr("Claims")}
+          </dt>
+          <dd>{settled}</dd>
+        </div>
+        <div>
+          <dt aria-label={tr("Avg. days to settle")}>
+            <Clock3 />
+            {tr("Avg. days")}
+          </dt>
+          <dd>{days}</dd>
+        </div>
+        <div>
+          <dt>
+            <Banknote />
+            {tr("Claims paid")}
+          </dt>
+          <dd>{rounded(e.paid / 1000)}K</dd>
+        </div>
+      </dl>
+      <div className="eventImprint" aria-hidden="true">
+        <img src="/shield.svg" alt="" /> {tr("PREMIUM")}
+        {finish === "foil" && <Sparkles size={15} />}
+        {finish === "damaged" && <ShieldX size={15} />}
+      </div>
+    </div>
+  );
+}
+
+// Reports can arrive after quarter close. Track the same keys as the collection,
+// including earlier quarters, and treat a loaded company's cards as already seen.
+export function DisasterArrival() {
+  const {
+    impact,
+    p: { late },
+  } = useGame();
+  const previous = useRef<{ impact: Game["impact"]; keys: Set<string> } | null>(
+    null,
+  );
+  const [queue, setQueue] = useState<Disaster[]>([]);
+  useEffect(() => {
+    const cards = disasterCards(impact);
+    const last = previous.current;
+    previous.current = { impact, keys: new Set(cards.map((card) => card.key)) };
+    if (last?.impact !== impact) {
+      if (last) setQueue([]);
+      return;
+    }
+    const added = cards.filter((card) => !last.keys.has(card.key));
+    if (added.length) setQueue((pending) => [...pending, ...added]);
+  });
+
+  const next = queue[0];
+  return (
+    <div role="status" className="disasterArrival">
+      {next && (
+        <div
+          key={next.key}
+          className="disasterPop"
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget)
+              setQueue((pending) => pending.slice(1));
+          }}
+        >
+          <DisasterCard disaster={next} late={late} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function DisasterCards() {
   const {
-    impact: { current, history },
+    impact,
     p: { late },
   } = useGame();
   const [preview, setPreview] = useState<HTMLElement | null>(null);
-  const periods = [current, ...history];
-  const events = periods.flatMap(({ quarter, hazards }) =>
-    Object.entries(hazards)
-      .filter(([, event]) => hasImpact(event))
-      .map(([id, event]) => ({ quarter, id, event })),
-  );
+  const events = disasterCards(impact);
   return (
     <div className="eventCollection">
       {!events.length && (
@@ -150,75 +282,9 @@ export function DisasterCards() {
           {tr("disaster with significant impact will appear here")}
         </div>
       )}
-      {events.map(({ quarter, id, event: e }) => {
-        const open = e.claims - e.settled;
-        const finish = cardFinish(e, late);
-        const [name, detail] = tr(e.name).split(" · ");
-        const period = tr(quarterLabel(quarter));
-        const reputation = e.settled ? signed(e.rep, 2) : "—";
-        const settled = e.claims
-          ? rounded(e.settled) + " / " + rounded(e.claims)
-          : "—";
-        const days = e.settled ? decimal(e.days / e.settled, 1) : "—";
-        const key = quarter + "/" + id;
-        const card = (
-          <div className="eventCard" data-finish={finish}>
-            <div className="eventName">
-              <strong>{name}</strong>
-              {detail && <span>{detail}</span>}
-            </div>
-            <EventArt title={e.name} withEmblem />
-            <div className="eventHeading">
-              <b>{period}</b>
-              <span className={!e.claims ? "" : open ? "amber" : "good"}>
-                {!e.claims
-                  ? e.prevented
-                    ? tr("{0} saved", money(e.prevented, true))
-                    : tr("No claims")
-                  : open
-                    ? tr("{0} open", rounded(open))
-                    : tr("Handled")}
-              </span>
-            </div>
-            <dl>
-              <div>
-                <dt aria-label={tr("Reputation change")}>
-                  <Star />
-                  {tr("Reputation")}
-                </dt>
-                <dd className={e.rep > 0 ? "good" : e.rep < 0 ? "bad" : ""}>
-                  {reputation}
-                </dd>
-              </div>
-              <div>
-                <dt aria-label={tr("Settled to date")}>
-                  <FileCheck2 />
-                  {tr("Claims")}
-                </dt>
-                <dd>{settled}</dd>
-              </div>
-              <div>
-                <dt aria-label={tr("Avg. days to settle")}>
-                  <Clock3 />
-                  {tr("Avg. days")}
-                </dt>
-                <dd>{days}</dd>
-              </div>
-              <div>
-                <dt>
-                  <Banknote />
-                  {tr("Claims paid")}
-                </dt>
-                <dd>{rounded(e.paid / 1000)}K</dd>
-              </div>
-            </dl>
-            <div className="eventImprint" aria-hidden="true">
-              <img src="/shield.svg" alt="" /> {tr("PREMIUM")}
-              {finish === "foil" && <Sparkles size={15} />}
-              {finish === "damaged" && <ShieldX size={15} />}
-            </div>
-          </div>
-        );
+      {events.map((disaster) => {
+        const { key } = disaster;
+        const card = <DisasterCard disaster={disaster} late={late} />;
         return (
           <article
             className="eventSlot"

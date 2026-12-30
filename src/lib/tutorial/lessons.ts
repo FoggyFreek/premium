@@ -226,10 +226,10 @@ function theftWave(day: number) {
       Service: 3,
       Compliance: 1,
     },
-    { cash: 8e6 },
+    { cash: 12e6 },
   );
   g.trends = [
-    { ...describeTrend(0), start: 40, ramp: 60, factor: 5, announced: false },
+    { ...describeTrend(0), start: 40, ramp: 60, factor: 3, announced: false },
   ];
   sell(g, Line.Bike);
   insure(g, Line.Bike, 20000);
@@ -1392,7 +1392,7 @@ export const chapters: Chapter[] = [
           },
           {
             title: "Add the new measure",
-            text: "Select Bike / e-bike in Products. Enable Register frame numbers under Risk measures and save.",
+            text: "Select Bike / e-bike in Products. Enable Register frame numbers under Risk measures and save. Further research can also let you exclude fatbikes or expensive e-cargo bikes.",
             screen: Screen.Products,
             target: productTarget(
               Line.Bike,
@@ -2222,8 +2222,8 @@ export const chapters: Chapter[] = [
           sell(g, Line.Contents, 0.85);
           sell(g, Line.Bike);
           insure(g, Line.Contents, 9000);
-          insure(g, Line.Bike, 8000);
-          return runTo(g, 250);
+          insure(g, Line.Bike, 6000);
+          return runTo(g, 230);
         },
         compare: {
           metric: "reputation",

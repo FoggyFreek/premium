@@ -11,7 +11,8 @@ import {
 } from "./initiatives";
 import { cellsOf, expectation } from "./analytics";
 import { groupKey, unpackKey } from "./cohorts";
-import { activeMeasures, perilProfile, segmentShares, PERILS } from "./risk";
+import { activeMeasures, objectRisk, segmentShares, PERILS } from "./risk";
+import { bikeTheft, stolenValue } from "./bikes";
 import { seasonOn } from "./seasonality";
 import { alertDays, weatherForecast, type Watch } from "./weather";
 import { bonus } from "./systemStatus";
@@ -418,15 +419,15 @@ function calculateQuote(g: Game, p: Plan, costOnly: boolean) {
         terms,
         marketFrequency(g.seed, a.line, g.period),
       ),
-      base = perilProfile(terms, a.line, a.segment),
-      current = perilProfile(terms, a.line, a.segment, g.trends, g.day);
+      base = objectRisk(terms, a),
+      current = objectRisk(terms, a, g.trends, g.day);
     for (const k of x.targets[a.line]) {
       const trend = base.weights[k] * base.sev[k];
       const loss =
         a.count *
         e.cost[k] *
         (trend ? (current.weights[k] * current.sev[k]) / trend : 1) *
-        (1 + costPressure(g, a.line) / 100);
+        (bikeTheft(a.line, k) ? 1 : 1 + costPressure(g, a.line) / 100);
       annualLoss += loss;
       const prior = existing
         .map((run) => ({ run, ratio: protectionReach(run, a, partner + 1, k) }))
@@ -934,8 +935,18 @@ export function protection(
           (terms.frame && l === 2 ? p.frameFraud : 1),
       );
       const paid = (v: number) =>
-        (1 - fraud) * expectedLoss(terms, l, k, mean * v, p.sigma) +
-        fraud * expectedLoss(terms, l, k, mean * v * p.severityFraud, p.sigma);
+        bikeTheft(l, k)
+          ? expectedLoss(
+              terms,
+              l,
+              k,
+              stolenValue(a, estimate.severity * v, terms.insuredValue) *
+                terms.cover,
+              p.sigma,
+            )
+          : (1 - fraud) * expectedLoss(terms, l, k, mean * v, p.sigma) +
+            fraud *
+              expectedLoss(terms, l, k, mean * v * p.severityFraud, p.sigma);
       const saved =
         estimate.exposure *
         baseFrequency(p, a, terms) *

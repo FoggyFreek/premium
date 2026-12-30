@@ -7,7 +7,7 @@ import { world, type Game } from "../../engine/model";
 import { REGION_MAX, REGION_MIN, REGION_STEP } from "../../engine/formulas";
 import { impact, type Month } from "../../engine/analytics";
 import {
-  covers,
+  appliesTo,
   lineMeasures,
   measureById,
   pricingMeasures,
@@ -45,7 +45,7 @@ export function Measures({
     if (a.line !== line) continue;
     const terms = g.contracts[id]?.measures ?? [];
     for (const m of list) {
-      if (!covers(m, line, a.segment)) continue;
+      if (!appliesTo(m, a)) continue;
       eligible.set(m.id, (eligible.get(m.id) ?? 0) + a.count);
       if (terms.includes(m.id))
         adopted.set(m.id, (adopted.get(m.id) ?? 0) + a.count);
@@ -147,7 +147,7 @@ export function Measures({
           } else if (m.exclude)
             effects.push([
               tr("Declines"),
-              m.segments.map((v) => tr(v)).join(", "),
+              m.subset ? tr(m.subset) : m.segments.map((v) => tr(v)).join(", "),
             ]);
           else {
             const reduction = (factor: number) =>

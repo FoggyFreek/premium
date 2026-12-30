@@ -451,7 +451,7 @@ export function partnerTurn(g: Game, a: Person): boolean {
   }
   const condition = g.contracts[a.id]?.screening?.condition;
   adjustBook(g, a, -1);
-  if (excluded(o.deal, a.line, a.segment)) {
+  if (excluded(o.deal, a)) {
     recordReview(g, a.line, a.count, "excluded");
     drop(g, a, i, a.count);
     return true;

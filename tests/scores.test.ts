@@ -18,7 +18,8 @@ const score = {
   mode: "ranked",
   day: 1095,
   eligible: true,
-  policies: 1_000,
+  policies: 1_050,
+  cumulativeCOR: 98,
   premium: 100,
   claims: 48,
   costs: 50,
@@ -192,6 +193,8 @@ test(
       years: 7,
       seed: rankedSeed(7),
       day: 2555,
+      policies: 42_000,
+      cumulativeCOR: 98,
     });
     const { scores } = await (await call()).json();
     assert.deepEqual(
@@ -206,6 +209,40 @@ test(
         checked: 0,
       })),
     );
+  },
+);
+
+test(
+  "shared entries require the exact policy threshold and gross COR below 100%",
+  { skip: !sqlite },
+  async (t) => {
+    const call = api(t);
+    for (const [years, policies] of [
+      [3, 1_050],
+      [7, 42_000],
+      [15, 63_000],
+    ]) {
+      const row = {
+        ...score,
+        id: crypto.randomUUID(),
+        years,
+        seed: rankedSeed(years),
+        day: years * 365,
+        policies,
+        costs: 80,
+        cumulativeCOR: 99.999,
+      };
+      for (const change of [
+        { policies: policies - 1 },
+        { cumulativeCOR: null },
+        { cumulativeCOR: undefined },
+        { cumulativeCOR: -1 },
+        { cumulativeCOR: 100 },
+        { cumulativeCOR: 101, investments: 100_000_000 },
+      ])
+        assert.equal((await call({ ...row, ...change })).status, 400);
+      assert.equal((await call(row)).status, 201);
+    }
   },
 );
 
@@ -229,8 +266,8 @@ test(
       { policies: 999 },
       { policies: 501, premium: 750_098, investments: 100 },
       { policies: 500, premium: 750_099 },
-      { policies: 1_000.5 },
-      { costs: 52 },
+      { policies: 1_050.5 },
+      { cumulativeCOR: 100 },
       { investments: "1" },
       { investments: 1e30 },
       { run: undefined },
@@ -252,7 +289,8 @@ test(
         years,
         day: years * 365,
         seed: rankedSeed(years),
-        policies: years === 3 ? 1_000 : 1,
+        policies: years === 3 ? 1_050 : years === 7 ? 42_000 : 63_000,
+        cumulativeCOR: 99.99,
         costs: 51.99,
       });
       assert.equal(response.status, 201);
@@ -266,7 +304,7 @@ test(
           premium: 750_098.01,
         })
       ).status,
-      201,
+      400,
     );
     const old = await call(undefined, "?years=3&version=0.1.0");
     assert.deepEqual((await old.json()).scores, []);

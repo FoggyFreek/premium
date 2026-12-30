@@ -69,6 +69,7 @@ test("lessons run on the browser clock and leave the player's company alone", as
             advance();
           }
           // The player reads the message and plays on.
+          if (store.game.audit.pending) store.acknowledgeAudit();
           if (store.opportunity >= 0) store.closeOpportunity();
           if (store.newsDue(store.game)) store.dispatch({ kind: "readPaper" });
           if (session.step === at)

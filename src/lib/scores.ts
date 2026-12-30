@@ -12,6 +12,7 @@ export function submission(r: Result, nickname: string, run: string) {
     day: r.day,
     eligible: r.eligible,
     policies: r.policies,
+    cumulativeCOR: r.cumulativeCOR,
     premium: r.premium,
     claims: r.claims,
     costs: r.costs,

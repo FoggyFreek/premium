@@ -178,7 +178,7 @@ test("each new term changes only its advertised peril and every line gets freque
     measures.findIndex((m) => m.id === "car-brakes"),
   );
   for (const [line, names] of perils.entries()) {
-    const terms = added.filter((m) => m.line === line);
+    const terms = added.filter((m) => m.line === line && !m.exclude);
     assert.ok(terms.some((m) => m.freq < 1));
     assert.ok(terms.some((m) => m.sev < 1));
 

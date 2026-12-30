@@ -5,12 +5,23 @@ const collectionDays = 7;
 
 export type ProvinceBlip = Activity & {
   area: number;
+  slot: number;
   start: number;
   lift: number;
   last: number;
   drops: { site: number; count: number }[];
   duration?: number;
 };
+
+// A departing marker keeps its slot until its flight ends. Fill gaps without
+// changing the origin of any other marker or its incoming drops.
+function freeSlot(blips: ProvinceBlip[], area: number) {
+  const taken = new Set<number>();
+  for (const blip of blips) if (blip.area === area) taken.add(blip.slot);
+  let slot = 0;
+  while (taken.has(slot)) slot++;
+  return slot;
+}
 
 export function advanceBlips(
   current: ProvinceBlip[],
@@ -50,6 +61,7 @@ export function advanceBlips(
       }
       const next = {
         area,
+        slot: old?.slot ?? freeSlot(blips, area),
         line,
         kind,
         start: old?.start ?? day,

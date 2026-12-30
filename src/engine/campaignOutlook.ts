@@ -59,7 +59,7 @@ export function campaignOutlook(
         if (!terms || (a.agency && a.agency !== i + 1) || (ours && !a.agency))
           continue;
         if (
-          excluded(g.offers[i].deal, l, a.segment) ||
+          excluded(g.offers[i].deal, a) ||
           (!ours && !fits(world.partners[i], a))
         )
           continue;
@@ -90,7 +90,7 @@ export function campaignOutlook(
       if (
         !product ||
         screen(a, g.rules, ours).mode === 2 ||
-        excluded(product, l, a.segment)
+        excluded(product, a)
       )
         continue;
       const reach = directReach(g, a);

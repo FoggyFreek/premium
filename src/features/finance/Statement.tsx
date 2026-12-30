@@ -11,6 +11,8 @@ import {
 import { Help } from "../../components/Help";
 import { ReportCover, CombinedRatio } from "./ReportCover";
 import { statement, technicalAccount, type Row } from "../../engine/statement";
+import { cumulativeCombined } from "../../engine/model";
+import { underwritingRatio } from "../../engine/performance";
 import { report } from "../../engine/tick";
 import { useGame } from "../../stores/game";
 import { money, pct } from "../../lib/format";
@@ -198,9 +200,11 @@ export function Statement({ focus }: { focus?: Section }) {
           <strong>{share(t.costs)}</strong>
         </div>
         <CombinedRatio
-          ratio={
-            t.premium > 0 ? (100 * (t.incurred + t.costs)) / t.premium : null
-          }
+          ratio={underwritingRatio(t.premium, t.incurred, t.costs)}
+        />
+        <CombinedRatio
+          cumulative
+          ratio={cumulativeCombined(g, snapshot?.year)}
         />
       </ReportCover>
       <div className="statementBar">

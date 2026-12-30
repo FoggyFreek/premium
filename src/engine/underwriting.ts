@@ -1,4 +1,5 @@
 import { brokerCostFactor, supportCapacity } from "./hr";
+import { bikeTheft, stolenValue } from "./bikes";
 import {
   applicationFlags,
   applicationRisk,
@@ -18,7 +19,7 @@ import { catalogueSize, specialist } from "./growth";
 import { economicYear, costPressure } from "./economy";
 import type { Game, Person, Product } from "./model";
 import { legalReach } from "./legal";
-import { deviceCost, excluded, perilProfile, perils, demandFactor } from "./risk";
+import { deviceCost, excluded, objectRisk, perils, demandFactor } from "./risk";
 import { type Params, random, world, clamp } from "./core";
 import {
   employeeCapacity,
@@ -373,7 +374,7 @@ export function renewalPreview(g: Game, line: number, changes: number[]) {
   let policies = 0;
   for (const a of g.agents) {
     if (a.line !== line || a.owner !== 0 || !a.count || !a.owns[line]) continue;
-    if (screen(a, g.rules, true).mode === 2 || excluded(x, line, a.segment)) continue;
+    if (screen(a, g.rules, true).mode === 2 || excluded(x, a)) continue;
     const weight = directReach(g, a) * a.count;
     if (!weight) continue;
     const { probability } = buyer(g, a, x, market);
@@ -403,7 +404,7 @@ export function salesOutlook(g: Game) {
       const take = (product: Product, rep: number, service: number) =>
         reach * buyer(g, a, product, markets[l], rep, service).probability(x.base);
       const baseline = take(plain[l]!, 50, 0);
-      if (excluded(x, l, a.segment)) {
+      if (excluded(x, a)) {
         forecast.measures -= baseline;
         continue;
       }
@@ -464,7 +465,7 @@ export function opportunity(g: Game, line: number, x: Product, newInArea?: numbe
     eligible += count;
     if (
       screen(a, g.rules, !!a.count).mode === 2 ||
-      excluded(x, line, a.segment)
+      excluded(x, a)
     ) {
       blocked += count;
       continue;
@@ -486,7 +487,7 @@ export function opportunity(g: Game, line: number, x: Product, newInArea?: numbe
     for (const m of terms.modules ?? [])
       uptake[m.id] = (uptake[m.id] ?? 0) + take;
     // Object type and risk measures; emerging trends stay hidden from the estimate.
-    const risk = perilProfile(x, line, a.segment);
+    const risk = objectRisk(x, a);
     const waiting = x.wait
       ? Math.max(0, p.waiting - (a.owner === 0 ? g.day - a.joined : 0))
       : 0;
@@ -518,15 +519,17 @@ export function opportunity(g: Game, line: number, x: Product, newInArea?: numbe
       const effect = ads?.(a, k, waiting);
       const rate =
         base * weight * a.local.history[k] * (effect?.frequency ?? 1);
-      const severity =
-        claimValueFactor(screening) *
-        p["sev" + line] *
-        (1 + costPressure(g, line) / 100) *
-        x.cover *
-        a.value *
-        risk.sev[k] *
-        a.local.severity[k] *
-        (effect?.severity ?? 1);
+      const theft = bikeTheft(line, k);
+      const severity = theft
+        ? stolenValue(a, risk.sev[k] * (effect?.severity ?? 1)) * x.cover
+        : claimValueFactor(screening) *
+          p["sev" + line] *
+          (1 + costPressure(g, line) / 100) *
+          x.cover *
+          a.value *
+          risk.sev[k] *
+          a.local.severity[k] *
+          (effect?.severity ?? 1);
       events += rate;
       // Count only claims with a payout, under the same terms and fraud
       // detection assumptions as the expected cost.
@@ -539,7 +542,7 @@ export function opportunity(g: Game, line: number, x: Product, newInArea?: numbe
               terms,
               line,
               k,
-              severity * p.severityFraud,
+              theft ? severity : severity * p.severityFraud,
               p.sigma,
               count,
             ));

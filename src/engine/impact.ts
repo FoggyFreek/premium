@@ -2,7 +2,8 @@ import type { Contract } from "./insuredValue";
 import { claimValueFactor } from "./applicationRisk";
 import { expectedLoss } from "./coverage";
 import type { Game, Person } from "./model";
-import { activeMeasures, perilProfile } from "./risk";
+import { activeMeasures, objectRisk } from "./risk";
+import { bikeTheft, stolenValue } from "./bikes";
 import type { salesOutlook } from "./underwriting";
 import { overdueClaims, inHouseReserve } from "./state";
 import { baseFrequency } from "./formulas";
@@ -87,7 +88,7 @@ export function preventionEstimate(
   g: Game,
   a: Person,
   x: Contract,
-  risk: ReturnType<typeof perilProfile>,
+  risk: ReturnType<typeof objectRisk>,
   exposure: number,
   fraud: number,
   local: number[],
@@ -109,10 +110,9 @@ export function preventionEstimate(
   const exclusions = active
     .filter((m) => m.kind === "Exclusion")
     .map((m) => m.id);
-  const plain = perilProfile(
-    { measures: exclusions },
-    l,
-    a.segment,
+  const plain = objectRisk(
+    { measures: exclusions, insuredValue: x.insuredValue },
+    a,
     g.trends,
     g.day,
   );
@@ -132,8 +132,17 @@ export function preventionEstimate(
       a.value *
       (damage[k] ?? 1);
     const loss = (severity: number, share: number) =>
-      (1 - share) * expectedLoss(x, l, k, mean * severity, p.sigma) +
-      share * expectedLoss(x, l, k, mean * severity * p.severityFraud, p.sigma);
+      bikeTheft(l, k)
+        ? expectedLoss(
+            x,
+            l,
+            k,
+            stolenValue(a, severity, x.insuredValue) * x.cover,
+            p.sigma,
+          )
+        : (1 - share) * expectedLoss(x, l, k, mean * severity, p.sigma) +
+          share *
+            expectedLoss(x, l, k, mean * severity * p.severityFraud, p.sigma);
     const saved =
       exposure *
       (base *

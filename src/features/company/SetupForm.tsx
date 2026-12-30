@@ -21,7 +21,7 @@ import {
 } from "../../engine/campaign";
 import { archiveStatus, launch, useGame } from "../../stores/game";
 import { money } from "../../lib/format";
-import { FounderRules, RankedGoal } from "./RankedGoal";
+import { RankedGoal } from "./RankedGoal";
 import { LessonPicker } from "../../components/LessonPicker";
 import { translator } from "../../lib/i18n";
 import { logos, type CompanyLogo } from "../../config/logos";
@@ -239,12 +239,8 @@ export function SetupForm({
                 {tr(challenge.brief)}
               </Help>
               <br />
-              {challenge.years === 3 ? (
-                <FounderRules />
-              ) : (
-                tr(
-                  "Earn premiums every year. Finish with active policies and positive cumulative underwriting profit.",
-                )
+              {tr(
+                "Earn premiums every year. A COR below 100% means your premiums over the full term exceed claims and operating costs combined.",
               )}
             </p>
           </div>

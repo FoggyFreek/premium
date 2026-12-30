@@ -1,37 +1,33 @@
-import { challenges, rankedChallenge } from "../../config/challenges";
-import { grouped, money } from "../../lib/format";
+import { rankedChallenge } from "../../config/challenges";
+import { defaults } from "../../engine/model";
+import { decimal, grouped } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
 const tr = translator("company");
 
-const founder = challenges[0];
-export function FounderRules() {
+function policyTarget(minShare: number) {
+  return grouped(Math.ceil((defaults.population * minShare) / 100));
+}
+
+export function RankedRules({ years }: { years: number }) {
   return tr(
-    "Earn premiums every year. Finish with {0}+ active policies and positive cumulative underwriting profit, or {1}+ active policies and cumulative underwriting profit above {2}.",
-    grouped(founder.minPolicies),
-    grouped(founder.alternative.minPolicies),
-    money(founder.alternative.profitAbove),
+    "Earn premiums every year. Finish with a COR below 100% over the full term and at least {0} active policies.",
+    policyTarget(rankedChallenge(years).minShare),
   );
 }
 
 export function RankedGoal({ years }: { years: number }) {
-  const challenge = rankedChallenge(years);
-  if (challenge.years === 3)
-    return (
-      <>
-        {tr("Active policies")}{" "}
-        <b className="targetValue">{grouped(challenge.minPolicies)}+</b>{" "}
-        {tr(
-          "or {0}+ with underwriting profit above {1}",
-          grouped(challenge.alternative.minPolicies),
-          money(challenge.alternative.profitAbove, true),
-        )}
-      </>
-    );
+  const { minShare, subtitle } = rankedChallenge(years);
   return (
     <>
-      {tr("Net profit target")}{" "}
-      <b className="targetValue">{money(challenge.target)}</b>
+      <b className="targetValue">{tr(subtitle)}</b>{" "}
+      <span className="goalProfit">
+        {tr("Profitable over {0} years (COR < 100%)", grouped(years))}
+      </span>
+      <br />
+      {tr("Final market share")} ≥ {decimal(minShare, minShare < 1 ? 3 : 1)}%
+      <br />
+      {tr("{0} active policies", policyTarget(minShare))}
     </>
   );
 }

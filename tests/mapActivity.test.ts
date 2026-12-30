@@ -14,6 +14,11 @@ import { tick } from "../src/engine/tick";
 import { deserializeGame, serializeGame } from "../src/stores/save";
 import { createChartWindow } from "./chartWindow";
 
+function blipPosition(marker: HTMLElement) {
+  const { style } = marker.parentElement!;
+  return ["--column", "--row"].map((key) => style.getPropertyValue(key));
+}
+
 test("activity counts agree with the book and reported claims, including delegated business", () => {
   const g = create(211);
   const watch = watchActivity(g);
@@ -237,10 +242,8 @@ test("Your policies controls live blips across statistics without replaying miss
     flights[1].style.getPropertyValue("--target-y"),
     /--midpoint-0-claim/,
   );
-  assert.deepEqual(
-    flights.map((item) => item.style.getPropertyValue("--center")),
-    ["50%", "-50%"],
-  );
+  assert.deepEqual(blipPosition(sale), ["0", "0"]);
+  assert.deepEqual(blipPosition(claim), ["-1", "0"]);
   let arrivals = 0;
   const segment = aurel().querySelector(
     '.activityBar [data-activity="claim"]',
@@ -475,6 +478,12 @@ test("province blips fly to the bars seven days after their first event, even wi
   ui.rerender(layer());
   const [same, claim, travel, other] = markers();
   assert.equal(markers().length, 4);
+  assert.deepEqual(markers().map(blipPosition), [
+    ["0", "0"],
+    ["-1", "0"],
+    ["1", "0"],
+    ["0", "0"],
+  ]);
   assert.equal(same, sale);
   assert.equal(sale.textContent, "11");
   assert.equal(travel.textContent, "8");
@@ -526,8 +535,12 @@ test("province blips fly to the bars seven days after their first event, even wi
   assert.equal(pin.querySelector(".activityDropPath"), null);
   assert.equal(fresh.textContent, "9");
   assert.equal(lift(fresh.parentElement!), 0);
+  assert.deepEqual(blipPosition(fresh), ["0", "1"]);
   fireEvent.animationEnd(sale);
   assert.deepEqual(markers(), [claim, travel, fresh, other]);
+  assert.deepEqual(blipPosition(claim), ["-1", "0"]);
+  assert.deepEqual(blipPosition(travel), ["1", "0"]);
+  assert.deepEqual(blipPosition(fresh), ["0", "1"]);
 
   g.day = 10;
   ui.rerender(layer());
@@ -554,7 +567,55 @@ test("province blips fly to the bars seven days after their first event, even wi
   assert.equal(flying(fresh), true);
 });
 
-test("unchanged markers skip unrelated merges but follow row changes and language switches", async (t) => {
+test("new groups reuse empty slots without repacking either row", async (t) => {
+  const w = createChartWindow();
+  t.after(() => w.close());
+  const { render, cleanup, fireEvent } = await import("@testing-library/react");
+  t.after(cleanup);
+  const { ProvinceActivity } =
+    await import("../src/features/map/ActivityBlips");
+  const { republic } = await import("../src/engine/republic");
+  const g = create(51, { ...defaults, samples: 100 });
+  const sites = republic(g.seed).sites;
+  const layer = () =>
+    createElement(ProvinceActivity, { g, sites, line: -1, setLine: () => {} });
+  const ui = render(layer());
+  const car = { area: 0, site: 0, line: 0 };
+  g.day = 1;
+  recordActivity(g, car, "new", 18);
+  recordActivity(g, { ...car, line: 5 }, "claim", 3);
+  ui.rerender(layer());
+  g.day = 2;
+  recordActivity(g, { ...car, line: 2 }, "renewal", 7);
+  recordActivity(g, car, "claim", 2);
+  ui.rerender(layer());
+  const markers = () =>
+    Array.from(ui.container.querySelectorAll<HTMLElement>(".activityBlip"));
+  const [sale, home, bike, claim] = markers();
+  const positions = markers().map(blipPosition);
+  g.day = 8;
+  ui.rerender(layer());
+  fireEvent.animationEnd(home);
+  recordActivity(g, { ...car, line: 3 }, "new", 5);
+  recordActivity(g, { ...car, line: 2 }, "renewal", 4);
+  ui.rerender(layer());
+  fireEvent.animationEnd(
+    bike.parentElement!.querySelector(".activityDropPath")!,
+  );
+  const travel = markers()[3];
+  assert.equal(bike.textContent, "11");
+  assert.equal(travel.textContent, "5");
+  assert.deepEqual([sale, travel, bike, claim].map(blipPosition), positions);
+  fireEvent.animationEnd(sale);
+  assert.deepEqual(markers(), [bike, claim, travel]);
+  assert.deepEqual(markers().map(blipPosition), [
+    positions[2],
+    positions[3],
+    positions[1],
+  ]);
+});
+
+test("unchanged markers skip unrelated arrivals and merges but follow language switches", async (t) => {
   const w = createChartWindow();
   t.after(() => w.close());
   const { render, cleanup, fireEvent } = await import("@testing-library/react");
@@ -586,8 +647,7 @@ test("unchanged markers skip unrelated merges but follow row changes and languag
   recordActivity(g, { ...car, area: 1, site: 7 }, "new", 5);
   ui.rerender(layer());
   const sale = ui.getByRole("img", { name: /Aurel.*Car.*1,234/ });
-  const center = () => sale.parentElement!.style.getPropertyValue("--center");
-  assert.equal(center(), "0%");
+  assert.deepEqual(blipPosition(sale), ["0", "0"]);
   assert.ok(reads > 0);
   reads = 0;
   fireEvent.animationEnd(ui.container.querySelector(".activityDropPath")!);
@@ -596,7 +656,8 @@ test("unchanged markers skip unrelated merges but follow row changes and languag
 
   recordActivity(g, car, "claim", 1);
   ui.rerender(layer());
-  assert.equal(center(), "50%");
+  assert.deepEqual(blipPosition(sale), ["0", "0"]);
+  assert.equal(reads, 1, "only the new claim renders");
   setLanguage("nl");
   ui.rerender(layer());
   assert.equal(

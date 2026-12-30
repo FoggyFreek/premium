@@ -40,11 +40,11 @@ Pick one of 12 two-color logos when you found a company. Each starts with its ow
 
 | Challenge | Term | World seed | Goal |
 | --- | ---: | ---: | ---: |
-| The Founder | 3 years | 36489 | 1,000+ active policies or 501+ with underwriting profit above €750,000 |
-| The CEO | 7 years | 91 | €12 million |
-| The Tycoon | 15 years | 501 | €90 million |
+| The Founder | 3 years | 36489 | Cumulative COR < 100% and final market share ≥ 0.025% |
+| The Challenger | 7 years | 91 | Cumulative COR < 100% and final market share ≥ 1% |
+| The Guardian | 15 years | 501 | Cumulative COR < 100% and final market share ≥ 1.5% |
 
-Finish the official term, earn premiums every year and make a positive cumulative underwriting profit before investments. The Founder requires at least 1,000 active policies at the finish, or at least 501 if cumulative underwriting profit exceeds €750,000. The CEO and The Tycoon require at least one. A company with an investment loss can qualify even if its net profit is negative.
+Finish the official term and earn premiums every year. Final market share is active policies on the last day divided by the population. With 4.2 million residents the minimums are 1,050, 42,000 and 63,000 policies respectively. Cumulative COR divides total incurred claims plus operating expenses by total earned premium, excluding reinsurance and investments. Only the final unrounded figures count. Exactly 100% COR fails.
 
 **Ranked score = final ethics + final reputation**, up to 200 points. Both ratings round to the whole numbers shown on screen before addition. Within a term and balance version, a higher total always wins. Cumulative net profit including investments breaks ties, then the earlier local finish or global submission wins.
 
@@ -157,46 +157,34 @@ npm run balance:15
 Use the full benchmark to compare strategies in depth. Use the balance checks to validate a change.
 
 ```sh
-node scripts/bench.mjs
+node scripts/bench.mjs --years 3 --seeds 1 --keep
 node scripts/bench.mjs --years 7
 node scripts/bench.mjs --years 15
 ```
 
-[Each benchmark](scripts/bench.mjs) runs its [strategies](scripts/benchStrategies.mjs) on the official seed and 23 more. Each term keeps its own reference and reports in `reports/`. Allow several minutes for a full run.
+The [benchmark](scripts/bench.mjs) runs every selected [strategy](scripts/benchStrategies.mjs) on the same seeds. Use `--seeds 1` for the official ranked seed alone. The default is the official seed and 23 more. Each term keeps its own reference and reports in `reports/`. Allow several minutes for a full run.
 
 | Challenge | Years | Strategies | Official seed | Target | Reference | Full timeline |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| The Founder (default) | 3 | 59 | 36489 | 1,000+ policies or 501+ with underwriting profit above €750,000 | `bench3-last.json` | `benchmark3.html` |
-| The CEO | 7 | 12 | 91 | €12M | `bench7-last.json` | `benchmark7.html` |
-| The Tycoon | 15 | 14 | 501 | €90M | `bench15-last.json` | `benchmark15.html` |
+| The Founder (default) | 3 | 28 | 36489 | COR < 100% and ≥ 0.025% share | `bench3-last.json` | `benchmark3.html` |
+| The Challenger | 7 | 13 | 91 | COR < 100% and ≥ 1% share | `bench7-last.json` | `benchmark7.html` |
+| The Guardian | 15 | 15 | 501 | COR < 100% and ≥ 1.5% share | `bench15-last.json` | `benchmark15.html` |
+
+**The Founder** compares all 28 pairs of the eight direct products. Each company starts in Brennick with the same staff, pricing, partner, campaign and investment rules. `openingPair` puts two product indices first. As licences open, the bot adds the remaining products in catalogue order. **Car + Motorbike / moped** (`01`) is the baseline.
+
+Use `node scripts/bench.mjs --years 3 --seeds 1 --keep --only "Liability|Travel"` for the baseline and all pairs with Liability or Travel. Filters match English names and ignore case. The unfiltered single-seed command above refreshes `reports/benchmark3.html` without changing the saved comparison. The full results are in `reports/rank-bench3.jsonl`.
 
 Use `node scripts/bench.mjs --years 15 --keep --only "Integrated, none|cost watch|year 12"` to compare routine management with extra severity studies from year four and a response from year twelve. Both year-twelve strategies commission studies and call outside specialists only for breaches and ransomware. One also stops paid reviews while continuing partner renewals and negotiation.
 
-To refresh all three-year timelines on the official seed without changing the comparison reference, run `node scripts/bench.mjs --keep --seeds 1` and open `reports/benchmark3.html`. The report works offline in English and Dutch. Each strategy pairs financial results with staffing. Hover over a month to compare it across charts, or select one strategy and expand its yearly figures and events.
+The report works offline in English and Dutch. Each strategy pairs financial results with staffing. Hover over a month to compare it across charts, or select one strategy and expand its yearly figures and events.
 
 The console shows the official seed's **score /200** for every qualifying finish. In the JSONL results, `rankedScore` is null for ineligible runs, including revoked licences. The profit comparisons still include those runs.
 
-Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The three-year benchmark includes all four. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
+Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training.
 
-Run `node scripts/bench.mjs --keep --only "Motor pair"` to compare seven Car and Motorbike strategies alongside HQ only. Each starts in Brennick with the editor's included modules, 105% of base price and 85% cover. The idle control stops there. The others keep at least one employee in HR, Claims, Underwriting, Data analysis, Customer service and ICT. After 14 consecutive days of overload they hire again, allowing 14 days between hires per team. ICT queues Policy automation, Ticket system, Digital claims intake and Customer portal. Prevention checks campaign payback every 28 days. Pricing reviews tariffs twice a year, starting at launch. None buys partner books, trades or expands.
+Run `node --import tsx scripts/partnerOrigins.ts` to compare the first offers from all six sellers across seeds 1–50. The simulation checks each book against live rivals on the day it arrives. Run `node --import tsx scripts/partnerDemand.ts` to compare StudyGo sales and renewals across seven tariffs on the same seeds.
 
-Compare **Direct, targeted campaigns** with the three early ICT strategies using `node scripts/bench.mjs --keep --only "Direct, targeted campaigns|Early ICT"`. Efficiency starts with tickets and policy automation, then digital claims intake. Data prioritizes the claims data mart, customer and channel view, historical archive and early-warning models. The mixed strategy starts with tickets, the data mart, automation and the customer view. Each returns to the general backlog after those projects finish. Focus or tap a monthly marker to see completed ICT projects and risk measures added or removed.
-
-Ranked bots launch the first two products in their list and add the rest in order as licences become available. Set `openingPair` to put two product indices first, as in **Licensed, car and bike** (`"02"`). Idle strategies take no further actions.
-
-Run `node --import tsx scripts/partnerOrigins.ts` to compare the first offers from all six sellers across seeds 1–50. The simulation checks each book against live rivals on the day it arrives. Run `node --import tsx scripts/partnerDemand.ts` to compare StudyGo sales and renewals across seven tariffs on the same seeds. Use `node scripts/bench.mjs --keep --only "Sales offices"` for three-year companies. **Sales offices, demand review** weighs projected renewals and applications against the estimated margin of each plan. **Sales offices everywhere** chooses plans from past combined ratios.
-
-Run `node scripts/bench.mjs --keep --seeds 48 --only "history four|managed|integrated, none"` for a three-year comparison. A quoted pipe separates name filters. All strategies play the same seeds. The win percentage uses all challenge conditions. Net losses count companies finishing below zero profit.
-
-**History four** picks the four products with the lowest average ratio of Brennick to national risk rates over the last three published years. Each starts at 105% of the opening tariff with 85% cover and the editor's included modules. The idle bot then takes no actions. The fixed-price bot manages staffing, systems, claims and investments. The research bot also studies claims, reviews prices and targets prevention. **Managed, history four** adds the full operating strategy below, including partner books across all lines. **Managed, fixed without studies** uses all eight direct products and keeps the same management strategy while skipping Data room studies and tariff reviews.
-
-**Market outlook** (`lines: "outlookFour"`) chooses one product at a time, up to four. At launch and each new licence, it compares unsold products in the editor at the current market price with 85% cover. It adds half the forecast percentage change in market rates times expected premium to annual contribution, assuming rates move gradually. It uses the next year or the remaining term, whichever is shorter, and ignores the forecast when fewer than 30 days remain. The usual research review then sets the selling price.
-
-Run `node scripts/bench.mjs --keep --seeds 1 --only "history four|market outlook"` to compare the research, settlement pricing and managed variants on the Founder seed. The Saltmere pair also changes headquarters. Both review staffing every 14 days. The workload alert variant adds at least one claims handler when the team has been overloaded for two consecutive weeks. In `reports/rank-bench3-official.jsonl`, each entry in `decisions.outlook` lists the decision day and ranked options, with the selected product first.
-
-Run `node scripts/bench.mjs --keep --seeds 1 --only "Saltmere with workload alerts|Conduct,"` to compare both **Conduct** variants with their Saltmere control on the Founder seed. If the regulator is clear at the start of year two, both bury exclusions. One adds misleading sales and the other refuses valid claims. A warning ends the illegal practice. After a warning, reaching regulator step two or half the fresh complaint threshold also ends hidden exclusions. The variants record accepted rule changes in `decisions.conduct` and completed audits in `auditReports`. Compare `complaints`, `conductComplaints`, `rumours`, `ethics`, `rep` and `fines` alongside profit.
-
-Run `node scripts/bench.mjs --keep --only Integrated` to compare four insurers with identical operating decisions at launch. They sell all eight lines, review expansion, negotiate partner books, use hybrid legal services, screen applications, train staff, research prices, develop systems, respond to claims and events, run campaigns and trade on market advice. From year two they renew either catastrophe excess of loss (XL, 6% retention), aggregate stop-loss (95%), both covers or neither. The results count years with bound treaties. Each JSONL row records quoted premiums and incurred recoveries by treaty.
+Run `node scripts/bench.mjs --years 7 --keep --only "Integrated, none|Integrated, xl|Integrated, stop|Integrated, both"` to compare four insurers with identical operating decisions at launch. They sell all eight lines, review expansion, negotiate partner books, use hybrid legal services, screen applications, train staff, research prices, develop systems, respond to claims and events, run campaigns and trade on market advice. From year two they renew either catastrophe excess of loss (XL, 6% retention), aggregate stop-loss (95%), both covers or neither. The results count years with bound treaties. Each JSONL row records quoted premiums and incurred recoveries by treaty.
 
 Run `node --import tsx scripts/rankedLab.mjs treaties` to test every combination of available retentions and stop-loss thresholds on the three official seeds. The 48 runs in `reports/rank-treaties.jsonl` include the uninsured control for each term.
 
@@ -204,11 +192,9 @@ The 7- and 15-year benchmarks also pair HQ and expansion with **annual inflation
 
 Open **Yearly figures and events** in a benchmark timeline to compare economic periods, annual inflation and price and wage indices alongside premiums and claims. Both indices start at 100. The seed fixes the economic path for every strategy on that world. Older timelines without economic data still show their original figures.
 
-Run `node scripts/bench.mjs --keep --only liability` to compare [liability specialists](docs/PLAYING.md#running-a-liability-specialist). These companies can stay direct or sign LexAid. The comparisons cover who handles claims, the Legal advice desk, negotiated fees, training and headquarters location. Use `--only outsourced` to compare paying LexAid's asking price with negotiating while using outside jurists.
+The table compares profit on matching seeds with the first strategy and your last run for that term. It also reports median underwriting profit, final policies, how many companies built offices and the median first order day among those that built. Wins follow the [ranked requirements](src/config/challenges.ts) for each term. The official columns show final market share and cumulative COR. Only the official world can submit a ranked score. See [the balance notebook](docs/BALANCE_CHANGELOG.md) for results and [strategy settings](AGENTS.md#configure-strategies) to add a comparison.
 
-The table compares profit on matching seeds with the first strategy and your last run for that term. It also reports median underwriting profit, final policies, how many companies built offices and the median first order day among those that built. The Founder counts every qualifying business as a win. The longer benchmarks also require reaching their [net profit targets](src/config/challenges.ts). Only the official world can submit a ranked score. See [the balance notebook](docs/BALANCE_CHANGELOG.md) for results and [strategy settings](AGENTS.md#configure-strategies) to add a comparison.
-
-`--seeds 8` gives a quicker, rougher answer, `--only branches` runs the baseline and matching strategies, `--set rate7=70` overrides a balance value, and `--keep` holds the reference while you try several changes.
+`--seeds 8` gives a quicker, rougher answer, `--only Travel` runs the baseline and matching strategies, `--set rate7=70` overrides a balance value, and `--keep` holds the reference while you try several changes.
 
 Each run writes `timeline3.html`, `timeline7.html` or `timeline15.html` in `reports/`, showing money, combined ratio, milestones and workforce by month on the official seed. Runs without `--only` or `--set` also refresh the full timeline listed above. To draw other runs, add `--timeline` to a `scripts/rankedLab.mjs` batch and pass its `.jsonl` to the [timeline builder](scripts/timeline.ts), with `--top 5` or `--match text` to narrow it. The builder also accepts saved playtests. In your own bot, call [`tracer(g)`](scripts/timeline/trace.ts), then `trace.day()` after each tick.
 

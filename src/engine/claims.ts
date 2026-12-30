@@ -1,4 +1,5 @@
 import { claimValueFactor, fraudMultiplier } from "./applicationRisk";
+import { bikeTheft, stolenValue, theftFactor } from "./bikes";
 import { ordinaryPressure } from "./bookRisk";
 import { repairFactor } from "./weatherExposure";
 import { modulePayment, moduleReport, valueModules } from "./moduleBook";
@@ -21,7 +22,7 @@ import {
   hazardDay,
   type Republic,
 } from "./republic";
-import { perilProfile, riskCeiling, PERILS } from "./risk";
+import { objectRisk, riskCeiling, PERILS } from "./risk";
 import { claimSeason } from "./seasonality";
 import { stpLimit } from "./systems";
 import { startInterview } from "./interviews";
@@ -80,13 +81,7 @@ export function localPerils(
 ) {
   const { p } = g;
   const { line } = a;
-  const risk = perilProfile(
-    g.contracts[a.id],
-    line,
-    a.segment,
-    g.trends,
-    g.day,
-  );
+  const risk = objectRisk(g.contracts[a.id], a, g.trends, g.day);
   const current = rep.current[yearOf(g.day)][a.site][line];
   const scales = season.scales[a.site]?.[line];
   const local: number[] = [],
@@ -157,7 +152,7 @@ export function generateClaims(g: Game) {
     season = claimSeason(rep, p, g.day);
   // Poisson thinning with a conservative upper rate per policy, including active shocks,
   // the settlements' current location risk, object types and emerging trends.
-  const ceiling =
+  const baseCeiling =
     0.23 *
     Math.max(
       season.peak,
@@ -179,6 +174,10 @@ export function generateClaims(g: Game) {
       l = a.line,
       x = g.contracts[id];
     if (x.wait && g.day - a.joined < p.waiting) continue;
+    // The theft multiplier also bounds the smaller fatbike accident lift.
+    // Keep the other households' sampling rates and draws unchanged.
+    const ceiling =
+      l === 2 ? baseCeiling * theftFactor(a, x.insuredValue) : baseCeiling;
     const lambda = (ceiling * a.count) / 365;
     for (let t = -Math.log(random(g)); t < lambda; t -= Math.log(random(g))) {
       const { risk, local, hazards, damage, totalWeight } = localPerils(
@@ -263,18 +262,23 @@ export function fileLoss(
     l = a.line,
     x = g.contracts[a.id],
     level = fraudLevel(g);
-  const covered =
-    claimValueFactor(x.screening) *
-    p["sev" + l] *
-    (x.partner === undefined ? 1 : partnerSeverity(g.seed, x.partner, g.day)) *
-    (1 + costPressure(g, l) / 100) *
-    severity *
-    a.local.severity[peril] *
-    damage *
-    Math.exp(normal(g) * p.sigma - p.sigma ** 2 / 2) *
-    x.cover *
-    a.value *
-    (fraud ? p.severityFraud : 1);
+  // Keep the severity draw even when the bike's value fixes the theft loss.
+  const variation = Math.exp(normal(g) * p.sigma - p.sigma ** 2 / 2);
+  const covered = bikeTheft(l, peril)
+    ? stolenValue(a, severity, x.insuredValue) * x.cover
+    : claimValueFactor(x.screening) *
+      p["sev" + l] *
+      (x.partner === undefined
+        ? 1
+        : partnerSeverity(g.seed, x.partner, g.day)) *
+      (1 + costPressure(g, l) / 100) *
+      severity *
+      a.local.severity[peril] *
+      damage *
+      variation *
+      x.cover *
+      a.value *
+      (fraud ? p.severityFraud : 1);
   const detail = x.modules
     ? lossDetail(g, a.id, peril, covered / x.cover)
     : undefined;
@@ -384,11 +388,7 @@ export function fileLoss(
 }
 
 function instantEligible(g: Game, q: Claim) {
-  return (
-    q.score < 50 &&
-    q.amount <= stpLimit(g, q.line) &&
-    !fraudDown(g)
-  );
+  return q.score < 50 && q.amount <= stpLimit(g, q.line) && !fraudDown(g);
 }
 
 export function reportIncidents(g: Game, closing = false) {

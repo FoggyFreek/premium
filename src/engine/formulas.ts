@@ -5,6 +5,7 @@ import { claimFrequencyFactor } from "./applicationRisk";
 import { type Params, clamp } from "./core";
 import { economicYear } from "./economy";
 import type { Contract } from "./insuredValue";
+import { bikeValue } from "./bikes";
 import { marketLevel } from "./marketCycle";
 import type { Product, Game, Person, LocalPrices } from "./model";
 import { republic, published, yearOf } from "./republic";
@@ -156,7 +157,7 @@ export function quote(p: Params, x: Product, a: Person) {
     (x.base + extraPrice(x)) *
     householdFactor(x, a) *
     (a.age < 25 ? p.younger : a.age > 69 ? p.older : 1) *
-    (0.5 + 0.5 * a.value) *
+    (a.line === 2 ? 0.45 + bikeValue(a) / 2500 : 0.5 + 0.5 * a.value) *
     (a.history ? 1 + p.historyRate * Math.min(3, a.history) : 1 - p.noClaim) *
     (1 - p.excessDiscount * clamp(x.excess / p["sev" + a.line]))
   );

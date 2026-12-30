@@ -33,6 +33,17 @@ export const short = (n: number) =>
     notation: "compact",
   }).format(n);
 export const pct = (n: number) => decimal(n, 1) + "%";
+// A near miss must not round up to a ranked threshold.
+export function goalPercent(value: number | null, threshold: number) {
+  if (value === null) return "—";
+  const precision = threshold < 1 ? 3 : 2;
+  const shown = decimal(value, precision);
+  return (
+    (value < threshold && shown === decimal(threshold, precision) ? "< " : "") +
+    shown +
+    "%"
+  );
+}
 export function decimal(n: number, precision: number) {
   return n.toLocaleString(numberLocale(), {
     minimumFractionDigits: precision,

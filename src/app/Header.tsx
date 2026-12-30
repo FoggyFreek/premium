@@ -13,7 +13,13 @@ import {
 } from "lucide-react";
 import { useGame, speed, reviewing, changeSpeed } from "../stores/game";
 import { money, date, pct, decimal } from "../lib/format";
-import { incurred, combined, ratio, mood } from "../engine/model";
+import {
+  incurred,
+  combined,
+  cumulativeCombined,
+  ratio,
+  mood,
+} from "../engine/model";
 import { splitCosts } from "../engine/performance";
 import type { Section } from "../features/finance/Statement";
 import { lastDay } from "../engine/journal";
@@ -32,6 +38,7 @@ export function Header({
   const g = useGame(),
     y = g.y,
     cr = combined(y) ?? 0,
+    cumulative = cumulativeCombined(g),
     solv = ratio(g),
     state = mood(g);
   return (
@@ -102,6 +109,14 @@ export function Header({
         <div className="meter">
           <i style={{ width: Math.min(100, Math.max(0, cr) / 1.5) + "%" }} />
         </div>
+        <div className="ratio cumulative">
+          {tr("Cumulative COR")}
+          <strong
+            className={cumulative !== null && cumulative > 100 ? "bad" : ""}
+          >
+            {cumulative === null ? tr("— %") : pct(cumulative)}
+          </strong>
+        </div>
       </div>
       <div className="stats">
         <div>
@@ -118,7 +133,7 @@ export function Header({
         <button
           className="financialStat"
           popoverTarget="financials"
-          title={tr("Year-to-date financials and combined ratio")}
+          title={tr("Year-to-date financials and cumulative combined ratio")}
         >
           <span>
             <small>

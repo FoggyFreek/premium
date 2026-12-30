@@ -519,6 +519,13 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
               <h3>
                 {tr(world.lines[line])} ·{" "}
                 {tr(product ? "Active product" : "New product")}
+                {line === 2 && (
+                  <Help label={tr("Bike value and theft")}>
+                    {tr(
+                      "Higher-value bikes cost more to insure. Value falls by 10% of the purchase price per year, down to 60%. Theft risk doubles in the first year. Theft cover uses the value at the start of the policy year, subject to your cover, limit and excess.",
+                    )}
+                  </Help>
+                )}
               </h3>
               {product && note && <span className="good">{tr(note)}</span>}
             </div>

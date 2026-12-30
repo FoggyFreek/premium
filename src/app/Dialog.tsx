@@ -12,9 +12,9 @@ import {
   retryArchive,
   visiting,
 } from "../stores/game";
-import { money, date, grouped, scoreMoney } from "../lib/format";
+import { money, date, grouped, scoreMoney, goalPercent } from "../lib/format";
 import { balance } from "../engine/model";
-import { rankedScore } from "../config/challenges";
+import { challenges, rankedScore } from "../config/challenges";
 import { auditFine } from "../engine/audit";
 import { NewsArchive } from "../features/news/NewsArchive";
 import { Findings } from "../components/Findings";
@@ -86,6 +86,10 @@ export function Dialog({
     [search, filter] = useState("");
   const financeTopic = finance[name as FinanceDialog];
   const finalScore = name === g.ending && g.campaign ? result(g) : undefined;
+  const challenge =
+    finalScore?.mode === "ranked" && finalScore.version === balance.version
+      ? challenges.find((c) => c.years === finalScore.years)
+      : undefined;
   const points = finalScore?.eligible
     ? rankedScore(finalScore.ethics, finalScore.rep)
     : null;
@@ -223,6 +227,14 @@ export function Dialog({
                 [tr("End date"), date(Math.max(0, g.day - 1))],
                 [tr("Capital"), money(g.reports.at(-1)?.capital ?? 0)],
                 [tr("Active policies"), grouped(finalScore.policies)],
+                !!challenge && [
+                  tr("Cumulative COR"),
+                  goalPercent(finalScore.cumulativeCOR, 100),
+                ],
+                !!challenge && [
+                  tr("Market share"),
+                  goalPercent(finalScore.marketShare, challenge.minShare),
+                ],
                 [tr("Ethics"), Math.round(g.ethics), g.ethics / 100],
                 [tr("Reputation"), Math.round(g.rep), g.rep / 100],
                 points !== null && [

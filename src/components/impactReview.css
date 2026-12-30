@@ -224,7 +224,8 @@
   font-size: clamp(11px, 6cqi, 13px);
   font-weight: 600;
 }
-.eventHeading b {
+.eventHeading > :first-child {
+  font-weight: 700;
   white-space: nowrap;
 }
 .eventCard dl {

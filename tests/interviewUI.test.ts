@@ -42,14 +42,8 @@ test("the interview pauses fast play, hides the finding, and links the Board res
     proof: true,
     frame: true,
   };
-  fileLoss(
-    g,
-    a,
-    0,
-    8000 / (g.p.sev2 * a.local.severity[0] * a.value),
-    1,
-    false,
-  );
+  g.contracts[a.id] = { ...g.contracts[a.id], insuredValue: 8000 };
+  fileLoss(g, a, 0, 1, 1, false);
   window.localStorage.setItem(saveKey, serializeGame(g));
   const {
     render,

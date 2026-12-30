@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Gauge } from "lucide-react";
+import { Help } from "../../components/Help";
 import { money, pct } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 
@@ -61,11 +62,26 @@ function Skyline() {
   );
 }
 
-export function CombinedRatio({ ratio }: { ratio: number | null }) {
+export function CombinedRatio({
+  ratio,
+  cumulative = false,
+}: {
+  ratio: number | null;
+  cumulative?: boolean;
+}) {
+  const label = cumulative ? tr("Cumulative COR") : tr("Combined ratio");
   return (
     <div>
-      <Gauge />
-      {tr("Combined ratio")}
+      {cumulative ? (
+        <Help label={label}>
+          {tr(
+            "Total incurred claims and operating costs divided by earned premiums from launch through the selected period. Reinsurance and investments are excluded.",
+          )}
+        </Help>
+      ) : (
+        <Gauge />
+      )}
+      {label}
       <strong
         className={
           ratio == null || ratio === 100 ? "" : ratio < 100 ? "good" : "bad"

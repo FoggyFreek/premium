@@ -193,6 +193,30 @@ export const combined = (y: ReturnType<typeof ledger>) =>
     incurred(y),
     splitCosts(y.costs, y.items).operating,
   );
+
+// Sum amounts before dividing. Only closed years have a line history entry,
+// so the final report of a company that stopped mid-year is never counted twice.
+export function cumulativeCombined(
+  g: Pick<Game, "lineHistory" | "reports" | "y" | "period">,
+  throughYear = g.period + 1,
+) {
+  let premium = 0,
+    claims = 0,
+    operating = 0;
+  for (const year of g.lineHistory) {
+    if (year.year > throughYear) break;
+    premium += year.premium;
+    claims += g.reports[year.year - 1].claims;
+    operating += splitCosts(year.costs, year.items).operating;
+  }
+  if (throughYear > g.period) {
+    premium += g.y.premium;
+    claims += incurred(g.y);
+    operating += splitCosts(g.y.costs, g.y.items).operating;
+  }
+  return underwritingRatio(premium, claims, operating);
+}
+
 export const mood = (g: Game) =>
   g.step >= 3
     ? "Investigating"

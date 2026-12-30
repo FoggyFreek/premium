@@ -321,13 +321,22 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   assert.equal(investments.querySelector(".navAlert"), null);
   assert.equal(investments.hasAttribute("aria-description"), false);
   assert.equal(underwriting.querySelector(".navAlert"), null);
+  const workforce = ui.getByRole("button", { name: "Workforce" });
+  const preview = () => management.querySelector("#workforcePreview");
+  assert.equal(preview(), null);
   updateUI(() => {
     dispatch({ kind: "staff", team: 0, delta: 1 });
   });
   assert.equal(underwriting.querySelector(".navAlert"), null);
+  assert.equal(workforce.getAttribute("aria-describedby"), preview()?.id);
+  assert.equal(preview()?.querySelectorAll(".shareBar").length, 1);
+  assert.match(preview()!.textContent, /Underwriting0\.0%/);
+  assert.equal(workforce.querySelector(".navAlert"), null);
+  assert.equal(workforce.querySelectorAll("svg").length, 1);
   updateUI(() => {
     dispatch({ kind: "staff", team: 0, delta: -1 });
   });
+  assert.equal(preview(), null);
   assert.equal(
     underwriting.getAttribute("aria-description"),
     "No underwriter on staff",
@@ -338,4 +347,16 @@ test("management panels restore the saved tab and retain their telemetry IDs", a
   assert.equal(heading(), labels[5]);
   assert.equal(document.activeElement, underwriting);
   assert.equal(underwriting.querySelector(".navAlert"), null);
+
+  game.teams[1].load = 1.25;
+  updateUI(() => {
+    dispatch({ kind: "staff", team: 1, delta: 1 });
+    dispatch({ kind: "staff", team: 8, delta: 1 });
+  });
+  assert.match(preview()!.textContent, /Product & ICTMaintenance/);
+  fireEvent.click(
+    ui.getByRole("button", { name: /Mute alert.*High workload/ }),
+  );
+  assert.equal(workforce.querySelector(".navAlert"), null);
+  assert.equal(preview()?.querySelector(".bad")?.textContent, "Claims125.0%");
 });

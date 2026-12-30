@@ -38,7 +38,7 @@ for (const seed of process.argv.slice(2).map(Number))
           (!settings &&
             seed === rankedSeed(years) &&
             row.completed &&
-            !rankedBusinessReason(years, row.policies, row.underwriting) &&
+            !rankedBusinessReason(row) &&
             g.reports.every((r) => r.premium > 0))
       )
         throw Error("Scoring mismatch " + row.id);

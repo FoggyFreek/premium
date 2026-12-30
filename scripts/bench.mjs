@@ -34,7 +34,6 @@ const benchmark = findBatch("bench", values.years);
 const { lastFile, officialFile, timeline, fullTimeline } = benchmark;
 const started = Date.now();
 const rows = await playBatch(benchmark, "Ranked benchmark", values);
-const { target } = rows[0];
 const last = readReference(lastFile);
 const now = profits(rows);
 const names = Object.keys(now);
@@ -46,7 +45,6 @@ console.table(
     const orders = group.flatMap((r) =>
       r.officeOrders.slice(0, 1).map((o) => o.day),
     );
-    const sum = (key) => group.reduce((n, r) => n + r[key], 0);
     return {
       strategy: name,
       "median €M": Number(money(median(group.map((r) => r.profit)))),
@@ -59,11 +57,9 @@ console.table(
       policies: Math.round(median(group.map((r) => r.policies))),
       "official €M": Number(money(official.profit)),
       "score /200": official.rankedScore ?? "-",
-      "combined %": Math.round(
-        (100 * (sum("claims") + sum("costs"))) / sum("premium"),
-      ),
-      [target === null ? "Qualified" : `€${target / 1e6}M hits`]:
-        hits + "/" + group.length,
+      "official share %": Number(official.marketShare.toFixed(3)),
+      "official COR %": official.cumulativeCOR?.toFixed(2) ?? "-",
+      Qualified: hits + "/" + group.length,
       "win %": Math.round((1000 * hits) / group.length) / 10,
       "net losses": group.filter((r) => r.profit < 0).length,
       ["vs " + names[0]]:

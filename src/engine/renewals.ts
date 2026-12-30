@@ -87,7 +87,7 @@ function renew(g: Game, a: Person) {
   const { competitor, rival, tolerance } = market;
   if (a.owner > 0 && rival * tolerance < g.rivals[a.owner - 1][l])
     a.owner = competitor;
-  if (!x || g.suspended > g.day || excluded(x, l, a.segment)) {
+  if (!x || g.suspended > g.day || excluded(x, a)) {
     if (ours) {
       recordReview(
         g,

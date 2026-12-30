@@ -35,6 +35,8 @@ Open **Game settings → Field guide** to pause and look up a term, a KPI or a g
 
 Kit introduces each management screen on your first visit. Choose a step to highlight its controls or **×** to reclaim the workspace. Uncheck **Show Kit on first visits** in **Game settings** or **Kit replays** to stop automatic introductions. **Achievements** and **Leaderboards** are also in **Game settings**.
 
+Earn premiums every year and reach your market share target on the final day. The Founder needs 0.025% (1,050 active policies), the Challenger 1% (42,000) and the Guardian 1.5% (63,000). Keep cumulative COR below 100% at the finish, before reinsurance and investments. Check progress in **Game settings → Game details**.
+
 Once you [qualify](../README.md#ranked-challenges), your final **ethics + reputation** determine your rank. Add the two displayed ratings for a score out of 200. One extra point beats any profit advantage. If totals match, higher cumulative net profit wins, then the earlier finish locally or earlier submission globally. Global scores get a rank after replay.
 
 Open **Achievements** to see your milestones and choose a badge to learn how it works. Hard lessons, including first-year bankruptcy, are tracked separately and never count toward the 24 milestones. Achievements, first visits and your guide preference carry over to new companies in this browser. Clearing site data removes them. They have no effect on ranked scores.
@@ -121,6 +123,10 @@ If LexAid's claims and fees leave too little margin, you can grow through direct
 ### Set terms and prices
 
 **Products & pricing** offers car, motorbike/moped, bike/e-bike, travel, caravan/camper, home buildings, home contents and liability. Compare projected direct premium and renewals as you adjust the base price, cover and excess. Open **Performance & loyalty** to compare actual results.
+
+**Bike insurance** costs more for higher-value bikes. A new bike is twice as likely to be stolen in its first year. Its insured value falls by 10% of the purchase price per year down to 60%. Theft claims use the value at the start of the policy year, subject to recovery, cover, limit and excess.
+
+Fatbikes and e-cargo bikes bought for €4,000 or more have three times the usual theft risk. Fatbikes also have 50% more accidents. With the **Claims data mart**, investigate e-bikes or e-cargo bikes in the Data room. Research can unlock a separate exclusion for each high-risk group. Compare the premium you would give up with the claims you expect to avoid. Each exclusion applies at quote and renewal, leaving existing cover in place until then.
 
 The **Daily Paper** pauses play 30 days before a product’s first renewal month of the year. It shows how many policies are up for renewal that month and the first renewal date. Choose **Review** to check that product’s prices and coverage while time stays paused. Each policy keeps its current terms until it renews.
 

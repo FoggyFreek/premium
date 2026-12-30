@@ -34,6 +34,12 @@ test(
       ...report(g),
       premium: 20,
     }));
+    g.lineHistory = g.reports.map(({ premium }, i) => ({
+      year: i + 1,
+      premium,
+      costs: 0,
+      lines: g.lines,
+    }));
     g.policies = 10_000;
     await archive(g, [[0, { kind: "office", city: 0 }]]);
     const db = localScores(":memory:");

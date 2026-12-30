@@ -547,7 +547,7 @@ function play(job) {
             )
               decisions.costStudies++;
         }
-        research(g, has("furtherResearch"));
+        research(g, has("furtherResearch"), has("bikeExclusions"));
       }
       const early = job.earlyICT?.filter((id) => g.rd.done[id] === undefined);
       if (job.roadmap || early?.length) {
@@ -670,6 +670,7 @@ function play(job) {
     log?.closeDay();
     min = Math.min(min, ratio(g));
   }
+  const row = result(g);
   const {
     profit,
     underwriting,
@@ -684,7 +685,7 @@ function play(job) {
     policies,
     day,
     rep,
-  } = result(g);
+  } = row;
   const items = [...g.lineHistory, g.y]
     .slice(0, g.period + 1)
     .reduce((t, y) => {
@@ -749,7 +750,9 @@ function play(job) {
     costs,
     eligible,
     completed,
-    qualifyingBook: !rankedBusinessReason(years, policies, underwriting),
+    marketShare: row.marketShare,
+    cumulativeCOR: row.cumulativeCOR,
+    qualifyingBook: !rankedBusinessReason(row),
     premiumsEveryYear:
       g.reports.length === years && g.reports.every((r) => r.premium > 0),
     decisions: job.name ? { ...decisions, discoveries: g.insights } : undefined,
@@ -818,6 +821,7 @@ for (const challenge of challenges) {
       jobs.push({
         ...base,
         ...run,
+        cover: strategy.cover ?? base.cover,
         openingPair: strategy.openingPair,
         conduct: strategy.conduct,
         earlyICT: strategy.earlyICT,
@@ -856,6 +860,7 @@ for (const challenge of challenges) {
               ...(reviewExpansion ? ["reviewExpansion"] : []),
               ...(annualPricing ? ["annualPricing"] : []),
               ...(strategy.furtherResearch ? ["furtherResearch"] : []),
+              ...(strategy.bikeExclusions ? ["bikeExclusions"] : []),
               ...(!studies ? ["noStudies"] : []),
               "dev",
               "response",

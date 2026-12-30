@@ -1789,3 +1789,70 @@ Ran `npm run balance:3 -- --seeds 1` on seed 36489. Each pair used the same open
 | Market outlook | Engaged | €878,101.72 | €878,101.72 | €0 |
 
 All three checks pass for the market outlook pair on both versions. Idle lost its licence on day 340. Engaged qualified and beat Idle. The difference between opening strategies comes from product selection. The change within each Idle row comes from audit fines.
+
+## 0.101.0 — Bike value, theft and selective exclusions
+
+Bike premiums now reflect insured value. Bikes enter at age zero, one or two and lose 10% of their purchase price per year down to 60%. Theft starts from the value fixed at issue, with recovery, cover, limit and excess applied. Theft frequency doubles for a new bike and triples for a fatbike or an e-cargo bike originally priced at €4,000 or more. The factors multiply. One in four e-bikes is a fatbike, with 50% more accidents. Separate research discoveries let players exclude either group on new business and renewal. The specialist reach bonus and ranked rules are unchanged.
+
+### Founder opening pairs
+
+Ran `node scripts/bench.mjs --years 3 --seeds 1 --keep` on official seed 36489 only. Each run compared the same 28 opening pairs in Brennick under integrated management. Later products enter in catalogue order as licences become available. The control uses the new economics with `bikeExclusions: false` in [benchStrategies.mjs](../scripts/benchStrategies.mjs). With the option enabled, analysts review the previous complete half-year of e-bike and e-cargo results, research significant problems and adopt an unlocked exclusion when the editor forecasts higher contribution.
+
+| Company underwriting profit | 0.100.0 | 0.101.0 control | 0.101.0 with research |
+| --- | ---: | ---: | ---: |
+| Bike + Home buildings | €648,566 | €417,151 | €417,151 |
+| Bike + Travel | €256,822 | €66,932 | −€31,496 |
+| Bike + Caravan / camper | €21,949 | −€159,883 | −€218,834 |
+| Bike + Liability | €97,739 | −€183,636 | −€224,582 |
+| Car + Bike | €59,965 | −€36,205 | −€229,741 |
+| Bike + Home contents | −€155,509 | −€354,897 | −€297,019 |
+| Motorbike / moped + Bike | −€160,583 | −€180,366 | −€331,059 |
+| Median across Bike openings | €59,965 | −€159,883 | −€224,582 |
+| Qualifying Bike openings | 5/7 | 2/7 | 1/7 |
+| All qualifying openings | 6/28 | 3/28 | 2/28 |
+
+Travel + Home buildings scored 181 with €259,505 underwriting profit. Bike + Home buildings scored 175 and earned the most underwriting profit. Both opened more products during the run.
+
+Five Bike openings excluded fatbikes on day 238. Bike + Home buildings and Bike + Liability did not. No company adopted the e-cargo exclusion. Across the five adopters, the reported Bike loss ratio fell from 41.5% in the control to 38.7%. Earned Bike premium fell by €1.48M while reported losses fell by €1.05M. The smaller book gave up more premium than it saved in claims. Research costs, later launches and claim paths also changed. This single seed cannot isolate the effect of an exclusion on company profit.
+
+### Founder balance check
+
+Ran `npm run balance:3 -- --seeds 1` on seed 36489. Both companies opened Bike + Home buildings using the same market outlook strategy on both versions. Engaged later added Travel and then Caravan / camper in 0.100.0 or Car in 0.101.0. All three rules passed on both versions.
+
+| Company | Net 0.100.0 | Net 0.101.0 | Change |
+| --- | ---: | ---: | ---: |
+| Idle | €64,248.90 | −€61,849.00 | −€126,097.90 |
+| Engaged | €878,101.72 | €1,250,348.65 | +€372,246.93 |
+
+## 0.102.0 — Final market share and cumulative COR
+
+The CEO requires at least 1% market share at the end of year seven. The Tycoon requires at least 1.5% at the end of year fifteen. Both require cumulative COR strictly below 100%, using earned premium, incurred claims and operating expenses before reinsurance and investments. Profit still breaks ties on the board. The Founder, the seeds, the annual premium requirement and the simulation economics are unchanged.
+
+Run `npm run balance:7` and `npm run balance:15` on each version. The 12 seeds per term match. All three checks passed on both new batches. Idle won zero times. The old benchmark used profit goals in addition to the earlier ranking rules.
+
+| Engaged strategy | Old benchmark wins | New ranked wins | Mean net change vs 0.101.0 |
+| --- | ---: | ---: | ---: |
+| 7 years, same decisions | 9/12 | 9/12 | €0.00 |
+| 15 years, new full-cover strategy | 10/12 | 7/12 | −€31.72M |
+
+The old 15-year strategy never reached 63,000 policies. The new lean pair starts with 100% cover and holds opening prices. The difference in profit reflects the change in strategy. On the same new decisions, 5 of 12 would have met the earlier benchmark. The lean bot lost its licence on seed 501.
+
+The full benchmarks use editor modules for HQ and expansion and include a full-cover strategy with targeted campaigns. Run `node scripts/bench.mjs --years 7 --only "Full cover" --seeds 1 --keep` and repeat with `--years 15` for the official seeds.
+
+| Full cover | Active policies | Final share | Cumulative COR | Score |
+| --- | ---: | ---: | ---: | ---: |
+| 7 years, seed 91 | 60,734 | 1.446% | 85.32% | 186/200 |
+| 15 years, seed 501 | 68,101 | 1.621% | 83.21% | 190/200 |
+
+## 0.103.0 — One qualification rule for every ranked term
+
+The Founder now requires cumulative COR below 100% and final market share of at least 0.025% (1,050 active policies). The former 501-policy exception for underwriting profit above €750,000 is removed. Every term still requires earned premiums each year. The CEO and Tycoon thresholds, score order, seeds and simulation economics are unchanged.
+
+Run `npm run balance:3 -- --save` on 0.102.0 and `npm run balance:3` on 0.103.0. All three checks passed. Profit matched to the cent on all 12 paired seeds for both strategies.
+
+| Strategy | Qualified 0.102.0 | Qualified 0.103.0 | Official seed 36489 |
+| --- | ---: | ---: | --- |
+| Idle | 0/12 | 0/12 | Did not finish |
+| Engaged | 6/12 | 7/12 | 93.54% cumulative COR, 0.839% final share, 35,232 policies |
+
+On seed 1401217632, Engaged qualified with a 99.93% cumulative gross COR despite an underwriting loss of €10,222.61 after other costs.

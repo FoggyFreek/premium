@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type Ref } from "react";
 import { Toolbar, ToolbarButton } from "../components/Toolbar";
+import { ShareBar } from "../components/Metrics";
+import { DisasterArrival } from "../components/ImpactReview";
 import { Ellipsis, LockKeyhole, Map as MapIcon, X } from "lucide-react";
 import { usePhone } from "../components/usePhone";
 import { weatherForecast } from "../engine/weather";
@@ -7,9 +9,38 @@ import { useGame, screen, go, plannedWorkforce } from "../stores/game";
 import { Screen, screenNames, type ScreenId } from "../lib/screens";
 import { panels } from "./panels";
 import type { NavigationStatus } from "./navigationStatus";
+import { pct } from "../lib/format";
 import { translator } from "../lib/i18n";
 
 const tr = translator("app");
+
+function Workload({
+  teams,
+}: {
+  teams: NonNullable<NavigationStatus["workload"]>;
+}) {
+  return (
+    <div className="navWorkload">
+      <div>
+        <strong>{tr("Workforce")}</strong>
+        <small>{tr("Workload")}</small>
+      </div>
+      {teams.map(({ name, load, high }) => (
+        <div key={name} className={high ? "bad" : undefined}>
+          <span>{name}</span>
+          {load === null ? (
+            <em>{tr("Maintenance")}</em>
+          ) : (
+            <>
+              <ShareBar share={load} />
+              <strong>{pct(100 * load)}</strong>
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const navigationOrder = [
   Screen.DataRoom,
@@ -89,9 +120,10 @@ export function Sidebar({ actionSlot }: { actionSlot: Ref<HTMLDivElement> }) {
   function destination(id: ScreenId, short = false) {
     const Icon = id === Screen.Country ? MapIcon : panels[id].icon;
     const name = screenNames[id];
-    const count = statuses.get(id)?.count ?? 0;
+    const { count = 0, workload } = statuses.get(id) ?? {};
     const warnings = visible.get(id);
     const locked = id !== Screen.Country && g.office === -1;
+    const showWorkload = !locked && (!compact || short) && !!workload?.length;
     return (
       <div className="navItem" key={id}>
         <ToolbarButton
@@ -100,6 +132,7 @@ export function Sidebar({ actionSlot }: { actionSlot: Ref<HTMLDivElement> }) {
           label={tr(name)}
           caption={tr(short ? shortcuts.get(id) : name)}
           hint={!compact && locked && <em>{tr("Open an office to unlock")}</em>}
+          aria-describedby={showWorkload ? "workforcePreview" : undefined}
           aria-description={
             locked
               ? tr("Open an office to unlock")
@@ -141,10 +174,18 @@ export function Sidebar({ actionSlot }: { actionSlot: Ref<HTMLDivElement> }) {
             !!count && <b>{count}</b>
           )}
         </ToolbarButton>
-        {warnings && (
-          <div className="navWarnings">
-            {!compact && <strong>{tr(name)}</strong>}
-            {warnings.map(([key, message]) => (
+        {id === Screen.Claims && (!compact || short) && <DisasterArrival />}
+        {(showWorkload || warnings) && (
+          <div
+            className="navWarnings"
+            id={showWorkload ? "workforcePreview" : undefined}
+          >
+            {showWorkload ? (
+              <Workload teams={workload} />
+            ) : (
+              !compact && <strong>{tr(name)}</strong>
+            )}
+            {warnings?.map(([key, message]) => (
               <div className="navWarningRow" key={key}>
                 {message}
                 <button

@@ -111,7 +111,7 @@
           "sev": 2
         },
         {
-          "name": "Cargo bike",
+          "name": "E-cargo bike",
           "share": 0.15,
           "freq": 1.05,
           "sev": 1.55
@@ -402,7 +402,7 @@
       "segments": [
         "E-bike",
         "Speed pedelec",
-        "Cargo bike"
+        "E-cargo bike"
       ],
       "peril": "Theft",
       "freq": 0.85,
@@ -1065,6 +1065,36 @@
       "sev": 1,
       "demand": 0.97,
       "cost": 0
+    },
+    {
+      "id": "bike-fatbike",
+      "line": 2,
+      "kind": "Exclusion",
+      "name": "Exclude fatbikes",
+      "info": "Decline fatbikes at quote and renewal. Other e-bikes stay eligible. Fatbikes have higher theft and accident rates.",
+      "segments": ["E-bike"],
+      "subset": "Fatbikes",
+      "peril": "",
+      "exclude": true,
+      "freq": 1,
+      "sev": 1,
+      "demand": 1,
+      "cost": 0
+    },
+    {
+      "id": "bike-cargo",
+      "line": 2,
+      "kind": "Exclusion",
+      "name": "Exclude e-cargo bikes from €4,000",
+      "info": "Decline electric cargo bikes bought for €4,000 or more at quote and renewal. These bikes are stolen more often.",
+      "segments": ["E-cargo bike"],
+      "subset": "E-cargo bikes ≥ €4,000",
+      "peril": "",
+      "exclude": true,
+      "freq": 1,
+      "sev": 1,
+      "demand": 1,
+      "cost": 0
     }
   ],
   "trends": [
@@ -1075,7 +1105,7 @@
       "segment": "E-bike",
       "peril": "Theft",
       "factor": 2.8,
-      "sev": 1.35
+      "sev": 1
     },
     {
       "title": "Speed pedelec crashes",
@@ -1090,10 +1120,10 @@
       "title": "Cargo bike thefts",
       "news": "Thieves target family cargo bikes outside schools", "signal": "Cargo bike thefts",
       "line": 2,
-      "segment": "Cargo bike",
+      "segment": "E-cargo bike",
       "peril": "Theft",
       "factor": 2.6,
-      "sev": 1.2
+      "sev": 1
     },
     {
       "title": "Keyless SUV theft",

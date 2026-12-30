@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   capitalRequirements,
   create,
+  cumulativeCombined,
   standard,
   incurred,
   unearnedPremium,
@@ -10,6 +11,7 @@ import {
   type Game,
 } from "../src/engine/model";
 import { act } from "../src/engine/actions";
+import { closeAccounts } from "../src/engine/accounts";
 import { report, tick } from "../src/engine/tick";
 import { statement, technicalAccount, type Row } from "../src/engine/statement";
 
@@ -133,6 +135,38 @@ test("the technical account runs from written premium to net profit", () => {
     close(a.profit, reports[i].profit, "reported profit");
   }
 });
+test("cumulative COR weights each year by earned premium and counts a partial final year once", () => {
+  const g = create(36489);
+  assert.equal(cumulativeCombined(g), null);
+  Object.assign(g.y, {
+    premium: 1000,
+    claims: 800,
+    reserveChange: 100,
+    costs: 400,
+    items: { rent: 200, xlPremium: 250, stopRecovery: -100, trading: 50 },
+    investments: 300,
+  });
+  assert.equal(cumulativeCombined(g), 110);
+  g.day = 365;
+  closeAccounts(g, 364);
+  assert.equal(cumulativeCombined(g), 110);
+  Object.assign(g.y, {
+    premium: 3000,
+    claims: 2000,
+    reserveChange: -100,
+    costs: 500,
+    items: { rent: 500, stopPremium: 100, xlRecovery: -120, shortBorrow: 20 },
+    investments: -500,
+  });
+  assert.equal(cumulativeCombined(g, 1), 110);
+  assert.equal(cumulativeCombined(g), 87.5);
+  g.day = 500;
+  g.ending = "Licence revoked";
+  closeAccounts(g, 134);
+  assert.equal(g.reports.length, 2);
+  assert.equal(cumulativeCombined(g), 87.5);
+});
+
 test("investment fees and reinsurance stay out of operating costs", () => {
   const g = company();
   advance(g, 100);
