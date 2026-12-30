@@ -150,19 +150,8 @@ export function TechnicalAccount({
             },
             {
               sign: "=",
-              label: "Underwriting result before interest",
-              value: a.beforeInterest,
-            },
-            {
-              sign: "+",
-              label: "Interest on technical provisions",
-              value: a.interest,
-              help: "The share of your investment result earned on money held for unearned premium and open claims. It can be negative.",
-            },
-            {
-              sign: "=",
-              label: "Underwriting result after interest",
-              value: a.interest === undefined ? undefined : a.afterInterest,
+              label: "Underwriting result before reinsurance",
+              value: a.beforeReinsurance,
             },
             {
               sign: "−",
@@ -177,11 +166,8 @@ export function TechnicalAccount({
             },
             {
               sign: "+",
-              label:
-                a.interest === undefined
-                  ? "Investment result"
-                  : "Other investment result",
-              value: a.otherInvestments,
+              label: "Investment result",
+              value: a.investments,
               help: "After trading and borrowing fees.",
             },
             { sign: "=", label: "Net result", value: a.profit },

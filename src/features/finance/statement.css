@@ -119,11 +119,6 @@
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
-.statement tr.minor th,
-.statement tr.minor td {
-  font-weight: 400;
-  color: #c3cede;
-}
 .statement tfoot tr {
   background: #122035;
   font-size: 15px;

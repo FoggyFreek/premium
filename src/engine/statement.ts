@@ -244,26 +244,12 @@ export function technicalAccount(g: Game, reports: Report[], index: number) {
     reinsurance,
     investing,
   } = splitCosts(r.costs, items);
-  const investments = r.investments - investing;
   const opening = index ? reports[index - 1].unearned : 0;
   const unearnedChange =
     r.unearned === undefined || opening === undefined
       ? undefined
       : r.unearned - opening;
-  // Every reserve movement goes through incurred claims.
-  const claimReserve = reports
-    .slice(0, index + 1)
-    .reduce((s, x) => s + x.claims - x.paid, 0);
-  // Assets back the provisions first. The rest of the return is the company's own.
-  const provisions =
-    r.unearned === undefined ? undefined : r.unearned + claimReserve;
-  const interest =
-    provisions === undefined
-      ? undefined
-      : investments *
-        (r.capital > provisions ? Math.max(0, provisions) / r.capital : 1);
-  const beforeInterest = r.premium - r.claims - costs;
-  const afterInterest = beforeInterest + (interest ?? 0);
+  const beforeReinsurance = r.premium - r.claims - costs;
   return {
     written:
       unearnedChange === undefined ? undefined : r.premium + unearnedChange,
@@ -273,12 +259,10 @@ export function technicalAccount(g: Game, reports: Report[], index: number) {
     reserveChange: r.claims - r.paid,
     incurred: r.claims,
     costs,
-    beforeInterest,
-    interest,
-    afterInterest,
+    beforeReinsurance,
     reinsurance,
-    afterReinsurance: afterInterest - reinsurance,
-    otherInvestments: investments - (interest ?? 0),
+    afterReinsurance: beforeReinsurance - reinsurance,
+    investments: r.investments - investing,
     combined: underwritingRatio(r.premium, r.claims, costs),
     profit: r.profit,
   };

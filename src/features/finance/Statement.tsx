@@ -83,18 +83,15 @@ export function Statement({ focus }: { focus?: Section }) {
   const investing = s.investing.map((r) => ({ ...r, value: -r.value }));
   const investments: Row = {
     key: "investments",
-    label:
-      a?.interest === undefined
-        ? "Investment result"
-        : "Other investment result",
-    value: a?.otherInvestments ?? 0,
+    label: "Investment result",
+    value: a?.investments ?? 0,
     children: investing.length
       ? [
           {
             key: "investments.gross",
             label: "Result before fees",
             value:
-              (a?.otherInvestments ?? 0) -
+              (a?.investments ?? 0) -
               investing.reduce((sum, r) => sum + r.value, 0),
           },
           ...investing,
@@ -187,7 +184,7 @@ export function Statement({ focus }: { focus?: Section }) {
         index={index}
         select={(i) => setYear(periods[i]?.year ?? 0)}
         period={labels[index]}
-        label={tr("Underwriting result before interest")}
+        label={tr("Underwriting result before reinsurance")}
         result={underwriting}
       >
         <div>
@@ -241,22 +238,10 @@ export function Statement({ focus }: { focus?: Section }) {
             {sections.map((r, i) => render(r, 0, ["", "− ", "− "][i]))}
           </tbody>
           <tbody>
-            {total("Underwriting result before interest", underwriting)}
+            {total("Underwriting result before reinsurance", underwriting)}
           </tbody>
           {a && (
             <>
-              {a.interest !== undefined && (
-                <tbody>
-                  <tr className="minor">
-                    <th scope="row">
-                      {tr("+ Interest on technical provisions")}
-                    </th>
-                    <td>{money(a.interest)}</td>
-                    <td>{share(a.interest)}</td>
-                  </tr>
-                  {total("Underwriting result after interest", a.afterInterest)}
-                </tbody>
-              )}
               <tbody>
                 {render(reinsurance, 0, "− ")}
                 {total(

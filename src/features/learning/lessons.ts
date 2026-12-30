@@ -270,7 +270,7 @@ export const lessons: Record<Topic, Lesson> = {
       ],
       [
         "Check for profit",
-        "Below 100% means an underwriting profit before interest and reinsurance. The cumulative result after reinsurance helps fund regional offices. Investment gains do not count there.",
+        "Below 100% means an underwriting profit before reinsurance. The cumulative result after reinsurance helps fund regional offices. Investment gains do not count there.",
       ],
     ],
     next: "invest",

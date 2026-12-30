@@ -124,9 +124,12 @@ test("the technical account runs from written premium to net profit", () => {
   for (const [i, a] of [first, second].entries()) {
     close(a.written! - a.unearnedChange!, a.earned, "earned");
     close(a.paid + a.reserveChange, a.incurred, "incurred");
-    close(a.earned - a.incurred - a.costs, a.beforeInterest, "before interest");
-    close(a.beforeInterest + a.interest!, a.afterInterest, "after interest");
-    close(a.afterReinsurance + a.otherInvestments, a.profit, "profit");
+    close(
+      a.earned - a.incurred - a.costs,
+      a.beforeReinsurance,
+      "before reinsurance",
+    );
+    close(a.afterReinsurance + a.investments, a.profit, "profit");
     close(a.profit, reports[i].profit, "reported profit");
   }
 });
@@ -147,25 +150,19 @@ test("investment fees and reinsurance stay out of operating costs", () => {
   close(a.costs, base.costs, "operating costs");
   close(a.combined!, base.combined!, "combined ratio");
   close(a.reinsurance - base.reinsurance, 500, "reinsurance");
-  close(
-    a.interest! + a.otherInvestments - base.interest! - base.otherInvestments,
-    1000,
-    "investment result after fees",
-  );
+  close(a.investments - base.investments, 1000, "investment result after fees");
   const s = statement(g);
   reconciles(s);
   close(s.totals.costs, a.costs, "statement costs");
   close(sum(s.investing), 300, "fees");
 });
-test("years closed without unearned premium leave out the figures that need it", () => {
+test("years closed without unearned premium leave out written premium", () => {
   const g = company();
   advance(g, 400);
   delete g.reports[0].unearned;
   const reports = [...g.reports, report(g)];
   const [old, live] = reports.map((_, i) => technicalAccount(g, reports, i));
   assert.equal(old.written, undefined);
-  assert.equal(old.interest, undefined);
-  close(old.afterReinsurance + old.otherInvestments, old.profit, "old profit");
+  close(old.afterReinsurance + old.investments, old.profit, "old profit");
   assert.equal(live.written, undefined);
-  assert.notEqual(live.interest, undefined);
 });

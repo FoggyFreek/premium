@@ -120,11 +120,9 @@ const technicalExample = () =>
       ["", "Earned premium", 1000],
       ["− ", "Incurred claims", 600],
       ["− ", "Operating costs", 250],
-      ["= ", "Underwriting result before interest", 150],
-      ["+ ", "Interest on technical provisions", 20],
-      ["= ", "Underwriting result after interest", 170],
+      ["= ", "Underwriting result before reinsurance", 150],
       ["− ", "Reinsurance costs", 50],
-      ["= ", "Underwriting result after reinsurance", 120],
+      ["= ", "Underwriting result after reinsurance", 100],
     ] as const
   ).reduce<string[][]>(
     (rows, [sign, label, amount]) => [
@@ -143,7 +141,7 @@ export const kpis: GuideEntry[] = [
       "The combined operating ratio shows how much of each euro of earned premium goes to claims and operating costs.",
     formula: "(Incurred claims + operating costs) ÷ earned premium × 100",
     inGame:
-      "Below 100% you make an underwriting profit before interest. Above 100% you lose money on insurance. The Data room uses reported claims and all company costs, including reinsurance, so its ratio can differ. A dash means you have no earned premium yet.",
+      "Below 100% you make an underwriting profit before reinsurance. Above 100% you lose money on insurance. The Data room uses reported claims and all company costs, including reinsurance, so its ratio can differ. A dash means you have no earned premium yet.",
     inPractice:
       "Insurers distinguish a gross and a net combined ratio. PREMIUM shows the gross ratio, before reinsurance. The net ratio uses premium, claims and costs after reinsurance.",
     related: ["Loss ratio", "Expense ratio", "Underwriting result"],
@@ -197,29 +195,28 @@ export const kpis: GuideEntry[] = [
     screen: "Financial statement",
     source: "ratios",
     meaning:
-      "The profit or loss from providing insurance. The technical account builds it up in steps, so you can see the effect of interest and reinsurance.",
+      "The profit or loss from providing insurance. The technical account builds it up in steps, so you can see the effect of reinsurance.",
     formula: "Earned premium − incurred claims − operating costs",
     table: technicalExample,
     inGame:
-      "The formula gives the result before interest. Annual reports show every step. Regional offices require enough cumulative result after reinsurance and trading fees, without interest or investment gains. Earlier losses count against you.",
+      "The formula gives the result before reinsurance. Annual reports show every step. Regional offices require enough cumulative result after reinsurance and trading fees, without investment gains. Earlier losses count against you.",
     inPractice:
-      "This is the traditional Dutch layout. Insurers that report under IFRS 17 publish an insurance service result, which is built up differently.",
+      "Dutch insurers traditionally count part of their investment result here too. PREMIUM keeps it separate. IFRS 17 reports use an insurance service result, which is built up differently.",
     related: [
       "Combined ratio (COR)",
-      "Interest on technical provisions",
       "Reinsurance costs",
       "Net profit",
       "Regional offices",
     ],
     keywords:
-      "technisch resultaat voor rente na rente na herverzekering technical result technical account technische rekening underwriting profit underwriting loss verzekeringstechnische winst verzekeringstechnisch verlies",
+      "technisch resultaat voor herverzekering na herverzekering technical result technical account technische rekening underwriting profit underwriting loss verzekeringstechnische winst verzekeringstechnisch verlies",
   },
   {
     title: "Net profit",
     screen: "Financial statement",
     meaning:
       "What the company earned or lost across insurance and investments together.",
-    formula: "Underwriting result after reinsurance + other investment result",
+    formula: "Underwriting result after reinsurance + investment result",
     inGame:
       "Investment gains can hide an underwriting loss. Cumulative net profit includes all closed years and the current year so far. The initial headquarters purchase reduces cash outside this calculation.",
     inPractice:
@@ -780,19 +777,6 @@ export const terms: GuideEntry[] = [
       "unearned premium reserve UPR premiereserve voorziening niet-verdiende premie",
   },
   {
-    title: "Interest on technical provisions",
-    screen: "Annual reports",
-    meaning:
-      "Investment income on the money an insurer holds for unearned premium and open claims. Together these are the technical provisions.",
-    formula: "Investment result × technical provisions ÷ capital",
-    inGame:
-      "The annual report uses closing balances and never assigns more than the full investment result. Falling prices make the amount negative. The remainder appears as other investment result.",
-    inPractice:
-      "Insurers each use their own allocation method. Customers pay premium before claims arise, so an insurer can invest the money in the meantime.",
-    related: ["Underwriting result", "Unearned premium", "Claim reserve"],
-    keywords: "technische rente toegerekende beleggingsopbrengst float",
-  },
-  {
     title: "Reinsurance costs",
     screen: "Financial statement",
     source: "insurance",
@@ -802,7 +786,7 @@ export const terms: GuideEntry[] = [
     inGame:
       "Most years you pay more than you recover. After a severe event the balance can turn negative and lift your result.",
     inPractice:
-      "Insurers also deduct commission received from reinsurers and may count lost interest on ceded premium.",
+      "Insurers also deduct the commission they receive from reinsurers.",
     related: ["Reinsurance", "Recovery", "Underwriting result"],
     keywords:
       "herverzekeringssaldo resultaat herverzekering reinsurance result",
