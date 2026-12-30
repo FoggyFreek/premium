@@ -475,6 +475,67 @@ test(
   },
 );
 
+test(
+  "local startup resumes interrupted score migrations and rebuilds the board index",
+  { skip: !sqlite },
+  async (t) => {
+    const folder = mkdtempSync(join(tmpdir(), "scores-"));
+    t.after(() => rmSync(folder, { recursive: true }));
+    for (const count of [1, 2, 3, 4]) {
+      const path = join(folder, count + ".sqlite");
+      const old = new sqlite.DatabaseSync(path);
+      old.exec(readFileSync("migrations/0001_scores.sql", "utf8"));
+      old.exec(
+        "INSERT INTO scores(id, version, years, nickname, company, cents) VALUES('a','0.1.0',3,'Sam','Atlas',5)",
+      );
+      const additions = ["0002_runs.sql", "0003_conduct.sql"].flatMap(
+        (file) =>
+          readFileSync("migrations/" + file, "utf8").match(
+            /^ALTER TABLE .+;/gm,
+          ) ?? [],
+      );
+      old.exec(additions.slice(0, count).join("\n"));
+      old.exec("PRAGMA user_version = " + (count < 2 ? 1 : 2));
+      if (count >= 3) old.exec("UPDATE scores SET ethics = 83");
+      old.close();
+
+      localScores(path).close();
+      localScores(path).close();
+      const db = new sqlite.DatabaseSync(path);
+      try {
+        const row = db
+          .prepare("SELECT cents, checked, run, ethics, reputation FROM scores")
+          .get();
+        assert.deepEqual(
+          { ...row },
+          {
+            cents: 5,
+            checked: 0,
+            run: null,
+            ethics: count >= 3 ? 83 : null,
+            reputation: null,
+          },
+        );
+        assert.match(
+          String(
+            db
+              .prepare(
+                "SELECT sql FROM sqlite_master WHERE name='scores_board'",
+              )
+              .get()?.sql,
+          ),
+          /ethics \+ reputation/,
+        );
+        assert.ok(
+          Number(db.prepare("PRAGMA user_version").get()?.user_version) >= 3,
+        );
+      } finally {
+        db.close();
+      }
+    }
+  },
+);
+
 test("the release check bypasses storage and caches", async () => {
   const response = await onRequest({
     request: new Request("https://example.org/api/scores?release"),
