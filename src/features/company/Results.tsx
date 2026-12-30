@@ -213,6 +213,15 @@ export function Results({ history }: { history: boolean }) {
               ? "Open a completed, failed or retired company on this device to inspect its final state."
               : "Global shows shared results. Local shows qualifying finishes on this device. Within each term and version, the highest sum of ethics and reputation wins. Net profit breaks ties.",
           )}
+          {!history && version === balance.version && (
+            <>
+              <br />
+              <br />
+              {tr("Seed")} {rankedSeed(years)}
+              <br />
+              <RankedGoal years={years} />
+            </>
+          )}
         </Help>
       </h2>
       {!history && (
@@ -254,17 +263,6 @@ export function Results({ history }: { history: boolean }) {
             ))}
           </select>
         </div>
-      )}
-      {!history && version === balance.version && (
-        <p className="boardTarget">
-          <strong>{tr("Ranked score = ethics + reputation")}</strong>
-          <span>
-            {tr("Seed")} {rankedSeed(years)}
-          </span>
-          <span>
-            <RankedGoal years={years} />
-          </span>
-        </p>
       )}
       {global ? (
         <GlobalBoard
