@@ -34,6 +34,7 @@ import { createRegulation } from "./regulation";
 import { createReinsurance, type Election } from "./reinsurance";
 import { republic, siteOf } from "./republic";
 import { createTrends, segmentOf } from "./risk";
+import { bikeDetails } from "./bikes";
 import { createStudies } from "./studies";
 import { createSystems } from "./systems";
 import { background, desk } from "./underwriting";
@@ -135,11 +136,13 @@ export function people(seed: number, p: Params) {
       claims: 0,
       frauds: 0,
     };
-  }).map((a) =>
-    Object.assign(a, background(seed, a.id, a.care), {
-      segment: segmentOf(seed, a.id, a.line),
-    }),
-  );
+  }).map((a) => {
+    const segment = segmentOf(seed, a.id, a.line);
+    return Object.assign(a, background(seed, a.id, a.care), {
+      segment,
+      bike: a.line === 2 ? bikeDetails(seed, a.id, segment) : undefined,
+    });
+  });
 }
 
 export type Person = ReturnType<typeof people>[number];
@@ -215,6 +218,8 @@ export type Report = {
   step: number;
   complaints: number;
   capital: number;
+  // Closing unearned premium. Missing from years closed before it was recorded.
+  unearned?: number;
   ending: string;
 };
 export type Card = {

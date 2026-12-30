@@ -44,14 +44,18 @@ test("the atlas selects a province only on a land click, including after panning
   }
   clickLand(620, 440);
   assert.equal(selection(), "Aurel District");
-  clickLand(1100, 600);
+  clickLand(940, 235);
   assert.equal(
     selection(),
     "Aurel District",
-    "offshore clicks leave the panel alone",
+    "the map opens fully zoomed out, leaving this point offshore",
   );
 
-  // At the starting zoom, pull Brennick (842, 235) clear of the right panel.
+  // At 1x, pull Brennick (842, 235) clear of the right panel.
+  fireEvent.click(ui.getByTitle("Zoom in"));
+  clickLand(940, 235);
+  assert.equal(selection(), "Brennick");
+  clickLand(620, 440);
   fireEvent.pointerDown(terrain, pointer(700, 400));
   fireEvent.pointerMove(terrain, { ...pointer(400, 400), buttons: 1 });
   fireEvent.pointerUp(terrain, pointer(400, 400));
@@ -62,10 +66,8 @@ test("the atlas selects a province only on a land click, including after panning
   clickLand(620, 440);
   assert.equal(selection(), "Aurel District", "fit resets the horizontal pan");
 
-  // One extra zoom step moves the east coast inward. Further clicks stop there.
-  fireEvent.click(ui.getByTitle("Zoom out"));
   clickLand(940, 235);
-  assert.equal(selection(), "Aurel District", "the old coast is now offshore");
+  assert.equal(selection(), "Aurel District", "fit returns to the widest view");
   fireEvent.click(ui.getByTitle("Zoom out"));
   clickLand(862, 273);
   assert.equal(selection(), "Brennick", "the wider view is capped");
@@ -91,6 +93,7 @@ test("the atlas selects a province only on a land click, including after panning
   fireEvent.click(town);
   assert.equal(selection(), town.getAttribute("aria-label"));
 
+  fireEvent.click(ui.getByTitle("Zoom in"));
   fireEvent.click(ui.getByTitle("Zoom in"));
   fireEvent.pointerDown(terrain, pointer(400, 200));
   fireEvent.pointerMove(terrain, { ...pointer(700, 200), buttons: 1 });

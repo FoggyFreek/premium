@@ -270,7 +270,7 @@ export const lessons: Record<Topic, Lesson> = {
       ],
       [
         "Check for profit",
-        "Below 100% means an underwriting profit. Cumulative underwriting profit helps fund regional offices. Investment gains count toward net profit only.",
+        "Below 100% means an underwriting profit before reinsurance. The cumulative result after reinsurance helps fund regional offices. Investment gains do not count there.",
       ],
     ],
     next: "invest",
@@ -305,7 +305,7 @@ export const lessons: Record<Topic, Lesson> = {
     steps: [
       [
         "Check required capital",
-        "Look at premium reserves, outstanding claims and investment charges.",
+        "Look at the premium requirement, outstanding claims and investment charges.",
       ],
       [
         "Check A after three months",

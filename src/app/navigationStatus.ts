@@ -13,7 +13,9 @@ import { needsRenewal, renewalReminderDay } from "../engine/reinsurance";
 import {
   dataDown,
   developmentBlock,
+  ictTeam,
   intakeDown,
+  onMaintenance,
   outageTitle,
 } from "../engine/systems";
 import {
@@ -32,16 +34,27 @@ const tr = translator("app");
 
 // Keep warning IDs independent of translated text and changing queue sizes.
 type Warnings = Record<string, string>;
-export type NavigationStatus = { count?: number; warnings?: Warnings };
+export type NavigationStatus = {
+  count?: number;
+  warnings?: Warnings;
+  workload?: { name: string; load: number | null; high: boolean }[];
+};
 
 export function workforceStatus(g: Game): NavigationStatus {
   const warnings: Warnings = {};
+  const workload = [];
   const busy = [],
     sick = [];
   for (const [i, team] of g.teams.entries()) {
     if (!team.count) continue;
     const name = tr(i === consultantTeam ? "Investment team" : world.teams[i]);
-    if (team.load > g.p.load) busy.push(name);
+    const high = team.load > g.p.load;
+    workload.push({
+      name,
+      load: i === ictTeam && onMaintenance(g) ? null : team.load,
+      high,
+    });
+    if (high) busy.push(name);
     if (team.sick > 0.1) sick.push(name);
   }
   if (busy.length)
@@ -54,7 +67,7 @@ export function workforceStatus(g: Game): NavigationStatus {
       "Customer service unstaffed, {0} complaints",
       grouped(complaints.unstaffed),
     );
-  return { warnings };
+  return { warnings, workload };
 }
 
 export function claimsStatus(g: Game): NavigationStatus {

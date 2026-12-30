@@ -1,4 +1,5 @@
 import { studyLeads } from "../src/engine/analystAdvice";
+import { complaintFinding } from "../src/engine/audit";
 import {
   blank,
   partnerPolicies,
@@ -9,6 +10,7 @@ import { LOCAL_PRICING, REGIONAL_PRICING } from "../src/engine/risk";
 import { researchOptions, researchOrder } from "../src/engine/studies";
 import { initiatives } from "../src/engine/initiatives";
 import { economicYear } from "../src/engine/economy";
+import { rateForecast } from "../src/engine/marketOutlook";
 import {
   balance,
   capital,
@@ -45,6 +47,7 @@ import { officePreview } from "../src/engine/offices";
 import { branchOutlook } from "../src/engine/review";
 import { dataDown, studySlots } from "../src/engine/systems";
 import { opportunity } from "../src/engine/underwriting";
+import { openingSchedule } from "../src/features/products/openingSchedule";
 
 type Send = (action: Action) => void;
 type Line = Research["lines"][number];
@@ -87,6 +90,51 @@ export function historyFour(g: Game) {
     .slice(0, 4)
     .map((r) => r.line)
     .join("");
+}
+
+// Compare the editor's market-price drafts again whenever a licence opens.
+// Assume rates move gradually, so the average quote sees half the forecast
+// change. Use the same horizon and whole percentages as the Market cycle panel.
+export function launchOutlook(g: Game, cover: number) {
+  const days = Math.min(365, g.p.years * 365 - g.day);
+  return g.products
+    .flatMap((product, line) => {
+      if (product) return [];
+      const draft = { ...openingSchedule(g, line), cover };
+      const forecast = opportunity(g, line, draft);
+      const contribution = Math.round(forecast.contribution);
+      const premium = Math.round(forecast.expectedPremium);
+      const now = rateForecast(g, line, 0).level;
+      const change =
+        days < 30
+          ? 0
+          : Math.round(100 * (rateForecast(g, line, days).level / now - 1));
+      const score = Math.round(contribution + (premium * change) / 200);
+      return [{ line, base: draft.base, contribution, premium, change, score }];
+    })
+    .sort((a, b) => b.score - a.score || a.line - b.line);
+}
+
+// Start year two only with a clear regulator record. A warning ends the
+// illegal practice permanently. Allow less room for complaints after that.
+export function manageConduct(
+  g: Game,
+  practice: "mislead" | "deny",
+  send: Send,
+) {
+  if (g.step === 0) {
+    if (g.day === 365) {
+      send({ kind: "rule", key: practice, value: 1 });
+      send({ kind: "rule", key: "hide", value: 1 });
+    }
+    return;
+  }
+  if (g.rules[practice]) send({ kind: "rule", key: practice, value: 0 });
+  if (g.rules.hide) {
+    const { count, threshold } = complaintFinding(g);
+    if (g.step >= 2 || count * 2 >= threshold)
+      send({ kind: "rule", key: "hide", value: 0 });
+  }
 }
 
 // Review one investment at a time. Keep a capital cushion and allow

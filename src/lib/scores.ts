@@ -12,10 +12,13 @@ export function submission(r: Result, nickname: string, run: string) {
     day: r.day,
     eligible: r.eligible,
     policies: r.policies,
+    cumulativeCOR: r.cumulativeCOR,
     premium: r.premium,
     claims: r.claims,
     costs: r.costs,
     investments: r.investments,
+    ethics: Math.round(r.ethics),
+    reputation: Math.round(r.rep),
     run,
   };
 }
@@ -23,6 +26,8 @@ export function submission(r: Result, nickname: string, run: string) {
 export type Submission = ReturnType<typeof submission>;
 export type Score = Pick<Submission, "id" | "nickname" | "company"> & {
   cents: number;
+  ethics: number | null;
+  reputation: number | null;
   // 1 once a replay of the decisions has produced this score.
   checked: number;
 };

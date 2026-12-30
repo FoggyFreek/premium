@@ -13,6 +13,8 @@
   "Below 1,000 active policies, underwriting profit must exceed €750,000": "Bij minder dan 1.000 actieve polissen moet de verzekeringstechnische winst hoger zijn dan €750.000",
   "Other ruleset": "Andere spelregels",
   "Earn premiums every year": "Verdien elk jaar premie",
+  "Market share below target at finish": "Marktaandeel bij afloop onder het doel",
+  "Cumulative COR must be below 100%": "De cumulatieve COR moet onder 100% liggen",
   "No active policies at finish": "Geen lopende polissen aan het einde",
   "Fewer than 10,000 active policies at finish": "Minder dan 10.000 actieve polissen aan het einde",
   "No underwriting profit before investment returns": "Geen verzekeringstechnische winst vóór beleggingsresultaat",

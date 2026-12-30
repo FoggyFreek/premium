@@ -3,10 +3,20 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import ts from "typescript";
 import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { challenges } from "../src/config/challenges";
+import { RankedGoal } from "../src/features/company/RankedGoal";
 import { createChartWindow } from "./chartWindow";
 import { nl } from "../src/lib/locales/nl";
 import { translator, setLanguage, getLanguage } from "../src/lib/i18n";
-import { money, scoreMoney, grouped, pct, date } from "../src/lib/format";
+import {
+  money,
+  scoreMoney,
+  grouped,
+  pct,
+  date,
+  goalPercent,
+} from "../src/lib/format";
 import { screenNames } from "../src/lib/screens";
 import { achievements } from "../src/lib/achievements";
 import { expansion, lessons } from "../src/features/learning/lessons";
@@ -28,6 +38,11 @@ test("Dutch catalogs preserve placeholders and cover the game's static copy", ()
     }
   }
   const required = [
+    ...challenges.flatMap(({ title, subtitle, brief }) => [
+      title,
+      subtitle,
+      brief,
+    ]),
     ...Object.values(screenNames),
     ...world.lines,
     ...Object.values(achievements).flatMap((b) => [
@@ -100,6 +115,39 @@ test("Dutch catalogs preserve placeholders and cover the game's static copy", ()
   );
 });
 
+test("ranked cards introduce the goal in plain language before COR and market share", (t) => {
+  t.after(() => setLanguage("en"));
+  assert.deepEqual(
+    challenges.map((c) => c.title),
+    ["The Founder", "The Challenger", "The Guardian"],
+  );
+  assert.equal(new Set(challenges.map((c) => c.subtitle)).size, 3);
+  for (const language of ["en", "nl"] as const) {
+    setLanguage(language);
+    for (const [years, share, count] of [
+      [3, "0.025", 1050],
+      [7, "1.0", 42000],
+      [15, "1.5", 63000],
+    ] as const) {
+      const card = renderToStaticMarkup(createElement(RankedGoal, { years }));
+      const headline = translator("company")(
+        challenges.find((c) => c.years === years)!.subtitle,
+      );
+      assert.ok(card.startsWith(`<b class="targetValue">${headline}</b>`));
+      const profit =
+        language === "nl"
+          ? `Winstgevend over ${years} jaar`
+          : `Profitable over ${years} years`;
+      assert.ok(card.includes(`${profit} (COR &lt; 100%)`));
+      assert.doesNotMatch(card, /cumulati/i);
+      const shareText =
+        (language === "nl" ? share.replace(".", ",") : share) + "%";
+      assert.ok(card.indexOf(shareText) > card.indexOf("COR"));
+      assert.ok(card.indexOf(grouped(count)) > card.indexOf(shareText));
+    }
+  }
+});
+
 test("Dutch uses local insurance vocabulary, units and nested saved text", (t) => {
   t.after(() => setLanguage("en"));
   const insurance = translator("products"),
@@ -107,11 +155,26 @@ test("Dutch uses local insurance vocabulary, units and nested saved text", (t) =
   const claims = translator("claims");
   const company = translator("company");
   assert.equal(insurance("Cover"), "Cover");
+  assert.equal(goalPercent(0.025, 0.025), "0.025%");
+  assert.equal(goalPercent((100 * 1049) / 4200000, 0.025), "< 0.025%");
+  assert.equal(goalPercent(99.999, 100), "< 100.00%");
+  assert.equal(goalPercent(100, 100), "100.00%");
   setLanguage("nl");
   assert.equal(insurance("Cover"), "Dekking");
+  assert.equal(goalPercent(0.025, 0.025), "0,025%");
+  assert.equal(goalPercent(1.49998, 1.5), "< 1,50%");
+  assert.equal(goalPercent(1.5, 1.5), "1,50%");
   assert.equal(
     company("Claim frequency was 65% higher in Aurel than in Brennick."),
     "Claimfrequentie lag in Aurel 65% hoger dan in Brennick.",
+  );
+  assert.equal(
+    company("Market share below target at finish"),
+    "Marktaandeel bij afloop onder het doel",
+  );
+  assert.equal(
+    company("Cumulative COR must be below 100%"),
+    "De cumulatieve COR moet onder 100% liggen",
   );
   assert.equal(
     company("Fewer than 501 active policies at finish"),

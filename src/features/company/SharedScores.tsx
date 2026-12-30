@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Trophy } from "lucide-react";
+import { Clock3, RefreshCw, Trophy } from "lucide-react";
+import { rankedScore } from "../../config/challenges";
 import type { Result } from "../../engine/campaign";
 import { Help } from "../../components/Help";
 import { scoreMoney } from "../../lib/format";
 import { submission, type Board } from "../../lib/scores";
 import { translator } from "../../lib/i18n";
 import { archivedRun } from "../../stores/game";
+import { ScoreRatings } from "./ScoreRatings";
 
 const tr = translator("company");
 
@@ -90,7 +92,7 @@ export function ShareScore({
     >
       <p>
         {tr(
-          "Anyone with the game link can see your nickname, company and profit. Each run can be shared once.",
+          "Anyone with the game link can see your nickname, company, profit, ethics and reputation. Each run can be shared once.",
         )}{" "}
         {tr(
           "Your decisions are sent along so the run can be replayed to check the score.",
@@ -175,10 +177,10 @@ export function GlobalBoard({
     <>
       <div className="globalCaption">
         <strong>
-          {tr("Top 100 · Net profit")}
+          {tr("Top 100")}
           <Help label={tr("checked scores")}>
             {tr(
-              "Shared runs are replayed decision by decision. A replayed score is the profit those decisions really earn, and it ranks above scores that are still waiting. Runs that can’t be reproduced leave the board.",
+              "A replay verifies ethics, reputation and profit before a score gets a rank. The highest total wins. Net profit breaks ties. Older scores without ratings show a dash and keep their profit order.",
             )}
           </Help>
         </strong>
@@ -196,7 +198,7 @@ export function GlobalBoard({
       )}
       {message && (
         <p role="status" className="good">
-          {message} · {tr("Score shared")}
+          {tr("Score shared")} ({message})
         </p>
       )}
       {board && selected && (
@@ -209,7 +211,8 @@ export function GlobalBoard({
             >
               {available.map((r) => (
                 <option value={r.id} key={r.id}>
-                  {r.name} · {scoreMoney(r.profit)}
+                  {r.name} ({rankedScore(r.ethics, r.rep)}/200){" "}
+                  {scoreMoney(r.profit)}
                 </option>
               ))}
             </select>
@@ -245,7 +248,13 @@ export function GlobalBoard({
             "companyRow globalRow" + (mine.has(s.id) ? " myScore" : "")
           }
         >
-          <b>#{index + 1}</b>
+          <b>
+            {s.checked ? (
+              `#${index + 1}`
+            ) : (
+              <Clock3 size={16} aria-hidden="true" />
+            )}
+          </b>
           <span>
             <strong>
               <bdi>{s.nickname}</bdi>
@@ -256,6 +265,7 @@ export function GlobalBoard({
             <bdi>{s.company}</bdi>
             <em>{tr(s.checked ? "Replayed" : "Not checked yet")}</em>
           </span>
+          <ScoreRatings ethics={s.ethics} reputation={s.reputation} />
           <strong className={s.cents < 0 ? "bad" : "good"}>
             {scoreMoney(s.cents / 100)}
           </strong>

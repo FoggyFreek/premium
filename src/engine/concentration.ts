@@ -1,6 +1,7 @@
 import type { Game, Person } from "./model";
 import { hazardPeril } from "./localRisk";
-import { perilProfile, perilShares } from "./risk";
+import { bikeTheft } from "./bikes";
+import { objectRisk, perilShares } from "./risk";
 import { protection } from "./prevention";
 import { preventionEstimate } from "./impact";
 import { yearOf, type Republic } from "./republic";
@@ -107,7 +108,7 @@ export function incidentLosses(
       (x.wait && g.day - a.joined < g.p.waiting)
     )
       continue;
-    const risk = perilProfile(x, l, a.segment, g.trends, g.day);
+    const risk = objectRisk(x, a, g.trends, g.day);
     const unit = e.share / (g.p["freq" + l] * perilShares[l][k]);
     const probability = clamp(
       baseFrequency(g.p, a, x) * risk.weights[k] * unit,
@@ -127,7 +128,8 @@ export function incidentLosses(
       fraud: 0,
       exposure: a.count,
     });
-    const severity = risk.sev[k] * e.damage * effect.sev;
+    // A theft spree cannot increase the insured value or undo GPS recovery.
+    const severity = risk.sev[k] * (bikeTheft(l, k) ? 1 : e.damage) * effect.sev;
     for (let n = 0; n < a.count; n++) {
       if (random(g) >= probability*effect.freq) continue;
       if (e.kind !== "pileup") report(a, k, severity);

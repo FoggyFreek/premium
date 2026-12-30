@@ -1,4 +1,5 @@
 import { recordActivity } from "./activity";
+import { bikeGroup, bikeTheft, stolenValue } from "./bikes";
 import type { ClaimSizes } from "./claimSizes";
 import { claimValueFactor } from "./applicationRisk";
 import { partnerCostFactor } from "./hr";
@@ -18,7 +19,7 @@ import {
   PERILS,
   lineMeasures,
   covers,
-  perilProfile,
+  objectRisk,
   type Measure,
 } from "./risk";
 import type { Params } from "./core";
@@ -53,7 +54,17 @@ const METRICS = Object.keys(M).length,
 const stocks = [M.active, M.insured, M.valued] as const;
 export type Vec = number[];
 
+// Subsets overlap the existing object groups. Keep them out of totals and
+// the packed cohort keys, and use them only to price the two exclusions.
+type BikeTotals = Record<
+  string,
+  { active: number; premium: number; claims: number }
+>;
+function bikeTotals(rows: BikeTotals, id: string) {
+  return (rows[id] ??= { active: 0, premium: 0, claims: 0 });
+}
 export type Month = {
+  bikes?: BikeTotals;
   sizes?: ClaimSizes;
   modules?: ReturnType<typeof moduleSnapshot>;
   m: number;
@@ -97,6 +108,7 @@ export function newMonth(m: number): Month {
   };
 }
 export const newCube = () => ({
+  bikes: undefined as BikeTotals | undefined,
   localPerils: true,
   groups: {} as Groups,
   // Annual expected count and cost by segment × peril within each filter group.
@@ -130,8 +142,10 @@ export const partnerPolicies = (g: Game, i: number) =>
 // emerging trends, catastrophe events, fraud rings and claim reviews.
 export function expectation(p: Params, a: Person, x: Contract, national = 1) {
   const base =
-      baseFrequency(p, a, x) * national * (x.wait ? (365 - p.waiting) / 365 : 1),
-    risk = perilProfile(x, a.line, a.segment);
+      baseFrequency(p, a, x) *
+      national *
+      (x.wait ? (365 - p.waiting) / 365 : 1),
+    risk = objectRisk(x, a);
   const fraud = Math.min(
     1,
     p.fraud *
@@ -143,17 +157,25 @@ export function expectation(p: Params, a: Person, x: Contract, national = 1) {
     cost: number[] = [];
   risk.weights.forEach((w, k) => {
     const rate = base * w * a.local.history[k],
-      mean = claimValueFactor(x.screening) * p["sev" + a.line] * risk.sev[k] * a.local.severity[k] * x.cover * a.value,
-      inflated = mean * p.severityFraud;
+      theft = bikeTheft(a.line, k),
+      mean = theft
+        ? stolenValue(a, risk.sev[k], x.insuredValue) * x.cover
+        : claimValueFactor(x.screening) *
+          p["sev" + a.line] *
+          risk.sev[k] *
+          a.local.severity[k] *
+          x.cover *
+          a.value,
+      inflated = theft ? mean : mean * p.severityFraud;
     claims.push(
       rate *
-        ((1 - fraud) * expectedLoss(x,a.line,k,mean,p.sigma,true) +
-          fraud * expectedLoss(x,a.line,k,inflated,p.sigma,true)),
+        ((1 - fraud) * expectedLoss(x, a.line, k, mean, p.sigma, true) +
+          fraud * expectedLoss(x, a.line, k, inflated, p.sigma, true)),
     );
     cost.push(
       rate *
-        ((1 - fraud) * expectedLoss(x,a.line,k,mean,p.sigma) +
-          fraud * expectedLoss(x,a.line,k,inflated,p.sigma)),
+        ((1 - fraud) * expectedLoss(x, a.line, k, mean, p.sigma) +
+          fraud * expectedLoss(x, a.line, k, inflated, p.sigma)),
     );
   });
   return { claims, cost };
@@ -188,6 +210,12 @@ export function trackBook(g: Game, a: Person, n: number, terms?: Contract) {
   const group = cube.groups[key] ??= zero();
   const valued = terms?.insuredValue === undefined ? 0 : n;
   const insured = n * (terms?.insuredValue ?? 0);
+  const subset = bikeGroup(a);
+  if (subset) {
+    const book = bikeTotals(cube.bikes ??= {}, subset);
+    book.active += n;
+    book.premium = book.active ? book.premium + n * a.premium : 0;
+  }
   group[M.insured] += insured;
   group[M.valued] += valued;
   group[M.active] += n;
@@ -245,6 +273,8 @@ export function trackClaim(
 ) {
   add(g, a, M.claims, 1, partner);
   add(g, a, M.claimed, amount, partner);
+  const subset = bikeGroup(a);
+  if (subset) bikeTotals(g.month.bikes ??= {}, subset).claims += amount;
   recordActivity(g, a, "claim", 1);
   if (
     partner >= 0 &&
@@ -286,6 +316,11 @@ export function trackSettlement(
 }
 export function accrue(g: Game) {
   const cube = g.cube;
+  for (const id in cube.bikes) {
+    const book = cube.bikes[id];
+    if (book.active)
+      bikeTotals(g.month.bikes ??= {}, id).premium += book.premium / 365;
+  }
   // Benchmark predictable exposure only. The analyst should still detect
   // actual catastrophes and emerging risks above this seasonal baseline.
   const rates = seasonOn(g.day);
@@ -373,6 +408,11 @@ function snapshot(g: Game, month: Month, live: boolean): Month {
   }
   return {
     m: month.m,
+    ...(month.bikes && {
+      bikes: Object.fromEntries(Object.entries(month.bikes).map(([id, row]) =>
+        [id, { ...row, active: g.cube.bikes?.[id]?.active ?? 0 }]
+      )),
+    }),
     sizes: month.sizes,
     l,
     k,
@@ -560,6 +600,7 @@ export function filteredMonth(month: Month, filters: Filters): Month | null {
   } else {
     out.l = month.l.map((rows, l) => filters.product!.includes(l) ? rows : null);
     out.k = month.k.map((rows, l) => filters.product!.includes(l) ? rows : null);
+    if (filters.product!.includes(2)) out.bikes = month.bikes;
   }
   out.f = month.f.map((fee, i) => {
     if (!fee) return 0;
@@ -1294,22 +1335,29 @@ export function impact(all: Month[], m: Measure, since?: number, params?: Params
     : m.flag === "proof" ? 1 - (params?.proofFactor ?? m.freq)
     : m.flag === "frame" ? 1 - (params?.frameFactor ?? m.freq)
     : 1 - m.freq * m.sev;
-  segments[line].forEach((_, s) => {
-    if (m.segments.length && !m.segments.includes(segments[line][s])) return;
-    policies += last?.l[line]?.[M.active][11 + s] ?? 0;
+  if (m.subset) {
+    policies = last?.bikes?.[m.id]?.active ?? 0;
     for (const month of months) {
-      const exposure = month.l[line]?.[M.exposure][11 + s] ?? 0;
-      cost += m.cost * exposure;
-      if (m.exclude) premium += month.l[line]?.[M.earned][11 + s] ?? 0;
-      perils[line].forEach((name, p) => {
-        if (!m.exclude && !m.flag && m.peril && name !== m.peril) return;
-        const v = month.k[line]?.[1][s * PERILS + p] ?? 0;
-        // Frame and proof affect all claims. Their additional fraud deterrence
-        // is not a reduction in the severity of every reported claim.
-        saved += m.exclude ? v : v * reduction;
-      });
+      premium += month.bikes?.[m.id]?.premium ?? 0;
+      saved += month.bikes?.[m.id]?.claims ?? 0;
     }
-  });
+  } else
+    segments[line].forEach((_, s) => {
+      if (m.segments.length && !m.segments.includes(segments[line][s])) return;
+      policies += last?.l[line]?.[M.active][11 + s] ?? 0;
+      for (const month of months) {
+        const exposure = month.l[line]?.[M.exposure][11 + s] ?? 0;
+        cost += m.cost * exposure;
+        if (m.exclude) premium += month.l[line]?.[M.earned][11 + s] ?? 0;
+        perils[line].forEach((name, p) => {
+          if (!m.exclude && !m.flag && m.peril && name !== m.peril) return;
+          const v = month.k[line]?.[1][s * PERILS + p] ?? 0;
+          // Frame and proof affect all claims. Their additional fraud deterrence
+          // is not a reduction in the severity of every reported claim.
+          saved += m.exclude ? v : v * reduction;
+        });
+      }
+    });
   return {
     saved: saved * scale,
     cost: cost * scale,

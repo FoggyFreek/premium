@@ -64,7 +64,7 @@ export function SolvencyBreakdown({ game: g }: { game: Game }) {
         <dt>{tr("Operating minimum")}</dt>
         <dd>{money(r.base)}</dd>
         <dt>
-          {tr("Premium reserve")}
+          {tr("Premium requirement")}
           <p>
             {pct(g.p.reserveRate * 100)} {tr("of")} {money(g.annual)}{" "}
             {tr("annual premium")}

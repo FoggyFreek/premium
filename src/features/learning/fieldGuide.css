@@ -294,6 +294,11 @@
   color: #b6c4d7;
   font-size: 12px;
 }
+.fgArticle tr.fgTotal > * {
+  border-top: 1px solid #435169;
+  color: var(--text);
+  font-weight: 600;
+}
 .fgArticle section {
   margin-top: 22px;
 }

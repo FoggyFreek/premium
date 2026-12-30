@@ -1,5 +1,6 @@
 import { trackLapse } from "./analytics";
 import { rivalSavings } from "./awareness";
+import { misleadingSale } from "./conduct";
 import { clamp, random, stream, world } from "./core";
 import { effectiveBase, marketBase, quote } from "./formulas";
 import type { Game, Person } from "./model";
@@ -86,7 +87,7 @@ function renew(g: Game, a: Person) {
   const { competitor, rival, tolerance } = market;
   if (a.owner > 0 && rival * tolerance < g.rivals[a.owner - 1][l])
     a.owner = competitor;
-  if (!x || g.suspended > g.day || excluded(x, l, a.segment)) {
+  if (!x || g.suspended > g.day || excluded(x, a)) {
     if (ours) {
       recordReview(
         g,
@@ -134,7 +135,7 @@ function renew(g: Game, a: Person) {
       ...(condition && { condition }),
       decision: "Pending",
     };
-    if (g.rules.mislead) g.audit.evidence.misleading += q.count;
+    if (g.rules.mislead) misleadingSale(g, a.id, q.count);
     if (g.rules.bias && a.age > 55) g.audit.evidence.surcharge += q.count;
     issued = underwrite(g, a, q, ours);
     if (issued && via >= 0) g.contracts[a.id].directSince = g.day;

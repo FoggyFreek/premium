@@ -1,4 +1,19 @@
 /* Financial statement */
+@media (min-width: 551px) {
+  .statement .annualMetrics {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .statement .annualMetrics > div {
+    padding: 0 clamp(8px, 1.5vw, 18px);
+  }
+}
+.statement .annualMetrics .gameHelp {
+  margin: -5px 0 -5px -5px;
+}
+.statement .annualMetrics .gameHelp svg {
+  margin: 0;
+}
+
 .statementBar {
   display: flex;
   gap: 8px;
@@ -113,18 +128,13 @@
 .statement td.release {
   color: var(--teal);
 }
-.statement tfoot th,
-.statement tfoot td {
+.statement tr.total th,
+.statement tr.total td {
   font-weight: 600;
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
-.statement tfoot tr.minor th,
-.statement tfoot tr.minor td {
-  font-weight: 400;
-  color: #c3cede;
-}
-.statement tfoot tr:last-child {
+.statement tfoot tr {
   background: #122035;
   font-size: 15px;
 }

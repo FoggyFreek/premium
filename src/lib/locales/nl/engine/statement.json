@@ -11,12 +11,10 @@
   "Claim processing": "Claimverwerking",
   "Campaigns": "Campagnes",
   "Prevention subsidies": "Preventiesubsidies",
-  "Staff changes and trading": "Personeelsmutaties en handel",
   "Recruitment": "Werving",
   "Severance": "Ontslagvergoedingen",
   "Trading fees": "Transactiekosten",
   "Short borrowing fees": "Leenkosten voor shortposities",
-  "Reinsurance": "Herverzekering",
   "Event XL premium": "Premie Event XL",
   "Stop-loss premium": "Stop-losspremie",
   "Event XL recoveries": "Vergoedingen Event XL",
@@ -44,8 +42,8 @@
   "Data room studies": "Onderzoeken in de dataroom",
   "Event responses": "Reacties op gebeurtenissen",
   "Regulatory fines": "Boetes van de toezichthouder",
-  "Claims paid": "Uitbetaalde claims",
-  "Change in outstanding claims": "Mutatie voorziening voor openstaande claims",
+  "Claims paid": "Betaalde schade",
+  "Change in outstanding claims": "Mutatie schadevoorziening",
   "Not allocated to a product": "Niet aan een product toegerekend",
   "Unallocated costs": "Niet-toegerekende kosten",
   "salaries": "salarissen",
@@ -61,5 +59,6 @@
   "policies": "polissen",
   "{0} salaries": "Salarissen {0}",
   "{0} policy": "{0} polis",
-  "{0} policies": "{0} polissen"
+  "{0} policies": "{0} polissen",
+  "Staff changes": "Personeelsmutaties"
 }

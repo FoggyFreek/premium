@@ -12,8 +12,10 @@ import {
   retryArchive,
   visiting,
 } from "../stores/game";
-import { money, date, scoreMoney } from "../lib/format";
+import { money, date, grouped, scoreMoney, goalPercent } from "../lib/format";
 import { balance } from "../engine/model";
+import { challenges, rankedScore } from "../config/challenges";
+import { auditFine } from "../engine/audit";
 import { NewsArchive } from "../features/news/NewsArchive";
 import { Findings } from "../components/Findings";
 import { Statement, type Section } from "../features/finance/Statement";
@@ -84,6 +86,13 @@ export function Dialog({
     [search, filter] = useState("");
   const financeTopic = finance[name as FinanceDialog];
   const finalScore = name === g.ending && g.campaign ? result(g) : undefined;
+  const challenge =
+    finalScore?.mode === "ranked" && finalScore.version === balance.version
+      ? challenges.find((c) => c.years === finalScore.years)
+      : undefined;
+  const points = finalScore?.eligible
+    ? rankedScore(finalScore.ethics, finalScore.rep)
+    : null;
   if (name === "Game settings")
     return <GameSettings show={show} close={close} />;
   if (name === "Field guide")
@@ -217,23 +226,36 @@ export function Dialog({
               items={[
                 [tr("End date"), date(Math.max(0, g.day - 1))],
                 [tr("Capital"), money(g.reports.at(-1)?.capital ?? 0)],
-                [tr("Reputation"), Math.round(g.rep), g.rep / 100],
+                [tr("Active policies"), grouped(finalScore.policies)],
+                !!challenge && [
+                  tr("Cumulative COR"),
+                  goalPercent(finalScore.cumulativeCOR, 100),
+                ],
+                !!challenge && [
+                  tr("Market share"),
+                  goalPercent(finalScore.marketShare, challenge.minShare),
+                ],
                 [tr("Ethics"), Math.round(g.ethics), g.ethics / 100],
+                [tr("Reputation"), Math.round(g.rep), g.rep / 100],
+                points !== null && [
+                  tr("Ranked score"),
+                  points + "/200",
+                  points / 200,
+                ],
               ]}
             />
-            <h3>
-              {finalScore.name} · {scoreMoney(finalScore.profit)}
-            </h3>
+            <h3>{finalScore.name}</h3>
             <p>
-              {tr("Cumulative net profit ·")} {g.p.years} {tr("years ·")}{" "}
-              {tr(finalScore.eligible ? "Ranked" : finalScore.reason)}
+              {tr("Cumulative net profit")} ({tr("{0} years", g.p.years)}){" "}
+              <strong>{scoreMoney(finalScore.profit)}</strong>
             </p>
+            {!finalScore.eligible && <p>{tr(finalScore.reason)}</p>}
             {audit?.final && (
               <Metrics
                 items={[
                   [tr("Final audit"), tr(audit.outcome)],
                   [tr("Insider access days"), audit.final.insiderDays],
-                  [tr("Fine"), money(audit.final.fine)],
+                  [tr("Fine"), money(auditFine(audit))],
                 ]}
               />
             )}

@@ -3,7 +3,8 @@
 // offices: target level (0 none, 1 sales office, 2 regional branch) for the three
 // provinces other than headquarters, in city order.
 // legal: 0 outsourced, 1 hybrid, 2 in-house. lines: product indices sold.
-// The direct comparisons use the product editor's included modules.
+import world from "../src/config/world.json" with { type: "json" };
+
 const direct = { city: 1, offices: "111", partners: false, campaigns: "none" };
 const liability = {
   city: 3,
@@ -16,10 +17,10 @@ const liability = {
   campaigns: "targeted",
   roadmap: "legal",
 };
-const outsourced = { ...liability, legal: 0, roadmap: "lean" };
-const hq = { name: "HQ only", city: 1, offices: "000" };
+const hq = { name: "HQ only", city: 1, offices: "000", pricing: "fixed" };
 const reviewedExpansion = {
   name: "Expansion after capacity review",
+  pricing: "fixed",
   city: 1,
   offices: "222",
   reviewExpansion: true,
@@ -48,176 +49,17 @@ const integrated = {
   features: ["ops", "hr", "advisor", "screen", "targeted", "awareness"],
   trading: "mixedSignals",
 };
-const four = { ...direct, offices: "000", lines: "historyFour" };
-// Every non-idle variant starts with the same six teams, even without projects.
-function motorPair(...actions) {
-  return {
-    ...direct,
-    name: "Motor pair, " + (actions.join(" + ") || "staff"),
-    offices: "000",
-    lines: "01",
-    pricing: "fixed",
-    studies: false,
-    motor: actions,
-  };
-}
 
-export const strategies = [
-  hq,
-  { ...motorPair("idle"), idle: true },
-  motorPair(),
-  motorPair("prevention"),
-  motorPair("ICT"),
-  motorPair("pricing"),
-  motorPair("ICT", "prevention"),
-  motorPair("ICT", "prevention", "pricing"),
-  {
-    name: "History four, idle",
-    ...four,
-    idle: true,
-    pricing: "fixed",
-    studies: false,
-  },
-  { name: "History four, fixed", ...four, pricing: "fixed", studies: false },
-  {
-    name: "History four, research",
-    ...four,
-    pricing: "research",
-    campaigns: "targeted",
-  },
-  {
-    name: "History four, research by settlement",
-    ...four,
-    pricing: "research",
-    campaigns: "targeted",
-    splitPricing: true,
-  },
-  {
-    name: "History four, further research",
-    ...four,
-    pricing: "research",
-    campaigns: "targeted",
-    furtherResearch: true,
-  },
-  { ...integrated, name: "Managed, history four", lines: "historyFour" },
-  ...[25, 10].map((stopPct) => ({
+// The Founder opens two products. Keep the same management and launch the
+// remaining products in catalogue order as more licences become available.
+export const strategies = world.lines.flatMap((first, i) =>
+  world.lines.slice(i + 1).map((second, offset) => ({
     ...integrated,
-    name: `Fixed shorts, ${stopPct}% stop`,
-    trading: "fixed",
-    stopPct,
+    bikeExclusions: true,
+    name: `${first} + ${second}`,
+    openingPair: `${i}${i + 1 + offset}`,
   })),
-  {
-    ...integrated,
-    name: "Managed, fixed without studies",
-    pricing: "fixed",
-    studies: false,
-  },
-  { name: "Sales offices everywhere", city: 1, offices: "111" },
-  {
-    name: "Sales offices, demand review",
-    city: 1,
-    offices: "111",
-    priceReviews: true,
-  },
-  { name: "Regional branches everywhere", city: 1, offices: "222" },
-  { name: "Branches, in-house legal", city: 1, offices: "222", legal: 2 },
-  {
-    name: "Sales offices, no partners",
-    city: 1,
-    offices: "111",
-    partners: false,
-  },
-  { name: "Highfold, regional branches", city: 2, offices: "222" },
-  {
-    name: "Liability only, hybrid legal",
-    city: 3,
-    offices: "111",
-    legal: 1,
-    lines: "7",
-    partners: false,
-  },
-  { name: "Direct, fixed prices", ...direct, pricing: "fixed", studies: false },
-  { name: "Direct, history and Data room", ...direct, pricing: "research" },
-  targetedDirect,
-  {
-    ...targetedDirect,
-    name: "Early ICT, efficiency",
-    earlyICT: ["tickets", "stp", "claimsapp"],
-  },
-  {
-    ...targetedDirect,
-    name: "Early ICT, data",
-    earlyICT: ["mart", "segments", "archive", "radar"],
-  },
-  {
-    ...targetedDirect,
-    name: "Early ICT, efficiency and data",
-    earlyICT: ["tickets", "mart", "stp", "segments"],
-  },
-  {
-    name: "Direct, history and Data room with market awareness",
-    ...direct,
-    pricing: "research",
-    campaigns: "awareness",
-  },
-  ...["discover", "firstCover"].map((onlyKey) => ({
-    name:
-      "Direct, history and Data room with " +
-      (onlyKey === "discover" ? "Discover only" : "Your First Policy only"),
-    ...direct,
-    pricing: "research",
-    campaigns: "awareness",
-    onlyKey,
-  })),
-  {
-    name: "Sales offices, negotiate",
-    city: 1,
-    offices: "111",
-    negotiate: true,
-  },
-  {
-    name: "HQ, community reputation",
-    city: 1,
-    offices: "000",
-    campaigns: "community",
-  },
-  reviewedExpansion,
-  { name: "Liability, direct specialist", ...liability, partners: false },
-  {
-    name: "Liability, LexAid outsourced",
-    ...outsourced,
-    negotiate: true,
-  },
-  { name: "Liability, LexAid outsourced standard fees", ...outsourced },
-  {
-    name: "Liability, LexAid delegated",
-    ...liability,
-    retainClaims: false,
-    negotiate: true,
-  },
-  { name: "Liability, LexAid standard fees", ...liability },
-  { name: "Liability, LexAid negotiated", ...liability, negotiate: true },
-  {
-    name: "Liability, LexAid in-house",
-    ...liability,
-    negotiate: true,
-    legal: 2,
-  },
-  {
-    name: "Liability, LexAid lean",
-    ...liability,
-    negotiate: true,
-    roadmap: "lean",
-  },
-  trainedSpecialist,
-  { name: "Liability, Highfold standard fees", ...liability, city: 2 },
-  {
-    name: "Liability, Highfold negotiated",
-    ...liability,
-    negotiate: true,
-    city: 2,
-  },
-];
+);
 
 // Keep the long-term lists independently editable, with common controls for now.
 const indexedHQ = { ...hq, name: "HQ, annual inflation", annualPricing: true };
@@ -233,7 +75,8 @@ function insured(name, xl, stop) {
     reinsurance: { xl, stop },
   };
 }
-const treatyStrategies = [
+const longTermComparisons = [
+  { ...integrated, name: "Licensed, car and bike", openingPair: "02" },
   insured("none", 0, 0),
   insured("xl", 6, 0),
   insured("stop", 0, 95),
@@ -248,6 +91,14 @@ const lateResponse = {
   name: "Integrated, year 12 response",
   manageFrom: 12,
   outageHelp: 1,
+};
+// Hold the opening rate and compete on the reimbursement percentage.
+const fullCover = {
+  ...lateResponse,
+  name: "Full cover, fixed prices",
+  pricing: "fixed",
+  cover: 100,
+  stopReviews: true,
 };
 export function treatyMatrix(prices) {
   return [0, ...Object.keys(prices.xl).map(Number)].flatMap((xl) =>
@@ -266,6 +117,8 @@ export const benchmarks = [
     indexedHQ,
     indexedExpansion,
     watch,
+    { ...watch, name: fullCover.name, pricing: "fixed", cover: 100 },
+    ...longTermComparisons,
   ]),
   benchmark(15, [
     hq,
@@ -276,11 +129,13 @@ export const benchmarks = [
     indexedExpansion,
     watch,
     lateResponse,
+    fullCover,
     {
       ...lateResponse,
       name: "Integrated, year 12 without reviews",
       stopReviews: true,
     },
+    ...longTermComparisons,
   ]),
 ];
 
@@ -289,11 +144,7 @@ function benchmark(years, strategies) {
   return {
     years,
     batch,
-    strategies: [
-      ...strategies,
-      { ...integrated, name: "Licensed, car and bike", openingPair: "02" },
-      ...treatyStrategies,
-    ],
+    strategies,
     lab: `reports/.bench/${batch}.mjs`,
     lastFile: `reports/${batch}-last.json`,
     officialFile: `reports/rank-${batch}-official.jsonl`,
@@ -313,9 +164,14 @@ const engaged = {
   features: watch.features.filter((f) => f !== "targeted"),
 };
 export const balanceChecks = [
-  balanceCheck(3, engaged),
+  // Both Founder companies pick their opening pair from the player's forecast.
+  balanceCheck(3, { ...engaged, lines: "outlookFour" }),
   balanceCheck(7, engaged),
-  balanceCheck(15, engaged),
+  balanceCheck(15, {
+    ...fullCover,
+    name: "Engaged",
+    features: engaged.features,
+  }),
 ];
 function balanceCheck(years, active) {
   const batch = `check${years}`;
@@ -350,18 +206,11 @@ export function* benchmarkRuns(benchmark, challenge, seeds, only = "") {
         strategy,
         seed,
         official: i === 0,
-        target: challenge.target,
-        minPolicies: challenge.minPolicies,
       };
   }
 }
 
 // Apply the ranked business tests even on seeds that can't submit scores.
 export function targetHit(r) {
-  return (
-    r.completed &&
-    r.premiumsEveryYear &&
-    r.qualifyingBook &&
-    (r.target === null || r.profit >= r.target)
-  );
+  return r.completed && r.premiumsEveryYear && r.qualifyingBook;
 }

@@ -151,8 +151,13 @@ test("locks, trackers and exclusions cut the targeted peril only", () => {
     perilProfile({ measures: ["bike-tracker"] }, 2, city),
     perilProfile(null, 2, city),
   );
-  assert.ok(excluded({ measures: ["bike-speed"] }, 2, speed));
-  assert.ok(!excluded({ measures: ["bike-speed"] }, 2, ebike));
+  const bike = create(211).agents.find((a) => a.line === 2)!;
+  assert.ok(
+    excluded({ measures: ["bike-speed"] }, { ...bike, segment: speed }),
+  );
+  assert.ok(
+    !excluded({ measures: ["bike-speed"] }, { ...bike, segment: ebike }),
+  );
   const wave = theftWave(0, 180),
     trends = [wave];
   assert.equal(segments[wave.line][wave.segment], "E-bike");

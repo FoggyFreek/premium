@@ -126,11 +126,14 @@ function Article({
             </tr>
           </thead>
           <tbody>
-            {table.slice(1).map(([row, ...cells]) => (
-              <tr key={row}>
+            {table.slice(1).map(([row, ...cells], i) => (
+              <tr
+                key={i}
+                className={row.startsWith("= ") ? "fgTotal" : undefined}
+              >
                 <th scope="row">{row}</th>
-                {cells.map((value, i) => (
-                  <td key={i}>{value}</td>
+                {cells.map((value, column) => (
+                  <td key={column}>{value}</td>
                 ))}
               </tr>
             ))}
@@ -141,6 +144,12 @@ function Article({
         <small>{tr("In PREMIUM")}</small>
         <p>{tr(entry.inGame, ...args)}</p>
       </section>
+      {entry.inPractice && (
+        <section className="fgInGame fgInPractice">
+          <small>{tr("In practice")}</small>
+          <p>{tr(entry.inPractice)}</p>
+        </section>
+      )}
       <section className="fgRelated">
         <small>{tr("Related entries")}</small>
         <div>

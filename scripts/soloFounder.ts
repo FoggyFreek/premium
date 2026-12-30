@@ -552,9 +552,7 @@ export function writeResults(dir: string, runs: Run[]) {
       team +
       " Claims staffing follows workload. The bot compares 12 offers before launch and at quarterly reviews when the data room is available. It schedules an eight-week campaign every 182 days and adopts all unlocked measures, including exclusions.",
     "",
-    "A hit requires premiums every year, positive underwriting profit and at least " +
-      board.minPolicies.toLocaleString("en-US") +
-      " active policies at finish, or at least 501 with underwriting profit above €750,000. All runs were replayed locally.",
+    `A hit requires premiums every year, at least ${board.minShare}% final market share and cumulative COR below 100%. All runs were replayed locally.`,
     "",
     "|Product|Net €|Hit|Policies|Mean staff|Peak|Reputation|Reviews|Studies completed|Campaigns launched|Measures|",
     "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",

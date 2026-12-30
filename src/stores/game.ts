@@ -508,6 +508,7 @@ export function paperContent(g: Game) {
       stories: [],
       cyber: null,
       serviceComplaints: 0,
+      rumour: undefined,
     };
   const muted = g === game ? editionMutes : mutedMessages();
   const deliveries = muted.has("delivery")
@@ -534,7 +535,11 @@ export function paperContent(g: Game) {
     service?.noticeDay === g.day && g.marketNews.readDay !== g.day
       ? service.unstaffed
       : 0;
-  return { deliveries, stories, cyber, serviceComplaints, regulator };
+  const rumour =
+    g.audit.column?.day === g.day && g.marketNews.readDay !== g.day
+      ? g.audit.column.topic
+      : undefined;
+  return { deliveries, stories, cyber, serviceComplaints, regulator, rumour };
 }
 // A transient introduction only. The offer itself follows its usual lifecycle.
 export let opportunity = -1;
@@ -597,10 +602,11 @@ export function newsDue(g: Game) {
   if (renewalReminders(g).length) return true;
   if (officeOpenings(g).length) return true;
   if (!paperDue(g)) return false;
-  const { deliveries, stories, cyber, serviceComplaints, regulator } =
+  const { deliveries, stories, cyber, serviceComplaints, regulator, rumour } =
     paperContent(g);
   return (
     !!regulator ||
+    !!rumour ||
     !!cyber ||
     !!serviceComplaints ||
     deliveries.length > 0 ||

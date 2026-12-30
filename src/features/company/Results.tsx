@@ -1,3 +1,4 @@
+import { challenges, marketShare } from "../../config/challenges";
 import { ShareBar } from "../../components/Metrics";
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowLeft, Trophy, Download } from "lucide-react";
@@ -10,11 +11,13 @@ import {
   type Result,
 } from "../../engine/campaign";
 import { archivedRows, useGame } from "../../stores/game";
-import { money, pct, scoreMoney, grouped } from "../../lib/format";
+import { money, pct, scoreMoney, grouped, goalPercent } from "../../lib/format";
+import { splitCosts } from "../../engine/performance";
 import { report } from "../../engine/tick";
 import { snapshot } from "../../stores/archive";
 import { CompanyTimeline } from "./CompanyTimeline";
 import { GlobalBoard } from "./SharedScores";
+import { ScoreRatings } from "./ScoreRatings";
 import { RankedGoal } from "./RankedGoal";
 import { translator } from "../../lib/i18n";
 import { CompanyLogo } from "../../components/CompanyLogo";
@@ -34,9 +37,16 @@ function Details({
     g.day % 365 && g.reports.length === g.period
       ? [...g.reports, report(g)]
       : g.reports;
-  const items = [...g.lineHistory.map((l) => l.items), g.y.items];
-  const expense = (k: string) =>
-    items.reduce((sum, v) => sum + (v?.[k] ?? 0), 0);
+  const items: Record<string, number> = {};
+  for (const year of [...g.lineHistory.map((l) => l.items), g.y.items])
+    for (const k in year) items[k] = (items[k] ?? 0) + year[k];
+  const expense = (k: string) => items[k] ?? 0;
+  const { operating } = splitCosts(r.costs, items);
+  const challenge =
+    r.mode === "ranked" && r.version === balance.version
+      ? challenges.find((c) => c.years === r.years)
+      : undefined;
+  const share = marketShare(r.policies, g.p.population);
   const entries = {
     "Earned premiums": money(r.premium),
     "Incurred claims": money(r.claims),
@@ -48,10 +58,14 @@ function Details({
     "Required capital": money(r.required),
     Solvency: pct(r.solvency),
     "Loss ratio": r.premium ? pct((100 * r.claims) / r.premium) : "—",
-    "Combined ratio": r.premium
-      ? pct((100 * (r.claims + r.costs)) / r.premium)
-      : "—",
-    "Market share": pct((100 * r.policies) / g.p.population),
+    "Combined ratio": challenge
+      ? goalPercent(r.cumulativeCOR, 100)
+      : r.premium
+        ? pct((100 * (r.claims + operating)) / r.premium)
+        : "—",
+    "Market share": challenge
+      ? goalPercent(share, challenge.minShare)
+      : pct(share),
     "Active policies": grouped(r.policies),
     Employees: g.teams.reduce((s, t) => s + t.count, 0),
     "Projects delivered": Object.keys(g.rd.done).length,
@@ -197,7 +211,7 @@ export function Results({ history }: { history: boolean }) {
           {tr(
             history
               ? "Open a completed, failed or retired company on this device to inspect its final state."
-              : "Global shows scores players have shared. Local includes every qualifying finish on this device. Scores rank by cumulative net profit for each duration and balance version.",
+              : "Global shows shared results. Local shows qualifying finishes on this device. Within each term and version, the highest sum of ethics and reputation wins. Net profit breaks ties.",
           )}
         </Help>
       </h2>
@@ -243,6 +257,7 @@ export function Results({ history }: { history: boolean }) {
       )}
       {!history && version === balance.version && (
         <p className="boardTarget">
+          <strong>{tr("Ranked score = ethics + reputation")}</strong>
           <span>
             {tr("Seed")} {rankedSeed(years)}
           </span>
@@ -274,7 +289,7 @@ export function Results({ history }: { history: boolean }) {
             {history
               ? tr("Your first result will appear when the company closes.")
               : tr(
-                  "Complete a {0}-year ranked campaign with profitable underwriting and active policies to set the first score.",
+                  "Meet the goals of the {0}-year ranked challenge to set the first score.",
                   years,
                 )}
           </p>
@@ -296,18 +311,27 @@ export function Results({ history }: { history: boolean }) {
             {r.logo && <CompanyLogo logo={r.logo} size={32} />}
             <span>
               <strong>{r.name}</strong>
-              <em>
-                {world.cities[r.office]?.name} {tr("· Seed")} {r.seed} ·{" "}
-                {r.years}
-                {tr("y ·")} {tr(r.mode)}
+              <em className="scoreMeta">
+                <span>{world.cities[r.office]?.name}</span>
+                <span>
+                  {tr("Seed")} {r.seed}
+                </span>
+                <span>{tr("{0} years", r.years)}</span>
+                <span>{tr(r.mode)}</span>
               </em>
             </span>
             <span>
               {tr(r.ending)}
-              <em>
-                {tr("Day")} {r.day} · {grouped(r.policies)} {tr("policies")}
+              <em className="scoreMeta">
+                <span>
+                  {tr("Day")} {r.day}
+                </span>
+                <span>
+                  {grouped(r.policies)} {tr("policies")}
+                </span>
               </em>
             </span>
+            <ScoreRatings ethics={r.ethics} reputation={r.rep} />
             <strong className={r.profit < 0 ? "bad" : "good"}>
               {scoreMoney(r.profit)}
             </strong>

@@ -14,9 +14,18 @@ import {
   runningStudies,
   monthOf,
   blank,
+  focusVec,
+  period,
+  test as signal,
 } from "../src/engine/analytics";
-import { measureById, REGIONAL_PRICING } from "../src/engine/risk";
+import {
+  measureById,
+  measures,
+  REGIONAL_PRICING,
+  segments,
+} from "../src/engine/risk";
 import { pricingStudy } from "../src/engine/pricingResearch";
+import { opportunity } from "../src/engine/underwriting";
 
 export function researchRegions(g: Game) {
   if (g.unlocked.includes(REGIONAL_PRICING)) return true;
@@ -26,8 +35,37 @@ export function researchRegions(g: Game) {
   }
   return false;
 }
+// A profitable product can still have a costly group in the claims data mart.
+// Review the last complete half-year, even if partner work delays the analyst.
+function studyBikeRisks(g: Game) {
+  if (!hasFeature(g, "mart") || g.months.length < 6) return;
+  const end = g.months.length - (g.months.length % 6),
+    months = g.months.slice(end - 6, end),
+    from = months[0].m,
+    to = months[5].m;
+  for (const m of measures) {
+    if (m.line !== 2 || !m.subset || g.unlocked.includes(m.id)) continue;
+    const segment = segments[2].indexOf(m.segments[0]);
+    if (
+      g.studies.some(
+        (s) =>
+          s.focus.line === 2 && s.focus.segment === segment && s.to >= from,
+      )
+    )
+      continue;
+    const focus = { ...blank(2), segment };
+    const v = period(months, (month) => focusVec(month, focus));
+    for (const metric of ["frequency", "loss"] as const)
+      if (
+        signal(v, metric)?.significant &&
+        act(g, { kind: "study", focus, metric, from, to })
+      )
+        return;
+  }
+}
+
 const followed = new WeakMap<Game, Set<number>>();
-export function research(g: Game, further = false) {
+export function research(g: Game, further = false, bikeExclusions = false) {
   const to = monthOf(g.day),
     from = Math.max(0, to - 5),
     seen = followed.get(g) ?? new Set<number>();
@@ -70,13 +108,41 @@ export function research(g: Game, further = false) {
         value: { ...product, measures: [...(product.measures ?? []), m] },
       });
   }
-  if (further && !dataDown(g) && runningStudies(g).length < studySlots(g)) {
+  // Use only discoveries and the same contribution preview as the editor.
+  if (bikeExclusions && g.products[2] && !dataDown(g)) {
+    for (const id of g.unlocked) {
+      const m = measureById.get(id);
+      const product = g.products[2]!;
+      if (m?.line !== 2 || !m.subset || product.measures?.includes(id))
+        continue;
+      const draft = { ...product, measures: [...(product.measures ?? []), id] };
+      if (
+        opportunity(g, 2, draft).contribution >
+        opportunity(g, 2, product).contribution
+      )
+        act(g, { kind: "product", line: 2, value: draft });
+    }
+  }
+  if (
+    (further || bikeExclusions) &&
+    !dataDown(g) &&
+    runningStudies(g).length < studySlots(g)
+  ) {
     for (const s of g.studies) {
       const option = researchOptions(g, s).find(
-        (m) => !m.exclude && (!needsMart(m) || hasFeature(g, "mart")),
+        (m) =>
+          ((further && !m.exclude) ||
+            (bikeExclusions && m.line === 2 && m.subset && g.products[2])) &&
+          (!needsMart(m) || hasFeature(g, "mart")),
       );
       if (option && act(g, researchOrder(s, option.id))) break;
     }
+    if (
+      bikeExclusions &&
+      g.products[2] &&
+      runningStudies(g).length < studySlots(g)
+    )
+      studyBikeRisks(g);
   }
   for (const a of openAlerts(g))
     if (!runningStudies(g).some((s) => s.focus.line === a.line))

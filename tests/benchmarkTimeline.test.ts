@@ -44,8 +44,9 @@ test("the offline benchmark pairs both charts, filters runs and groups events by
       label: "Partner signed: LexAid",
     })),
   );
-  const rows = ["HQ only", "Liability"].map((name) => ({
+  const rows = ["HQ only", "Car + Liability"].map((name, i) => ({
     name,
+    openingPair: i === 1 ? "07" : undefined,
     seed: 23,
     version: "fixture",
     timeline:
@@ -89,10 +90,13 @@ test("the offline benchmark pairs both charts, filters runs and groups events by
       /NaN|Infinity/,
     );
     const picker = doc.querySelector<HTMLSelectElement>("#strategy")!;
+    const pair = lang === "en" ? "Car + Liability" : "Auto + Aansprakelijkheid";
+    assert.equal(picker.options[2].text, pair);
+    assert.ok(doc.querySelector("#summary")!.textContent!.includes(pair));
     picker.value = "1";
     picker.dispatchEvent(new window.Event("change"));
     assert.equal(doc.querySelectorAll("section svg").length, 2);
-    assert.equal(doc.querySelector("h2")?.textContent, "Liability");
+    assert.equal(doc.querySelector("h2")?.textContent, pair);
     assert.doesNotMatch(
       doc.querySelector("section table")!.textContent!,
       /Wage index|Loonindex/,

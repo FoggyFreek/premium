@@ -4,6 +4,7 @@
   "Could not open this page.": "Deze pagina kan niet worden geopend.",
   "Reload game": "Spel opnieuw laden",
   "Unranked": "Buiten de ranglijst",
+  "Ranked score": "Competitiescore",
   "Previous balance": "Eerdere spelbalans",
   "Ranked game paused": "Competitie gepauzeerd",
   "This company started on an older balance. You can finish it outside the leaderboard.": "Dit bedrijf is gestart met een eerdere spelbalans. Je kunt verder spelen buiten de ranglijst.",
@@ -64,12 +65,11 @@
   "Pause": "Pauzeren",
   "Financials": "Financieel",
   "Earned premium by product": "Verdiende premie per product",
-  "Claims incurred by product": "Schadelast per product",
+  "Claims incurred by product": "Geleden schade per product",
   "Costs": "Kosten",
-  "Costs by category": "Kosten per categorie",
-  "(Incurred claims + costs) / earned premium": "(Schadelast + kosten) / verdiende premie",
+  "(Incurred claims + costs) / earned premium": "(Geleden schade + bedrijfskosten) / verdiende premie",
   "Cash": "Kas",
-  "Year-to-date financials and combined ratio": "Financiële cijfers en COR sinds jaarbegin",
+  "Year-to-date financials and cumulative combined ratio": "Financiële cijfers sinds jaarbegin en cumulatieve COR",
   "View solvency breakdown": "Bekijk de opbouw van de solvabiliteit",
   "Low": "Laag",
   "Goodwill above 50 fades monthly. See the quarterly breakdown in Claims & fraud.": "Boven de 50 neemt je reputatie elke maand wat af. Bekijk het kwartaaloverzicht bij Claims & fraude.",
@@ -151,5 +151,7 @@
   "Language": "Taal",
   "Capital": "Kapitaal",
   "1 years": "1 jaar",
-  "€{0}M": "€ {0} mln."
+  "€{0}M": "€ {0} mln.",
+  "Operating costs by category": "Bedrijfskosten per categorie",
+  "Incurred": "Geleden schade"
 }

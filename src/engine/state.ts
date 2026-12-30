@@ -4,7 +4,7 @@ import { clamp } from "./core";
 import { solvency, detection } from "./formulas";
 import { caseModifier } from "./interviewImpact";
 import type { Game, Claim } from "./model";
-import { underwritingRatio } from "./performance";
+import { splitCosts, underwritingRatio } from "./performance";
 import { operationsPaused, fraudDown, fraudLevel } from "./systemStatus";
 
 export const ledger = () => ({
@@ -34,6 +34,18 @@ export function inHouseReserve(g: Pick<Game, "interviews" | "queue">) {
       (c.assessment?.linked ?? []).reduce((n, q) => n + remaining(q), 0)
     : 0;
   return g.queue.reduce((sum, q) => sum + q.amount, pending);
+}
+// Premium on active policies for cover after today. Each household renews on
+// its own day of the year, including policies that started later.
+export function unearnedPremium(
+  g: Pick<Game, "day" | "book" | "agents" | "contracts">,
+) {
+  return g.book.reduce((sum, id) => {
+    if (!g.contracts[id]) return sum;
+    const a = g.agents[id];
+    const daysLeft = (((id - g.day) % 365) + 365) % 365;
+    return sum + (a.count * a.premium * daysLeft) / 365;
+  }, 0);
 }
 export const longWaitDays = 30;
 export function overdueClaims(g: Game, days = g.p.late) {
@@ -174,8 +186,37 @@ export const required = (g: Game) => capitalRequirements(g).total;
 export const ratio = (g: Game) => solvency(capital(g), required(g));
 export const incurred = (y: ReturnType<typeof ledger>) =>
   y.claims + (y.reserveChange ?? 0);
+// Gross combined ratio, before reinsurance and investments.
 export const combined = (y: ReturnType<typeof ledger>) =>
-  underwritingRatio(y.premium, incurred(y), y.costs);
+  underwritingRatio(
+    y.premium,
+    incurred(y),
+    splitCosts(y.costs, y.items).operating,
+  );
+
+// Sum amounts before dividing. Only closed years have a line history entry,
+// so the final report of a company that stopped mid-year is never counted twice.
+export function cumulativeCombined(
+  g: Pick<Game, "lineHistory" | "reports" | "y" | "period">,
+  throughYear = g.period + 1,
+) {
+  let premium = 0,
+    claims = 0,
+    operating = 0;
+  for (const year of g.lineHistory) {
+    if (year.year > throughYear) break;
+    premium += year.premium;
+    claims += g.reports[year.year - 1].claims;
+    operating += splitCosts(year.costs, year.items).operating;
+  }
+  if (throughYear > g.period) {
+    premium += g.y.premium;
+    claims += incurred(g.y);
+    operating += splitCosts(g.y.costs, g.y.items).operating;
+  }
+  return underwritingRatio(premium, claims, operating);
+}
+
 export const mood = (g: Game) =>
   g.step >= 3
     ? "Investigating"

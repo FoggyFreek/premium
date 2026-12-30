@@ -97,7 +97,7 @@
   "You get one solvency warning. Check your capital buffer before expanding.": "Je krijgt één waarschuwing voor lage solvabiliteit. Controleer je kapitaalbuffer voordat je uitbreidt.",
   "Upside down": "Op zijn kop",
   "Close a year with earned premium and a COR above 120%.": "Sluit een jaar af met verdiende premie en een COR boven 120%.",
-  "You spent more than €1.20 per euro earned. Separate claims from operating costs.": "Je gaf meer dan € 1,20 uit per verdiende euro. Bekijk de schadelast en bedrijfskosten apart.",
+  "You spent more than €1.20 per euro earned. Separate claims from operating costs.": "Je gaf meer dan € 1,20 uit per verdiende euro. Bekijk de geleden schade en bedrijfskosten apart.",
   "On thin ice": "Op glad ijs",
   "End a month with solvency from 100% to just under 110%.": "Sluit een maand af met een solvabiliteit van 100% tot net onder 110%.",
   "Look for changes in claim reserves and investment charges before taking on more risk.": "Controleer veranderingen in de schadevoorziening en het kapitaalbeslag van beleggingen voor je meer risico neemt.",
@@ -200,10 +200,9 @@
   "Set your audience and budget. Compare net savings for prevention. For new business, subtract claims and costs from potential extra premium.": "Kies je doelgroep en budget. Vergelijk bij preventie de nettobesparing. Trek bij nieuwe verkoop claims en kosten af van de mogelijke extra premie.",
   "Read the combined ratio": "Lees de combined ratio",
   "Your combined ratio (COR) tells you how much of each premium euro goes to claims and costs.": "De combined ratio (COR) laat zien hoeveel van elke euro premie naar claims en kosten gaat.",
-  "Compare claims and costs": "Vergelijk schadelast en kosten",
-  "Divide incurred losses plus operating costs by earned premium. A dash means you have no earned premium yet.": "Deel de schadelast plus bedrijfskosten door de verdiende premie. Een streepje betekent dat je nog geen premie hebt verdiend.",
+  "Compare claims and costs": "Vergelijk schade en kosten",
+  "Divide incurred losses plus operating costs by earned premium. A dash means you have no earned premium yet.": "Deel de geleden schade plus bedrijfskosten door de verdiende premie. Een streepje betekent dat je nog geen premie hebt verdiend.",
   "Check for profit": "Controleer de winst",
-  "Below 100% means an underwriting profit. Cumulative underwriting profit helps fund regional offices. Investment gains count toward net profit only.": "Onder 100% maak je verzekeringstechnische winst. Met de opgebouwde winst kun je regionale kantoren openen. Beleggingswinst telt alleen mee voor de nettowinst.",
   "Compare investments and offices": "Vergelijk beleggingen en kantoren",
   "Each trade costs 0.4%. Before buying, check the capital charge and leave cash for claims and expansion.": "Elke transactie kost 0,4%. Bekijk voor je koopt het kapitaalbeslag en houd geld vrij voor claims en uitbreiding.",
   "Read Market Pulse": "Bekijk Marktpuls",
@@ -219,7 +218,6 @@
   "Check B after six months": "Controle B na zes maanden",
   "Exceed 100% six months after the warning. Miss either check or fall back to 100% or less after check B and you lose your licence.": "Zorg dat je zes maanden na de waarschuwing boven 100% zit. Haal je een van beide controles niet of zak je na controle B terug naar 100% of lager, dan verlies je je vergunning.",
   "Check required capital": "Bekijk het vereiste kapitaal",
-  "Look at premium reserves, outstanding claims and investment charges.": "Let op premievoorzieningen, openstaande claims en het kapitaalbeslag van beleggingen.",
   "Leave room for shocks": "Houd ruimte voor tegenvallers",
   "At 150%, you hold one and a half times the required amount. Check the effect of construction costs and new policies before expanding.": "Bij 150% heb je anderhalf keer het vereiste bedrag. Bekijk vóór uitbreiding het effect van bouwkosten en nieuwe polissen.",
   "Share the shock": "Deel het risico",
@@ -279,5 +277,7 @@
   "No achievements match these filters.": "Geen prestaties die aan deze filters voldoen.",
   "Replay {0}": "Herhaal {0}",
   "Explore {0}": "Bekijk {0}",
-  "hard lessons": "harde lessen"
+  "hard lessons": "harde lessen",
+  "Look at the premium requirement, outstanding claims and investment charges.": "Let op de kapitaaleis voor premie, openstaande claims en het kapitaalbeslag van beleggingen.",
+  "Below 100% means an underwriting profit before reinsurance. The cumulative result after reinsurance helps fund regional offices. Investment gains do not count there.": "Onder 100% maak je verzekeringstechnische winst, vóór herverzekering. Met het opgebouwde resultaat na herverzekering kun je regionale kantoren openen. Beleggingswinst telt daarvoor niet mee."
 }

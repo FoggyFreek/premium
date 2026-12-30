@@ -42,7 +42,8 @@ export async function unpackRun(packed: string): Promise<unknown> {
   return JSON.parse(await new Blob(parts).text());
 }
 
-export type Verdict = { cents: number } | { problem: string };
+export type Verdict =
+  { cents: number; ethics: number; reputation: number } | { problem: string };
 
 // Plays a shared run again from the official start. The score is whatever these
 // decisions really earn, so nothing the browser reported needs to be believed.
@@ -75,7 +76,11 @@ export function verifyRun(run: unknown, years: number): Verdict {
       ),
     );
     return row.eligible
-      ? { cents: Math.round(row.profit * 100) }
+      ? {
+          cents: Math.round(row.profit * 100),
+          ethics: Math.round(row.ethics),
+          reputation: Math.round(row.rep),
+        }
       : { problem: row.reason };
   } catch (error) {
     return { problem: (error as Error).message };

@@ -1,3 +1,4 @@
+import { marketShare } from "../config/challenges";
 import { accrue } from "./analytics";
 import { publishStatistics } from "./calendar";
 import { reportIncidents } from "./claims";
@@ -10,7 +11,15 @@ import { lineLedger, rolloverLines, type LineYear } from "./performance";
 import { cost, news } from "./posting";
 import { servicePolicies } from "./processing";
 import { reviewSolvency } from "./regulation";
-import { capital, combined, incurred, ledger, ratio, required } from "./state";
+import {
+  capital,
+  combined,
+  incurred,
+  ledger,
+  ratio,
+  required,
+  unearnedPremium,
+} from "./state";
 import { upkeep } from "./systems";
 import type { Payroll } from "./workforce";
 
@@ -83,11 +92,12 @@ export function report(g: Game): Report {
     cash: g.cash,
     solvency: ratio(g),
     reputation: g.rep,
-    share: (100 * g.policies) / g.p.population,
+    share: marketShare(g.policies, g.p.population),
     fraud: (100 * y.frauds) / (y.claimCount || 1),
     step: g.step,
     complaints: g.complaints,
     capital: capital(g),
+    unearned: unearnedPremium(g),
     ending: g.ending,
   };
 }

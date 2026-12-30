@@ -19,6 +19,7 @@ import { tracer, type Timeline } from "./timeline/trace";
 
 type Row = {
   name?: string;
+  openingPair?: string;
   seed?: number;
   version?: string;
   timeline?: Timeline;
@@ -118,6 +119,16 @@ const template = readFileSync(
 // Resolve the event labels once so the offline page only needs its own messages.
 setLanguage("nl");
 const tr = translator("benchmark");
+// Opening pairs use the catalogue's product names in both languages.
+const pairNames = rows
+  .filter((r) => r.openingPair && r.name.includes(" + "))
+  .map(({ name }) => [
+    name,
+    name
+      .split(" + ")
+      .map((line) => tr(line))
+      .join(" + "),
+  ]);
 const labels = new Set(
   runs.flatMap((r) => [
     ...r.events.map((e) => e.label),
@@ -132,6 +143,7 @@ const data = JSON.stringify({
   version: [...new Set(runs.map((r) => r.version ?? current))].join(" / "),
   dutch: {
     ...nl.benchmark,
+    ...Object.fromEntries(pairNames),
     ...Object.fromEntries(Array.from(labels, (label) => [label, tr(label)])),
   },
   runs,

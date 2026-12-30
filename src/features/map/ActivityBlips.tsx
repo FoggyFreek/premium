@@ -306,26 +306,22 @@ function signalArrival(
   );
 }
 
-// Merging a drop preserves the other blip objects. Keep layout inputs scalar
-// so only changed or repositioned markers need to render again.
+// Merging a drop preserves the other blip objects and their slots.
 const ActivityBlip = memo(function ActivityBlip({
   blip,
   sites,
-  row,
-  column,
-  columns,
+  stagger,
   setBlips,
 }: {
   blip: ProvinceBlip;
   sites: Site[];
-  row: number;
-  column: number;
-  columns: number;
+  stagger: number;
   // Invalidate translated labels and formatted counts on a language switch.
   language: Language;
   setBlips: Dispatch<SetStateAction<ProvinceBlip[]>>;
 }) {
-  const { area, kind, line, count, drops, lift, duration } = blip;
+  const { area, slot, kind, line, count, drops, lift, duration } = blip;
+  const column = [0, -1, 1][slot % 3];
   const flying = duration !== undefined;
   const capital = sites[area];
   const total = count - drops.reduce((sum, drop) => sum + drop.count, 0);
@@ -359,11 +355,10 @@ const ActivityBlip = memo(function ActivityBlip({
         {
           "--target-x": `var(--bar-${area}-x)`,
           "--target-y": `calc(var(--baseline) - var(--track-height) * var(--midpoint-${area}-${kind}))`,
-          "--center": ((columns - 1) / 2 - column) * 100 + "%",
-          "--row": row,
+          "--column": column,
+          "--row": Math.floor(slot / 3),
           "--lift": lift,
-          "--duration":
-            duration && duration - 65 * (columns - column - 1) + "ms",
+          "--duration": duration && duration - 65 * stagger + "ms",
         } as CSSProperties
       }
       onAnimationEnd={(e) => {
@@ -474,22 +469,21 @@ function ActivityBlips({
               } as CSSProperties
             }
           >
-            {items.map((blip, index) => {
-              const { kind, line, start } = blip;
-              const row = Math.floor(index / 3);
-              return (
-                <ActivityBlip
-                  key={start + kind + line}
-                  blip={blip}
-                  sites={sites}
-                  row={row}
-                  column={index % 3}
-                  columns={Math.min(3, items.length - row * 3)}
-                  language={language}
-                  setBlips={setBlips}
-                />
-              );
-            })}
+            {/* Keep the existing flight timing in batches of three, independent of slots. */}
+            {items.map((blip, index) => (
+              <ActivityBlip
+                key={blip.start + blip.kind + blip.line}
+                blip={blip}
+                sites={sites}
+                stagger={
+                  blip.duration
+                    ? Math.min(2 - (index % 3), items.length - index - 1)
+                    : 0
+                }
+                language={language}
+                setBlips={setBlips}
+              />
+            ))}
           </div>
         );
       })}

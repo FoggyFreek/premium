@@ -18,11 +18,14 @@ const score = {
   mode: "ranked",
   day: 1095,
   eligible: true,
-  policies: 1_000,
+  policies: 1_050,
+  cumulativeCOR: 98,
   premium: 100,
   claims: 48,
   costs: 50,
   investments: -88,
+  ethics: 90,
+  reputation: 75,
   run: "SGk=",
 };
 
@@ -190,6 +193,8 @@ test(
       years: 7,
       seed: rankedSeed(7),
       day: 2555,
+      policies: 42_000,
+      cumulativeCOR: 98,
     });
     const { scores } = await (await call()).json();
     assert.deepEqual(
@@ -199,9 +204,45 @@ test(
         nickname: "Sam",
         company: "Atlas",
         cents: i ? -8600 : 10201,
+        ethics: s.ethics,
+        reputation: s.reputation,
         checked: 0,
       })),
     );
+  },
+);
+
+test(
+  "shared entries require the exact policy threshold and gross COR below 100%",
+  { skip: !sqlite },
+  async (t) => {
+    const call = api(t);
+    for (const [years, policies] of [
+      [3, 1_050],
+      [7, 42_000],
+      [15, 63_000],
+    ]) {
+      const row = {
+        ...score,
+        id: crypto.randomUUID(),
+        years,
+        seed: rankedSeed(years),
+        day: years * 365,
+        policies,
+        costs: 80,
+        cumulativeCOR: 99.999,
+      };
+      for (const change of [
+        { policies: policies - 1 },
+        { cumulativeCOR: null },
+        { cumulativeCOR: undefined },
+        { cumulativeCOR: -1 },
+        { cumulativeCOR: 100 },
+        { cumulativeCOR: 101, investments: 100_000_000 },
+      ])
+        assert.equal((await call({ ...row, ...change })).status, 400);
+      assert.equal((await call(row)).status, 201);
+    }
   },
 );
 
@@ -225,8 +266,8 @@ test(
       { policies: 999 },
       { policies: 501, premium: 750_098, investments: 100 },
       { policies: 500, premium: 750_099 },
-      { policies: 1_000.5 },
-      { costs: 52 },
+      { policies: 1_050.5 },
+      { cumulativeCOR: 100 },
       { investments: "1" },
       { investments: 1e30 },
       { run: undefined },
@@ -248,7 +289,8 @@ test(
         years,
         day: years * 365,
         seed: rankedSeed(years),
-        policies: years === 3 ? 1_000 : 1,
+        policies: years === 3 ? 1_050 : years === 7 ? 42_000 : 63_000,
+        cumulativeCOR: 99.99,
         costs: 51.99,
       });
       assert.equal(response.status, 201);
@@ -262,10 +304,64 @@ test(
           premium: 750_098.01,
         })
       ).status,
-      201,
+      400,
     );
     const old = await call(undefined, "?years=3&version=0.1.0");
     assert.deepEqual((await old.json()).scores, []);
+  },
+);
+
+test(
+  "Founder rankings use verified combined points before profit, ties and the top 100 cutoff",
+  { skip: !sqlite },
+  async (t) => {
+    const db = localScores(":memory:");
+    const call = checker(t, db);
+    const insert = db.prepare(
+      `INSERT INTO scores(id, version, years, nickname, company, cents, ethics, reputation, checked)
+       VALUES(?, ?, 3, 'Sam', 'Atlas', ?, ?, ?, 1)`,
+    );
+    for (let i = 0; i < 100; i++)
+      await insert.bind(String(i), score.version, 1_000_000, 99, 59).all();
+    await insert.bind("first", score.version, 50, 100, 59).all();
+    await insert.bind("second", score.version, 50, 59, 100).all();
+    await insert.bind("profit", score.version, 51, 79, 80).all();
+    // The submission is near the bottom. Its replay puts it first.
+    const post = JSON.stringify({ ...score, ethics: 10, reputation: 1 });
+    assert.equal((await call({ method: "POST", body: post })).status, 201);
+    const body = JSON.stringify({
+      id: score.id,
+      cents: -100,
+      ethics: 70,
+      reputation: 90,
+    });
+    assert.equal((await call({ method: "PUT", body })).status, 200);
+    const { scores } = await (await call()).json();
+    assert.equal(scores.length, 100);
+    assert.deepEqual(
+      scores.slice(0, 5).map((s: { id: string }) => s.id),
+      [score.id, "profit", "first", "second", "0"],
+    );
+  },
+);
+
+test(
+  "Founder ratings must be whole scores on both submission and replay",
+  { skip: !sqlite },
+  async (t) => {
+    const call = checker(t);
+    for (const patch of [
+      { reputation: 101 },
+      { reputation: "30" },
+      { ethics: -1 },
+      { ethics: 55.5 },
+      { ethics: undefined },
+    ]) {
+      for (const method of ["POST", "PUT"]) {
+        const body = JSON.stringify({ ...score, cents: 100, ...patch });
+        assert.equal((await call({ method, body })).status, 400);
+      }
+    }
   },
 );
 
@@ -278,7 +374,10 @@ test(
       call({ method: "POST", body: JSON.stringify(data) });
     const settle = (id: string, cents: unknown, sent?: string) =>
       call(
-        { method: "PUT", body: JSON.stringify({ id, cents }) },
+        {
+          method: "PUT",
+          body: JSON.stringify({ id, cents, ethics: 0, reputation: 100 }),
+        },
         undefined,
         sent,
       );
@@ -313,6 +412,8 @@ test(
     );
     assert.equal(entry.id, score.id);
     assert.equal(entry.cents, 1234);
+    assert.equal(entry.ethics, 0);
+    assert.equal(entry.reputation, 100);
     assert.equal(entry.checked, 1);
     // A hidden run cannot be posted again under the same ID.
     assert.equal((await post(forged)).status, 409);
@@ -352,12 +453,22 @@ test(
     for (let i = 0; i < 2; i++) {
       const db = localScores(path);
       const { results } = await db
-        .prepare("SELECT nickname, checked, run FROM scores WHERE years = ?")
+        .prepare(
+          "SELECT nickname, checked, run, ethics, reputation FROM scores WHERE years = ?",
+        )
         .bind(5)
         .all();
       assert.deepEqual(
         results.map((r) => ({ ...(r as object) })),
-        [{ nickname: "Sam", checked: 0, run: null }],
+        [
+          {
+            nickname: "Sam",
+            checked: 0,
+            run: null,
+            ethics: null,
+            reputation: null,
+          },
+        ],
       );
       db.close();
     }
@@ -389,7 +500,12 @@ test(
     const verdict = (release: string) =>
       call({
         method: "PUT",
-        body: JSON.stringify({ id: score.id, cents: 250, version: release }),
+        body: JSON.stringify({
+          id: score.id,
+          cents: 250,
+          version: release,
+          ...(release === balance.version && { ethics: 90, reputation: 51 }),
+        }),
       });
     assert.equal((await call({}, "?queue&versions", "invalid")).status, 403);
     assert.deepEqual(await (await call({}, "?queue&versions")).json(), {

@@ -107,8 +107,8 @@ Validate changes with these quick checks. Each term runs on its own and takes ab
 
 ```sh
 npm run balance:3                         # The Founder
-npm run balance:7                         # The CEO
-npm run balance:15                        # The Tycoon
+npm run balance:7                         # The Challenger
+npm run balance:15                        # The Guardian
 npm run balance:3 -- --set rent=0.12      # trial value from balance.json
 npm run balance:3 -- --save               # accept the current results as the baseline
 ```
@@ -122,11 +122,11 @@ npm run balance:3 -- --save               # accept the current results as the ba
 
 Use the full benchmark to compare strategies, such as products, partners, offices, legal services or reinsurance, and to draw timelines. It isn't needed to validate a change.
 
-`node scripts/bench.mjs` plays 39 named strategies on the three-year ranked challenge. Use `--years 7` for 11 strategies or `--years 15` for 13. Each term uses its own official seed plus 23 more and the target from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
+`node scripts/bench.mjs --years 3 --seeds 1 --keep` compares all 28 opening product pairs on the official Founder seed without updating the reference. The default seed count is 24, starting with the term's official seed from [challenges.ts](src/config/challenges.ts). The runner prebuilds the current source, so engine and config edits need no extra step.
 
 ### Configure strategies
 
-Edit [scripts/benchStrategies.mjs](scripts/benchStrategies.mjs). Each term has its own list in `benchmarks`. The first entry is the baseline. The four shared strategies use the same definitions across terms.
+Edit [scripts/benchStrategies.mjs](scripts/benchStrategies.mjs). Each term has its own list in `benchmarks`. The first entry is the baseline. The Founder varies only `openingPair` and the strategy name. The two longer terms share four opening controls.
 
 | Field      | Meaning                                                                                                               | Default |
 | ---------- | --------------------------------------------------------------------------------------------------------------------- | ------- |
@@ -142,10 +142,12 @@ Edit [scripts/benchStrategies.mjs](scripts/benchStrategies.mjs). Each term has i
 | `retainClaims` | Keep claims unless the partner requires delegation. Acceptance remains delegated where offered | `false` |
 | `roadmap` | Omit for general development. `"lean"` uses one developer and a short list. `"legal"` starts with two developers for Ticket system and Legal advice desk, then keeps one | omitted |
 | `training` | Fund company-wide skill maintenance at launch. Community also funds it | `false` |
+| `cover` | Reimbursement percentage on direct products | 85 for Founder, 80 otherwise |
 | `pricing` | Omit for the original tariff. `"fixed"` and `"research"` use the editor's included modules. Research revisits prices twice a year | omitted |
 | `splitPricing` | With research pricing, adjust capital and outskirts rates separately using their published three-year risks | `false` |
 | `annualPricing` | Adjust direct base prices each January using general inflation since launch. Use with a fixed tariff. Research already follows market rates | `false` |
 | `studies` | Commission studies, including analyst leads with research pricing | `true` |
+| `bikeExclusions` | Review the last complete half-year of bike claims with the Claims data mart. Research targeted exclusions and use them when the product editor forecasts a higher contribution. | `false` |
 | `manageFrom` | First year for the optional study, outage and partner review changes below | 4 |
 | `costWatch` | Prioritise whole-product severity studies when the current rise reaches 15% and at least five claims are available | `false` |
 | `outageHelp` | Replace manual hotfixes with automatic calls on breaches and ransomware (1) or all outages (2) | omitted |
@@ -160,17 +162,16 @@ The shared bot lives in [scripts/rankedLab.mjs](scripts/rankedLab.mjs). [Decisio
 
 ```sh
 node scripts/bench.mjs                      # three years, compared with the last three-year run
-node scripts/bench.mjs --years 7           # The CEO
-node scripts/bench.mjs --years 15           # The Tycoon
-node scripts/bench.mjs --only branches      # baseline plus names containing the text
-node scripts/bench.mjs --keep --only liability  # liability specialists, including LexAid and direct controls
+node scripts/bench.mjs --years 7           # The Challenger
+node scripts/bench.mjs --years 15           # The Guardian
+node scripts/bench.mjs --seeds 1 --keep --only Travel  # baseline plus the seven Travel pairs
 node scripts/bench.mjs --seeds 8            # quicker and rougher
 node scripts/bench.mjs --keep --set rate7=70 --set rent=0.12   # trial values, reference unchanged
 ```
 
 - **Reference:** `vs last run` compares each strategy seed by seed with `reports/bench3-last.json`, `reports/bench7-last.json` or `reports/bench15-last.json`. Every run without `--keep` updates the relevant reference, so run once before a change and use `--keep` while trying alternatives. Delete the file to start over.
 - **Overrides:** `--set` takes numeric keys from `balance.json`. Office prices and access (`engine/offices.ts`), legal fee and jurist capacity (`engine/legal.ts`) and specialist salaries (`engine/markets.ts`) are code: edit them and rerun.
-- **Columns:** judge on median net and underwriting profit, mean change, share of seeds better and target hits (€1M, €12M or €90M). Hits require completion, premiums every year, policies at finish and positive underwriting. For expansion, compare median final policies, the number of builders and their median first order day. The official seed alone is mostly noise, because one early change sends partner deals and claims down another path.
+- **Columns:** compare the ranked score on the official seed, median net and underwriting profit, mean change and share of seeds better. Ranked terms require premiums every year, cumulative COR below 100% and final market share of at least 0.025%, 1% or 1.5% for 3, 7 or 15 years respectively. For expansion, compare median final policies, the number of builders and their median first order day. One early change can send partner deals and claims down another path, so use multiple seeds to assess balance.
 - **Timeline:** each run writes `reports/timeline3.html`, `reports/timeline7.html` or `reports/timeline15.html` for the official seed. Runs without `--only` or `--set` also update that term's `benchmark*.html`. The batches are `bench3`, `bench7` and `bench15`. To draw another batch, add `--timeline` to `node --import tsx scripts/rankedLab.mjs <batch>` and pass its `reports/rank-<batch>.jsonl` to [scripts/timeline.ts](scripts/timeline.ts).
 
 When keeping a balance change, bump `version` in `balance.json` and record the balance check or benchmark table and its command in [BALANCE_CHANGELOG.md](docs/BALANCE_CHANGELOG.md).

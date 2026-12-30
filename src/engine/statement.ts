@@ -1,5 +1,10 @@
-import type { Game } from "./model";
-import { lineResults, type LineYear } from "./performance";
+import type { Game, Report } from "./model";
+import {
+  lineResults,
+  splitCosts,
+  underwritingRatio,
+  type LineYear,
+} from "./performance";
 import { partnerResults } from "./partners";
 import world from "../config/world.json";
 import { incurred } from "./state";
@@ -17,17 +22,11 @@ const costGroups: { label: string; items: [string, string][] }[] = [
       ["marketAwareness", "Market awareness"],
     ],
   },
-  { label: "Staff changes and trading", items: [
-    ["recruitment", "Recruitment"], ["severance", "Severance"], ["trading", "Trading fees"],
-    ["shortBorrow", "Short borrowing fees"],
-  ] },
   {
-    label: "Reinsurance",
+    label: "Staff changes",
     items: [
-      ["xlPremium", "Event XL premium"],
-      ["stopPremium", "Stop-loss premium"],
-      ["xlRecovery", "Event XL recoveries"],
-      ["stopRecovery", "Stop-loss recoveries"],
+      ["recruitment", "Recruitment"],
+      ["severance", "Severance"],
     ],
   },
   {
@@ -87,6 +86,17 @@ const costGroups: { label: string; items: [string, string][] }[] = [
   },
 ];
 
+const reinsuranceItems: [string, string][] = [
+  ["xlPremium", "Event XL premium"],
+  ["stopPremium", "Stop-loss premium"],
+  ["xlRecovery", "Event XL recoveries"],
+  ["stopRecovery", "Stop-loss recoveries"],
+];
+const investingItems: [string, string][] = [
+  ["trading", "Trading fees"],
+  ["shortBorrow", "Short borrowing fees"],
+];
+
 export type Row = {
   key: string;
   label: string;
@@ -97,22 +107,23 @@ export type Row = {
 // Sub-euro differences are float noise, not missing detail.
 const material = (n: number) => Math.abs(n) >= 0.5;
 const count = (n: number, one: string, many = one + "s") =>
-  Math.round(n).toLocaleString("en-GB") + " " + (Math.round(n) === 1 ? one : many);
+  Math.round(n).toLocaleString("en-GB") +
+  " " +
+  (Math.round(n) === 1 ? one : many);
 
 // Income statement for the open year, or a closed year from lineHistory.
 export function statement(g: Game, year?: LineYear) {
   const lines = lineResults(g, year),
     partners = partnerResults(g, year?.year);
   const report = year && g.reports.find((r) => r.year === year.year);
+  const items = (year ? year.items : g.y.items) ?? {};
   const totals = {
     premium: year ? year.premium : g.y.premium,
     incurred: year
       ? (report?.claims ?? lines.reduce((s, l) => s + l.incurred, 0))
       : incurred(g.y),
-    costs: year ? year.costs : g.y.costs,
-    investments: year ? (report?.investments ?? null) : g.y.investments,
+    costs: splitCosts(year ? year.costs : g.y.costs, items).operating,
   };
-  const items = (year ? year.items : g.y.items) ?? {};
 
   const shown = lines
     .map((l, i) => ({ ...l, i }))
@@ -135,7 +146,10 @@ export function statement(g: Game, year?: LineYear) {
       rows[0].value += own;
       return rows;
     }
-    return [{ key: "premium.own" + line, label: "Own book", value: own }, ...rows];
+    return [
+      { key: "premium.own" + line, label: "Own book", value: own },
+      ...rows,
+    ];
   };
   const premium: Row[] = shown.map((l) => ({
     key: "premium.line" + l.i,
@@ -194,10 +208,62 @@ export function statement(g: Game, year?: LineYear) {
     if (material(gap)) rows.push({ key, label, value: gap });
     return rows;
   };
+  const itemised = (rows: [string, string][]): Row[] =>
+    rows
+      .filter(([k]) => material(items[k] ?? 0))
+      .map(([k, label]) => ({ key: "costs." + k, label, value: items[k] }));
   return {
-    premium: rest(premium, totals.premium, "premium.rest", "Not allocated to a product"),
-    incurred: rest(claims, totals.incurred, "incurred.rest", "Not allocated to a product"),
+    premium: rest(
+      premium,
+      totals.premium,
+      "premium.rest",
+      "Not allocated to a product",
+    ),
+    incurred: rest(
+      claims,
+      totals.incurred,
+      "incurred.rest",
+      "Not allocated to a product",
+    ),
     costs: rest(costs, totals.costs, "costs.rest", "Unallocated costs"),
+    reinsurance: itemised(reinsuranceItems),
+    investing: itemised(investingItems),
     totals,
+  };
+}
+
+// Technical account for one annual report, from written premium to net result.
+export function technicalAccount(g: Game, reports: Report[], index: number) {
+  const r = reports[index];
+  const items =
+    g.lineHistory.find((x) => x.year === r.year)?.items ??
+    (r.year === g.period + 1 ? g.y.items : undefined) ??
+    {};
+  const {
+    operating: costs,
+    reinsurance,
+    investing,
+  } = splitCosts(r.costs, items);
+  const opening = index ? reports[index - 1].unearned : 0;
+  const unearnedChange =
+    r.unearned === undefined || opening === undefined
+      ? undefined
+      : r.unearned - opening;
+  const beforeReinsurance = r.premium - r.claims - costs;
+  return {
+    written:
+      unearnedChange === undefined ? undefined : r.premium + unearnedChange,
+    unearnedChange,
+    earned: r.premium,
+    paid: r.paid,
+    reserveChange: r.claims - r.paid,
+    incurred: r.claims,
+    costs,
+    beforeReinsurance,
+    reinsurance,
+    afterReinsurance: beforeReinsurance - reinsurance,
+    investments: r.investments - investing,
+    combined: underwritingRatio(r.premium, r.claims, costs),
+    profit: r.profit,
   };
 }

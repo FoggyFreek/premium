@@ -6,7 +6,7 @@ import {
   licenceSolvency,
   licenceVolumes,
 } from "../../engine/productLicences";
-import { grouped } from "../../lib/format";
+import { grouped, money } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 import { Screen, type ScreenId } from "../../lib/screens";
 import type { FinanceDialog } from "./lessons";
@@ -98,12 +98,39 @@ export type GuideEntry = {
   meaning: string;
   formula?: string;
   inGame: string;
+  // How insurers do this when the game simplifies it.
+  inPractice?: string;
   related: string[];
   values?: (g: Game, minutes: number) => string[];
   table?: (g: Game) => string[][];
   // Extra search terms in either language, never displayed.
   keywords?: string;
 };
+
+// A worked example of the technical account. The signs link each amount to the result.
+const technicalExample = () =>
+  (
+    [
+      ["", "Written premium", 1100],
+      ["− ", "Change in unearned premium", 100],
+      ["= ", "Earned premium", 1000],
+      ["", "Paid claims", 500],
+      ["+ ", "Change in claim reserves", 100],
+      ["= ", "Incurred claims", 600],
+      ["", "Earned premium", 1000],
+      ["− ", "Incurred claims", 600],
+      ["− ", "Operating costs", 250],
+      ["= ", "Underwriting result before reinsurance", 150],
+      ["− ", "Reinsurance costs", 50],
+      ["= ", "Underwriting result after reinsurance", 100],
+    ] as const
+  ).reduce<string[][]>(
+    (rows, [sign, label, amount]) => [
+      ...rows,
+      [sign + tr(label), money(amount)],
+    ],
+    [[tr("Example"), tr("Amount")]],
+  );
 
 export const kpis: GuideEntry[] = [
   {
@@ -114,7 +141,9 @@ export const kpis: GuideEntry[] = [
       "The combined operating ratio shows how much of each euro of earned premium goes to claims and operating costs.",
     formula: "(Incurred claims + operating costs) ÷ earned premium × 100",
     inGame:
-      "Below 100% you make an underwriting profit. Above 100% you lose money on insurance. Investment returns are separate. A dash means you have no earned premium yet.",
+      "Below 100% you make an underwriting profit before reinsurance. Above 100% you lose money on insurance. The Data room uses reported claims and all company costs, including reinsurance, so its ratio can differ. A dash means you have no earned premium yet.",
+    inPractice:
+      "Insurers distinguish a gross and a net combined ratio. PREMIUM shows the gross ratio, before reinsurance. The net ratio uses premium, claims and costs after reinsurance.",
     related: ["Loss ratio", "Expense ratio", "Underwriting result"],
     keywords: "combined operating ratio CR gecombineerde ratio",
   },
@@ -124,7 +153,7 @@ export const kpis: GuideEntry[] = [
     source: "ratios",
     meaning:
       "The share of earned premium that goes to claims. A rising ratio can mean more claims, larger claims or less premium per policy.",
-    formula: "Claims ÷ earned premium × 100",
+    formula: "Incurred claims ÷ earned premium × 100",
     inGame:
       "The statement uses incurred claims. Most Data room reports use amounts at first report. The claim triangle shows how these amounts change as you settle claims.",
     related: [
@@ -143,7 +172,7 @@ export const kpis: GuideEntry[] = [
       "The share of earned premium spent on running the insurer. Payroll, partner commissions and systems all count.",
     formula: "Operating costs ÷ earned premium × 100",
     inGame:
-      "Fixed costs weigh heavily on a small portfolio. If the ratio rises while sales grow, check costs by category. Reinsurance premiums add to costs and recoveries reduce them.",
+      "Fixed costs weigh heavily on a small portfolio. If the ratio rises while sales grow, check costs by category. Reinsurance and investment fees are reported separately.",
     related: ["Combined ratio (COR)", "Operating costs", "Commission"],
     keywords: "kostenratio kostenpercentage ER",
   },
@@ -156,6 +185,8 @@ export const kpis: GuideEntry[] = [
     formula: "Capital ÷ required capital × 100",
     inGame:
       "At 125% you have 125 euros for every 100 required. Rapid growth can lower this ratio even in a profitable year, because each new policy adds to required capital.",
+    inPractice:
+      "Under Solvency II, insurers divide own funds by the solvency capital requirement (SCR). They first deduct liabilities such as claim reserves from assets. PREMIUM adds those reserves to required capital instead.",
     related: ["Solvency checks", "Capital", "Required capital", "Headroom"],
     keywords: "solvabiliteitsratio solvency ratio SCR",
   },
@@ -164,22 +195,32 @@ export const kpis: GuideEntry[] = [
     screen: "Financial statement",
     source: "ratios",
     meaning:
-      "The profit or loss from providing insurance, before investment returns.",
+      "The profit or loss from providing insurance. The technical account builds it up in steps, so you can see the effect of reinsurance.",
     formula: "Earned premium − incurred claims − operating costs",
+    table: technicalExample,
     inGame:
-      "Regional offices require both cash and enough cumulative underwriting profit. Earlier losses count against you. A good year on the stock market cannot unlock construction.",
-    related: ["Combined ratio (COR)", "Net profit", "Regional offices"],
+      "The formula gives the result before reinsurance. Annual reports show every step. Regional offices require enough cumulative result after reinsurance and trading fees, without investment gains. Earlier losses count against you.",
+    inPractice:
+      "Dutch insurers traditionally count part of their investment result here too. PREMIUM keeps it separate. IFRS 17 reports use an insurance service result, which is built up differently.",
+    related: [
+      "Combined ratio (COR)",
+      "Reinsurance costs",
+      "Net profit",
+      "Regional offices",
+    ],
     keywords:
-      "underwriting profit underwriting loss verzekeringstechnische winst verzekeringstechnisch verlies",
+      "technisch resultaat voor herverzekering na herverzekering technical result technical account technische rekening underwriting profit underwriting loss verzekeringstechnische winst verzekeringstechnisch verlies",
   },
   {
     title: "Net profit",
     screen: "Financial statement",
     meaning:
       "What the company earned or lost across insurance and investments together.",
-    formula: "Underwriting result + investment result",
+    formula: "Underwriting result after reinsurance + investment result",
     inGame:
       "Investment gains can hide an underwriting loss. Cumulative net profit includes all closed years and the current year so far. The initial headquarters purchase reduces cash outside this calculation.",
+    inPractice:
+      "Insurers also pay corporate income tax. PREMIUM leaves tax out.",
     related: ["Underwriting result", "Capital", "Year to date (YTD)"],
     keywords: "net result nettoresultaat nettowinst cumulatief",
   },
@@ -189,10 +230,29 @@ export const kpis: GuideEntry[] = [
     source: "insurance",
     meaning:
       "The part of the premium that pays for cover already provided during the period.",
-    formula: "Daily earnings = annual premium on active policies ÷ 365",
+    formula: "Written premium − change in unearned premium",
     inGame:
       "A policy priced at 365 euros a year earns one euro a day. Sell it with ten days left in the year and it contributes ten euros to this year’s figures.",
-    related: ["Premium", "Annualised premium", "Policy-year"],
+    related: [
+      "Written premium",
+      "Unearned premium",
+      "Annualised premium",
+      "Policy-year",
+    ],
+  },
+  {
+    title: "Written premium",
+    screen: "Annual reports",
+    source: "insurance",
+    meaning:
+      "The full premium agreed on policies that start or renew during the period, even when part of the cover falls in the next year.",
+    formula: "Earned premium + change in unearned premium",
+    inGame:
+      "Sell a 365-euro policy on 1 October. You write 365 euros but earn 92 this year. The other 273 euros belong to next year.",
+    inPractice:
+      "Customers may pay per month or per year. Written premium follows the contract, not the payment date.",
+    related: ["Earned premium", "Unearned premium", "Annualised premium"],
+    keywords: "gross written premium GWP bruto geboekte premie premieomzet",
   },
   {
     title: "Incurred claims",
@@ -200,7 +260,7 @@ export const kpis: GuideEntry[] = [
     source: "insurance",
     meaning:
       "The cost of claims recognised during the period, including changes to what you expect to pay on open claims.",
-    formula: "Payments + closing reserves − opening reserves",
+    formula: "Paid claims + change in claim reserves",
     inGame:
       "Reserve 800 euros in December and pay the full amount in January. December carries the cost. In January the reserve falls by 800 euros, offsetting the payment.",
     related: [
@@ -209,7 +269,7 @@ export const kpis: GuideEntry[] = [
       "Claims paid",
       "Claim triangle",
     ],
-    keywords: "claims incurred incurred losses geleden schade",
+    keywords: "schadelast claims incurred incurred losses geleden schade",
   },
   {
     title: "Claim frequency",
@@ -343,8 +403,13 @@ export const terms: GuideEntry[] = [
     meaning:
       "Gross figures show the full amount before deductions. Net figures show what remains after the specified deductions.",
     inGame:
-      "Product claims show the full loss before reinsurance. The statement books reinsurance premiums and recoveries under operating costs. Deducting the same recovery from claims would count it twice.",
-    related: ["Recovery", "Operating costs", "Net profit"],
+      "Premiums, claims, operating costs and the combined ratio are gross. Reinsurance costs follow as one net amount. Deducting a recovery from claims as well would count it twice.",
+    related: [
+      "Reinsurance costs",
+      "Recovery",
+      "Combined ratio (COR)",
+      "Net profit",
+    ],
     keywords: "bruto netto gross claims net losses",
   },
   {
@@ -541,11 +606,14 @@ export const terms: GuideEntry[] = [
     screen: "Solvency breakdown",
     source: "insurance",
     meaning: "An estimate of what the insurer still owes on open claims.",
+    formula: "Change in claim reserves = closing reserve − opening reserve",
     inGame:
-      "Both your own queue and the partner queue tie up capital. Paying a claim releases its reserve. Postponing payment keeps the reserve in place.",
+      "The change shows how much the reserve grew or shrank over the period. New claims raise it, settled claims lower it. If it rises from 200 to 300 euros, incurred claims are 100 euros higher than paid claims. Your own queue and the partner queue both count and tie up capital.",
+    inPractice:
+      "Insurers also reserve for losses that have happened but have not been reported yet (IBNR). PREMIUM only reserves for reported claims.",
     related: ["Incurred claims", "Required capital", "Claims paid"],
     keywords:
-      "reserves loss reserve claims reserve outstanding claims schadereserve reservering openstaande claims",
+      "change in claim reserves mutatie schadevoorziening schadereservering reserves loss reserve claims reserve outstanding claims schadereserve reservering openstaande claims",
   },
   {
     title: "Reported losses",
@@ -651,8 +719,10 @@ export const terms: GuideEntry[] = [
     meaning:
       "The amount you can collect from your reinsurer for covered losses.",
     inGame:
-      "Expected recoveries on open claims lower required capital. When you pay the claims, the reimbursement comes in as cash and reduces operating costs. Product claims stay gross.",
-    related: ["Required capital", "Operating costs", "Reinsurance renewal"],
+      "Expected recoveries on open claims lower required capital. When you pay the claims, the reimbursement comes in as cash and lowers reinsurance costs. Claims stay gross.",
+    inPractice:
+      "Insurers record the reinsurer’s share when they record the claim. PREMIUM waits until the claim is paid.",
+    related: ["Reinsurance costs", "Required capital", "Reinsurance renewal"],
     keywords: "reinsurance credit recoveries aftrek herverzekering vergoeding",
   },
   {
@@ -673,19 +743,54 @@ export const terms: GuideEntry[] = [
     meaning:
       "The amount of capital you need to support the risks your company carries.",
     inGame:
-      "Add the operating minimum, premium reserve, both claims queues and risk charges for investments. Subtract the credit for expected reinsurance recoveries.",
-    related: ["Solvency", "Claim reserve", "Premium reserve", "Recovery"],
+      "Add the operating minimum, premium requirement, both claims queues and risk charges for investments. Subtract the credit for expected reinsurance recoveries.",
+    related: ["Solvency", "Claim reserve", "Premium requirement", "Recovery"],
     keywords: "capital requirement kapitaaleis solvabiliteitsvereiste",
   },
   {
-    title: "Premium reserve",
+    title: "Premium requirement",
     screen: "Solvency breakdown",
     meaning:
       "The part of required capital tied to the annual premium of your active policies.",
     inGame:
-      "Growth increases this requirement before customers report any claims. The solvency breakdown shows the percentage applied and the share you actually booked. Understating reserves can lead to audit findings.",
-    related: ["Annualised premium", "Claim reserve", "Required capital"],
-    keywords: "premiereserve",
+      "Growth increases this requirement before customers report any claims. The solvency breakdown shows the percentage applied and the share you actually booked. Understating it can lead to audit findings.",
+    inPractice:
+      "Solvency II also requires capital for premium risk: the chance that future claims cost more than the premium. This differs from unearned premium, which is a liability to customers.",
+    related: [
+      "Unearned premium",
+      "Annualised premium",
+      "Claim reserve",
+      "Required capital",
+    ],
+    keywords: "premium reserve premium risk premierisico kapitaalvereiste",
+  },
+  {
+    title: "Unearned premium",
+    screen: "Annual reports",
+    source: "insurance",
+    meaning:
+      "The part of written premium that covers the period after the reporting date. Insurers hold it as a liability to customers.",
+    formula: "Change in unearned premium = closing amount − opening amount",
+    inGame:
+      "The change in unearned premium shows how much the provision grew or shrank over the period. New and renewed policies raise it, each day of cover lowers it. If it rises from 200 to 300 euros, earned premium is 100 euros lower than written premium. Customers pay PREMIUM daily, so this does not affect cash or solvency.",
+    related: ["Written premium", "Earned premium", "Premium requirement"],
+    keywords:
+      "change in unearned premium mutatie premievoorziening premiereservering unearned premium reserve UPR premiereserve voorziening niet-verdiende premie",
+  },
+  {
+    title: "Reinsurance costs",
+    screen: "Financial statement",
+    source: "insurance",
+    meaning:
+      "The balance of what you pay reinsurers and what you receive from them.",
+    formula: "Reinsurance premiums − recoveries",
+    inGame:
+      "Most years you pay more than you recover. After a severe event the balance can turn negative and lift your result.",
+    inPractice:
+      "Insurers also deduct the commission they receive from reinsurers.",
+    related: ["Reinsurance", "Recovery", "Underwriting result"],
+    keywords:
+      "herverzekeringssaldo resultaat herverzekering reinsurance result",
   },
   {
     title: "Operating costs",

@@ -158,6 +158,7 @@ export function reviewConduct(g: Game) {
 
 export function auditCompany(g: Game, review: "daily" | "monthly") {
   const final = g.day === g.p.years * 365;
+  if (final && g.audit.reports.at(-1)?.final) return;
   const days = final ? insiderDays(g) : 0;
   const fine = days
     ? Math.max(0, capital(g)) * Math.min(0.3, days * insiderFineRate)

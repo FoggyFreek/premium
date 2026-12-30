@@ -56,6 +56,8 @@
   "Would secure overnight storage prevent thefts?": "Kan afgesloten nachtstalling diefstal voorkomen?",
   "Should cover exclude wear and battery faults?": "Moeten we slijtage en accudefecten uitsluiten?",
   "Should we stop covering speed pedelecs?": "Moeten we stoppen met het verzekeren van speedpedelecs?",
+  "Should we stop covering fatbikes?": "Moeten we stoppen met het verzekeren van fatbikes?",
+  "Should we decline e-cargo bikes from €4,000?": "Moeten we elektrische bakfietsen vanaf €4.000 weigeren?",
   "Could tracking help recover stolen SUVs and electric cars?": "Kunnen trackers gestolen SUV’s en elektrische auto’s helpen terugvinden?",
   "Can shielding keys prevent theft?": "Kan het afschermen van sleutels diefstal voorkomen?",
   "Could repairs cost less than replacing glass?": "Is ruitreparatie goedkoper dan vervanging?",
@@ -332,7 +334,6 @@
   "Average claim": "Gemiddelde claim",
   "Costs allocated": "Toegerekende kosten",
   "Share of company costs": "Aandeel in de bedrijfskosten",
-  "All operating costs": "Alle bedrijfskosten",
   "Combined ratio": "COR",
   "Show chart": "Grafiek tonen",
   "Show table": "Tabel tonen",
@@ -514,5 +515,6 @@
   "More than 15% below": "Meer dan 15% eronder",
   "Pricing colours": "Tariefkleuren",
   "Colours compare costs with the amount allowed for in pricing. They do not measure settlement speed. Stronger colours indicate larger differences. Low cumulative payments can mean claims are still open, so they are never blue.": "De kleuren vergelijken de kosten met het bedrag dat in het tarief is ingecalculeerd. Ze geven geen afhandelingssnelheid aan. Hoe intenser de kleur, hoe groter het verschil. Lage cumulatieve uitkeringen kunnen wijzen op openstaande claims en krijgen daarom geen blauwe kleur.",
-  "Select cells, a report period or a column to analyse risks. The selection totals only payments made in those periods.": "Selecteer cellen, een meldperiode of een kolom om risico’s te analyseren. Het totaal telt alleen de uitkeringen in de geselecteerde perioden mee."
+  "Select cells, a report period or a column to analyse risks. The selection totals only payments made in those periods.": "Selecteer cellen, een meldperiode of een kolom om risico’s te analyseren. Het totaal telt alleen de uitkeringen in de geselecteerde perioden mee.",
+  "All company costs": "Alle bedrijfsuitgaven"
 }

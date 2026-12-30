@@ -68,7 +68,12 @@ async function verify(version: string) {
           row.cents,
           verdict,
         );
-      if (!dry) await call("", { id: row.id, version, cents });
+      if (!dry)
+        await call("", {
+          id: row.id,
+          version,
+          ...("problem" in verdict ? { cents: null } : verdict),
+        });
     }
   }
   console.log(

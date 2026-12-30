@@ -53,6 +53,8 @@ function setup(seed = 42, line = 2) {
     excess: 100,
     proof: true,
     frame: line === 2,
+    // Keep the large-loss fixture at five times mean severity on total theft.
+    ...(line === 2 && { insuredValue: 5 * g.p.sev2 }),
   };
   return { g, a };
 }
@@ -585,7 +587,7 @@ test("editor products offer a fraud interview after a coverage review and replay
 });
 
 test("actual filings replay questions, review date and result across saves", () => {
-  // This seed produces a clinic case as the first interview.
+  // The number of earlier filings determines the first interview on this seed.
   const g = create(66),
     logs: Playtest["logs"] = [];
   function play(action: Action) {
@@ -599,7 +601,7 @@ test("actual filings replay questions, review date and result across saves", () 
   while (!g.interviews!.length && g.day < 360 && !g.ending) tick(g);
   const c = g.interviews![0],
     id = c.claim.id;
-  assert.equal(c.illustration, "clinic");
+  assert.equal(c.illustration, "passengers");
   play({ kind: "askClaim", id, question: "witness" });
   const restored = deserializeGame(serializeGame(g));
   play({ kind: "askClaim", id, question: "witnessCheck" });

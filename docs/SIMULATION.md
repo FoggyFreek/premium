@@ -59,6 +59,8 @@ Each ranked staffing decision changes headcount by one. A single `delta: 2` fail
 
 [`stream`](../src/engine/core.ts) resets the random generator from the seed, day, channel and entity. Household claims use channel 8 with entity `householdId + 1`. Partner settlements use entity 0. Removing a customer or reordering the book leaves other households' random draws intact. Preserve the order of draws within each stream. The reset to channel 11 runs every day, including days without a monthly review, because the closing generator state is saved.
 
+Customer reactions to misconduct use [separate streams](../src/engine/conduct.ts). Channel 19 draws once per application within a household. Channel 20 draws for each valid claim reduced by a hidden exclusion, keyed by claim ID. A wrongful automatic refusal always triggers both reactions without a draw. Publishing a rumour consumes no random draws.
+
 ## Check a refactor
 
 Run these focused tests from the project root.

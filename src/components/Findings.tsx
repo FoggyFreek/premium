@@ -1,5 +1,5 @@
 import { Metrics } from "./Metrics";
-import { evidenceLabels, type AuditReport } from "../engine/audit";
+import { auditFine, evidenceLabels, type AuditReport } from "../engine/audit";
 import { money, date, grouped } from "../lib/format";
 import { translator } from "../lib/i18n";
 
@@ -18,11 +18,14 @@ export function Findings({
       <strong>
         {date(report.from)} – {date(through)}
       </strong>
-      {report.final && (
+      {(report.final || report.penalty) && (
         <Metrics
           items={[
-            [tr("Insider access days"), report.final.insiderDays],
-            [tr("Fine"), money(report.final.fine)],
+            !!report.final && [
+              tr("Insider access days"),
+              report.final.insiderDays,
+            ],
+            [tr("Fine"), money(auditFine(report))],
           ]}
         />
       )}

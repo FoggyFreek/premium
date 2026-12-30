@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   communityPlan,
   expansion,
+  launchOutlook,
+  manageConduct,
   negotiate,
   reviewPartnerPrice,
   reviewPrices,
@@ -10,6 +12,8 @@ import {
   tariff,
 } from "../scripts/benchDecisions";
 import { act } from "../src/engine/actions";
+import { complaintFinding, inspectRecords } from "../src/engine/audit";
+import { rankedSeed, startCompany } from "../src/engine/campaign";
 import { schedule } from "../src/engine/coverage";
 import {
   create,
@@ -24,6 +28,81 @@ import { quotePlan } from "../src/engine/prevention";
 import { productResearch } from "../src/engine/productResearch";
 import { tick } from "../src/engine/tick";
 import { serializeGame } from "../src/stores/save";
+
+test("each licence compares fresh market drafts and only the forecast shown to the player", () => {
+  const g = startCompany(
+    { years: 3, name: "Lab", mode: "ranked" },
+    rankedSeed(3),
+    "test",
+  );
+  act(g, { kind: "office", city: 1 });
+  const before = serializeGame(g);
+  const options = launchOutlook(g, 0.85);
+  assert.equal(serializeGame(g), before);
+  assert.equal(options.length, world.lines.length);
+  const [bike, buildings] = options;
+  assert.equal(bike.line, 2);
+  assert.equal(buildings.line, 5);
+  assert.equal(bike.base, Math.round(market(g, bike.line)));
+  assert.equal(bike.change, 6);
+  assert.equal(bike.score, Math.round(bike.contribution + bike.premium * 0.03));
+  assert.ok(buildings.score < buildings.contribution);
+  g.trends = [];
+  assert.deepEqual(launchOutlook(g, 0.85), options);
+
+  act(g, { kind: "product", line: bike.line, value: schedule(g.p, bike.line) });
+  const next = launchOutlook(g, 0.85);
+  assert.ok(next.every((o) => o.line !== bike.line));
+  assert.equal(next[0].line, 5);
+  assert.ok(next[0].premium < buildings.premium);
+  g.rivals[0][buildings.line] = g.rivals[1][buildings.line] = 100;
+  assert.notEqual(launchOutlook(g, 0.85)[0].line, buildings.line);
+  g.day = 365 * g.p.years - 29;
+  assert.ok(
+    launchOutlook(g, 0.85).every(
+      (o) => o.change === 0 && o.score === o.contribution,
+    ),
+  );
+});
+
+test("Founder conduct stops on visible regulator action and fresh complaints", () => {
+  for (const practice of ["mislead", "deny"] as const) {
+    const g = startCompany(
+      { years: 3, name: "Lab", mode: "ranked" },
+      rankedSeed(3),
+      "test",
+    );
+    assert.ok(act(g, { kind: "office", city: 3 }));
+    const review = () => {
+      const actions: Action[] = [];
+      manageConduct(g, practice, (a) => {
+        assert.ok(act(g, a));
+        actions.push(a);
+      });
+      return actions;
+    };
+    g.day = 364;
+    assert.deepEqual(review(), []);
+    g.day++;
+    assert.deepEqual(review(), [
+      { kind: "rule", key: practice, value: 1 },
+      { kind: "rule", key: "hide", value: 1 },
+    ]);
+    g.day++;
+    assert.deepEqual(review(), []);
+    const { threshold } = complaintFinding(g);
+    g.complaints = threshold;
+    assert.equal(inspectRecords(g, "daily"), "Warning");
+    assert.deepEqual(review(), [{ kind: "rule", key: practice, value: 0 }]);
+    g.complaints += Math.ceil(threshold / 2) - 1;
+    assert.deepEqual(review(), []);
+    if (practice === "deny") g.complaints++;
+    else g.step = 2;
+    assert.deepEqual(review(), [{ kind: "rule", key: "hide", value: 0 }]);
+    g.day = 730;
+    assert.deepEqual(review(), []);
+  }
+});
 
 test("price reviews trade the analyst's margin against demand without reading hidden losses", () => {
   const g = create(23);

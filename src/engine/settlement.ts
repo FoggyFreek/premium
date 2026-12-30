@@ -1,5 +1,6 @@
 // Paying, refusing and recovering claims. Every reserve is released here once.
 import { trackSettlement } from "./analytics";
+import { hiddenExclusion, wordOfMouth } from "./conduct";
 import { world, random } from "./core";
 import {
   settlementShare,
@@ -82,6 +83,14 @@ export function payClaim(
     : (agent?.claims.leakage ?? (g.rules.hide ? 1 - g.p.exclusion : 1));
   const fraction = q.legal ? settlementShare(g, q) : 1;
   const paid = Math.round(q.amount * share * fraction * 100) / 100;
+  if (
+    !verdict &&
+    !agent &&
+    !q.fraud &&
+    g.rules.hide &&
+    paid < Math.round(q.amount * fraction * 100) / 100
+  )
+    hiddenExclusion(g, q.id);
   q.paid = paid;
   a.ytdPaid += paid;
   g.lines[q.line].paid += paid;
@@ -240,6 +249,7 @@ export function settle(g: Game, q: Claim, choice = "Auto") {
     if (!fraud) {
       g.audit.evidence.refused++;
       complain(g, "conduct");
+      wordOfMouth(g, "refusal");
       a.service = -0.5;
     }
   } else payClaim(g, q, flag, agent);

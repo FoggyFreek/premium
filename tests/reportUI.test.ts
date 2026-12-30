@@ -20,6 +20,7 @@ test("reports navigate closed years and the live ledger", async (t) => {
   const { AnnualReports } =
     await import("../src/features/finance/AnnualReports");
   const { Statement } = await import("../src/features/finance/Statement");
+  const { Header } = await import("../src/app/Header");
   const { game } = await import("../src/stores/game");
   const { money } = await import("../src/lib/format");
   Object.assign(game, create(70));
@@ -35,7 +36,9 @@ test("reports navigate closed years and the live ledger", async (t) => {
   ui.rerender(createElement(AnnualReports, { game }));
   assert.ok(ui.getByText("+" + money(500)));
   fireEvent.click(ui.getByLabelText("Previous year"));
-  assert.ok(ui.getByText("Claims incurred"));
+  assert.ok(ui.getByText("Written premium"));
+  assert.ok(ui.getByText("Underwriting result before reinsurance"));
+  assert.ok(ui.getByText("Underwriting result after reinsurance"));
   fireEvent.change(ui.getByLabelText("Report year"), {
     target: { value: "2" },
   });
@@ -64,16 +67,31 @@ test("reports navigate closed years and the live ledger", async (t) => {
   });
   game.y.premium = 500;
   game.y.costs = 100;
+  ui.rerender(createElement(Header, { show: () => {}, statement: () => {} }));
+  assert.equal(
+    ui.getByText("Cumulative COR").querySelector("strong")?.textContent,
+    "23.3%",
+  );
   ui.rerender(createElement(Statement, { focus: "costs" }));
+  const cumulative = () =>
+    ui.getByText("Cumulative COR").querySelector("strong")?.textContent;
+  assert.equal(cumulative(), "23.3%");
+  fireEvent.click(ui.getByRole("button", { name: "About Cumulative COR" }));
+  assert.match(
+    ui.getByRole("tooltip").textContent ?? "",
+    /Reinsurance and investments are excluded/,
+  );
   assert.ok(ui.getByText("Unallocated costs"));
   fireEvent.click(ui.getByText("Collapse all"));
   assert.ok(!ui.queryByText("Unallocated costs"));
   fireEvent.click(ui.getByLabelText("Previous year"));
   assert.ok(ui.getByText("2026 · Full year", { selector: "small" }));
+  assert.equal(cumulative(), "25.0%");
   assert.ok(ui.getAllByText("25.0%").length >= 2);
   fireEvent.click(ui.getByText("Expand all"));
   assert.ok(ui.getByText("Unallocated costs"));
   fireEvent.click(ui.getByLabelText("Next year"));
+  assert.equal(cumulative(), "23.3%");
   assert.ok(ui.getAllByText("20.0%").length >= 2);
   const later = create(72);
   while (later.period < 6) {

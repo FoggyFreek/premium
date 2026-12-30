@@ -105,7 +105,7 @@ export function salesChance(
   reach = g.offers[i].reach,
 ) {
   const o = g.offers[i];
-  if (!price.willing || excluded(o.deal, a.line, a.segment)) return 0;
+  if (!price.willing || excluded(o.deal, a)) return 0;
   return saleProbability(
     price,
     a,
@@ -123,7 +123,7 @@ export function partnerRenewal(
   price = partnerPrice(g, i),
 ) {
   const o = g.offers[i];
-  if (g.suspended > g.day || excluded(o.deal, a.line, a.segment))
+  if (g.suspended > g.day || excluded(o.deal, a))
     return { chance: 0, neutral: 0, trust: 0 };
   const trust = (g.rep - 50) / 400;
   const renewal = caseModifier(g, "renewal", a.line);

@@ -58,6 +58,60 @@
   display: flex;
   min-width: 0;
 }
+.disasterArrival {
+  position: absolute;
+  left: calc(100% + 16px);
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+  --origin: left center;
+  --offset: -32px 0;
+}
+.disasterPop {
+  transform-origin: var(--origin);
+  animation: disasterPop 2.6s ease-out both;
+}
+.disasterPop .eventCard {
+  zoom: 0.8;
+}
+/* Keep the reveal for when the player returns from the emergency edition. */
+body:has(dialog:modal) .disasterPop {
+  visibility: hidden;
+  animation-play-state: paused;
+}
+@keyframes disasterPop {
+  0%,
+  100% {
+    opacity: 0;
+    translate: var(--offset);
+    scale: 0.24;
+  }
+  10% {
+    scale: 1.04;
+  }
+  15%,
+  87% {
+    opacity: 1;
+    translate: 0;
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .disasterPop {
+    scale: none !important;
+    translate: none !important;
+  }
+}
+.dock .disasterArrival {
+  inset: auto auto calc(100% + 12px) 50%;
+  translate: -50% 0;
+  --origin: center bottom;
+  --offset: 0 24px;
+}
+.dock .disasterPop .eventCard {
+  zoom: 0.6;
+}
 .management .navDestination {
   position: relative;
   justify-content: center;
@@ -197,6 +251,40 @@
   position: absolute;
   inset: 0 100% 0 -13px;
 }
+.management #workforcePreview {
+  /* Keep a full roster above the bottom edge on short screens. */
+  transform: translateY(min(-50%, 22dvh - 100%));
+}
+.management .navDestination:not(:has(.navAlert)) + #workforcePreview {
+  left: calc(100% + 15px);
+}
+.management #workforcePreview::before {
+  left: -16px;
+}
+.navWorkload {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(36px, 60px) auto;
+  align-items: center;
+  gap: 5px 10px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.navWorkload > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.navWorkload > div:first-child {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 5px;
+}
+.navWorkload :is(small, em) {
+  grid-column: 2 / -1;
+}
+.navWorkload > div > :last-child {
+  text-align: right;
+}
 .navWarningRow {
   display: flex;
   align-items: center;
@@ -235,10 +323,10 @@ nav .navWarnings button.muteWarning:is(:hover, :focus-visible) {
   top: calc(100% + 8px);
   right: 0;
 }
-.management button:not(:has(.navAlert), [aria-expanded="true"]):hover span,
+.management button:not(:has(~ .navWarnings), [aria-expanded="true"]):hover span,
 .management
   nav:not(:has(button:hover))
-  button:not(:has(.navAlert), [aria-expanded="true"]):focus-visible
+  button:not(:has(~ .navWarnings), [aria-expanded="true"]):focus-visible
   span,
 .management .navItem:hover .navWarnings,
 .management nav:not(:has(.navItem:hover)) .navItem:focus-within .navWarnings,
@@ -313,6 +401,13 @@ nav .navWarnings button.muteWarning:is(:hover, :focus-visible) {
   right: 0;
   color: var(--gold);
   max-width: min(350px, 55vw);
+}
+.dock > nav #workforcePreview {
+  max-width: min(350px, 74vw);
+}
+.dock > nav .navWorkload {
+  max-height: 50dvh;
+  overflow: auto;
 }
 .dock > nav .navWarnings::before {
   content: "";

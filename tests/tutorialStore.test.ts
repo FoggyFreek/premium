@@ -69,6 +69,7 @@ test("lessons run on the browser clock and leave the player's company alone", as
             advance();
           }
           // The player reads the message and plays on.
+          if (store.game.audit.pending) store.acknowledgeAudit();
           if (store.opportunity >= 0) store.closeOpportunity();
           if (store.newsDue(store.game)) store.dispatch({ kind: "readPaper" });
           if (session.step === at)
@@ -226,6 +227,48 @@ test("lessons run on the browser clock and leave the player's company alone", as
       assert.equal(store.screen, Screen.Country);
       assert.equal(tutorial.currentStep(session).activity, "renewal");
       assert.equal(tutorial.currentStep(session).days, 149);
+      tutorial.leaveTutorial();
+    },
+  );
+
+  await t.test(
+    "the launch lesson compares Travel without selling it before returning to Car",
+    async () => {
+      const { render, fireEvent, cleanup } =
+        await import("@testing-library/react");
+      const { Products } = await import("../src/features/products/Products");
+      tutorial.startLesson("launch");
+      tutorial.showStep();
+      const session = tutorial.tutorialState().session!;
+      const ui = render(createElement(Products));
+      const click = (name: string) =>
+        fireEvent.click(ui.getByRole("button", { name }));
+      const pick = (name: string) => {
+        fireEvent.click(ui.container.querySelector(".pickLine summary")!);
+        click(name);
+      };
+      tutorial.completeStep();
+      click("Launch research");
+      tutorial.completeStep();
+      click("Pricing");
+      tutorial.completeStep();
+      const compare = tutorial.currentStep(session);
+      assert.ok(compare.visit && compare.requires);
+      assert.equal(document.querySelector(compare.requires), null);
+      pick("Travel");
+      assert.equal(
+        document.querySelector(compare.requires),
+        ui.getByRole("group", { name: "Market cycle" }),
+      );
+      click("Launch product");
+      assert.ok(session.retry);
+      assert.equal(store.game.products.filter(Boolean).length, 0);
+      tutorial.completeStep();
+      const price = tutorial.currentStep(session);
+      assert.equal(document.querySelector(price.requires!), null);
+      pick("Car");
+      assert.ok(document.querySelector(price.requires!));
+      cleanup();
       tutorial.leaveTutorial();
     },
   );

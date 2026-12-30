@@ -12,6 +12,8 @@ const questions: Record<string, string> = {
   "bike-unlocked": "Would secure overnight storage prevent thefts?",
   "bike-wear": "Should cover exclude wear and battery faults?",
   "bike-speed": "Should we stop covering speed pedelecs?",
+  "bike-fatbike": "Should we stop covering fatbikes?",
+  "bike-cargo": "Should we decline e-cargo bikes from €4,000?",
   "car-tracker": "Could tracking help recover stolen SUVs and electric cars?",
   "car-keyless": "Can shielding keys prevent theft?",
   "car-glass": "Could repairs cost less than replacing glass?",

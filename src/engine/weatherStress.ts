@@ -7,7 +7,8 @@ import { baseFrequency, solvency } from "./formulas";
 import { hazardPeril } from "./localRisk";
 import type { Game } from "./model";
 import { published, yearLabel } from "./republic";
-import { perilProfile } from "./risk";
+import { objectRisk } from "./risk";
+import { bikeTheft, stolenValue } from "./bikes";
 import { hazardDuration } from "./seasonality";
 import { capital, required } from "./state";
 import { regionalExposure, repairFactor } from "./weatherExposure";
@@ -62,7 +63,7 @@ export function weatherStress(g: Game) {
           x = g.contracts[id],
           k = hazardPeril(h.kind, l);
         if (k < 0) continue;
-        const risk = perilProfile(x, l, a.segment);
+        const risk = objectRisk(x, a);
         const count =
           a.count *
           years *
@@ -70,16 +71,17 @@ export function weatherStress(g: Game) {
           a.local.history[k] *
           risk.weights[k] *
           factor;
-        const mean =
-          claimValueFactor(x.screening) *
-          g.p["sev" + l] *
-          inflation[l] *
-          risk.sev[k] *
-          a.local.severity[k] *
-          x.cover *
-          a.value *
-          intensity *
-          repair;
+        const mean = bikeTheft(l, k)
+          ? stolenValue(a, risk.sev[k], x.insuredValue) * x.cover
+          : claimValueFactor(x.screening) *
+            g.p["sev" + l] *
+            inflation[l] *
+            risk.sev[k] *
+            a.local.severity[k] *
+            x.cover *
+            a.value *
+            intensity *
+            repair;
         const loss = count * expectedLoss(x, l, k, mean, g.p.sigma);
         if (!loss) continue;
         policies += a.count;

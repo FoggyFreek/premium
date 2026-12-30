@@ -18,11 +18,13 @@ import { CompanyLogo } from "../components/CompanyLogo";
 import { MessageSettings } from "../components/EventMessages";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { totals } from "../engine/campaign";
-import { FounderRules } from "../features/company/RankedGoal";
+import { cumulativeCombined } from "../engine/model";
+import { marketShare, rankedChallenge } from "../config/challenges";
+import { RankedRules } from "../features/company/RankedGoal";
 import { Preferences } from "../features/learning/Guide";
 import { StandingResponses } from "../features/news/Decisions";
 import { milestones } from "../lib/achievements";
-import { grouped, money, scoreMoney } from "../lib/format";
+import { grouped, money, scoreMoney, goalPercent } from "../lib/format";
 import { translator } from "../lib/i18n";
 import { lessons } from "../lib/tutorial/lessons";
 import { useCareer } from "../stores/career";
@@ -40,6 +42,8 @@ function GameDetails() {
   const g = useGame();
   const { profit, underwriting } = totals(g);
   const ranked = g.campaign?.mode === "ranked";
+  const challenge =
+    ranked && !oldChallenge(g) ? rankedChallenge(g.p.years) : undefined;
   const { session } = useTutorial();
   function download() {
     const link = document.createElement("a");
@@ -90,17 +94,26 @@ function GameDetails() {
             <dd>{scoreMoney(underwriting)}</dd>
             <dt>{tr("Active policies")}</dt>
             <dd>{grouped(g.policies)}</dd>
+            {challenge && (
+              <>
+                <dt>{tr("Cumulative COR")}</dt>
+                <dd>{goalPercent(cumulativeCombined(g), 100)}</dd>
+                <dt>{tr("Market share")}</dt>
+                <dd>
+                  {goalPercent(
+                    marketShare(g.policies, g.p.population),
+                    challenge.minShare,
+                  )}
+                </dd>
+              </>
+            )}
           </dl>
-          {ranked && !oldChallenge(g) && (
+          {challenge && (
             <p>
               {g.reports.some((r) => r.premium <= 0) ? (
                 tr("Unranked · A year ended without earned premiums.")
-              ) : g.campaign?.years === 3 ? (
-                <FounderRules />
               ) : (
-                tr(
-                  "Earn premiums each year and finish with active policies and positive underwriting profit to rank.",
-                )
+                <RankedRules years={challenge.years} />
               )}
             </p>
           )}

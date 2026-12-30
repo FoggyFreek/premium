@@ -1,5 +1,7 @@
 import type { Product, Person } from "./model";
-import { perils, perilProfile } from "./risk";
+import { bikeTheft, stolenValue } from "./bikes";
+import type { Contract } from "./insuredValue";
+import { perils, objectRisk } from "./risk";
 import type { Params } from "./core";
 import {
   standard,
@@ -303,6 +305,12 @@ export function expectedLoss(
   sigma: number,
   count = false,
 ) {
+  if (bikeTheft(l, k)) {
+    const payout = Math.round(
+      Math.max(0, Math.min(mean, limitOf(x, l, k)) - x.excess),
+    );
+    return count ? Number(payout > 0) : payout;
+  }
   const tail = count ? exceed : expectedPayout;
   if (!x.modules) return tail(mean, x.excess, sigma);
   const layer = (limit: number) =>
@@ -317,15 +325,26 @@ export function expectedLoss(
   const item = itemName(l, k);
   return item ? 0.8 * base + 0.2 * layer(limitOf(x, l, k, item)) : base;
 }
+function grossLoss(
+  p: Params,
+  x: Contract,
+  a: Person,
+  k: number,
+  severity: number,
+) {
+  return bikeTheft(a.line, k)
+    ? stolenValue(a, severity, x.insuredValue)
+    : p["sev" + a.line] * a.value * a.local.severity[k] * severity;
+}
 function annualCost(
   p: Params,
   x: Product,
   a: Person,
   k: number,
-  risk: ReturnType<typeof perilProfile>,
+  risk: ReturnType<typeof objectRisk>,
 ) {
   const l = a.line,
-    mean = p["sev" + l] * a.value * a.local.severity[k] * risk.sev[k] * x.cover;
+    mean = grossLoss(p, x, a, k, risk.sev[k]) * x.cover;
   return (
     risk.weights[k] * a.local.history[k] * expectedLoss(x, l, k, mean, p.sigma)
   );
@@ -336,7 +355,7 @@ export function selectTerms(p: Params, x: Product, a: Person): Product {
   if (!x.modules) return x;
   const modules = x.modules.filter((m) => m.mode === "included");
   const terms: Product = { ...x, modules };
-  const risk = perilProfile(x, a.line, a.segment);
+  const risk = objectRisk(x, a);
   for (const s of catalogue[a.line]) {
     const m = x.modules.find((m) => m.id === s.id && m.mode === "optional");
     if (
@@ -367,7 +386,7 @@ export function selectTerms(p: Params, x: Product, a: Person): Product {
 export function moduleEstimate(p: Params, x: Product, a: Person, m: Module) {
   const spec = catalogue[a.line].find((s) => s.id === m.id)!;
   const k = spec.peril;
-  const risk = perilProfile(x, a.line, a.segment);
+  const risk = objectRisk(x, a);
   const cost = (terms: Product) =>
     baseFrequency(p, a, terms) * annualCost(p, terms, a, k, risk);
   const basic = cost({
@@ -377,17 +396,12 @@ export function moduleEstimate(p: Params, x: Product, a: Person, m: Module) {
   return spec.kind === "main" ? basic : Math.max(0, cost(x) - basic);
 }
 export function protectionShare(p: Params, x: Product, a: Person) {
-  const risk = perilProfile(x, a.line, a.segment);
+  const risk = objectRisk(x, a);
   let full = 0,
     net = 0;
   for (let k = 0; k < 3; k++) {
     full +=
-      risk.weights[k] *
-      a.local.history[k] *
-      p["sev" + a.line] *
-      a.value *
-      a.local.severity[k] *
-      risk.sev[k];
+      risk.weights[k] * a.local.history[k] * grossLoss(p, x, a, k, risk.sev[k]);
     net += annualCost(p, x, a, k, risk);
   }
   return full ? Math.min(1, net / full) : 0;

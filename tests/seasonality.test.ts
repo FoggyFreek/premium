@@ -16,7 +16,7 @@ import {
   yearOf,
   type Hazard,
 } from "../src/engine/republic";
-import { PERILS, segments, perilProfile } from "../src/engine/risk";
+import { PERILS, segments, objectRisk } from "../src/engine/risk";
 import {
   claimSeason,
   hazardDuration,
@@ -87,7 +87,7 @@ test("overlapping and cross-year hazards keep their full original frequency and 
       site,
       local: rep.local[site][line],
     };
-    const base = perilProfile(null, line, a.segment);
+    const base = objectRisk(undefined, a);
     for (let year = 0; year < 2; year++) {
       const ordinary = [0, 0, 0],
         count = [0, 0, 0];

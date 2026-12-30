@@ -39,8 +39,6 @@ const baseline = readReference(check.lastFile);
 const groups = Object.keys(now).map((name) =>
   rows.filter((r) => r.name === name),
 );
-const sum = (group, key) => group.reduce((n, r) => n + r[key], 0);
-const { target } = rows[0];
 function change(name) {
   const before = baseline.profits?.[name];
   const seeds = Object.keys(now[name]).filter((s) => before?.[s] !== undefined);
@@ -55,14 +53,14 @@ console.table(
     "median €M": Number(money(median(group.map((r) => r.profit)))),
     "underwriting €M": Number(money(median(group.map((r) => r.underwriting)))),
     "official €M": Number(money(group.find((r) => r.official).profit)),
-    "combined %": Math.round(
-      (100 * (sum(group, "claims") + sum(group, "costs"))) /
-        sum(group, "premium"),
+    "official share %": Number(
+      group.find((r) => r.official).marketShare.toFixed(3),
     ),
+    "official COR %":
+      group.find((r) => r.official).cumulativeCOR?.toFixed(2) ?? "-",
     policies: Math.round(median(group.map((r) => r.policies))),
     finished: group.filter((r) => r.completed).length + "/" + group.length,
-    [target === null ? "qualified" : `€${target / 1e6}M hits`]:
-      group.filter(targetHit).length + "/" + group.length,
+    qualified: group.filter(targetHit).length + "/" + group.length,
     ["vs " + (baseline.version ?? "baseline")]: change(group[0].name),
   })),
 );

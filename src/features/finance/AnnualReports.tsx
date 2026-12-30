@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { ChartColumn, ShieldCheck, Wallet, Landmark } from "lucide-react";
+import { ShieldCheck, Wallet, Landmark } from "lucide-react";
 import { ReportCover, CombinedRatio } from "./ReportCover";
 import { Inflation } from "../../components/Inflation";
 import { EconomicReview } from "./EconomicReview";
+import { TechnicalAccount } from "./TechnicalAccount";
 import { world, type Game } from "../../engine/model";
 import { officePreview } from "../../engine/offices";
+import { technicalAccount } from "../../engine/statement";
 import { report } from "../../engine/tick";
 import { money, pct, grouped } from "../../lib/format";
 import { translator } from "../../lib/i18n";
@@ -33,14 +35,7 @@ export function AnnualReports({
   const partial = live || (y.ending && game.day % 365 !== 0);
   const prior = !partial && reports[index - 1];
   const change = prior ? y.profit - prior.profit : 0;
-  const ratio = y.premium ? y.combined : null;
-  const flows = [
-    ["Earned premium", y.premium],
-    ["Claims incurred", -y.claims],
-    ["Operating costs", -y.costs],
-    ["Investment result", y.investments],
-  ] as const;
-  const max = Math.max(1, ...flows.map(([, value]) => Math.abs(value)));
+  const account = technicalAccount(game, reports, index);
   return (
     <div className="annual">
       <ReportCover
@@ -83,7 +78,7 @@ export function AnnualReports({
           {tr("Cash")}
           <strong>{money(y.cash)}</strong>
         </div>
-        <CombinedRatio ratio={ratio} />
+        <CombinedRatio ratio={account.combined} />
         <div>
           <Landmark />
           {tr("Capital")}
@@ -105,41 +100,13 @@ export function AnnualReports({
           </button>
         </div>
       )}
-      <div className="annualDetails">
+      <TechnicalAccount account={account} />
+      <section className="annualHealth">
+        <h3>
+          <ShieldCheck />
+          {tr("Company health")}
+        </h3>
         <div>
-          <h3>
-            <ChartColumn />
-            {tr("Earnings breakdown")}
-          </h3>
-          {flows.map(([label, value]) => (
-            <div key={label} className="annualFlow">
-              <div className="annualRow">
-                {tr(label)}
-                <b>
-                  {value > 0 ? "+" : ""}
-                  {money(value || 0)}
-                </b>
-              </div>
-              <div className="annualTrack">
-                <div
-                  style={{
-                    width: (Math.abs(value) / max) * 100 + "%",
-                    background: value < 0 ? "var(--red)" : "var(--teal)",
-                  }}
-                />
-              </div>
-            </div>
-          ))}
-          <div className="annualRow annualPaid">
-            {tr("Claims paid")}
-            <b>{money(y.paid)}</b>
-          </div>
-        </div>
-        <div>
-          <h3>
-            <ShieldCheck />
-            {tr("Company health")}
-          </h3>
           <div className="annualRow">
             {tr("Solvency")}
             <b
@@ -177,7 +144,7 @@ export function AnnualReports({
             </b>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

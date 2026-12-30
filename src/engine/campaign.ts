@@ -1,12 +1,21 @@
 import { create, type Game } from "./model";
 import {
   horizons,
+  marketShare,
   rankedBusinessReason,
+  rankedScore,
   rankedSeed,
 } from "../config/challenges";
 import type { CompanyLogo } from "../config/logos";
 import { type Params, defaults, balance } from "./core";
-import { totals, capital, invested, required, ratio } from "./state";
+import {
+  cumulativeCombined,
+  totals,
+  capital,
+  invested,
+  required,
+  ratio,
+} from "./state";
 import { initialProducts } from "./productLicences";
 export { totals } from "./state";
 export { challenges, horizons, rankedSeed } from "../config/challenges";
@@ -118,6 +127,11 @@ export function result(g: Game) {
   const c = g.campaign;
   if (!c) throw Error("Company has no campaign.");
   const t = totals(g);
+  const business = {
+    years: c.years,
+    marketShare: marketShare(g.policies, g.p.population),
+    cumulativeCOR: cumulativeCombined(g),
+  };
   const completed =
     g.day === 365 * c.years &&
     ["The trusted giant", "The quiet survivor", "The ruthless empire"].includes(
@@ -141,7 +155,7 @@ export function result(g: Game) {
           g.reports.length !== c.years ||
           g.reports.some((r) => !(r.premium > 0))
         ? "Earn premiums every year"
-        : rankedBusinessReason(c.years, g.policies, t.underwriting);
+        : rankedBusinessReason(business);
   return {
     ...c,
     ...t,
@@ -153,6 +167,7 @@ export function result(g: Game) {
     eligible: !reason,
     reason,
     office: g.office,
+    ...business,
     policies: g.policies,
     capital: capital(g),
     cash: g.cash,
@@ -169,6 +184,9 @@ export function leaderboard(rows: Result[], years: number, version: string) {
   return rows
     .filter((r) => r.eligible && r.years === years && r.version === version)
     .sort(
-      (a, b) => b.profit - a.profit || (a.finished ?? 0) - (b.finished ?? 0),
+      (a, b) =>
+        rankedScore(b.ethics, b.rep) - rankedScore(a.ethics, a.rep) ||
+        b.profit - a.profit ||
+        (a.finished ?? 0) - (b.finished ?? 0),
     );
 }

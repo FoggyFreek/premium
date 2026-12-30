@@ -5,7 +5,7 @@ import { act, issue, reput, settle } from "../src/engine/actions";
 import { salesOutlook } from "../src/engine/underwriting";
 import { tick } from "../src/engine/tick";
 import { hazardImpact, preventionEstimate } from "../src/engine/impact";
-import { perilProfile, perils } from "../src/engine/risk";
+import { objectRisk, perils } from "../src/engine/risk";
 
 function company() {
   const g = create(736259);
@@ -50,7 +50,7 @@ test("prevention estimates follow insured perils and local shocks without changi
   const g = company(),
     a = g.agents.find((a) => a.line === 2)!;
   const x = { ...standard(g.p, 2), measures: ["bike-lock"] };
-  const risk = perilProfile(x, 2, a.segment);
+  const risk = objectRisk(x, a);
   const theft = perils[2].indexOf("Theft");
   const rng = g.rng;
   const event = hazardImpact("Theft wave");
@@ -74,7 +74,7 @@ test("prevention estimates follow insured perils and local shocks without changi
     g,
     a,
     x,
-    perilProfile(x, 2, a.segment),
+    objectRisk(x, a),
     1,
     0,
     local,
@@ -88,7 +88,7 @@ test("prevention estimates follow insured perils and local shocks without changi
     g,
     a,
     x,
-    perilProfile(x, 2, a.segment),
+    objectRisk(x, a),
     1,
     0,
     local,

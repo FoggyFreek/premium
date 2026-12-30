@@ -1,4 +1,6 @@
 import risks from "../config/risks.json";
+import { bikeGroup, bikeTheft, theftFactor } from "./bikes";
+import type { Person } from "./model";
 
 // Object types, perils, risk measures and emerging claim trends per product line.
 // Multipliers are normalised so each line keeps its calibrated average frequency and severity.
@@ -17,6 +19,7 @@ export type Measure = {
   // Services negotiated by a delivered ICT project, never a study reward.
   project?: string;
   exclude?: boolean;
+  subset?: string;
   // Product switches the engine applies directly: proof, wait or frame.
   flag?: "proof" | "wait" | "frame";
   effects?: string[];
@@ -141,8 +144,13 @@ export function activeMeasures(x: Terms | null | undefined, line: number, segmen
   }
   return out;
 }
-export const excluded = (x: Terms | null | undefined, line: number, segment: number) =>
-  activeMeasures(x, line, segment).some((m) => m.exclude);
+export const appliesTo = (m: Measure, a: Person) =>
+  covers(m, a.line, a.segment) && (!m.subset || m.id === bikeGroup(a));
+export const excluded = (x: Terms | null | undefined, a: Person) =>
+  x?.measures?.some((id) => {
+    const m = measureById.get(id);
+    return m?.exclude && appliesTo(m, a);
+  }) ?? false;
 export const demandFactor = (x: Terms | null | undefined, line: number, segment: number) =>
   activeMeasures(x, line, segment).reduce((f, m) => f * m.demand, 1);
 export const deviceCost = (x: Terms | null | undefined, line: number, segment: number) =>
@@ -166,7 +174,7 @@ export function perilProfile(
     sev: number[] = [];
   for (let k = 0; k < p.share.length; k++) {
     let w = p.segF[segment] * p.share[k],
-      s = p.segS[segment] * p.sev[k];
+      s = bikeTheft(line, k) ? 1 : p.segS[segment] * p.sev[k];
     for (const m of active)
       if (!m.flag && m.peril === perils[line][k]) {
         w *= m.freq;
@@ -185,6 +193,21 @@ export function perilProfile(
     sev.push(s);
   }
   return { weights, sev };
+}
+
+// Only issued terms have a frozen bike value. Previews price the next term.
+export function objectRisk(
+  x: (Terms & { insuredValue?: number }) | undefined,
+  a: Person,
+  trends: Trend[] = [],
+  day = 0,
+) {
+  const risk = perilProfile(x, a.line, a.segment, trends, day);
+  if (a.line === 2) {
+    risk.weights[0] *= theftFactor(a, x?.insuredValue);
+    if (bikeGroup(a) === "bike-fatbike") risk.weights[1] *= 1.5;
+  }
+  return risk;
 }
 // Upper bound on the combined frequency multiplier, for Poisson thinning.
 export function riskCeiling(trends: Trend[], day: number) {

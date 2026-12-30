@@ -1,5 +1,5 @@
 // The only ways to record news, reputation, money and complaints in a game.
-import { type ComplaintSource, recordComplaint } from "./audit";
+import type { ComplaintSource } from "./audit";
 import { clamp } from "./core";
 import type { Game } from "./model";
 import { lastDay } from "./state";
@@ -43,6 +43,19 @@ export const cost = (
   if (typeof item === "string") items[item] = (items[item] ?? 0) + n;
   else for (const k in item) items[k] = (items[k] ?? 0) + item[k];
 };
+export function recordComplaint(g: Game, source: ComplaintSource) {
+  g.complaints++;
+  const stats = (g.audit.complaintStats ??= {
+    counts: { service: 0, claims: 0, cyber: 0, partners: 0, conduct: 0 },
+    unstaffed: 0,
+  });
+  stats.counts[source]++;
+  if (source === "service" && !g.teams[4].count) {
+    stats.unstaffed++;
+    if (stats.unstaffed === 11) stats.noticeDay = g.day;
+  }
+}
+
 export function complain(g: Game, source: ComplaintSource) {
   recordComplaint(g, source);
   reput(g, g.p.complaint);

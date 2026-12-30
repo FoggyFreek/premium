@@ -302,37 +302,24 @@
   left: 0;
   z-index: 4;
   pointer-events: none;
-  width: max-content;
-  display: grid;
   translate: var(--origin-x) var(--origin-y);
-  transform: translate(-50%, -50%);
 }
-/* Interpolate the offsets themselves so the incoming drop can undo the
-   current offset even while a second product recentres the row. */
-@property --blip-x {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 0%;
-}
+/* Incoming drops follow their own marker through its daily lift. */
 @property --blip-y {
   syntax: "<length>";
   inherits: true;
   initial-value: 0px;
 }
 .activityFlight {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding-inline: 5px;
-  /* Stack groups of three above the pin, sharing the widest column. */
-  grid-area: 1 / 1;
-  --blip-x: var(--center);
+  position: absolute;
+  width: max-content;
+  translate: -50% -50%;
+  /* Fixed spacing keeps each centre independent of neighbouring counts. */
+  --blip-x: calc(105 * var(--column) * var(--map-unit));
   /* Leave room for up to 36 units of lift in each row. */
   --blip-y: calc((-42 - var(--lift) - 78 * var(--row)) * var(--map-unit));
-  transform: translate(calc(-1 * var(--blip-x)), var(--blip-y));
-  transition:
-    --blip-x 140ms ease-out,
-    --blip-y 140ms ease-out;
+  transform: translate(var(--blip-x), var(--blip-y));
+  transition: --blip-y 140ms ease-out;
 }
 .activityFlight[data-flying] {
   transition: none;
@@ -397,7 +384,7 @@
 @keyframes activityMerge {
   from {
     transform: translate(
-      calc(var(--blip-x) + var(--dx) * var(--s)),
+      calc(var(--dx) * var(--s) - var(--blip-x)),
       calc(var(--dy) * var(--s) - var(--blip-y))
     );
   }
@@ -444,7 +431,7 @@
 /* Start from the last daily tick and converge on the live bar segment. */
 @keyframes activityTravel {
   from {
-    transform: translate(calc(-1 * var(--blip-x)), var(--blip-y));
+    transform: translate(var(--blip-x), var(--blip-y));
   }
   to {
     transform: translate(
