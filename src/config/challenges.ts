@@ -37,6 +37,11 @@ export function rankedSeed(years: number) {
   return rankedChallenge(years).seed;
 }
 
+// Use the two whole points players see, including on the replayed global board.
+export function rankedScore(ethics: number, reputation: number) {
+  return Math.round(ethics) + Math.round(reputation);
+}
+
 export function rankedBusinessReason(
   years: number,
   policies: number,

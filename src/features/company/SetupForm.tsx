@@ -231,9 +231,11 @@ export function SetupForm({
           <div className="boardNote">
             <Trophy size={20} />
             <p>
-              <b>{tr("Ranked scoring")}</b>{" "}
+              <b>{tr("Ranked score = ethics + reputation")}</b>{" "}
               <Help label={tr("ranked scoring")}>
-                {tr("Investments only affect your score.")}{" "}
+                {tr(
+                  "Add your final ratings for up to 200 points. Net profit, including investments, breaks ties.",
+                )}{" "}
                 {tr(challenge.brief)}
               </Help>
               <br />

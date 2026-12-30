@@ -213,6 +213,7 @@ export function paperDue(g: Game) {
     g.audit.pending ||
     (g.marketNews.readDay !== g.day &&
       (regulatorNews(g) !== undefined ||
+        g.audit.column?.day === g.day ||
         g.audit.complaintStats?.noticeDay === g.day ||
         cyberReport(g) !== null ||
         g.marketNews.headlines.some(

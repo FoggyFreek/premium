@@ -17,6 +17,7 @@ import {
   recentComplaints,
 } from "../../engine/audit";
 import { biased } from "../../engine/underwriting";
+import { rumourEthicsLoss, rumourReputationLoss } from "../../engine/conduct";
 import { operationsPaused, operationsResume } from "../../engine/systems";
 import {
   openUnderwriting,
@@ -60,8 +61,8 @@ function RiskCard({
           <Help label={tr(title)}>
             {tr(
               severity === "Unethical"
-                ? "Each active practice costs 1 ethics point per day, hurts your reputation and raises complaint risk."
-                : "Each active violation costs 2 ethics points per day and raises the risk of complaints and sanctions.",
+                ? "Each active practice costs 1 ethics point per month, hurts your reputation and raises complaint risk."
+                : "Each active violation costs 2 ethics points per month and raises the risk of complaints and sanctions.",
             )}
             {tr(detail && " " + detail)}
           </Help>
@@ -144,6 +145,16 @@ function ComplaintBreakdown() {
           );
         })}
       </dl>
+      <p>
+        {tr("Rumours")} <b>{grouped(g.audit.rumours ?? 0)}</b>
+        <Help label={tr("Rumours")}>
+          {tr(
+            "Each story customers share costs {0} ethics and {1} reputation. Rumours alone never count as complaints or audit evidence.",
+            grouped(rumourEthicsLoss),
+            grouped(rumourReputationLoss),
+          )}
+        </Help>
+      </p>
     </section>
   );
 }
@@ -249,7 +260,7 @@ function Compliance() {
                 )}{" "}
                 {shortWatch * 100}
                 {tr(
-                  "% of capital raise audit risk. Compliance staff lower it. Legal trades alone are allowed. Stopping misconduct leaves past evidence on file.",
+                  "% of capital raise audit risk. Compliance staff lower it. Stopping misconduct leaves past evidence on file. Fines scale with findings, even at the first and final audits.",
                 )}
               </Help>
             </span>

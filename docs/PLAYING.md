@@ -35,6 +35,8 @@ Open **Game settings → Field guide** to pause and look up a term, a KPI or a g
 
 Kit introduces each management screen on your first visit. Choose a step to highlight its controls or **×** to reclaim the workspace. Uncheck **Show Kit on first visits** in **Game settings** or **Kit replays** to stop automatic introductions. **Achievements** and **Leaderboards** are also in **Game settings**.
 
+Once you [qualify](../README.md#ranked-challenges), your final **ethics + reputation** determine your rank. Add the two displayed ratings for a score out of 200. One extra point beats any profit advantage. If totals match, higher cumulative net profit wins, then the earlier finish locally or earlier submission globally. Global scores get a rank after replay.
+
 Open **Achievements** to see your milestones and choose a badge to learn how it works. Hard lessons, including first-year bankruptcy, are tracked separately and never count toward the 24 milestones. Achievements, first visits and your guide preference carry over to new companies in this browser. Clearing site data removes them. They have no effect on ranked scores.
 
 ## Country and history
@@ -445,7 +447,17 @@ A company with less than 5% market share and solvency above 100% and up to 110% 
 
 Misleading sales, discrimination, wrongful refusals, understated reserves and insider access can leave audit evidence. Complaints from roughly the last 12 months raise the chance of an audit and of active violations being caught. Fifty double it and one hundred or more triple it. Older complaints stay in your total but no longer count.
 
+| Practice | Complaint | Rumour |
+| --- | ---: | ---: |
+| Misleading sales, per application including renewals | 0.2% | 0.4% |
+| Hidden exclusion that cuts a valid in-house payout, standard settings | 5% | 10% |
+| Wrongful automatic refusal of a valid claim | Always | Always |
+
+For sales and hidden exclusions a customer can complain, spread a rumour or stay quiet. Each rumour costs **0.2 ethics and 0.12 reputation**. Rumours by themselves add no complaints or audit evidence. The Daily Paper runs the first story in **Rumour mill** and waits at least 90 days before picking up another tip. Use **Review compliance** to see the totals and change your practices.
+
 At **100 or more unreviewed complaints in the last 12 months**, the regulator automatically audits your company at the end of the day, even during a cooldown. All causes count. Excessive complaints alone warrant a formal warning. Any fresh finding at a later audit costs you your licence. Each audit resets the unreviewed count, including a clear audit. Open the info button beside **Complaints in 12 months** in Compliance to check how many complaints still await review.
+
+Auditors charge for fresh findings, even at the first warning. Each misleading application or age-based surcharge costs €5, each blanket exclusion €20, and each wrongful refusal or day of understated reserves €500. When complaint volume reaches the threshold, each complaint in that finding costs €100. Auditors charge each finding once.
 
 The final audit checks outstanding evidence even during a cooldown. Each insider access day costs 1% of closing capital before the fine, capped at 30%. Thirty days across the term revoke the licence at the final audit.
 

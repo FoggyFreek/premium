@@ -26,6 +26,8 @@ test(
       crypto.randomUUID(),
     );
     g.day = 1095;
+    g.ethics = 29.7;
+    g.rep = 23.2;
     g.ending = "The quiet survivor";
     g.period = 3;
     g.reports = Array.from({ length: 3 }, () => ({
@@ -62,6 +64,19 @@ test(
     await ui.findByText("You");
     assert.ok(ui.getByText("Sam"));
     assert.ok(ui.getByText("Not checked yet"));
+    const ratings = (view: typeof ui) => {
+      assert.equal(
+        view.getByText("Ethics").nextElementSibling!.textContent,
+        "30",
+      );
+      assert.equal(
+        view.getByText("Reputation").nextElementSibling!.textContent,
+        "23",
+      );
+      assert.equal(view.getByText("/200").parentElement!.textContent, "53/200");
+    };
+    ratings(ui);
+    assert.equal(ui.queryByText("#1"), null);
     assert.equal(writes, 1);
     ui.unmount();
     const finish = render(createElement(ShareScore, { row: result(g) }));
@@ -88,6 +103,8 @@ test(
     await other.findByRole("alert");
     fireEvent.click(other.getByRole("button", { name: "Local" }));
     await other.findByText("Atlas");
+    ratings(other);
+    assert.ok(other.getByText("#1"));
     assert.equal(other.queryByText("Sam"), null);
   },
 );

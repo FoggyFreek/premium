@@ -41,6 +41,7 @@ const names = Object.keys(now);
 console.table(
   names.map((name) => {
     const group = rows.filter((r) => r.name === name);
+    const official = group.find((r) => r.official);
     const hits = group.filter(targetHit).length;
     const orders = group.flatMap((r) =>
       r.officeOrders.slice(0, 1).map((o) => o.day),
@@ -56,7 +57,8 @@ console.table(
       builders: orders.length,
       "covered years": group.reduce((n, r) => n + r.treaties.length, 0),
       policies: Math.round(median(group.map((r) => r.policies))),
-      "official €M": Number(money(group.find((r) => r.official).profit)),
+      "official €M": Number(money(official.profit)),
+      "score /200": official.rankedScore ?? "-",
       "combined %": Math.round(
         (100 * (sum("claims") + sum("costs"))) / sum("premium"),
       ),

@@ -207,6 +207,40 @@
   color: inherit;
   font: 17px/1.45 Georgia, serif;
 }
+.dailyPaper .paperRumour {
+  padding: 18px 0 15px;
+  border-bottom: 3px double #24211b;
+}
+.paperRumour > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: #922e20;
+  font: bold 12px "Special Elite", monospace;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+}
+.paperRumour > div::before {
+  content: "";
+  flex: 1;
+  border-top: 2px dotted currentColor;
+}
+.paperRumour > div strong {
+  order: -1;
+  color: #fff7e2;
+  background: #922e20;
+  padding: 7px 12px 4px;
+  font-size: 15px;
+  transform: rotate(-2deg);
+}
+.paperRumour h2 {
+  font-style: italic;
+}
+.paperRumour p {
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
 .paperDelivery > strong {
   display:block;
   margin-bottom:8px;

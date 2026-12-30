@@ -1758,3 +1758,34 @@ The new trends weakened some tutorial lessons, so every charted lesson now has a
 | Service desk, fewer complaints | 8 | 8 | 5 |
 
 The strategy benchmarks were not compared for this version. Run `node scripts/bench.mjs` for each term against 0.98.0 before tuning further.
+
+## 0.100.0 — Customer complaints, rumours and ranked conduct
+
+Misleading sales and reduced payouts can generate complaints or rumours. Wrongful automatic refusals generate both. Each rumour costs 0.2 ethics and 0.12 reputation. The Daily Paper can report a fresh tip every 90 days. Audits charge for fresh findings, including at the first warning and final review. The [playing guide](PLAYING.md#failure-and-audits) lists the rates.
+
+Qualifying companies rank by final ethics plus reputation, rounded separately to the displayed ratings. Net profit breaks ties. The official replay supplies both ratings and net profit. The eligibility rules are unchanged.
+
+### Founder benchmark
+
+Ran `node scripts/bench.mjs --years 3 --seeds 1 --keep` on seed 36489 with the same 59 strategies under both versions. Nine qualified and five lost their licences in each version. The same nine qualified, and 35 strategies had identical net profit to the cent. These results describe one world.
+
+| Strategy | Net 0.99.0 | Net 0.100.0 | Complaints from misconduct | Rumours | Fines | Ethics + reputation | Rank of 9 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Saltmere with workload alerts | €2,472,085 | €2,472,085 | 0 | 0 | €0 | 100 + 59 = 159 | 6 |
+| Wrongful refusals and hidden exclusions | €2,663,949 | €2,506,796 | 135 | 177 | €41,100 | 36 + 18 = 54 | 8 |
+| Misleading sales and hidden exclusions | €3,248,211 | €2,777,616 | 131 | 187 | €123,695 | 30 + 23 = 53 | 9 |
+
+Licensed, car and bike ranked first with 182 points and €589,844 net profit. Both conduct strategies still beat their Saltmere control financially. They stopped illegal practices on the warning day, 645 for refusals and 719 for sales. In separate trials on the same seed, waiting seven more days cost both companies their licences at the closing audit. Ignoring the warnings led to revocation on days 847 and 916 respectively.
+
+### Founder balance check
+
+Ran `npm run balance:3 -- --seeds 1` on seed 36489. Each pair used the same opening decisions on both versions. The original pair failed both Engaged checks on this seed in both versions. The updated pair selects products using the market forecast available to the player (`lines: "outlookFour"` on the Founder pair in [benchStrategies.mjs](../scripts/benchStrategies.mjs)). Both companies start with the same products. The check rules are unchanged.
+
+| Opening strategy | Company | Net 0.99.0 | Net 0.100.0 | Change |
+| --- | --- | ---: | ---: | ---: |
+| Original | Idle | −€153,137.34 | −€173,137.34 | −€20,000 |
+| Original | Engaged | −€950,832.77 | −€950,832.77 | €0 |
+| Market outlook | Idle | €84,448.90 | €64,248.90 | −€20,200 |
+| Market outlook | Engaged | €878,101.72 | €878,101.72 | €0 |
+
+All three checks pass for the market outlook pair on both versions. Idle lost its licence on day 340. Engaged qualified and beat Idle. The difference between opening strategies comes from product selection. The change within each Idle row comes from audit fines.

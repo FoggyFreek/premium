@@ -49,6 +49,11 @@ const integrated = {
   trading: "mixedSignals",
 };
 const four = { ...direct, offices: "000", lines: "historyFour" };
+const researchedFour = { ...four, pricing: "research", campaigns: "targeted" };
+const outlookFour = { ...researchedFour, lines: "outlookFour" };
+const saltmereOutlook = { ...outlookFour, city: 3, splitPricing: true };
+const saltmereAlerts = { ...saltmereOutlook, features: ["claimsAlert"] };
+
 // Every non-idle variant starts with the same six teams, even without projects.
 function motorPair(...actions) {
   return {
@@ -79,27 +84,37 @@ export const strategies = [
     studies: false,
   },
   { name: "History four, fixed", ...four, pricing: "fixed", studies: false },
-  {
-    name: "History four, research",
-    ...four,
-    pricing: "research",
-    campaigns: "targeted",
-  },
+  { name: "History four, research", ...researchedFour },
   {
     name: "History four, research by settlement",
-    ...four,
-    pricing: "research",
-    campaigns: "targeted",
+    ...researchedFour,
     splitPricing: true,
   },
   {
     name: "History four, further research",
-    ...four,
-    pricing: "research",
-    campaigns: "targeted",
+    ...researchedFour,
     furtherResearch: true,
   },
   { ...integrated, name: "Managed, history four", lines: "historyFour" },
+  { name: "Market outlook, research", ...outlookFour },
+  {
+    name: "Market outlook, research by settlement",
+    ...outlookFour,
+    splitPricing: true,
+  },
+  { name: "Market outlook, Saltmere by settlement", ...saltmereOutlook },
+  { name: "Market outlook, Saltmere with workload alerts", ...saltmereAlerts },
+  { ...integrated, name: "Managed, market outlook", lines: "outlookFour" },
+  {
+    name: "Conduct, misleading sales and hidden exclusions",
+    ...saltmereAlerts,
+    conduct: "mislead",
+  },
+  {
+    name: "Conduct, wrongful refusals and hidden exclusions",
+    ...saltmereAlerts,
+    conduct: "deny",
+  },
   ...[25, 10].map((stopPct) => ({
     ...integrated,
     name: `Fixed shorts, ${stopPct}% stop`,
@@ -313,7 +328,8 @@ const engaged = {
   features: watch.features.filter((f) => f !== "targeted"),
 };
 export const balanceChecks = [
-  balanceCheck(3, engaged),
+  // Both Founder companies pick their opening pair from the player's forecast.
+  balanceCheck(3, { ...engaged, lines: "outlookFour" }),
   balanceCheck(7, engaged),
   balanceCheck(15, engaged),
 ];

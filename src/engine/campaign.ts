@@ -2,6 +2,7 @@ import { create, type Game } from "./model";
 import {
   horizons,
   rankedBusinessReason,
+  rankedScore,
   rankedSeed,
 } from "../config/challenges";
 import type { CompanyLogo } from "../config/logos";
@@ -169,6 +170,9 @@ export function leaderboard(rows: Result[], years: number, version: string) {
   return rows
     .filter((r) => r.eligible && r.years === years && r.version === version)
     .sort(
-      (a, b) => b.profit - a.profit || (a.finished ?? 0) - (b.finished ?? 0),
+      (a, b) =>
+        rankedScore(b.ethics, b.rep) - rankedScore(a.ethics, a.rep) ||
+        b.profit - a.profit ||
+        (a.finished ?? 0) - (b.finished ?? 0),
     );
 }

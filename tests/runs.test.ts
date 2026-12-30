@@ -57,6 +57,8 @@ test("a shared run with both reinsurance covers survives packing and earns its o
   assert.match(packed, /^[A-Za-z0-9+/]+={0,2}$/);
   assert.deepEqual(verifyRun(await unpackRun(packed), 3), {
     cents: Math.round(row.profit * 100),
+    ethics: Math.round(row.ethics),
+    reputation: Math.round(row.rep),
   });
 });
 
@@ -142,7 +144,7 @@ test("a replay ignores the claimed score and refuses impossible decisions", () =
     run.filter(([, a]) => a.kind !== "respond"),
     3,
   );
-  assert.notDeepEqual(fewer, { cents: Math.round(row.profit * 100) });
+  assert.ok("problem" in fewer || fewer.cents !== Math.round(row.profit * 100));
   const slip = (day: number, action: unknown) => {
     const at = run.findIndex(([d]) => d > day);
     return [...run.slice(0, at), [day, action], ...run.slice(at)];

@@ -1,7 +1,10 @@
 import type { Game } from "./model";
+import type { RumourTopic } from "./conduct";
 import { caseModifier } from "./interviewImpact";
 import { clamp, random } from "./core";
+import { cost } from "./posting";
 import { mood, skill } from "./state";
+export { recordComplaint } from "./posting";
 
 export const evidenceLabels = {
   complaints: "Excessive complaint volume",
@@ -27,9 +30,24 @@ export type AuditReport = {
   day: number;
   evidence: Evidence;
   complaints: number;
+  penalty?: number;
   final?: { insiderDays: number; fine: number };
   outcome: "Clear" | "Warning" | "Licence revoked";
 };
+// Only fresh findings are charged. Insider access has its own term-wide levy.
+function findingPenalty(e: Evidence) {
+  return (
+    5 * (e.misleading + e.surcharge) +
+    20 * e.excluded +
+    500 * (e.refused + e.reserves) +
+    100 * e.complaints
+  );
+}
+
+export function auditFine(report: AuditReport) {
+  return (report.penalty ?? 0) + (report.final?.fine ?? 0);
+}
+
 export const complaintSources = {
   service: "Customer service",
   claims: "Claims handling",
@@ -44,24 +62,13 @@ type ComplaintStats = {
   noticeDay?: number;
 };
 
-export function recordComplaint(g: Game, source: ComplaintSource) {
-  g.complaints++;
-  const stats: ComplaintStats = (g.audit.complaintStats ??= {
-    counts: { service: 0, claims: 0, cyber: 0, partners: 0, conduct: 0 },
-    unstaffed: 0,
-  });
-  stats.counts[source]++;
-  if (source === "service" && !g.teams[4].count) {
-    stats.unstaffed++;
-    if (stats.unstaffed === 11) stats.noticeDay = g.day;
-  }
-}
-
 export function createAudit(seed: number) {
   return {
     rng: (seed ^ 0x4a73b912) >>> 0 || 1,
     from: 1,
     evidence: empty(),
+    rumours: undefined as number | undefined,
+    column: undefined as { day: number; topic: RumourTopic } | undefined,
     complaintStats: undefined as ComplaintStats | undefined,
     reports: [] as AuditReport[],
     pending: false,
@@ -129,8 +136,11 @@ export function inspectRecords(
   // A final review covers the whole term, including days in earlier audits.
   const revoke = (found && warned) || (final && insiderDays(g) >= insiderLicenceLimit);
   const outcome = revoke ? "Licence revoked" : found ? "Warning" : "Clear";
+  const penalty = findingPenalty(file.evidence);
+  if (penalty) cost(g, penalty, "fines");
   file.reports.push({
     ...(final && { final }),
+    ...(penalty && { penalty }),
     from: file.from,
     day: g.day,
     evidence: file.evidence,

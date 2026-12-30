@@ -49,7 +49,29 @@ test("three-year sandbox keeps the standard opening cash", () => {
   assert.equal(g.cash, defaults.cash);
 });
 
-test("negative scores qualify, empty insurers, modified rules and non-official seeds do not", () => {
+test("Founder rankings add the displayed ratings before comparing profit and finish time", () => {
+  const row = {
+    ...result(ranked(3, "base")),
+    eligible: true,
+    ethics: 100,
+    rep: 59,
+    profit: 100,
+  };
+  const rows = [
+    { ...row, id: "wealthy", ethics: 99, profit: 10_000_000 },
+    { ...row, id: "late", finished: 20 },
+    { ...row, id: "earlier", ethics: 70, rep: 89, finished: 10 },
+    { ...row, id: "profit", ethics: 60, rep: 99, profit: 101 },
+    { ...row, id: "leader", ethics: 69.6, rep: 89.6, profit: -10 },
+    { ...row, id: "revoked", rep: 100, eligible: false },
+  ];
+  assert.deepEqual(
+    leaderboard(rows, 3, balance.version).map((r) => r.id),
+    ["leader", "profit", "earlier", "late", "wealthy"],
+  );
+});
+
+test("negative net profits qualify, empty insurers, modified rules and non-official seeds do not", () => {
   const g = ranked(3, "three");
   g.day = 1095;
   g.ending = "The quiet survivor";

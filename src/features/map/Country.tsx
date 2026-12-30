@@ -88,7 +88,7 @@ export function Country({
     terrain = useRef<HTMLDivElement>(null),
     disasters = useRef<HTMLCanvasElement>(null);
   const view = useRef({
-      zoom: 1,
+      zoom: minZoom,
       pan: [0, 0],
       w: 1200,
       h: 800,
@@ -208,13 +208,12 @@ export function Country({
   useLayoutEffect(() => {
     const r = terrain.current!.getBoundingClientRect();
     view.current.phone = phone;
-    if (view.current.preview !== preview) {
-      view.current.preview = preview;
-      view.current.zoom = 1;
-      view.current.pan = [0, 0];
-    }
     view.current.w = r.width;
     view.current.h = r.height;
+    if (view.current.preview !== preview) {
+      view.current.preview = preview;
+      return fitCountry();
+    }
     queueView();
   }, [preview, phone, disaster]);
   useEffect(() => {
@@ -341,8 +340,8 @@ export function Country({
     analysts,
     demographic,
   ]);
-  function centerView(zoom: number) {
-    view.current.zoom = zoom;
+  function fitCountry() {
+    view.current.zoom = minZoom;
     view.current.pan = [0, 0];
     queueView();
   }
@@ -352,7 +351,7 @@ export function Country({
       v = frame();
     z = Math.max(minZoom, Math.min(6, z));
     if (z === view.current.zoom || !v.s) return;
-    if (z === minZoom) return centerView(minZoom);
+    if (z === minZoom) return fitCountry();
     const wx = (px - v.x) / v.s,
       wy = (py - v.y) / v.s,
       ns = v.base * z;
@@ -946,7 +945,7 @@ export function Country({
         >
           <Minus />
         </button>
-        <button title={tr("Fit country")} onClick={() => centerView(1)}>
+        <button title={tr("Fit country")} onClick={fitCountry}>
           <Scan />
         </button>
       </div>

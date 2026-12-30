@@ -29,6 +29,7 @@ import {
 import { activeDisaster, emergencyKind } from "../../stores/messages";
 import { ResponseOptions } from "./Decisions";
 import { events, world } from "../../engine/model";
+import { rumourHeadlines, type RumourTopic } from "../../engine/conduct";
 import { lastDay } from "../../engine/journal";
 import { renewalDays } from "../../engine/partnerDeals";
 import {
@@ -215,6 +216,35 @@ function Opportunity({ id }: { id: number }) {
   );
 }
 
+function RumourColumn({ topic }: { topic: RumourTopic }) {
+  const company = useGame().campaign?.name ?? "PREMIUM";
+  return (
+    <article className="paperRumour">
+      <div>
+        <strong>{tr("Rumour mill")}</strong>
+        <span>{tr("Unconfirmed")}</span>
+      </div>
+      <h2 tabIndex={-1}>{tr(rumourHeadlines[topic])}</h2>
+      <p>
+        {topic === "sales"
+          ? tr(
+              "Readers say the cover {0} promised them is missing from their policies.",
+              company,
+            )
+          : topic === "exclusion"
+            ? tr(
+                "Customers of {0} say they first heard about an exclusion when the cheque arrived.",
+                company,
+              )
+            : tr(
+                "Readers claim {0} turned them down even though their policies covered the damage.",
+                company,
+              )}
+      </p>
+    </article>
+  );
+}
+
 export function DailyPaper({
   onNavigate,
   onSolvency,
@@ -230,7 +260,7 @@ export function DailyPaper({
   const warning = !g.ending && g.audit.pending;
   const renewals = current ? [] : renewalReminders(g);
   const departures = missedPartnerRenewals(g);
-  const { deliveries, stories, cyber, serviceComplaints, regulator } =
+  const { deliveries, stories, cyber, serviceComplaints, regulator, rumour } =
     paperContent(g);
   const kinds = new Set(stories.map((story) => story.kind));
   if (current) kinds.add(emergencyKind(g, current));
@@ -318,6 +348,7 @@ export function DailyPaper({
             <time>{date(lastDay(g))}</time>
           </div>
           {regulator && <RegulatorNews {...regulator} />}
+          {rumour && <RumourColumn topic={rumour} />}
           {!current && serviceComplaints > 0 && (
             <article>
               <h2 tabIndex={-1}>{tr("Customers struggle to get help")}</h2>
@@ -565,11 +596,12 @@ export function DailyPaper({
                   {tr("Review solvency")}
                 </button>
               )}
-              {(regulator?.audit || regulator?.intervention) && !g.ending && (
-                <button onClick={reviewCompliance}>
-                  {tr("Review compliance")}
-                </button>
-              )}
+              {(rumour || regulator?.audit || regulator?.intervention) &&
+                !g.ending && (
+                  <button onClick={reviewCompliance}>
+                    {tr("Review compliance")}
+                  </button>
+                )}
               {closeButtons}
             </div>
           )}

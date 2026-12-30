@@ -1,6 +1,6 @@
 // node --import tsx scripts/rankedLab.mjs [systems|tune|final|cash|ethics|events|markets|shorts|offices|officeControl|oneOffice|treaties|bench3|bench7|bench15|check3|check7|check15]
 // Run bench batches through bench.mjs and check batches through balanceCheck.mjs for a faster prebuilt bot.
-import { rankedBusinessReason } from "../src/config/challenges.ts";
+import { rankedBusinessReason, rankedScore } from "../src/config/challenges.ts";
 import { challenges, startCompany, result } from "../src/engine/campaign.ts";
 import { eventLog } from "./eventLog.mjs";
 import { tracer } from "./timeline/trace.ts";
@@ -16,6 +16,8 @@ import {
   communityPlan,
   expansion,
   indexPrices,
+  launchOutlook,
+  manageConduct,
   negotiate,
   reviewPartnerPrice,
   reviewPrices,
@@ -387,11 +389,21 @@ function play(job) {
   if (job.legal) doIt({ kind: "rule", key: "legal", value: job.legal });
   const areas = [0, 1, 3, 2].filter((area) => area !== city);
   let built = 0;
+  const outlook = job.lines === "outlookFour";
   const catalogue = job.lines === "historyFour" ? historyFour(g) : job.lines;
-  const lines = [...new Set((job.openingPair ?? "") + catalogue)].join("");
+  let lines = [
+    ...new Set((job.openingPair ?? "") + (outlook ? "" : catalogue)),
+  ].join("");
+  const target = outlook ? 4 : lines.length;
   const opening = [];
   let launched = 0;
+  const canLaunch = () => launched < Math.min(target, productLimit(g));
   function launchNext() {
+    if (outlook && launched === lines.length) {
+      const options = launchOutlook(g, cover / 100);
+      (decisions.outlook ??= []).push({ day: g.day, options });
+      lines += options[0].line;
+    }
     const line = Number(lines[launched]);
     const value = job.pricing ? schedule(g.p, line) : standard(g.p, line);
     value.base = Math.round((value.base * price) / 100);
@@ -402,7 +414,7 @@ function play(job) {
     opening[line] = value.base;
     launched++;
   }
-  while (launched < Math.min(lines.length, productLimit(g))) launchNext();
+  while (canLaunch()) launchNext();
   for (const key of job.rules ?? []) doIt({ kind: "rule", key, value: 1 });
   if (has("screen")) {
     doIt({ kind: "rule", key: "fraudRecord", value: 2 });
@@ -429,9 +441,18 @@ function play(job) {
       min = Math.min(min, ratio(g));
       continue;
     }
-    if (launched < Math.min(lines.length, productLimit(g))) {
+    if (job.conduct)
+      manageConduct(g, job.conduct, (action) => {
+        if (doIt(action))
+          (decisions.conduct ??= []).push({
+            day: g.day,
+            step: g.step,
+            ...action,
+          });
+      });
+    if (canLaunch()) {
       const first = launched;
-      while (launched < Math.min(lines.length, productLimit(g))) launchNext();
+      while (canLaunch()) launchNext();
       if (job.pricing === "research" && ![0, 182].includes(g.day % 365))
         reviewPrices(
           g,
@@ -479,8 +500,11 @@ function play(job) {
       if (g.cards.includes(c)) doIt({ kind: "respond", id: c.id, choice: 0 });
     }
     if (g.day % 14 === 0) {
+      // The Workforce alert flags two consecutive weeks of high workload.
+      // Add capacity even when the usual volume estimate would cut staffing.
+      const handlers = g.teams[1];
       const claims = Math.max(
-        1,
+        has("claimsAlert") && handlers.over >= 14 ? handlers.count + 1 : 1,
         Math.ceil(
           (Math.max(0, g.exposure - g.delegated[1]) * 1.5) /
             365 /
@@ -704,8 +728,13 @@ function play(job) {
     events: log?.finish(),
     marketLosses: log?.market(),
     ethics: g.ethics,
+    rankedScore: eligible ? rankedScore(g.ethics, rep) : null,
+    complaints: g.complaints,
+    conductComplaints: g.audit.complaintStats?.counts.conduct ?? 0,
+    rumours: g.audit.rumours ?? 0,
     step: g.step,
     audits: g.audit.reports.length,
+    auditReports: job.conduct ? g.audit.reports : undefined,
     warnings: g.audit.reports.filter((r) => r.outcome === "Warning").length,
     fines: g.lineHistory.reduce(
       (total, y) => total + (y.items.fines ?? 0),
@@ -790,6 +819,7 @@ for (const challenge of challenges) {
         ...base,
         ...run,
         openingPair: strategy.openingPair,
+        conduct: strategy.conduct,
         earlyICT: strategy.earlyICT,
         reinsurance: strategy.reinsurance,
         strategy: strategy.trading,

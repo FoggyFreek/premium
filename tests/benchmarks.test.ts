@@ -14,7 +14,7 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
   for (const benchmark of benchmarks) {
     const challenge = challenges.find((c) => c.years === benchmark.years)!;
     const runs = challenges.flatMap((c) => [...benchmarkRuns(benchmark, c, 2)]);
-    const count = challenge.years === 3 ? 52 : challenge.years === 7 ? 12 : 14;
+    const count = challenge.years === 3 ? 59 : challenge.years === 7 ? 12 : 14;
     assert.equal(runs[count - 5].strategy.openingPair, "02");
     assert.equal(runs.length, count * 2);
     const names = runs.slice(0, count).map((r) => r.strategy.name);
@@ -106,6 +106,63 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
       );
     }
   }
+});
+
+test("market outlook variants isolate product selection, headquarters and workload alerts", () => {
+  for (const b of benchmarks) {
+    const challenge = challenges.find((c) => c.years === b.years)!;
+    const variants = [...benchmarkRuns(b, challenge, 1, "market outlook")]
+      .slice(1)
+      .map((r) => r.strategy);
+    if (b.years !== 3) {
+      assert.deepEqual(variants, []);
+      continue;
+    }
+    assert.equal(variants.length, 5);
+    const [research, local, saltmere, alerts, managed] = variants;
+    for (const [variant, control] of [
+      [research, "History four, research"],
+      [local, "History four, research by settlement"],
+      [managed, "Managed, history four"],
+    ]) {
+      const original = b.strategies.find(
+        (s: { name: string }) => s.name === control,
+      );
+      assert.deepEqual(variant, {
+        ...original,
+        name: variant.name,
+        lines: "outlookFour",
+      });
+    }
+    assert.deepEqual(saltmere, { ...local, name: saltmere.name, city: 3 });
+    assert.deepEqual(alerts, {
+      ...saltmere,
+      name: alerts.name,
+      features: ["claimsAlert"],
+    });
+  }
+});
+
+test("Founder balance pairs use the same market forecast before staff take over", () => {
+  const [idle, engaged] = balanceChecks[0].strategies;
+  assert.equal(engaged.lines, "outlookFour");
+  assert.deepEqual(idle, { ...engaged, name: "Idle", idle: true });
+});
+
+test("Founder conduct variants keep the Saltmere workload control intact", () => {
+  const runs = [
+    ...benchmarkRuns(
+      benchmarks[0],
+      challenges[0],
+      1,
+      "Saltmere with workload alerts|Conduct,",
+    ),
+  ];
+  const [, control, sales, claims] = runs.map((r) => r.strategy);
+  assert.equal(runs.length, 4);
+  assert.equal(control.conduct, undefined);
+  assert.deepEqual(sales, { ...control, name: sales.name, conduct: "mislead" });
+  assert.deepEqual(claims, { ...control, name: claims.name, conduct: "deny" });
 });
 
 test("each balance check pairs an idle and an engaged company on its own term", () => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { marketDirection, marketPhase } from "../src/engine/marketOutlook";
 import type { Game } from "../src/engine/model";
 import { marketAccess } from "../src/engine/offices";
 import { productLimit } from "../src/engine/productLicences";
@@ -15,7 +16,9 @@ import {
 } from "../src/engine/state";
 import { statement } from "../src/engine/statement";
 import { bonus, operationsPaused } from "../src/engine/systemStatus";
+import { opportunity } from "../src/engine/underwriting";
 import { weatherForecast } from "../src/engine/weather";
+import { openingSchedule } from "../src/features/products/openingSchedule";
 import dutch from "../src/lib/locales/nl/tutorial.json";
 import { lessons, type Lesson } from "../src/lib/tutorial/lessons";
 import { metrics } from "../src/lib/tutorial/metrics";
@@ -109,7 +112,17 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     assert.equal(productLimit(g), 2);
     assert.equal(g.products.filter(Boolean).length, 0);
     assert.equal(g.policies, 0);
-    advance(5);
+    advance(4);
+    assert.equal(g.products.filter(Boolean).length, 0);
+    assert.equal(marketPhase(g, Line.Car), "Soft");
+    assert.equal(marketPhase(g, Line.Travel), "Hard");
+    assert.equal(marketDirection(g, Line.Travel), "Falling");
+    const car = openingSchedule(g, Line.Car);
+    const travel = openingSchedule(g, Line.Travel);
+    assert.ok(opportunity(g, Line.Car, car).contribution < 0);
+    assert.ok(opportunity(g, Line.Travel, travel).contribution > 0);
+    assert.ok(opportunity(g, Line.Car, { ...car, base: 800 }).contribution > 0);
+    advance(2);
     assert.equal(g.products[Line.Car]?.base, 745);
     assert.equal(g.policies, 0);
     finish();
@@ -333,7 +346,9 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     assert.deepEqual(practices(), [1, 1, 1]);
     const complaints = metrics.complaints.value(g),
       ethics = g.ethics;
-    assert.equal(complaints, 83);
+    assert.equal(complaints, 54);
+    assert.equal(g.audit.rumours, 88);
+    assert.equal(g.step, 0);
     advance(2);
     assert.deepEqual(practices(), [0, 0, 0]);
     assert.equal(g.teams[Team.Compliance].count, 2);

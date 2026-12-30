@@ -16,6 +16,7 @@ import { report } from "../../engine/tick";
 import { snapshot } from "../../stores/archive";
 import { CompanyTimeline } from "./CompanyTimeline";
 import { GlobalBoard } from "./SharedScores";
+import { ScoreRatings } from "./ScoreRatings";
 import { RankedGoal } from "./RankedGoal";
 import { translator } from "../../lib/i18n";
 import { CompanyLogo } from "../../components/CompanyLogo";
@@ -200,7 +201,7 @@ export function Results({ history }: { history: boolean }) {
           {tr(
             history
               ? "Open a completed, failed or retired company on this device to inspect its final state."
-              : "Global shows scores players have shared. Local includes every qualifying finish on this device. Scores rank by cumulative net profit for each duration and balance version.",
+              : "Global shows shared results. Local shows qualifying finishes on this device. Within each term and version, the highest sum of ethics and reputation wins. Net profit breaks ties.",
           )}
         </Help>
       </h2>
@@ -246,6 +247,7 @@ export function Results({ history }: { history: boolean }) {
       )}
       {!history && version === balance.version && (
         <p className="boardTarget">
+          <strong>{tr("Ranked score = ethics + reputation")}</strong>
           <span>
             {tr("Seed")} {rankedSeed(years)}
           </span>
@@ -299,18 +301,27 @@ export function Results({ history }: { history: boolean }) {
             {r.logo && <CompanyLogo logo={r.logo} size={32} />}
             <span>
               <strong>{r.name}</strong>
-              <em>
-                {world.cities[r.office]?.name} {tr("· Seed")} {r.seed} ·{" "}
-                {r.years}
-                {tr("y ·")} {tr(r.mode)}
+              <em className="scoreMeta">
+                <span>{world.cities[r.office]?.name}</span>
+                <span>
+                  {tr("Seed")} {r.seed}
+                </span>
+                <span>{tr("{0} years", r.years)}</span>
+                <span>{tr(r.mode)}</span>
               </em>
             </span>
             <span>
               {tr(r.ending)}
-              <em>
-                {tr("Day")} {r.day} · {grouped(r.policies)} {tr("policies")}
+              <em className="scoreMeta">
+                <span>
+                  {tr("Day")} {r.day}
+                </span>
+                <span>
+                  {grouped(r.policies)} {tr("policies")}
+                </span>
               </em>
             </span>
+            <ScoreRatings ethics={r.ethics} reputation={r.rep} />
             <strong className={r.profit < 0 ? "bad" : "good"}>
               {scoreMoney(r.profit)}
             </strong>

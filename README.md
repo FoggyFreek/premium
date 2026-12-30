@@ -44,17 +44,19 @@ Pick one of 12 two-color logos when you found a company. Each starts with its ow
 | The CEO | 7 years | 91 | €12 million |
 | The Tycoon | 15 years | 501 | €90 million |
 
-Finish the official term, earn premiums every year and make a positive cumulative underwriting profit before investments. The Founder requires at least 1,000 active policies at the finish, or at least 501 if cumulative underwriting profit exceeds €750,000. The CEO and The Tycoon require at least one. The score adds investment results to underwriting profit and rounds once to cents. Even a negative score can qualify. Local boards group results by term and balance version. Earlier finishes win ties.
+Finish the official term, earn premiums every year and make a positive cumulative underwriting profit before investments. The Founder requires at least 1,000 active policies at the finish, or at least 501 if cumulative underwriting profit exceeds €750,000. The CEO and The Tycoon require at least one. A company with an investment loss can qualify even if its net profit is negative.
+
+**Ranked score = final ethics + final reputation**, up to 200 points. Both ratings round to the whole numbers shown on screen before addition. Within a term and balance version, a higher total always wins. Cumulative net profit including investments breaks ties, then the earlier local finish or global submission wins.
 
 To practise The Founder, select its ranked card, switch to **Sandbox** and click **Practice 3y challenge**. The practice button copies the selected seed and term and enables [ranked product licences](docs/PLAYING.md#product-licences). You can turn licences off again before starting. Sandbox keeps its own trading and capital rules. In development, **Ctrl+Shift+B** opens balance controls during an unfinished Sandbox run.
 
 ### Sharing scores with friends
 
-Choose **Share score** after a qualifying finish or open **Leaderboards → Global** to submit an archived result from the current balance version. Enter a nickname once per browser. Anyone with the game link can see the top 100 runs for each term and version. Click **Refresh** to see new scores. The earliest submission wins a tie. **Local** still works offline.
+Choose **Share score** after a qualifying finish or open **Leaderboards → Global** to submit an archived result from the current balance version. Enter a nickname once per browser. Anyone with the game link can see the top 100 runs for each term and version. Click **Refresh** to see new scores. **Local** still works offline.
 
-Sharing is optional. It sends the run ID, nickname, company name, term, version, financial totals and the list of decisions you made. Each run can be posted once. Saves and telemetry stay on your device. Nicknames are unverified.
+Sharing is optional. It sends the run ID, nickname, company name, term, version, financial totals, final ethics and reputation, and the list of decisions you made. Each run can be posted once. Saves and telemetry stay on your device. Nicknames are unverified.
 
-A new score says **Not checked yet**. A [scheduled check](#checking-shared-scores) replays the decisions from the official start. A replayed score is the profit those decisions really earn, whatever the browser reported, and ranks above scores that are still waiting. Runs that can't be reproduced leave the board. The decisions are deleted once a replay succeeds.
+A new score says **Not checked yet** and has no rank. A [scheduled check](#checking-shared-scores) replays the decisions from the official start. The replay determines both ratings and net profit. Runs that can't be reproduced leave the board. The decisions are deleted once a replay succeeds. Older global boards without ratings show dashes and keep their profit order.
 
 Ranked play requires a connection. The game checks the live balance on load, on return to a tab, on reconnect, every minute, before starting a ranked company and before its final day. A changed balance pauses ranked play until reload. Compatible older saves can continue outside the rankings with their original challenge restrictions. Start a new company to compete on the new balance.
 
@@ -97,7 +99,7 @@ On Node 24 or 22.13+, `npm run dev` serves the score API using SQLite in `report
 
 For Cloudflare Pages, create a D1 database once with `cf d1 create --name premium-scores`, then run `cf d1 migrations apply <database-id>` from the repository root. Bind that database as **SCORES** in the production configuration of **premium-inc** before deploying. Leave previews unbound or use a separate test database. The [Pages Function](functions/api/scores.ts) handles only `/api/scores`. Without a binding the global board reports that it is unavailable.
 
-Apply new files in [migrations](migrations) before deploying the code that needs them. Version 0.68.0 needs `0002_runs.sql`. Until it is applied the global board is unavailable. The local board migrates itself.
+Apply new files in [migrations](migrations) before deploying the code that needs them. Version 0.68.0 needs `0002_runs.sql`. Version 0.100.0 adds the ratings and ranking index in [0003_conduct.sql](migrations/0003_conduct.sql). The development SQLite board migrates itself.
 
 ### Checking shared scores
 
@@ -148,7 +150,7 @@ npm run balance:7
 npm run balance:15
 ```
 
-[Each check](scripts/balanceCheck.mjs) plays an idle and an engaged company on the same 12 seeds and compares them with a saved baseline. Allow about 10 seconds for three years, 30 for seven and 75 for fifteen on 16 threads. The first run saves the baseline. Add `-- --save` to replace it or `-- --set rent=0.12` to try a balance value. The command fails if an idle company wins, or if the engaged one never wins or doesn't beat idle on average and on most seeds. See the [coding guide](AGENTS.md#balance-checks) for details.
+[Each check](scripts/balanceCheck.mjs) plays an idle and an engaged company on the same 12 seeds and compares them with a saved baseline. In The Founder, both companies use the player's market forecast to select the same opening pair. Allow about 10 seconds for three years, 30 for seven and 75 for fifteen on 16 threads. The first run saves the baseline. Add `-- --save` to replace it or `-- --set rent=0.12` to try a balance value. The command fails if an idle company wins, or if the engaged one never wins or doesn't beat idle on average and on most seeds. See the [coding guide](AGENTS.md#balance-checks) for details.
 
 ### Benchmark a ranked challenge
 
@@ -164,7 +166,7 @@ node scripts/bench.mjs --years 15
 
 | Challenge | Years | Strategies | Official seed | Target | Reference | Full timeline |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| The Founder (default) | 3 | 50 | 36489 | 1,000+ policies or 501+ with underwriting profit above €750,000 | `bench3-last.json` | `benchmark3.html` |
+| The Founder (default) | 3 | 59 | 36489 | 1,000+ policies or 501+ with underwriting profit above €750,000 | `bench3-last.json` | `benchmark3.html` |
 | The CEO | 7 | 12 | 91 | €12M | `bench7-last.json` | `benchmark7.html` |
 | The Tycoon | 15 | 14 | 501 | €90M | `bench15-last.json` | `benchmark15.html` |
 
@@ -172,7 +174,9 @@ Use `node scripts/bench.mjs --years 15 --keep --only "Integrated, none|cost watc
 
 To refresh all three-year timelines on the official seed without changing the comparison reference, run `node scripts/bench.mjs --keep --seeds 1` and open `reports/benchmark3.html`. The report works offline in English and Dutch. Each strategy pairs financial results with staffing. Hover over a month to compare it across charts, or select one strategy and expand its yearly figures and events.
 
-Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The three-year benchmark includes these four and 46 more comparisons. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
+The console shows the official seed's **score /200** for every qualifying finish. In the JSONL results, `rankedScore` is null for ineligible runs, including revoked licences. The profit comparisons still include those runs.
+
+Both longer terms start with the same four strategies. **HQ only** is the baseline. **Expansion after capacity review** checks staffing and payback quarterly. **Direct, targeted campaigns** combines research-based pricing with prevention and skips partners. **Liability, LexAid and training** negotiates partner fees, keeps claims and funds staff training. The three-year benchmark includes all four. Run `node scripts/bench.mjs --keep --seeds 72 --only "Direct, history"` to compare direct sales with alternating awareness campaigns and each campaign on its own dates.
 
 Run `node scripts/bench.mjs --keep --only "Motor pair"` to compare seven Car and Motorbike strategies alongside HQ only. Each starts in Brennick with the editor's included modules, 105% of base price and 85% cover. The idle control stops there. The others keep at least one employee in HR, Claims, Underwriting, Data analysis, Customer service and ICT. After 14 consecutive days of overload they hire again, allowing 14 days between hires per team. ICT queues Policy automation, Ticket system, Digital claims intake and Customer portal. Prevention checks campaign payback every 28 days. Pricing reviews tariffs twice a year, starting at launch. None buys partner books, trades or expands.
 
@@ -185,6 +189,12 @@ Run `node --import tsx scripts/partnerOrigins.ts` to compare the first offers fr
 Run `node scripts/bench.mjs --keep --seeds 48 --only "history four|managed|integrated, none"` for a three-year comparison. A quoted pipe separates name filters. All strategies play the same seeds. The win percentage uses all challenge conditions. Net losses count companies finishing below zero profit.
 
 **History four** picks the four products with the lowest average ratio of Brennick to national risk rates over the last three published years. Each starts at 105% of the opening tariff with 85% cover and the editor's included modules. The idle bot then takes no actions. The fixed-price bot manages staffing, systems, claims and investments. The research bot also studies claims, reviews prices and targets prevention. **Managed, history four** adds the full operating strategy below, including partner books across all lines. **Managed, fixed without studies** uses all eight direct products and keeps the same management strategy while skipping Data room studies and tariff reviews.
+
+**Market outlook** (`lines: "outlookFour"`) chooses one product at a time, up to four. At launch and each new licence, it compares unsold products in the editor at the current market price with 85% cover. It adds half the forecast percentage change in market rates times expected premium to annual contribution, assuming rates move gradually. It uses the next year or the remaining term, whichever is shorter, and ignores the forecast when fewer than 30 days remain. The usual research review then sets the selling price.
+
+Run `node scripts/bench.mjs --keep --seeds 1 --only "history four|market outlook"` to compare the research, settlement pricing and managed variants on the Founder seed. The Saltmere pair also changes headquarters. Both review staffing every 14 days. The workload alert variant adds at least one claims handler when the team has been overloaded for two consecutive weeks. In `reports/rank-bench3-official.jsonl`, each entry in `decisions.outlook` lists the decision day and ranked options, with the selected product first.
+
+Run `node scripts/bench.mjs --keep --seeds 1 --only "Saltmere with workload alerts|Conduct,"` to compare both **Conduct** variants with their Saltmere control on the Founder seed. If the regulator is clear at the start of year two, both bury exclusions. One adds misleading sales and the other refuses valid claims. A warning ends the illegal practice. After a warning, reaching regulator step two or half the fresh complaint threshold also ends hidden exclusions. The variants record accepted rule changes in `decisions.conduct` and completed audits in `auditReports`. Compare `complaints`, `conductComplaints`, `rumours`, `ethics`, `rep` and `fines` alongside profit.
 
 Run `node scripts/bench.mjs --keep --only Integrated` to compare four insurers with identical operating decisions at launch. They sell all eight lines, review expansion, negotiate partner books, use hybrid legal services, screen applications, train staff, research prices, develop systems, respond to claims and events, run campaigns and trade on market advice. From year two they renew either catastrophe excess of loss (XL, 6% retention), aggregate stop-loss (95%), both covers or neither. The results count years with bound treaties. Each JSONL row records quoted premiums and incurred recoveries by treaty.
 

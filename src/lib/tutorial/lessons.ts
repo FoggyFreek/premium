@@ -304,7 +304,7 @@ export const chapters: Chapter[] = [
         problem:
           "You’re paying rent and salaries, but you have no product to sell.",
         consideration:
-          "A lower premium attracts more buyers. How much will be left after claims?",
+          "Each product has its own market cycle. Look for a strong annual contribution after claims and direct costs. If rates look set to fall, test a lower premium too.",
         consequence:
           "Launching lets customers buy cover. Each new policy earns premium over time and puts you on the hook for claims.",
         stats: ["policies", "capital"],
@@ -350,13 +350,26 @@ export const chapters: Chapter[] = [
               ".productBar .viewSwitch button:first-child, .launchResearch .tariffTitle .primary",
           },
           {
+            title: "Compare market cycles",
+            text: "Car’s soft market leaves little after claims. Switch to Travel and compare annual contributions. Its hard market leaves more, but the dotted line suggests rates may fall.",
+            screen: Screen.Products,
+            target: productTarget(
+              Line.Travel,
+              ".marketCycle, .forecastToggle[aria-expanded=false]",
+            ),
+            requires: `.productBar[data-line="${Line.Travel}"] ~ div:not([hidden]) .marketCycle`,
+            accepts: (_g, a) => a.kind !== "product",
+            hint: "Select Travel in Pricing and check Market cycle without launching the product.",
+            visit: true,
+          },
+          {
             title: "Check the starting premium",
             accepts: launchPrice.accepts,
             requires:
               '.productBar[data-line="0"] ~ div:not([hidden]) .tariffTerms input[type=range]',
             checkValue: launchPrice.inRange,
             hint: "Select Car in Pricing and keep the premium between €500 and €950.",
-            text: "The suggested price follows rivals. Try moving the base premium and watch demand. You can keep the starting price.",
+            text: "Travel contributes more at today’s rates. Switch back to Car for practice. Can you raise the base premium enough to turn its annual contribution positive? Watch demand.",
             screen: Screen.Products,
             target: productTarget(Line.Car, ".tariffTerms .sliderRow"),
             visit: true,
@@ -1189,15 +1202,16 @@ export const chapters: Chapter[] = [
         stats: ["reputation", "complaints", "profit"],
         build: () => {
           const g = company(
-            28,
+            36489,
             City.Brennick,
             { Underwriting: 3, Claims: 6, Fraud: 2, Analysts: 1, Service: 3 },
-            { cash: 9e6 },
+            { cash: 9e6, years: 3 },
           );
           sell(g, Line.Car);
           insure(g, Line.Car, 14000);
           perform(g, [rule("deny", 1), rule("mislead", 1), rule("hide", 1)]);
-          return runTo(g, 90);
+          // Leave time to act on word of mouth before the first warning.
+          return runTo(g, 45);
         },
         compare: {
           metric: "reputation",

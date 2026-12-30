@@ -31,6 +31,10 @@ function amount(n: unknown): n is number {
   return typeof n === "number" && Math.abs(n) <= 1e12;
 }
 
+function rating(n: unknown): n is number {
+  return typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 100;
+}
+
 // Room for the decisions of a 15-year company, well below D1's 2 MB row limit.
 const largestBody = 500_000;
 // Runs wait here until someone replays them. Refuse new ones rather than fill
@@ -61,6 +65,8 @@ function validate(data: unknown) {
     s.eligible !== true ||
     !s.policies ||
     !Number.isSafeInteger(s.policies) ||
+    !rating(s.ethics) ||
+    !rating(s.reputation) ||
     typeof s.run !== "string" ||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(s.run)
   )
@@ -87,7 +93,17 @@ function validate(data: unknown) {
   )
     return;
   const cents = Math.round((underwriting + investments) * 100);
-  return [s.id, s.version, challenge.years, nickname, company, cents, s.run];
+  return [
+    s.id,
+    s.version,
+    challenge.years,
+    nickname,
+    company,
+    cents,
+    s.ethics,
+    s.reputation,
+    s.run,
+  ];
 }
 
 async function body(request: Request, limit: number) {
@@ -123,8 +139,8 @@ async function submit(request: Request, db: Database) {
   // Check capacity and reserve the slot in one statement, even for concurrent posts.
   const { results } = await db
     .prepare(
-      `INSERT INTO scores(id, version, years, nickname, company, cents, run)
-       SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM scores WHERE ${waiting}) < ?
+      `INSERT INTO scores(id, version, years, nickname, company, cents, ethics, reputation, run)
+       SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM scores WHERE ${waiting}) < ?
        ON CONFLICT(id) DO NOTHING RETURNING id`,
     )
     .bind(...values, balance.version, longestQueue)
@@ -184,12 +200,22 @@ async function decide(request: Request, db: Database) {
   const {
     id,
     cents,
+    ethics,
+    reputation,
     version = balance.version,
-  } = (sent.data ?? {}) as { id?: unknown; cents?: unknown; version?: unknown };
+  } = (sent.data ?? {}) as Record<string, unknown>;
+  // Old replay engines only return profit. Never retain client-reported ratings
+  // on a checked score unless the replay supplied them.
+  const legacy =
+    version !== balance.version &&
+    ethics === undefined &&
+    reputation === undefined;
   if (
     typeof version !== "string" ||
     typeof id !== "string" ||
-    (cents !== null && !Number.isSafeInteger(cents))
+    (cents !== null &&
+      (!Number.isSafeInteger(cents) ||
+        (!legacy && (!rating(ethics) || !rating(reputation)))))
   )
     return json(null, 400);
   const { results } = await (
@@ -201,9 +227,15 @@ async function decide(request: Request, db: Database) {
           .bind(id, version)
       : db
           .prepare(
-            `UPDATE scores SET checked = 1, cents = ?, run = NULL WHERE id = ? AND ${waiting} RETURNING id`,
+            `UPDATE scores SET checked = 1, cents = ?, ethics = ?, reputation = ?, run = NULL WHERE id = ? AND ${waiting} RETURNING id`,
           )
-          .bind(cents as number, id, version)
+          .bind(
+            cents as number,
+            legacy ? null : (ethics as number),
+            legacy ? null : (reputation as number),
+            id,
+            version,
+          )
   ).all();
   if (!results.length) return json(null, 404);
   if (cents === null)
@@ -246,10 +278,14 @@ export async function onRequest({
       !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version)
     )
       return json(null, 400);
-    // Replayed scores come first, so an invented one can never top the board.
+    // Pending submissions have no rank. Within the verified board match
+    // campaign.leaderboard before selecting the top 100. Old totals are NULL.
     const { results: scores } = await db
       .prepare(
-        "SELECT id, nickname, company, cents, checked FROM scores WHERE version = ? AND years = ? AND checked <> 2 ORDER BY checked DESC, cents DESC, entry LIMIT 100",
+        `SELECT id, nickname, company, cents, ethics, reputation, checked
+         FROM scores WHERE version = ? AND years = ? AND checked <> 2
+         ORDER BY checked DESC, (ethics + reputation) DESC, cents DESC, entry
+         LIMIT 100`,
       )
       .bind(version, years)
       .all<Score>();
