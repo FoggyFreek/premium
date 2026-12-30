@@ -1,6 +1,11 @@
 import { activityWindowDays, type Activity } from "../../engine/activity";
 import { regionFactor } from "../../engine/formulas";
-import { market, openInterview, ratio } from "../../engine/state";
+import {
+  market,
+  openInterview,
+  overdueClaims,
+  ratio,
+} from "../../engine/state";
 import { availableQuestions } from "../../engine/interviews";
 import {
   create,
@@ -173,10 +178,16 @@ const productTarget = (line: number, selector: string) => [
   ".tariffActions .sliderReset + .tariffSubmit",
   selector,
 ];
-const hireTarget = (team: keyof typeof Team) => [
-  `[data-team="${Team[team]}"] .count button:last-child`,
-  ".workforceViews button:first-child",
-];
+const hireTo = (team: keyof typeof Team, minimum: number) => ({
+  screen: Screen.Workforce,
+  target: [
+    `[data-team="${Team[team]}"] .count button:last-child`,
+    ".workforceViews button:first-child",
+  ],
+  done: (g: Game) => teamSize(g, team) >= minimum,
+  solve: (g: Game) =>
+    hire({ [team]: Math.max(0, minimum - teamSize(g, team)) }),
+});
 const reviewFrame = '[data-review-measures~="bike-frame"]';
 const frameReport = [
   `.report:has(${reviewFrame})`,
@@ -268,7 +279,7 @@ export const chapters: Chapter[] = [
           "Compare the four capitals. A lower rent leaves more cash, while a stronger local talent pool gives new hires a better start.",
         consequence:
           "Your headquarters gives you access to 100% of potential customers in its province and 35% in each other province. You still need a product to make a sale.",
-        stats: ["capital", "policies"],
+        stats: ["capital", "rent"],
         build: () => {
           const g = create(11, { ...defaults, years: 10 });
           g.interviews = null;
@@ -292,7 +303,7 @@ export const chapters: Chapter[] = [
           },
           wait(
             5,
-            "You now reach 100% of potential customers in your home province and 35% elsewhere. Play five days and watch rent come out of your capital.",
+            "Opening the office costs capital up front. Play five days to see how much rent you pay on top.",
             { target: ".speed" },
           ),
         ],
@@ -306,8 +317,8 @@ export const chapters: Chapter[] = [
         consideration:
           "Each product has its own market cycle. Look for a strong annual contribution after claims and direct costs. If rates look set to fall, test a lower premium too.",
         consequence:
-          "Launching lets customers buy cover. Each new policy earns premium over time and puts you on the hook for claims.",
-        stats: ["policies", "capital"],
+          "Premium comes in over time. Claims, rent and wages can still cost more than you earn as you grow.",
+        stats: ["policies", "earned", "claims"],
         build: () => {
           const g = company(11, City.Aurel, {
             Underwriting: 1,
@@ -404,7 +415,7 @@ export const chapters: Chapter[] = [
         consideration:
           "A higher premium can cost you customers. Keeping the old price means more sales can deepen the loss.",
         consequence:
-          "Existing customers keep the old price until renewal. If you wait for a solvency warning to raise prices, three months may be too short to reverse the losses.",
+          "A higher price can narrow the loss even as customers leave. Existing policies keep the old price until renewal.",
         stats: ["profit", "policies", "solvency"],
         build: () => {
           const g = company(
@@ -529,8 +540,8 @@ export const chapters: Chapter[] = [
         consideration:
           "The offer brings in many policies at once. Will the premiums cover the purchase price, commission and expected claims?",
         consequence:
-          "The purchase adds policies immediately. The partner earns commission and you pay covered claims, even when the partner handles them.",
-        stats: ["policies", "capital"],
+          "You gain policies immediately but pay for the portfolio up front. Premiums still have to cover commission and claims before you earn that money back.",
+        stats: ["policies", "profit", "capital"],
         messages: ["offer"],
         build: () => {
           const g = company(
@@ -635,7 +646,7 @@ export const chapters: Chapter[] = [
           metric: "lost",
           days: 180,
           without: "No underwriters",
-          with: "Three underwriters",
+          with: "Two underwriters",
         },
         steps: [
           {
@@ -647,11 +658,8 @@ export const chapters: Chapter[] = [
           },
           {
             title: "Staff Underwriting",
-            text: "Use + to bring Underwriting to at least three people. That covers roughly 120 risky applications a week.",
-            screen: Screen.Workforce,
-            target: hireTarget("Underwriting"),
-            done: (g) => teamSize(g, "Underwriting") >= 3,
-            solve: () => hire({ Underwriting: 3 }),
+            text: "Use + to bring Underwriting to at least two people.",
+            ...hireTo("Underwriting", 2),
           },
           wait(
             90,
@@ -666,8 +674,8 @@ export const chapters: Chapter[] = [
         consideration:
           "Confirmed fraud and a run of bad luck can both look risky. Which files deserve a personal review?",
         consequence:
-          "The fraud rule blocks matching applications. Repeat claims go to your desk, where you can accept, add a condition or decline.",
-        stats: ["claims", "policies"],
+          "Confirmed fraud rules out an application. Reviewing repeat claims lets you keep a customer and limit the risk with a condition.",
+        stats: ["accepted", "declined"],
         build: () => {
           const g = company(
             23,
@@ -736,8 +744,8 @@ export const chapters: Chapter[] = [
         consideration:
           "A larger team costs more in wages. Each claim still open after seven days costs money every day.",
         consequence:
-          "Handlers work through the oldest claims first. Complaints can still rise while people wait, even as the queue shrinks.",
-        stats: ["queue", "reputation", "complaints"],
+          "Late payments can still hurt your reputation as the queue shrinks. Compare how much trust you lose without handlers.",
+        stats: ["overdue", "queue", "reputation"],
         build: () => {
           const g = company(
             7,
@@ -775,10 +783,7 @@ export const chapters: Chapter[] = [
           {
             title: "Staff the claims desk",
             text: "Use + to bring Claims to at least five handlers. When you resume, you pay a week’s salary for each extra handler.",
-            screen: Screen.Workforce,
-            target: hireTarget("Claims"),
-            done: (g) => teamSize(g, "Claims") >= 5,
-            solve: () => hire({ Claims: 5 }),
+            ...hireTo("Claims", 5),
           },
           wait(
             60,
@@ -796,8 +801,8 @@ export const chapters: Chapter[] = [
         consideration:
           "A high score signals possible fraud. Each investigation costs money and can upset an honest customer.",
         consequence:
-          "Paying closes a file quickly. Investigating gives you a chance to catch fraud, but delays payment. The team handles the remaining queue.",
-        stats: ["queue", "reputation"],
+          "Investigating costs money and can stop a fraudulent payout. Investigate an honest customer and you still pay the claim and lose trust.",
+        stats: ["investigations", "fraud", "reputation"],
         build: () => {
           const g = company(
             24,
@@ -852,13 +857,13 @@ export const chapters: Chapter[] = [
           },
           {
             title: "Let staff do the rest",
-            text: "Bring Claims to at least four handlers.",
-            screen: Screen.Workforce,
-            target: hireTarget("Claims"),
-            done: (g) => teamSize(g, "Claims") >= 4,
-            solve: () => hire({ Claims: 4 }),
+            text: "Bring Claims to at least two handlers.",
+            ...hireTo("Claims", 2),
           },
-          wait(30, "Low scores are paid. High scores go to Fraud."),
+          wait(
+            30,
+            "Compare investigation costs with the value of fraudulent payouts the team stops.",
+          ),
         ],
       },
       {
@@ -870,8 +875,8 @@ export const chapters: Chapter[] = [
         consideration:
           "Which part of the story can you verify against the records?",
         consequence:
-          "Granting pays the claim. A refusal can be reviewed, and rejecting a valid claim can lead to a fine and lost trust.",
-        stats: ["reputation", "capital"],
+          "Granting a valid claim pays the customer straight away. If the board overturns a refusal, you also pay a fine and lose trust.",
+        stats: ["paid", "fine", "caseReputation"],
         build: () => {
           const g = create(25, { ...defaults, years: 10, cash: 6e6 });
           perform(g, [
@@ -920,19 +925,26 @@ export const chapters: Chapter[] = [
               ];
             },
           },
+          wait(
+            30,
+            "Wait for the review. The claim stays reserved until the decision is final.",
+            {
+              done: (g) => !!g.interviews?.[0]?.result,
+            },
+          ),
         ],
       },
       {
         id: "service",
         title: "Nobody answers the phone",
-        goal: "Staff the service desk before customers renew.",
+        goal: "Protect your reputation by staffing the phones before customers renew.",
         problem:
           "You have over 30,000 policies and nobody answering calls. Customers are already complaining.",
         consideration:
           "Allow roughly one service employee for every 8,000 policies, with some room for sick leave.",
         consequence:
-          "Answering calls helps prevent new service complaints and protects your reputation. Last year’s complaints gradually count less.",
-        stats: ["complaints", "policies", "reputation"],
+          "Answering calls helps prevent complaints and builds your reputation. A better reputation makes customers more likely to renew.",
+        stats: ["reputation", "complaints", "policies"],
         build: () => {
           const g = company(
             15,
@@ -953,7 +965,7 @@ export const chapters: Chapter[] = [
           return runTo(g, 250);
         },
         compare: {
-          metric: "complaints",
+          metric: "reputation",
           days: 150,
           daily: true,
           without: "No customer service",
@@ -980,15 +992,12 @@ export const chapters: Chapter[] = [
           {
             title: "Staff Customer service",
             text: "Aim for at least five people in Customer service so someone can cover sick leave.",
-            screen: Screen.Workforce,
-            target: hireTarget("Service"),
-            done: (g) => teamSize(g, "Service") >= 5,
-            solve: () => hire({ Service: 5 }),
+            ...hireTo("Service", 5),
           },
           portfolio(
             150,
             "renewal",
-            "Hover over or tap a province’s bar to compare car and home contents insurance. Choose a product to track renewals and departures as your new team answers calls.",
+            "Choose a product to track renewals and departures. Watch how your reputation changes as your team answers calls.",
           ),
         ],
       },
@@ -1001,7 +1010,7 @@ export const chapters: Chapter[] = [
         consideration:
           "Hiring spreads the work. Training helps existing staff, while HR helps new employees get up to speed.",
         consequence:
-          "Extra handlers share the claims workload immediately. Training and HR support take longer to show up in average skill.",
+          "Workload updates each day. Extra handlers share the work, while training and HR support help the team build skills over time.",
         stats: ["skill", "workload"],
         build: () => {
           const g = company(
@@ -1025,25 +1034,19 @@ export const chapters: Chapter[] = [
         compare: {
           metric: "skill",
           days: 365,
-          without: "No training or HR",
-          with: "Training and HR",
+          without: "Unchanged team",
+          with: "Hiring, training and HR",
         },
         steps: [
           {
             title: "Share the workload",
-            text: "Bring Claims to at least eight handlers.",
-            screen: Screen.Workforce,
-            target: hireTarget("Claims"),
-            done: (g) => teamSize(g, "Claims") >= 8,
-            solve: (g) => hire({ Claims: 8 - teamSize(g, "Claims") }),
+            text: "Bring Claims to at least seven handlers.",
+            ...hireTo("Claims", 7),
           },
           {
             title: "Hire HR",
-            text: "One HR employee supports up to 10 people.",
-            screen: Screen.Workforce,
-            target: hireTarget("HR"),
-            done: (g) => teamSize(g, "HR") >= 1,
-            solve: () => hire({ HR: 1 }),
+            text: "Hire two HR employees. One can support up to 10 people.",
+            ...hireTo("HR", 2),
           },
           {
             title: "Set a training budget",
@@ -1068,8 +1071,8 @@ export const chapters: Chapter[] = [
         consideration:
           "You pay an outside fee for every case. Would a jurist’s annual salary cost less for this many policies?",
         consequence:
-          "Hybrid handling gives your jurist the work they can take. Outside lawyers take the rest, so you pay both salary and fees for overflow.",
-        stats: ["profit", "queue"],
+          "Hybrid handling pays off when the fees you save cover your jurist’s salary. You still pay outside lawyers for overflow.",
+        stats: ["profit", "legal"],
         build: () => {
           const g = company(
             27,
@@ -1092,16 +1095,13 @@ export const chapters: Chapter[] = [
           metric: "profit",
           days: 365,
           without: "Outside law firm",
-          with: "Own jurists",
+          with: "Hybrid handling",
         },
         steps: [
           {
             title: "Hire a jurist",
             text: "Use + next to Jurists.",
-            screen: Screen.Workforce,
-            target: hireTarget("Jurists"),
-            done: (g) => teamSize(g, "Jurists") >= 1,
-            solve: () => hire({ Jurists: 1 }),
+            ...hireTo("Jurists", 1),
           },
           {
             title: "Switch to Hybrid",
@@ -1134,7 +1134,7 @@ export const chapters: Chapter[] = [
           "If you advertise before clearing the queue, late payments can undo the goodwill you buy.",
         consequence:
           "Clearing overdue claims removes a daily drag on reputation. Community sponsorship can then help trust recover.",
-        stats: ["reputation", "queue", "policies"],
+        stats: ["reputation", "overdue", "queue", "policies"],
         build: () => {
           const g = company(
             7,
@@ -1157,23 +1157,20 @@ export const chapters: Chapter[] = [
           metric: "reputation",
           days: 365,
           without: "Carry on",
-          with: "Fix service, then sponsor",
+          with: "Clear backlog, then sponsor",
         },
         steps: [
           {
             title: "Clear the backlog",
-            text: "Bring Claims to at least twelve handlers.",
-            screen: Screen.Workforce,
-            target: hireTarget("Claims"),
-            done: (g) => teamSize(g, "Claims") >= 12,
-            solve: (g) => hire({ Claims: 12 - teamSize(g, "Claims") }),
+            text: "Bring Claims to at least nine handlers.",
+            ...hireTo("Claims", 9),
           },
           wait(
             75,
-            "Late claims stop hurting your name once the queue is short.",
+            "Wait until fewer than 40 claims are open and none are overdue before you start sponsoring.",
             {
               screen: Screen.Claims,
-              done: (g) => g.queue.length < 40,
+              done: (g) => g.queue.length < 40 && overdueClaims(g) === 0,
             },
           ),
           {
@@ -1240,13 +1237,13 @@ export const chapters: Chapter[] = [
           },
           {
             title: "Hire Compliance",
-            text: "Aim for at least two Compliance employees to check sales and reduce audit risk.",
-            screen: Screen.Workforce,
-            target: hireTarget("Compliance"),
-            done: (g) => teamSize(g, "Compliance") >= 2,
-            solve: () => hire({ Compliance: 2 }),
+            text: "Hire one Compliance employee to check sales and reduce audit risk.",
+            ...hireTo("Compliance", 1),
           },
-          wait(180, "Your ethics score recovers month by month."),
+          wait(
+            180,
+            "Watch your reputation recover. Earlier complaints still count.",
+          ),
         ],
       },
       {
@@ -1256,8 +1253,8 @@ export const chapters: Chapter[] = [
         consideration:
           "Helping costs cash. Ignoring a request can hurt trust. How much can you afford to spend on each response?",
         consequence:
-          "Your choices affect both cash and trust. An emergency carries three times the weight of an ordinary request.",
-        stats: ["reputation", "capital"],
+          "Helping costs money and builds trust. Ignoring an emergency hurts your reputation more than ignoring a routine request.",
+        stats: ["reputation", "responses"],
         messages: [
           "emergency",
           "storm",
@@ -1323,14 +1320,14 @@ export const chapters: Chapter[] = [
         consideration:
           "Are there more claims, or has each claim become more expensive? Those questions call for different studies.",
         consequence:
-          "The study unlocks a theft precaution. Adding it to the policy affects new customers first and existing customers at renewal.",
+          "More thefts drove up claims. Registering frame numbers can reduce losses as policies renew. The business can still run at a loss.",
         stats: ["claims", "profit"],
         build: () => theftWave(280),
         compare: {
           metric: "profit",
           days: 330,
           without: "Pay and hope",
-          with: "Study and add measures",
+          with: "Register frame numbers",
         },
         steps: [
           {
@@ -1426,8 +1423,8 @@ export const chapters: Chapter[] = [
         consideration:
           "Will the thefts you prevent save enough to cover the cost of the campaign?",
         consequence:
-          "A subsidy helps customers buy a second lock. Reminders encourage them to use it. Both can reduce thefts before renewal.",
-        stats: ["claims", "profit"],
+          "Locks and reminders protect existing customers before renewal. Compare the estimated claims avoided with the cost of both campaigns.",
+        stats: ["spent", "saved", "claims"],
         build: () => theftWave(200),
         compare: {
           metric: "claims",
@@ -1466,9 +1463,15 @@ export const chapters: Chapter[] = [
         consideration:
           "A warning costs money now. Waiting gives households less time to protect their homes.",
         consequence:
-          "An early alert gives residents time to limit damage. Your company still pays the covered losses that remain.",
-        stats: ["claims", "solvency"],
+          "An early warning gives residents time to limit damage. Compare the alert cost with the estimated savings, even when the storm bill is large.",
+        stats: ["spent", "saved", "claims"],
         build: () => stormBook(395, 20e6),
+        compare: {
+          metric: "saved",
+          days: 30,
+          without: "No warning",
+          with: "Storm alert",
+        },
         steps: [
           {
             title: "Send a storm alert",
@@ -1481,7 +1484,7 @@ export const chapters: Chapter[] = [
               return [
                 {
                   kind: "prevent",
-                  plan: weatherPlan(g, watch, City.Saltmere, true, 2),
+                  plan: weatherPlan(g, watch, City.Saltmere),
                 },
               ];
             },
@@ -1499,8 +1502,8 @@ export const chapters: Chapter[] = [
         consideration:
           "Burglary rates vary by province. A national price increase could drive away customers in places with little theft.",
         consequence:
-          "The regional change affects new quotes in that province and takes effect for existing customers at renewal. Other provinces keep their rates.",
-        stats: ["profit", "claims"],
+          "A higher premium in Aurel can narrow the loss even if some customers leave. Other provinces keep their rates.",
+        stats: ["profit", "policies", "claims"],
         build: () => {
           const g = company(
             50,
@@ -1638,7 +1641,7 @@ export const chapters: Chapter[] = [
           "Compare today’s market price with the cost of settling claims at today’s prices.",
         consequence:
           "Renewals bring the higher price to existing policies. More premium per policy can cover rising costs, even if some customers leave.",
-        stats: ["profit", "solvency"],
+        stats: ["profit", "earned", "policies"],
         build: () => {
           const g = company(
             3,
@@ -1697,7 +1700,7 @@ export const chapters: Chapter[] = [
           "Many uninsured households aren’t comparing policies. A public campaign can reach them, but rivals can win their business too.",
         consequence:
           "The campaign gets more households shopping. Your price, reputation and local reach determine how many choose you.",
-        stats: ["policies", "capital"],
+        stats: ["policies", "spent", "capital"],
         build: () => {
           const g = company(
             31,
@@ -1753,7 +1756,7 @@ export const chapters: Chapter[] = [
           "A lower retention shifts more loss to the reinsurer but raises the annual price.",
         consequence:
           "Event XL groups storm claims together. The reinsurer pays above your retention up to the annual limit. Without cover, this storm leaves solvency below the warning level at check A.",
-        stats: ["solvency", "capital", "policies"],
+        stats: ["solvency", "xlPaid", "capital"],
         build: () => stormBook(351, 5.5e6),
         compare: {
           metric: "solvency",
@@ -1782,13 +1785,13 @@ export const chapters: Chapter[] = [
       {
         id: "solvency",
         title: "Growing too fast",
-        goal: "Rebuild the capital buffer while keeping car insurance on sale.",
+        goal: "Keep solvency above 100% while selling car insurance.",
         problem:
           "Solvency is down to 137%. Each new policy ties up more of your shrinking buffer.",
         consideration:
           "A price increase can slow growth. How many sales are worth giving up to stay above 100%?",
         consequence:
-          "Slower sales tie up less capital. At check A you must beat the ratio on your warning day. After passing check B, another fall to 100% or less costs you your licence immediately.",
+          "Slower sales tie up less capital. Solvency can still fall, but a smaller portfolio leaves more room above the 100% warning level.",
         stats: ["solvency", "policies"],
         build: () => {
           const g = company(
@@ -1840,7 +1843,7 @@ export const chapters: Chapter[] = [
             ],
           },
           portfolio(
-            150,
+            180,
             "new",
             "Watch new sales alongside solvency. Slower growth gives capital time to catch up with the risks you insure.",
           ),
@@ -1853,7 +1856,7 @@ export const chapters: Chapter[] = [
         consideration:
           "Cash is available for claims. Investing can earn a return, but some positions tie up more capital than others.",
         consequence:
-          "Shares gain when prices rise. A short gains when they fall. Compare your investment result with the change in solvency.",
+          "Shares gain when prices rise and a short gains when they fall. The extra capital required can lower solvency even when you make money.",
         stats: ["investments", "capital", "solvency"],
         build: () => {
           const g = company(
@@ -1877,7 +1880,7 @@ export const chapters: Chapter[] = [
           metric: "investments",
           days: 365,
           without: "Cash only",
-          with: "Bonds and shares",
+          with: "Bonds, shares and a short",
         },
         steps: [
           {
@@ -1928,8 +1931,8 @@ export const chapters: Chapter[] = [
         consideration:
           "Time spent on a new feature is time the developers cannot spend on maintenance.",
         consequence:
-          "Once the project ships, developers who have no new project can reduce technical debt. Watch the debt level before filling the backlog again.",
-        stats: ["debt", "workload"],
+          "The ticket system cuts correspondence costs. Leaving the backlog empty gives developers time to reduce technical debt.",
+        stats: ["debt", "correspondence"],
         messages: ["delivery"],
         build: () => {
           const g = company(
@@ -1959,10 +1962,7 @@ export const chapters: Chapter[] = [
           {
             title: "Hire developers",
             text: "Use + to bring Product & ICT to at least two people.",
-            screen: Screen.Workforce,
-            target: hireTarget("ICT"),
-            done: (g) => teamSize(g, "ICT") >= 2,
-            solve: () => hire({ ICT: 2 }),
+            ...hireTo("ICT", 2),
           },
           {
             title: "Plan a project",
@@ -1983,6 +1983,11 @@ export const chapters: Chapter[] = [
               done: (g) => g.rd.done.tickets !== undefined,
             },
           ),
+          wait(
+            21,
+            "Leave the project list empty for three weeks. Watch what happens to technical debt.",
+            { screen: Screen.Research },
+          ),
         ],
       },
       {
@@ -1994,7 +1999,7 @@ export const chapters: Chapter[] = [
         consideration:
           "Compare the specialist’s fee with the cost of another week offline.",
         consequence:
-          "Specialists halve the remaining downtime. Once systems recover, handlers still have to process the claims that piled up.",
+          "Specialists halve the downtime left. Customers still feel the delay, but paying the backlog sooner limits the damage to your reputation.",
         stats: ["outage", "queue", "reputation"],
         build: () => {
           const g = company(
@@ -2038,6 +2043,11 @@ export const chapters: Chapter[] = [
               done: (g) => !g.rd.systems.some((s) => s.outage),
             },
           ),
+          wait(
+            21,
+            "Systems are back online. Watch the queue and reputation as handlers catch up on late payments.",
+            { screen: Screen.Claims },
+          ),
         ],
       },
       {
@@ -2047,8 +2057,8 @@ export const chapters: Chapter[] = [
         consideration:
           "Your team can now pay simple claims automatically. A higher limit saves more work but lets more fraud through.",
         consequence:
-          "Eligible new claims below the limit skip the queue. Files already waiting and cases that need review stay with the team.",
-        stats: ["workload", "queue"],
+          "Simple new claims up to the limit can skip the queue. Handlers still deal with older files and claims that need review.",
+        stats: ["workload", "automated", "queue"],
         build: () => {
           const g = company(
             24,
@@ -2099,8 +2109,8 @@ export const chapters: Chapter[] = [
         consideration:
           "You already reach 35% of prospects in Brennick. Will access to more customers justify construction costs and extra staff?",
         consequence:
-          "Once the sales office opens, reach in its province rises from 35% to 70%. How many people buy still depends on price and trust.",
-        stats: ["policies", "profit"],
+          "The office doubles reach in Brennick from 35% to 70%. Extra sales take time to cover construction and rent.",
+        stats: ["brennick", "profit"],
         build: () => {
           const g = company(
             3,
@@ -2121,7 +2131,7 @@ export const chapters: Chapter[] = [
           return runTo(g, 480);
         },
         compare: {
-          metric: "policies",
+          metric: "brennick",
           days: 400,
           without: "One office",
           with: "Office in Brennick",
@@ -2145,9 +2155,9 @@ export const chapters: Chapter[] = [
             solve: () => [{ kind: "branch", area: City.Brennick, level: 1 }],
           },
           portfolio(
-            90,
+            180,
             "new",
-            "Select Brennick’s bar. The office opens after 60 days. Watch for new sales in the month that follows.",
+            "Select Brennick’s bar. The office opens after 60 days. Watch local sales over the next four months.",
           ),
         ],
       },
@@ -2210,7 +2220,7 @@ export const chapters: Chapter[] = [
           "Staffing, protection and sponsorship all cost money. Can you restore trust while keeping solvency at or above 150%?",
         consequence:
           "A shorter queue helps rebuild trust. Reinsurance limits the impact of large losses, while payroll and campaign costs come out of your capital.",
-        stats: ["solvency", "reputation", "queue", "profit"],
+        stats: ["reputation", "solvency", "overdue"],
         messages: ["offer", "emergency", "cyber"],
         build: () => {
           const g = company(
@@ -2229,45 +2239,33 @@ export const chapters: Chapter[] = [
           metric: "reputation",
           days: 400,
           without: "The old management",
-          with: "A good manager",
+          with: "Staff, insure and sponsor",
         },
         steps: [
           {
             title: "Reinforce Claims",
-            text: "Bring Claims to at least twelve handlers. Give them time to clear old files before you advertise.",
-            screen: Screen.Workforce,
-            target: hireTarget("Claims"),
-            done: (g) => teamSize(g, "Claims") >= 12,
-            solve: () => hire({ Claims: 10 }),
+            text: "Bring Claims to at least seven handlers. Give them time to clear old files before you advertise.",
+            ...hireTo("Claims", 7),
           },
           {
             title: "Check incoming applications",
-            text: "Bring Underwriting to at least three people to check flagged applications.",
-            screen: Screen.Workforce,
-            target: hireTarget("Underwriting"),
-            done: (g) => teamSize(g, "Underwriting") >= 3,
-            solve: () => hire({ Underwriting: 2 }),
+            text: "Bring Underwriting to at least five people to check flagged applications.",
+            ...hireTo("Underwriting", 5),
           },
           {
             title: "Answer customer calls",
-            text: "Aim for at least three people in Customer service. Check the workload once they start.",
-            screen: Screen.Workforce,
-            target: hireTarget("Service"),
-            done: (g) => teamSize(g, "Service") >= 3,
-            solve: () => hire({ Service: 3 }),
+            text: "Aim for at least five people in Customer service. Check the workload once they start.",
+            ...hireTo("Service", 5),
           },
           {
             title: "Check sales practices",
-            text: "Have at least one Compliance employee monitor sales while the new teams settle in.",
-            screen: Screen.Workforce,
-            target: hireTarget("Compliance"),
-            done: (g) => teamSize(g, "Compliance") >= 1,
-            solve: () => hire({ Compliance: 1 }),
+            text: "Have at least two Compliance employees monitor sales while the new teams settle in.",
+            ...hireTo("Compliance", 2),
           },
           wait(
             150,
-            "Run the clock until fewer than 60 claims are waiting. Watch the queue and reputation together.",
-            { screen: Screen.Claims, done: (g) => g.queue.length < 60 },
+            "Play until there are no overdue claims. New claims can still be waiting.",
+            { screen: Screen.Claims, done: (g) => overdueClaims(g) === 0 },
           ),
           {
             title: "Cover next year",
@@ -2290,10 +2288,11 @@ export const chapters: Chapter[] = [
           },
           wait(
             400,
-            "Keep playing until reputation reaches 50 and solvency is at least 150%. Respond to any emergencies along the way.",
+            "Finish with no overdue claims, reputation of at least 50 and solvency of at least 150%. Respond to emergencies along the way.",
             {
               title: "Pass the test",
-              done: (g) => g.rep >= 50 && ratio(g) >= 150,
+              done: (g) =>
+                g.rep >= 50 && ratio(g) >= 150 && overdueClaims(g) === 0,
             },
           ),
         ],

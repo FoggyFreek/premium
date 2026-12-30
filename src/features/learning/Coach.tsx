@@ -105,7 +105,9 @@ function Stats({ session }: { session: Session }) {
         return (
           <div key={id}>
             <dt>{tr(m.label)}</dt>
-            <dd className={changed ? (better ? "good" : "bad") : ""}>
+            <dd
+              className={changed && m.better ? (better ? "good" : "bad") : ""}
+            >
               {!m.total && changed && (
                 <span>
                   {before} <ArrowRight size={12} />

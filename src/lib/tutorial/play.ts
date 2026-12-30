@@ -11,12 +11,16 @@ export const stepDone = (g: Game, step: Step, since: number) =>
     ? step.done(g)
     : step.days !== undefined && g.day >= since + step.days;
 
-// A solvency deadline can fall between ordinary chart samples. Keep both
-// comparisons and the player's trace on the exact same day in those lessons.
-export const sampleDays = (
-  lesson: Lesson,
-  days = lesson.compare?.days ?? 1000,
-) => (lesson.compare?.daily ? 1 : Math.max(1, Math.round(days / 40)));
+// Always include the debrief and the end of the forecast. Steps that wait
+// for a condition can finish on any day, as can a solvency review.
+export function sampleDays(lesson: Lesson) {
+  const c = lesson.compare;
+  if (!c || c.daily || lesson.steps.some((s) => s.days && s.done)) return 1;
+  const duration = lesson.steps.reduce((sum, s) => sum + (s.days ?? 0), 0);
+  let every = Math.max(1, Math.round(c.days / 40));
+  while (c.days % every || duration % every) every--;
+  return every;
+}
 type Trace = { values: number[]; day: number; ending: string };
 
 // Play one side of a comparison. With `steps` the lesson's own answers are
@@ -27,7 +31,7 @@ export function play(lesson: Lesson, g: Game, steps: boolean, days?: number) {
   const first = g.day,
     base = m.total ? m.value(g) : 0,
     limit = days ?? 1000,
-    every = sampleDays(lesson, limit),
+    every = sampleDays(lesson),
     values = [m.value(g) - base];
   let step = 0,
     since = g.day,

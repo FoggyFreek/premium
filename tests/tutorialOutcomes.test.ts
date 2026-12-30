@@ -194,11 +194,12 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     const lost = g.desk.expired,
       policies = g.policies;
     advance(2);
-    assert.equal(g.teams[Team.Underwriting].count, 3);
+    assert.equal(g.teams[Team.Underwriting].count, 2);
     assert.equal(g.desk.pending.length, 0);
     assert.ok(g.policies > policies);
     finish();
     assert.equal(g.desk.expired, lost);
+    assert.ok(g.teams[Team.Underwriting].load <= g.p.load);
     assert.ok(idle().desk.expired > lost + 400);
   },
 
@@ -239,6 +240,8 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
 
   triage({ g, advance, finish }) {
     assert.equal(g.queue.length, 21);
+    const fraud = metrics.fraud.value(g);
+    const costs = metrics.investigations.value(g);
     const sorted = [...g.queue].sort((a, b) => a.score - b.score);
     const high = sorted.at(-1)!,
       low = sorted[0];
@@ -251,7 +254,9 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     assert.equal(g.recent[0].status, "Paid");
     assert.equal(g.queue.length, 19);
     finish();
-    assert.equal(g.teams[Team.Claims].count, 4);
+    assert.equal(g.teams[Team.Claims].count, 2);
+    assert.ok(metrics.investigations.value(g) > costs);
+    assert.ok(metrics.fraud.value(g) - fraud >= high.amount);
     assert.ok(g.queue.length < 10);
     assert.equal(overdueClaims(g), 0);
   },
@@ -296,17 +301,25 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     assert.equal(g.rules.training, 0);
     assert.equal(g.teams[Team.HR].count, 0);
     range("initial skill", metrics.skill.value(g), 2, 2.15);
-    range("initial workload", metrics.workload.value(g), 70, 80);
+    const workload = metrics.workload.value(g);
+    assert.equal(workload, 100 * g.teams[Team.Claims].load);
+    assert.ok(workload > 100);
     advance();
-    assert.equal(g.teams[Team.Claims].count, 8);
-    assert.ok(metrics.workload.value(g) < 50);
+    assert.equal(g.teams[Team.Claims].count, 7);
+    // Workforce recalculates load on the next day, not while paused.
+    assert.equal(metrics.workload.value(g), workload);
     advance(2);
-    assert.equal(g.teams[Team.HR].count, 1);
+    assert.equal(g.teams[Team.HR].count, 2);
     assert.equal(g.rules.training, 12000);
     const skill = metrics.skill.value(g);
     finish();
     assert.ok(metrics.skill.value(g) > skill);
-    assert.ok(metrics.workload.value(g) < 50);
+    assert.equal(metrics.workload.value(g), 100 * g.teams[Team.Claims].load);
+    assert.equal(overdueClaims(g), 0);
+    for (const team of [Team.Claims, Team.HR]) {
+      assert.ok(g.teams[team].load <= g.p.load);
+      assert.equal(g.teams[team].sick, 0);
+    }
   },
 
   legal({ g, advance, finish, idle }) {
@@ -328,8 +341,10 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     queueBriefing(lesson, g, 188);
     assert.equal(g.rep, 0);
     advance(2);
+    assert.equal(g.teams[Team.Claims].count, 9);
     range("days to clear backlog", elapsed(), 1, 75);
     assert.ok(g.queue.length < 40);
+    assert.equal(overdueClaims(g), 0);
     assert.equal(g.prevention.length, 0);
     const policies = g.policies,
       rep = g.rep;
@@ -351,7 +366,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     assert.equal(g.step, 0);
     advance(2);
     assert.deepEqual(practices(), [0, 0, 0]);
-    assert.equal(g.teams[Team.Compliance].count, 2);
+    assert.equal(g.teams[Team.Compliance].count, 1);
     assert.equal(metrics.complaints.value(g), complaints);
     finish();
     assert.ok(g.ethics > ethics && g.rep > 50);
@@ -434,9 +449,9 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     assert.equal(alert.area, City.Saltmere);
     assert.ok(alert.start <= watch.from && alert.end >= watch.to);
     finish();
-    assert.ok(alert.saved > 0 && alert.spent > 0);
+    assert.ok(alert.saved > alert.spent && alert.spent > 0);
     assert.ok(totals(g).claims - claims > 5_000_000);
-    assert.ok(totals(g).claims < totals(idle()).claims);
+    assert.ok(totals(idle()).claims - totals(g).claims >= 30_000);
   },
 
   regions({ g, advance, finish, idle, elapsed }) {
@@ -501,6 +516,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     const treaty = g.reinsurance.years[1];
     assert.equal(treaty.xl, 6);
     assert.ok(treaty.paid.xl > 4_000_000);
+    assert.equal(metrics.xlPaid.value(g), treaty.paid.xl);
     assert.ok(ratio(g) > 100 && ratio(idle()) < 100);
     forecast(160);
     const exposed = idle("Licence revoked");
@@ -516,6 +532,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     const growing = idle();
     assert.ok(g.policies > 0 && g.policies < growing.policies);
     assert.ok(ratio(g) > 100 && ratio(g) > ratio(growing));
+    assert.ok(ratio(growing) < 100);
     forecast(300);
     assert.ok(g.products[Line.Car] && ratio(g) > 100);
     idle("Licence revoked");
@@ -547,10 +564,14 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     advance(2);
     assert.equal(g.teams[Team.ICT].count, 2);
     assert.deepEqual(g.rd.backlog, ["tickets"]);
-    finish();
+    advance();
     range("delivery days", elapsed(), 30, 60);
     assert.equal(g.rd.done.tickets, g.day);
     assert.equal(bonus(g, "correspondence"), 0.7);
+    const atDelivery = metrics.debt.value(g);
+    finish();
+    assert.equal(metrics.correspondence.value(g), 70);
+    assert.ok(metrics.debt.value(g) < atDelivery);
     forecast(365);
     assert.ok(metrics.debt.value(g) < 1);
   },
@@ -563,11 +584,13 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     advance();
     assert.equal(metrics.outage.value(g), 11);
     assert.ok(g.cash < cash && operationsPaused(g));
-    finish();
+    advance();
     assert.equal(elapsed(), 11);
     assert.ok(!operationsPaused(g) && operationsPaused(idle()));
     const backlog = g.queue.length;
     assert.ok(backlog > waiting);
+    finish();
+    assert.ok(g.queue.length < backlog && g.rep > idle().rep + 10);
     forecast(60);
     assert.ok(g.queue.length < backlog && g.rep > idle().rep);
   },
@@ -587,6 +610,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     finish();
     const instant = g.recent.filter((q) => q.instant);
     assert.ok(instant.length > 0);
+    assert.ok(metrics.automated.value(g) > 0);
     assert.ok(instant.every((q) => q.amount <= 2000 && !queue.includes(q.id)));
     const manual = idle();
     assert.ok(metrics.workload.value(g) < work);
@@ -602,10 +626,11 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     assert.equal(g.offices[City.Brennick].opens - g.day, 60);
     assert.equal(marketAccess(g, City.Brennick), 0.35);
     finish();
-    assert.equal(elapsed(), 90);
+    assert.equal(elapsed(), 180);
     assert.equal(marketAccess(g, City.Brennick), 0.7);
+    assert.equal(metrics.brennick.value(g), localPolicies(g, City.Brennick));
     assert.ok(
-      localPolicies(g, City.Brennick) > localPolicies(idle(), City.Brennick),
+      metrics.brennick.value(g) > localPolicies(idle(), City.Brennick) + 100,
     );
   },
 
@@ -631,24 +656,33 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     assert.ok(g.rep < 40);
     assert.equal(g.teams[Team.Service].count, 0);
     assert.deepEqual(g.reinsurance.next, { xl: 0, stop: 0 });
+    const teams = [
+      Team.Claims,
+      Team.Underwriting,
+      Team.Service,
+      Team.Compliance,
+    ];
+    const expired = g.desk.expired;
     advance(4);
     assert.deepEqual(
-      [Team.Claims, Team.Underwriting, Team.Service, Team.Compliance].map(
-        (t) => g.teams[t].count,
-      ),
-      [12, 3, 3, 1],
+      teams.map((t) => g.teams[t].count),
+      [7, 5, 5, 2],
     );
     advance();
-    assert.ok(g.queue.length < 60 && g.rep < 50);
+    assert.ok(elapsed() > 0 && g.rep < 50);
+    assert.equal(overdueClaims(g), 0);
     assert.ok(g.day < 365);
     advance(2);
     assert.equal(g.reinsurance.next.xl, 6);
     assert.equal(g.prevention[0].key, "local");
     finish();
     range("days to pass", elapsed(), 1, 400);
+    for (const team of teams) assert.ok(g.teams[team].load <= g.p.load);
+    assert.ok(g.desk.expired - expired < 150);
     assert.equal(g.reinsurance.years[1].xl, 6);
     assert.ok(g.prevention[0].spent > 0);
     assert.ok(g.queue.length < 20 && g.rep >= 50 && ratio(g) >= 150);
+    assert.equal(overdueClaims(g), 0);
   },
 };
 

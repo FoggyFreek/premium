@@ -5,7 +5,7 @@ import { act } from "../src/engine/actions";
 import { market } from "../src/engine/state";
 import { money, pct, scoreMoney } from "../src/lib/format";
 import { metricText } from "../src/features/learning/metricText";
-import { runTo } from "../src/lib/tutorial/scenario";
+import { runTo, Team } from "../src/lib/tutorial/scenario";
 import { lessonById, lessons } from "../src/lib/tutorial/lessons";
 import { metric } from "../src/lib/tutorial/metrics";
 import { Screen } from "../src/lib/screens";
@@ -46,8 +46,21 @@ test("briefings distinguish existing problems from decisions and outcomes", () =
   const exam = lessons.find((l) => l.id === "exam")!;
   const company = exam.build();
   assert.equal(company.queue.length, 50);
+  const backlog = exam.steps.find((s) => s.screen === Screen.Claims && s.days)!;
+  assert.equal(backlog.done!(company), false);
   assert.ok(company.rep < 40);
   assert.equal(exam.steps.at(-1)!.done!(company), false);
+});
+
+test("tutorial workload matches the Claims row on Workforce", () => {
+  const m = metric("workload");
+  for (const lesson of lessons.filter((l) => l.stats.includes("workload"))) {
+    const g = lesson.build();
+    assert.equal(
+      metricText(m, m.value(g)),
+      pct(100 * g.teams[Team.Claims].load),
+    );
+  }
 });
 
 test("portfolio lessons point to live activity on Country", () => {
@@ -109,11 +122,13 @@ test("Hybrid turns an outsourcing loss into a profit at the legal debrief and st
   const g = lesson.build();
   const profit = metric("profit").value;
   const opening = profit(g);
+  const legal = metric("legal").value;
   const outsourced = structuredClone(g);
   const { finished, trace } = play(lesson, g, true);
   assert.ok(finished);
   assert.equal(g.rules.legal, 1);
   play(lesson, outsourced, false, trace.day);
+  assert.ok(legal(g) < legal(outsourced));
   assert.ok(profit(outsourced) < opening);
   assert.ok(profit(g) > opening);
   assert.ok(sets.legal.with.values.at(-1)! > 0);
@@ -123,6 +138,7 @@ test("helping with both requests trades cash for trust within five days", () => 
   const lesson = lessonById("events")!;
   const g = lesson.build();
   const { rep, cash } = g;
+  const costs = metric("responses").value(g);
   assert.deepEqual(
     g.cards.map((card) => card.type),
     [5],
@@ -133,6 +149,40 @@ test("helping with both requests trades cash for trust within five days", () => 
   assert.equal(g.cards.length, 0);
   assert.ok(g.rep > rep);
   assert.ok(g.cash < cash);
+  assert.ok(metric("responses").value(g) > costs);
+});
+
+test("the interview shows payment now or waits for the board's ruling and fine", () => {
+  const lesson = lessonById("interview")!;
+  const grant = lesson.build(),
+    reject = structuredClone(grant);
+  const file = reject.interviews![0];
+  assert.equal(play(lesson, grant, true).trace.day, 0);
+  assert.equal(metric("paid").value(grant), file.claim.amount);
+  assert.equal(metric("fine").value(grant), 0);
+  assert.ok(metric("caseReputation").value(grant) > 0);
+  assert.ok(
+    act(reject, {
+      kind: "decideClaim",
+      id: file.claim.id,
+      verdict: "reject",
+      citation: "discrepancy",
+    }),
+  );
+  const review = lesson.steps.at(-1)!;
+  assert.equal(review.done!(reject), false);
+  runTo(reject, file.reviewDay);
+  assert.ok(review.done!(reject));
+  assert.equal(metric("paid").value(reject), file.claim.amount);
+  assert.ok(metric("fine").value(reject) > 0);
+  assert.ok(metric("caseReputation").value(reject) < 0);
+});
+
+test("the exam requires cleared arrears even after reputation recovers", () => {
+  const lesson = lessonById("exam")!;
+  const g = lesson.build();
+  g.rep = 50;
+  assert.equal(lesson.steps.at(-1)!.done!(g), false);
 });
 
 test("the books debrief uses the last full year and the report’s precision", () => {
@@ -153,6 +203,7 @@ test("the books debrief uses the last full year and the report’s precision", (
 
 test("staffing the phones improves reputation by the end of the lesson", () => {
   const lesson = lessonById("service")!;
+  assert.equal(lesson.compare!.metric, "reputation");
   const g = lesson.build();
   const unattended = structuredClone(g);
   const reputation = Math.round(g.rep);
@@ -164,17 +215,42 @@ test("staffing the phones improves reputation by the end of the lesson", () => {
   assert.equal(trace.day, lesson.compare!.days);
   runTo(unattended, g.day);
   assert.ok(Math.round(g.rep) > reputation);
-  assert.ok(Math.round(g.rep) > Math.round(unattended.rep));
+  assert.ok(Math.round(unattended.rep) < reputation);
   assert.ok(complaints(g) < initial && initial < complaints(unattended));
+  assert.ok(complaints(unattended) - complaints(g) >= 5);
   assert.ok(g.policies > unattended.policies);
 });
 
-test("every lesson can be finished with its own answers", () => {
+test("every lesson finishes with its own answers and charts show the difference on that day", () => {
   assert.equal(new Set(lessons.map((l) => l.id)).size, lessons.length);
   for (const lesson of lessons) {
-    const result = play(lesson, lesson.build(), true);
+    const g = lesson.build();
+    const result = play(lesson, g, true);
     assert.equal(result.refused, "", lesson.id);
     assert.ok(result.finished, lesson.id + " stops at step " + result.step);
+    if (!lesson.compare) continue;
+    const { day, values } = result.trace;
+    const every = sampleDays(lesson);
+    assert.equal((values.length - 1) * every, day, lesson.id);
+    const { without, with: advised } = sets[lesson.id];
+    assert.equal(
+      (advised.values.length - 1) * every,
+      lesson.compare.days,
+      lesson.id,
+    );
+    const m = metric(lesson.compare.metric);
+    const at = day / every;
+    assert.ok(lesson.stats.includes(lesson.compare.metric), lesson.id);
+    assert.equal(
+      metricText(m, advised.values[at]),
+      metricText(m, values.at(-1)!),
+      lesson.id,
+    );
+    if (without.ending && without.day <= day) continue;
+    const a = advised.values[at],
+      b = without.values[at];
+    assert.ok(m.better && (m.better === "high" ? a > b : a < b), lesson.id);
+    assert.notEqual(metricText(m, a), metricText(m, b), lesson.id);
   }
 });
 
@@ -188,13 +264,14 @@ const minimumGain: Record<string, number> = {
   partner: 4_000, // policies
   underwriters: 600, // applications lost
   handlers: 25, // reputation
-  service: 5, // complaints
+  service: 3, // reputation
   team: 0.3, // average skill
   legal: 40_000, // underwriting profit
   reputation: 40, // reputation
   conduct: 40, // reputation
   measure: 250_000, // underwriting profit
   prevention: 300_000, // claims cost
+  weather: 30_000, // estimated claims savings
   regions: 100_000, // underwriting profit
   inflation: 750_000, // underwriting profit
   awareness: 750, // policies
@@ -204,7 +281,7 @@ const minimumGain: Record<string, number> = {
   systems: 20, // technical debt
   outage: 10, // reputation
   instant: 15, // claims workload
-  branch: 750, // policies
+  branch: 750, // policies in Brennick
   exam: 40, // reputation
 };
 

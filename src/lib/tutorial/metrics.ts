@@ -1,21 +1,144 @@
 import { recentComplaints } from "../../engine/audit";
 import type { Game } from "../../engine/model";
-import { capital, ratio, totals } from "../../engine/state";
-import { claimsWork } from "../../engine/stp";
-import { money, pct } from "../format";
+import { capital, overdueClaims, ratio, totals } from "../../engine/state";
+import { stpActivity } from "../../engine/stp";
+import { bonus } from "../../engine/systemStatus";
+import { decimal, money, pct } from "../format";
+import { City, Team } from "./scenario";
 
 // What a lesson's chart follows. `floor` marks the level that ends a company.
 // Running totals count from the start of the lesson.
 export type Metric = {
   label: string;
   unit: "money" | "percent" | "number";
-  better: "high" | "low";
+  better?: "high" | "low";
   floor?: number;
   total?: boolean;
   format?: (v: number) => string;
   value: (g: Game) => number;
 };
+// Spending and decisions have no good/bad colour on their own.
+const expense = (label: string, ...keys: string[]): Metric => ({
+  label,
+  unit: "money",
+  total: true,
+  value: (g) =>
+    [...g.lineHistory, g.y].reduce(
+      (sum, year) => keys.reduce((n, key) => n + (year.items?.[key] ?? 0), sum),
+      0,
+    ),
+});
 export const metrics = {
+  rent: expense("Rent paid", "rent"),
+  legal: expense("Jurist pay and fees", "salary9", "legal"),
+  responses: expense("Response costs", "responses"),
+  investigations: expense("Investigation costs", "investigations"),
+  fraud: {
+    label: "Fraud stopped",
+    unit: "money",
+    total: true,
+    better: "high",
+    value: (g) =>
+      g.impact.history.reduce(
+        (sum, r) => sum + r.fraud,
+        g.impact.current.fraud,
+      ),
+  },
+  earned: {
+    label: "Earned premium",
+    unit: "money",
+    total: true,
+    better: "high",
+    value: (g) => totals(g).premium,
+  },
+  accepted: {
+    label: "Applications accepted",
+    unit: "number",
+    total: true,
+    value: (g) => g.desk.accepted,
+  },
+  declined: {
+    label: "Applications declined",
+    unit: "number",
+    total: true,
+    value: (g) => g.desk.declined,
+  },
+  paid: {
+    label: "Claim paid",
+    unit: "money",
+    total: true,
+    format: money,
+    value: (g) => g.interviews?.[0]?.claim.paid ?? 0,
+  },
+  fine: {
+    label: "Fine",
+    unit: "money",
+    better: "low",
+    total: true,
+    format: money,
+    value: (g) => g.interviews?.[0]?.result?.fine ?? 0,
+  },
+  caseReputation: {
+    label: "Reputation change",
+    unit: "number",
+    better: "high",
+    total: true,
+    format: (v) => (v > 0 ? "+" : "") + decimal(v, 2),
+    value: (g) => g.interviews?.[0]?.result?.reputation ?? 0,
+  },
+  spent: {
+    label: "Campaign cost",
+    unit: "money",
+    total: true,
+    format: money,
+    value: (g) => g.prevention.reduce((sum, r) => sum + r.spent, 0),
+  },
+  saved: {
+    label: "Est. claim savings",
+    unit: "money",
+    total: true,
+    better: "high",
+    format: money,
+    value: (g) => g.prevention.reduce((sum, r) => sum + r.saved, 0),
+  },
+  xlPaid: {
+    label: "Event XL recovered",
+    unit: "money",
+    total: true,
+    value: (g) =>
+      Object.values(g.reinsurance.years).reduce(
+        (sum, year) => sum + year.paid.xl,
+        0,
+      ),
+  },
+  overdue: {
+    label: "Overdue claims",
+    unit: "number",
+    better: "low",
+    value: overdueClaims,
+  },
+  brennick: {
+    label: "Policies in Brennick",
+    unit: "number",
+    better: "high",
+    value: (g) =>
+      g.book.reduce(
+        (sum, id) =>
+          sum + (g.agents[id].area === City.Brennick ? g.agents[id].count : 0),
+        0,
+      ),
+  },
+  correspondence: {
+    label: "Correspondence savings",
+    unit: "percent",
+    better: "high",
+    value: (g) => 100 * bonus(g, "correspondence"),
+  },
+  automated: {
+    label: "Instant payouts (90 days)",
+    unit: "number",
+    value: (g) => stpActivity(g).automated,
+  },
   combined: {
     label: "Last year’s combined ratio",
     format: pct,
@@ -120,7 +243,8 @@ export const metrics = {
     label: "Claims workload",
     unit: "percent",
     better: "low",
-    value: (g) => (100 * claimsWork(g).load) / Math.max(1, g.teams[1].count),
+    format: pct,
+    value: (g) => 100 * g.teams[Team.Claims].load,
   },
 } satisfies Record<string, Metric>;
 export type MetricId = keyof typeof metrics;
