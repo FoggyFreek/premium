@@ -73,6 +73,8 @@ export function onboardingOutput(g: Game, team: number) {
 export const supportTeam = (i: number) => i === 0 || (i >= 2 && i <= 5);
 export const supportSickLimit = 0.2;
 export const supportCapacity = 8000;
+// Underwriting and Customer service both start at 1.2 output per employee.
+export const workPerPolicy = 1.2 / supportCapacity;
 
 function supportCoverage(g: Game, team: number) {
   const t = g.teams[team];

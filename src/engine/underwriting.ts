@@ -1,4 +1,4 @@
-import { brokerCostFactor, supportCapacity } from "./hr";
+import { brokerCostFactor, supportCapacity, workPerPolicy } from "./hr";
 import { bikeTheft, stolenValue } from "./bikes";
 import {
   applicationFlags,
@@ -18,7 +18,7 @@ import { awarenessForecast } from "./awareness";
 import { catalogueSize, specialist } from "./growth";
 import { economicYear, costPressure } from "./economy";
 import type { Game, Person, Product } from "./model";
-import { legalReach } from "./legal";
+import { administration, legalReach } from "./legal";
 import { deviceCost, excluded, objectRisk, perils, demandFactor } from "./risk";
 import { type Params, random, world, clamp } from "./core";
 import {
@@ -226,6 +226,17 @@ export function competition(g: Game, line: number) {
   };
 }
 
+// Renewals precede the daily workforce update. Use today's staff and systems
+// so hiring and dismissals affect both the preview and the next renewal.
+function servicePenalty(g: Game) {
+  const demand = administration(g).service * workPerPolicy;
+  if (demand <= 0) return 0;
+  const capacity = g.teams[4].count * employeeCapacity(g, 4);
+  // Small gaps cost few renewals, with at most four points lost at an empty desk.
+  const shortfall = clamp(1 - capacity / demand);
+  return 0.04 * clamp(g.policies / supportCapacity) * shortfall ** 2;
+}
+
 // Prepare the price-independent terms once per customer for the whole curve.
 export function buyer(
   g: Game,
@@ -266,8 +277,7 @@ export function buyer(
   const incumbent =
     market.rival * market.tolerance < current ? market.rival : current;
   const factor = householdFactor(x, a) * adjust;
-  // Keep the baseline take-up of an established insurer. Reputation now
-  // influences close comparisons instead of adding sales at every price.
+  // Keep the baseline take-up of an established insurer.
   const propensity = buying[l].propensity + 0.07;
   // Current buying conditions affect new business in both the editor and
   // live quoting. Existing customers already have cover to renew.
@@ -306,8 +316,7 @@ export function buyer(
       perceived * market.tolerance > incumbent && incumbent > 0 ? 0.67 : 1;
     return willing * clamp(clamp(base * demand) * selection * switching);
   }
-  const serviceLoss =
-    ours && !g.teams[4].count ? 0.09 * clamp(g.policies / supportCapacity) : 0;
+  const serviceLoss = ours ? servicePenalty(g) : 0;
   const lift = customerEffect(
     g,
     a,
@@ -320,7 +329,8 @@ export function buyer(
   const shopping = a.owner < 0 && rep !== 50 ? shoppingChance(g, a) : 0;
   const campaignShare =
     shopping > p.populationGrowth ? 1 - p.populationGrowth / shopping : 0;
-  const trust = 0.6 * clamp((rep - 50) / 50, -1, 1);
+  const reputation = clamp((rep - 50) / 50, -1, 1);
+  const renewalTrust = ours ? 0.06 * reputation : 0;
   return {
     adjust,
     terms: x,
@@ -338,8 +348,8 @@ export function buyer(
       return customerReason(
         roll,
         chance,
-        service * value,
-        (offered - perceived) / market.average + renewal,
+        service * value - serviceLoss,
+        (offered - perceived) / market.average + renewal + renewalTrust,
         {
           value,
           loyalty,
@@ -352,14 +362,17 @@ export function buyer(
       );
     },
     probability(price: number, change = 0, campaignShopper?: boolean) {
-      const chance = Math.max(
-        0,
-        clamp(probability(price, change) * (1 + lift)) - serviceLoss,
-      );
+      const chance = clamp(probability(price, change) * (1 + lift));
+      // Trust matters most for undecided customers. A price that rules out
+      // renewal stays impossible even at maximum reputation.
+      if (ours)
+        return Math.max(
+          0,
+          chance + 4 * renewalTrust * chance * (1 - chance) - serviceLoss,
+        );
       if (!campaignShare || campaignShopper === false) return chance;
       const share = campaignShopper ? 1 : campaignShare;
-      // Strongest on undecided buyers. Impossible offers stay impossible.
-      return chance + share * trust * chance * (1 - chance);
+      return chance + share * (0.6 * reputation) * chance * (1 - chance);
     },
   };
 }

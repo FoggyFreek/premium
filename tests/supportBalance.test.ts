@@ -20,6 +20,7 @@ import {
   competition,
   expire,
   readyRequests,
+  renewalPreview,
   weeklyChecks,
   type Request,
 } from "../src/engine/underwriting";
@@ -202,17 +203,47 @@ test("weekly checks go to oldest fitting overflow before new business after rest
   }
 });
 
-test("empty service reduces direct renewal chances by nine points at scale", () => {
+test("direct renewals and previews use current service capacity even before the next tick", () => {
   const g = book(),
     a = g.agents[0],
     x = request(g).terms;
-  a.owner = 0;
-  g.policies = supportCapacity;
+  Object.assign(a, { owner: 0, count: 7 });
+  a.owns[a.line] = true;
+  g.policies = 2 * supportCapacity;
+  const team = g.teams[4];
   const market = competition(g, a.line);
-  const chance = () => buyer(g, a, x, market).probability(x.base * 0.8);
+  const chance = () => buyer(g, a, x, market).probability(x.base);
   const empty = chance();
-  g.teams[4].count = 1;
-  assert.ok(Math.abs(chance() - empty - 0.09) < 1e-9);
+  const check = (penalty: number) => {
+    assert.ok(Math.abs(chance() - (empty + 0.04 - penalty)) < 1e-9);
+    const preview = renewalPreview(g, a.line, [0])!;
+    assert.ok(Math.abs(preview[0] - chance()) < 1e-9);
+  };
+  assert.ok(empty > 0);
+  act(g, { kind: "staff", team: 4, delta: 1 });
+  Object.assign(team, { skill: 3, onboarding: [0] });
+  check(0.01); // One experienced employee for 16,000 policies.
+  assert.equal(
+    buyer(g, a, x, market).review(chance(), chance()),
+    "poorService",
+  );
+  act(g, { kind: "staff", team: 4, delta: 1 });
+  team.skill = 3;
+  assert.ok(chance() < empty + 0.04); // The second hire is still onboarding.
+  team.onboarding = [0, 0];
+  check(0);
+  team.sick = 0.2;
+  check(0.0016);
+  Object.assign(team, { sick: 0, skill: 2 });
+  check(0.04 * g.p.productivity ** 2);
+  g.policies = supportCapacity / 2;
+  check(0);
+  a.owner = 1;
+  const prospect = chance();
+  act(g, { kind: "staff", team: 4, delta: -2 });
+  assert.equal(chance(), prospect);
+  a.owner = 0;
+  check(0.02);
 });
 test("fast growth overloads solo teams unless skills and systems keep up", (t) => {
   const teams = [0, 1, 4, 2];

@@ -8,10 +8,10 @@ import {
   onboardingDays,
   partnerCostFactor,
   staffPerHR,
-  supportCapacity,
   supportSickLimit,
   supportTeam,
   trainingRate,
+  workPerPolicy,
 } from "./hr";
 import { administration, legalLoad } from "./legal";
 import { annualSalary, consultantTeam } from "./markets";
@@ -142,15 +142,13 @@ function workloads(g: Game) {
   const study = partnerWork(g);
   // Exclude the policies a partner binds and the claims it settles.
   const volume = g.policies / p.claimCapacity,
-    // These two teams already receive the 20% productivity bonus.
-    admin = administration(g),
-    perPolicy = 1.2 / supportCapacity;
+    admin = administration(g);
   return [
-    admin.underwriting * perPolicy,
+    admin.underwriting * workPerPolicy,
     claimsWork(g).load,
     volume * 1.8, // Fraud covers 8,000 policies at default volume and 1.2 output.
     volume * 0.45 + study + 0.5 * g.studies.filter((s) => !s.done).length,
-    admin.service * perPolicy,
+    admin.service * workPerPolicy,
     volume * 0.5,
     g.teams.reduce((s, t) => s + t.count, 0) / staffPerHR,
     g.stocks.length / p.adviceCapacity,

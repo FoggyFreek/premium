@@ -135,6 +135,30 @@ test("reputation affects switching and renewal inside the wider 15% window", () 
   }
 });
 
+test("trust moves direct renewals outside the price window without changing new sales", () => {
+  const g = create(23);
+  act(g, { kind: "office", city: 0 });
+  const a = g.agents.find((p) => p.owner > 0 && p.line === 0 && !p.agency)!;
+  const market = competition(g, a.line);
+  const product = standard(g.p, a.line);
+  const quote = (owner: number, rep: number) =>
+    buyer(g, { ...a, owner }, product, market, rep);
+  const price = market.average * 1.25;
+  const neutral = quote(0, 50).probability(price);
+  assert.ok(neutral > 0 && neutral < 1);
+  for (const rep of [0, 25, 50, 75, 100]) {
+    const expected =
+      neutral + 0.24 * ((rep - 50) / 50) * neutral * (1 - neutral);
+    const renewal = quote(0, rep);
+    assert.ok(Math.abs(renewal.probability(price) - expected) < 1e-12);
+    assert.equal(renewal.probability(1.5 * market.average), 0);
+    assert.equal(
+      quote(a.owner, rep).probability(price),
+      quote(a.owner, 50).probability(price),
+    );
+  }
+});
+
 test("the price edge grows evenly up to full reputation", () => {
   const edge = (rep: number) =>
     1 - comparePrice(p, 100, 100, rep).perceived / 100;

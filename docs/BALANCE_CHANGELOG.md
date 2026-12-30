@@ -1856,3 +1856,33 @@ Run `npm run balance:3 -- --save` on 0.102.0 and `npm run balance:3` on 0.103.0.
 | Engaged | 6/12 | 7/12 | 93.54% cumulative COR, 0.839% final share, 35,232 policies |
 
 On seed 1401217632, Engaged qualified with a 99.93% cumulative gross COR despite an underwriting loss of €10,222.61 after other costs.
+
+## 0.104.0 — Customer service capacity and direct renewals
+
+Direct renewals and forecasts now compare current Customer service output with the workload used by Workforce. The penalty in percentage points is `9 × min(1, policies / 8000) × uncovered²`, where uncovered is the fraction of work beyond the team's capacity. The square keeps small shortfalls inexpensive. A linear penalty failed the three-year comparison against Idle. Renewal feedback now includes the shortfall in the service rating. New sales and partner renewal rules are unchanged.
+
+Run `npm run balance:3 -- --save`, `npm run balance:7 -- --save` and `npm run balance:15 -- --save` in sequence on each version. The same 12 seeds and strategies were used per term. All checks passed. Idle qualified zero times and its net profit matched to the cent on every seed. Engaged still targets one Customer service employee as its portfolio grows.
+
+| Term | Engaged qualified 0.103.0 | Engaged qualified 0.104.0 | Mean net change | Median policies before → after |
+| --- | ---: | ---: | ---: | ---: |
+| 3 years | 7/12 | 6/12 | −€70,682 | 40,816 → 40,357 |
+| 7 years | 9/12 | 5/12 | −€1,066,731 | 43,374 → 41,725 |
+| 15 years | 7/12 | 4/12 | −€4,163,361 | 73,735 → 58,596 |
+
+In the service lesson on seed 15, the same 150 days yield 9,227 renewals with an empty desk, 9,471 with one employee and 10,245 with five. The two Saltmere storm lessons now start with ten service staff so the company retains over 44,000 local policies before the storm.
+
+## 0.105.0 — Trust at renewal
+
+The maximum direct renewal penalty for an empty service team falls from nine to four percentage points. At half capacity on a book of at least 8,000 policies it falls from 2.25 points to one. The staffing curve and workload calculation are unchanged.
+
+Reputation still affects price comparisons within 15% of market. Direct renewals also gain or lose up to six points through trust. Let p be the renewal probability after campaign effects and r the reputation capped between 0 and 100. Before subtracting the service penalty, add 0.24 × (r − 50) / 50 × p × (1 − p). This keeps impossible offers at zero. New customer and partner formulas are unchanged.
+
+Run `npm run balance:3 -- --save`, `npm run balance:7 -- --save` and `npm run balance:15 -- --save` on both versions. All rules passed with the same strategies and 12 paired seeds per term. Idle never qualified and its net profit matched to the cent.
+
+| Term | Engaged qualified 0.104.0 | Engaged qualified 0.105.0 | Mean net change | Median policies before → after |
+| --- | ---: | ---: | ---: | ---: |
+| 3 years | 6/12 | 7/12 | +€27,533 | 40,357 → 41,145 |
+| 7 years | 5/12 | 10/12 | +€2,308,727 | 41,725 → 46,096 |
+| 15 years | 4/12 | 8/12 | +€5,463,201 | 58,596 → 66,125 |
+
+The service lesson now opens on day 239 to keep the benefit of staffing visible over 150 days. Seed 15 yields 9,642 renewals with an empty desk, 9,984 with one employee and 10,260 with five. The inflation lesson opens five days later and the accounts lesson uses a 4.2% opening markup to preserve the intended loss examples. The reputation and exam briefings reflect the updated queues.

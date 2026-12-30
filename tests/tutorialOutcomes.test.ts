@@ -283,10 +283,15 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
 
   service({ g, advance, finish, idle }) {
     assert.ok(g.policies > 30000);
+    assert.equal(g.teams[Team.Claims].count, 5);
     assert.equal(g.teams[Team.Service].count, 0);
     const complaints = metrics.complaints.value(g),
       rep = g.rep;
-    assert.equal(complaints, 9);
+    assert.equal(rep, 30);
+    assert.equal(complaints, 20);
+    assert.equal(g.audit.complaintStats?.counts.service, complaints);
+    const solo = structuredClone(g);
+    perform(solo, [{ kind: "staff", team: Team.Service, delta: 1 }]);
     advance(3);
     assert.equal(g.teams[Team.Service].count, 5);
     assert.equal(metrics.complaints.value(g), complaints);
@@ -295,6 +300,14 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     assert.ok(metrics.complaints.value(g) < complaints);
     assert.ok(metrics.complaints.value(unattended) > complaints);
     assert.ok(g.rep > rep && g.policies > unattended.policies);
+    runTo(solo, g.day);
+    const renewals = (company: Game) =>
+      [
+        ...company.lineHistory.flatMap((year) => year.lines),
+        ...company.lines,
+      ].reduce((sum, line) => sum + line.renewals, 0);
+    assert.ok(renewals(unattended) < renewals(solo));
+    assert.ok(renewals(solo) < renewals(g));
   },
 
   team({ g, advance, finish }) {
@@ -338,7 +351,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
   },
 
   reputation({ g, lesson, advance, finish, elapsed }) {
-    queueBriefing(lesson, g, 188);
+    queueBriefing(lesson, g, 187);
     assert.equal(g.rep, 0);
     advance(2);
     assert.equal(g.teams[Team.Claims].count, 9);
@@ -652,7 +665,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
   },
 
   exam({ g, lesson, advance, finish, elapsed }) {
-    queueBriefing(lesson, g, 50);
+    queueBriefing(lesson, g, 53);
     assert.ok(g.rep < 40);
     assert.equal(g.teams[Team.Service].count, 0);
     assert.deepEqual(g.reinsurance.next, { xl: 0, stop: 0 });

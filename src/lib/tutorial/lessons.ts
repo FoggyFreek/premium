@@ -17,6 +17,7 @@ import {
   type Product,
 } from "../../engine/model";
 import { blank, monthOf, timeline } from "../../engine/analytics";
+import { recordComplaint } from "../../engine/posting";
 import { pricingStudy } from "../../engine/pricingResearch";
 import { describeTrend, REGIONAL_PRICING } from "../../engine/risk";
 import { initiative } from "../../engine/initiatives";
@@ -255,7 +256,7 @@ function stormBook(day: number, cash: number, handlers = 14) {
       Claims: handlers,
       Fraud: 2,
       Analysts: 1,
-      Service: 6,
+      Service: 10,
       Compliance: 2,
     },
     { cash: 12e6 },
@@ -951,7 +952,7 @@ export const chapters: Chapter[] = [
             City.Brennick,
             {
               Underwriting: 4,
-              Claims: 11,
+              Claims: 5,
               Fraud: 3,
               Analysts: 1,
               Compliance: 2,
@@ -962,7 +963,10 @@ export const chapters: Chapter[] = [
           sell(g, Line.Contents);
           insure(g, Line.Car, 16000);
           insure(g, Line.Contents, 14000);
-          return runTo(g, 250);
+          runTo(g, 239);
+          while (g.complaints < 20) recordComplaint(g, "service");
+          g.rep = 30;
+          return g;
         },
         compare: {
           metric: "reputation",
@@ -1129,7 +1133,7 @@ export const chapters: Chapter[] = [
         title: "Win back trust",
         goal: "Win back customers’ trust.",
         problem:
-          "188 claims are waiting. Your reputation has fallen to zero and potential customers are staying away.",
+          "187 claims are waiting. Your reputation has fallen to zero and potential customers are staying away.",
         consideration:
           "If you advertise before clearing the queue, late payments can undo the goodwill you buy.",
         consequence:
@@ -1660,7 +1664,7 @@ export const chapters: Chapter[] = [
           );
           sell(g, Line.Car, 0.95);
           insure(g, Line.Car, 9800);
-          return runTo(g, 3 * 365 + 330);
+          return runTo(g, 3 * 365 + 335);
         },
         compare: {
           metric: "profit",
@@ -2185,7 +2189,7 @@ export const chapters: Chapter[] = [
             },
             { cash: 8e6 },
           );
-          sell(g, Line.Car, 1.05);
+          sell(g, Line.Car, 1.042);
           insure(g, Line.Car, 12000);
           return runTo(g, 400);
         },
@@ -2215,7 +2219,7 @@ export const chapters: Chapter[] = [
         title: "Final exam",
         goal: "Clear the backlog, buy reinsurance and restore reputation to 50.",
         problem:
-          "50 claims are waiting. Nobody answers customer calls, reputation is below 40 and next year’s losses are uninsured.",
+          "53 claims are waiting. Nobody answers customer calls, reputation is below 40 and next year’s losses are uninsured.",
         consideration:
           "Staffing, protection and sponsorship all cost money. Can you restore trust while keeping solvency at or above 150%?",
         consequence:

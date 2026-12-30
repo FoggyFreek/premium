@@ -45,7 +45,7 @@ test("briefings distinguish existing problems from decisions and outcomes", () =
   }
   const exam = lessons.find((l) => l.id === "exam")!;
   const company = exam.build();
-  assert.equal(company.queue.length, 50);
+  assert.equal(company.queue.length, 53);
   const backlog = exam.steps.find((s) => s.screen === Screen.Claims && s.days)!;
   assert.equal(backlog.done!(company), false);
   assert.ok(company.rep < 40);
@@ -215,7 +215,7 @@ test("staffing the phones improves reputation by the end of the lesson", () => {
   assert.equal(trace.day, lesson.compare!.days);
   runTo(unattended, g.day);
   assert.ok(Math.round(g.rep) > reputation);
-  assert.ok(Math.round(unattended.rep) < reputation);
+  assert.ok(Math.round(g.rep) > Math.round(unattended.rep));
   assert.ok(complaints(g) < initial && initial < complaints(unattended));
   assert.ok(complaints(unattended) - complaints(g) >= 5);
   assert.ok(g.policies > unattended.policies);

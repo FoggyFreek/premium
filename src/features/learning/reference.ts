@@ -1047,7 +1047,7 @@ export const rules: GuideEntry[] = [
     title: "Reputation and new customers",
     screen: Screen.Products,
     meaning:
-      "When your price is close to the rival average, a reputation above 50 helps you win direct sales and renewals. Below 50 it costs you customers. This effect fades as the price gap grows and disappears at 15% in either direction.",
+      "Above 50, reputation helps you win customers. Below 50, it works against you. Its effect on price comparisons fades at a 15% gap. At renewal, trust can still sway undecided direct customers by up to 6 percentage points.",
     inGame:
       "Market awareness campaigns bring uninsured households into the market. Reputation above 50 also makes these shoppers more likely to choose you. Local access still matters and rivals can win them too.",
     related: ["Renewal rate", "Campaigns and prevention", "Quarterly results"],
