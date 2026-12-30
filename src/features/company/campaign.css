@@ -7,7 +7,6 @@
   border-radius: 17px;
   padding: 0;
   box-shadow: 0 28px 90px #020713aa;
-  scrollbar-width: thin;
 }
 :where(.companyHub:has(.companyFields)) {
   margin-block-start: 4dvh;
@@ -491,9 +490,6 @@
 .companyBody .founding {
   margin: 0;
 }
-.companyHub {
-  scrollbar-width: thin;
-}
 .companyDetail .table {
   overflow: auto;
 }
@@ -515,6 +511,24 @@
   .boardNote,
   .boardPresets {
     margin-top: 14px;
+  }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  .companyHub:has(.mandates) {
+    width: min(940px, 95vw);
+  }
+  .companyNav button {
+    min-height: 48px;
+  }
+  .companyBody {
+    padding-block: 12px;
+  }
+  .mandates button {
+    padding: 12px;
+    gap: 4px;
+  }
+  .mandates button > svg {
+    height: 44px;
   }
 }
 .mandates small {
@@ -599,7 +613,6 @@
   container-type: size;
   padding: 0;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .welcome[open] {
   display: grid;

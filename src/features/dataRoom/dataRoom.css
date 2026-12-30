@@ -322,7 +322,6 @@ button.small {
   }
   .vizData {
     overflow: auto;
-    scrollbar-width: thin;
     padding-right: 4px;
   }
   .vizDesk {

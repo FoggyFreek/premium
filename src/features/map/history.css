@@ -44,10 +44,6 @@
     0 7px 25px #31291655;
   overflow: hidden;
 }
-.historyArchive * {
-  scrollbar-width: thin;
-  scrollbar-color: #96866b99 transparent;
-}
 .historyArchive :focus-visible {
   outline-color: var(--rubric);
 }

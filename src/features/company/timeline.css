@@ -111,7 +111,6 @@
 .timeLog {
   max-height: 210px;
   overflow: auto;
-  scrollbar-width: thin;
   margin-top: 8px;
 }
 .timeLog div {

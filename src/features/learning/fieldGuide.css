@@ -140,7 +140,6 @@
 .fgList,
 .fgArticle,
 .fgKit {
-  scrollbar-width: thin;
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -159,6 +158,12 @@
   font-size: 13px;
   font-weight: 500;
   color: #c2cfe3;
+}
+@media (min-width: 961px) and (max-height: 800px) {
+  .fgList button {
+    min-height: 32px;
+    padding-block: 7px;
+  }
 }
 .fgList button[aria-current] {
   color: #ffcb6e;

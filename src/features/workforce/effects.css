@@ -1,10 +1,24 @@
 .workforceViews {
   margin-bottom: var(--card-gap);
 }
+@media (min-width: 961px) and (max-height: 820px) {
+  .dialog[open]:has(> #workforceAlertTitle):has(> p:nth-of-type(7)) {
+    display: grid;
+    width: min(880px, 94vw);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+
+    h2,
+    p:last-of-type,
+    .actions {
+      grid-column: 1 / -1;
+    }
+  }
+}
 /* Leave the department name the remaining space. */
 table:has(.teamRow) {
   table-layout: fixed;
-  min-width: 1030px;
+  min-width: 880px;
   white-space: normal;
   overflow-wrap: anywhere;
 
@@ -24,6 +38,35 @@ table:has(.teamRow) {
   }
   th:last-child {
     width: 110px;
+  }
+}
+.table:has(.teamRow) {
+  container-type: inline-size;
+}
+@container (width < 1030px) {
+  table:has(.teamRow) {
+    :is(th, td):not(:first-child) {
+      padding-inline: 6px;
+    }
+    th:nth-child(2) {
+      width: 104px;
+    }
+    th:nth-child(3) {
+      width: 18%;
+    }
+    th:nth-child(4) {
+      width: 84px;
+    }
+    th:nth-child(5),
+    th:nth-child(7) {
+      width: 108px;
+    }
+    th:nth-child(6) {
+      width: 94px;
+    }
+    th:last-child {
+      width: 90px;
+    }
   }
 }
 .departmentEffects {

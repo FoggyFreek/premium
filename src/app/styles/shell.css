@@ -186,7 +186,6 @@ aside {
   justify-content: space-between;
   padding: 27px 13px 15px;
   overflow: auto;
-  scrollbar-width: thin;
   z-index: 3;
   background: linear-gradient(180deg, #161e2e, var(--bg));
   border-right: 1px solid #293447;
@@ -367,7 +366,6 @@ footer > button:first-child {
 @media (prefers-reduced-motion: reduce) {
   .feed {
     overflow-x: auto;
-    scrollbar-width: thin;
   }
   .feedTrack {
     min-width: 100%;

@@ -18,6 +18,11 @@
     --edition-width: min(570px, 48vw);
     --edition-gap: 2vw;
   }
+  @media (max-height: 820px) {
+    #root {
+      --edition-width: min(680px, 48vw);
+    }
+  }
   .dailyPaper[data-disaster] {
     width: var(--edition-width);
     margin-right: var(--edition-gap);
@@ -148,7 +153,20 @@
 .pageWindow .kitRail {
   padding-top: 18px;
 }
-@media (max-width: 1200px), (max-height: 620px) {
+@media (min-width: 1201px) and (max-height: 800px) {
+  .pageLayer {
+    --window-gap: 2vh;
+  }
+  .page {
+    --card-padding: 12px 16px;
+    --card-gap: 12px;
+    padding-block: 12px;
+  }
+  .pageWindow .kitRail {
+    padding-block: 8px;
+  }
+}
+@media (max-width: 1200px), (max-height: 800px) {
   .pageWindow .kitRail {
     padding-top: 8px;
   }

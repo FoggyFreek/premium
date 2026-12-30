@@ -49,8 +49,6 @@
 }
 .compactDesk [role="tabpanel"] {
   overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #50617b transparent;
   padding: 14px var(--pad) 10px;
 }
 .compactDesk button {

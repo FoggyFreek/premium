@@ -63,7 +63,6 @@
   padding: 14px 16px 16px;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .coachBubble[data-side]:not([data-side=""])::before {
   content: "";

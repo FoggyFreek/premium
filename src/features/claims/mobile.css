@@ -130,7 +130,6 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
 }
 [data-mobile-case] :is(.caseIntake, .caseDialogue) {
   padding: var(--inset);
@@ -227,8 +226,6 @@
 .sheetQuestions {
   overflow: auto;
   overscroll-behavior: none;
-  scrollbar-width: thin;
-  scrollbar-color: #5b6c84 transparent;
 }
 .sheetQuestions > * + * {
   margin-top: 7px;

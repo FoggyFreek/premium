@@ -3,6 +3,18 @@
   padding: 22px;
   max-height: 92dvh;
 }
+@media (min-width: 761px) and (max-height: 800px) {
+  .dialog.annualDialog {
+    max-height: 95dvh;
+  }
+  .statement :is(th, td) {
+    padding-block: 6px;
+  }
+  .dialog:has(.solvencyDetail) {
+    width: min(580px, 93vw);
+    max-height: 92dvh;
+  }
+}
 .annualDialog > h2 {
   margin: 0;
   line-height: 34px;

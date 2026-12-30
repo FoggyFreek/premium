@@ -54,7 +54,6 @@
 .settingsBody {
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .gameSettings summary {
   cursor: pointer;

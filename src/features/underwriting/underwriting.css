@@ -139,6 +139,14 @@
   padding-top: 10px;
   font-size: 13px;
 }
+@media (min-width: 1201px) and (max-height: 800px) {
+  .intake .option {
+    margin-top: 6px;
+  }
+  .intake .uwRule {
+    padding-top: 4px;
+  }
+}
 .uwChoices {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

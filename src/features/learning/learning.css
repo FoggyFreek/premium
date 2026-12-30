@@ -17,7 +17,6 @@
     margin-left: var(--guide-gap);
   }
   .kitWorkspace:has(.kitRail) .page {
-    scrollbar-width: thin;
     padding-right: calc(var(--guide-gap) - 10px);
   }
 }
@@ -48,7 +47,6 @@
 .kitRail {
   flex: 0 0 clamp(314px, 24vw, 380px);
   overflow: auto;
-  scrollbar-width: thin;
   padding: 24px 18px 22px 0;
 }
 .kitCard {
@@ -393,7 +391,6 @@
 .kitTiles {
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   margin-right: -12px;
   padding-right: 12px;
 }
@@ -588,15 +585,31 @@
 .kitLink:hover {
   background-color: #2b3b52;
 }
-@media (min-width: 1201px) and (max-height: 780px) {
+@media (min-width: 1201px) and (min-height: 621px) and (max-height: 800px) {
   .kitRail {
     padding-top: 15px;
+  }
+  .pageWindow .kitSky {
+    height: 10vh;
+  }
+  .pageWindow .kitBody h2 {
+    margin-block: 4px;
+    font-size: 22px;
+  }
+  .pageWindow .kitBody p {
+    line-height: 1.35;
+  }
+  .pageWindow .kitSteps button {
+    padding-block: 4px;
+  }
+  .pageWindow .kitReward {
+    padding-block: 6px;
   }
   .kitSky {
     height: 110px;
   }
   .kitBody {
-    padding: 14px 16px;
+    padding: 10px 14px;
   }
   .kitSteps {
     margin: 7px 0 11px;

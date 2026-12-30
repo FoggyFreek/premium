@@ -617,7 +617,6 @@
   border-radius: 10px;
   --site-padding: 16px;
   padding: 0 var(--site-padding) 20px;
-  scrollbar-width: thin;
   box-shadow: 0 8px 26px #0b152d42;
   color: #fff;
 }

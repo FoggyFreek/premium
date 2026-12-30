@@ -60,7 +60,6 @@
   font:
     13px/1.4 Inter,
     sans-serif;
-  scrollbar-width: thin;
 }
 .mapActions .actionTitle {
   display: flex;

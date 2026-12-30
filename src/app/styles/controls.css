@@ -144,7 +144,7 @@
   min-width: 0;
   min-height: 0;
   flex: 1;
-  padding: 20px var(--page-gutter) 50px;
+  padding: 20px var(--page-gutter);
 }
 .pageHeading {
   display: flex;

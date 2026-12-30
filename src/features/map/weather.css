@@ -95,7 +95,6 @@
   box-shadow: 0 6px 24px #151c2d42;
   font-size: 13px;
   max-height: calc(100% - 178px);
-  scrollbar-width: thin;
 }
 .wx-heading,
 .wx-row,

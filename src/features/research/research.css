@@ -536,7 +536,6 @@
 .rdPending {
   max-height: 164px;
   overflow: auto;
-  scrollbar-width: thin;
   margin: 5px 0;
 }
 .rdPending p {
