@@ -606,13 +606,14 @@ export const terms: GuideEntry[] = [
     screen: "Solvency breakdown",
     source: "insurance",
     meaning: "An estimate of what the insurer still owes on open claims.",
+    formula: "Change in claim reserves = closing reserve − opening reserve",
     inGame:
-      "Both your own queue and the partner queue tie up capital. Paying a claim releases its reserve. Postponing payment keeps the reserve in place.",
+      "The change shows how much the reserve grew or shrank over the period. New claims raise it, settled claims lower it. If it rises from 200 to 300 euros, incurred claims are 100 euros higher than paid claims. Your own queue and the partner queue both count and tie up capital.",
     inPractice:
       "Insurers also reserve for losses that have happened but have not been reported yet (IBNR). PREMIUM only reserves for reported claims.",
     related: ["Incurred claims", "Required capital", "Claims paid"],
     keywords:
-      "reserves loss reserve claims reserve outstanding claims schadereserve reservering openstaande claims",
+      "change in claim reserves mutatie schadevoorziening schadereservering reserves loss reserve claims reserve outstanding claims schadereserve reservering openstaande claims",
   },
   {
     title: "Reported losses",
