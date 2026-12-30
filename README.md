@@ -1,5 +1,7 @@
 # PREMIUM
 
+**[Play PREMIUM in your browser](https://premium-inc.pages.dev/)**. Free, no account needed.
+
 Run an insurance company in Valdoria. Price eight kinds of cover, buy portfolios from partners and decide which risks to take yourself. The same seed gives you the same starting world, so you can replay a difficult year with different prices, staff or reinsurance.
 
 PREMIUM is designed primarily for desktop browsers. Mobile layout is a lower priority.
