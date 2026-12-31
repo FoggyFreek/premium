@@ -976,6 +976,31 @@
 .sheetReport {
   white-space: pre-line;
 }
+.billGuide,
+.billNote {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.billGuide {
+  margin-top: 12px;
+}
+.billNote {
+  margin-top: 4px;
+}
+.billSheet .billNote {
+  color: #2e5379;
+  font-weight: 600;
+}
+.billSheet .billEvidence {
+  color: #364d48;
+  font-weight: 400;
+}
+.billNote svg {
+  flex: none;
+}
 .billSheet .actions {
   display: flex;
   flex-wrap: wrap;
@@ -1040,6 +1065,11 @@
 }
 .billMarks button[data-answer] {
   outline: 2px solid #2c7a66;
+  opacity: 1;
+}
+.billMarks button[data-answer] svg {
+  vertical-align: middle;
+  margin-right: 3px;
 }
 @media (max-width: 560px) {
   .billRow {

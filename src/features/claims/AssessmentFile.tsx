@@ -12,9 +12,10 @@ import {
   turnLimit,
   turnsLeft,
   type Interview,
+  type Question,
 } from "../../engine/interviews";
 import { caseStreak } from "../../engine/interviewImpact";
-import { BillSheet, FiledItems } from "./BillSheet";
+import { BillSheet, FiledItems, jobComparison } from "./BillSheet";
 import { CaseSheet, MobileCaseHead, useCaseView } from "./MobileCase";
 import { ExtraTurn } from "./ExtraTurn";
 import { StreakNote } from "./StreakNote";
@@ -75,9 +76,11 @@ function EvidenceReview({ file }: { file: Interview }) {
         const { line } = issue;
         const label =
           line === undefined ? "Incident finding" : d.lines[line].name;
+        const comparison =
+          issue.kind === "finding" && jobComparison(d, issue.line);
         const row =
           line !== undefined && d.sheet === "bill"
-            ? "#" + (line + 1) + " · "
+            ? "#" + (line + 1) + " "
             : "";
         return (
           <li key={i}>
@@ -108,6 +111,9 @@ function EvidenceReview({ file }: { file: Interview }) {
                   source(issue.cited),
                   source(issue.required),
                 )}
+            {comparison && (
+              <strong className="billNote">{comparison.text}</strong>
+            )}
           </li>
         );
       })}
@@ -115,19 +121,26 @@ function EvidenceReview({ file }: { file: Interview }) {
   );
 }
 
+function billReports(records: Question[]) {
+  const reports = new Map<number, string>();
+  for (const q of records) {
+    if (!["value", "rest", "billing"].includes(q.id)) continue;
+    for (const row of assessmentReport(q.answer).split("\n")) {
+      const match = row.match(/^#(\d+) · (.+)$/);
+      if (match) reports.set(Number(match[1]) - 1, match[2]);
+    }
+  }
+  return reports;
+}
+
 function Findings({ file: c }: { file: Interview }) {
   const d = c.assessment!;
   const reports = new Map<string, string[]>();
   if (d.sheet === "bill" && d.reason === "pay") {
-    for (const q of c.questions) {
-      if (!["value", "rest", "billing"].includes(q.id)) continue;
-      for (const row of assessmentReport(q.answer).split("\n")) {
-        const [number, text] = row.split(/ · (.*)/);
-        const finding = text ?? row;
-        const refs = reports.get(finding) ?? [];
-        if (text) refs.push(number);
-        reports.set(finding, refs);
-      }
+    for (const [i, finding] of billReports(c.questions)) {
+      const refs = reports.get(finding) ?? [];
+      refs.push("#" + (i + 1));
+      reports.set(finding, refs);
     }
   }
   return (
@@ -247,7 +260,7 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
   const remaining = turnsLeft(c);
   const guidance = tr(
     d.sheet === "bill"
-      ? "Read the bill first. Sums and job numbers cost nothing to check. Spend your turns where the money is."
+      ? "Check totals and job numbers for free. Ask a surveyor about old damage or upgrades and billing about the last charge."
       : "Verify the incident and the claimed amount. Each check uses one turn and adds a record to Evidence.",
   );
   const r = d.signed ?? draft;
@@ -454,6 +467,13 @@ export function AssessmentFile({ file: c }: { file: Interview }) {
               ruling={r}
               active={active}
               review={!!result && d.reason === "pay"}
+              reports={billReports(
+                d.sheet === "bill"
+                  ? result && d.reason === "pay"
+                    ? c.questions
+                    : transcript
+                  : [],
+              )}
               change={(lines) => set({ ...r, lines })}
             />
           )}

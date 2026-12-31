@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bills } from "../src/config/invoices";
+import { createElement } from "react";
+import { createChartWindow } from "./chartWindow";
+import { setLanguage } from "../src/lib/i18n";
+import { bills, extras, surveys } from "../src/config/invoices";
 import { invoice, markings } from "../src/engine/invoice";
 import {
   assessment,
@@ -50,7 +53,10 @@ test("every bill adds up, can be solved from its records and offers equal choice
         const report = (survey + " " + rest).split(/ (?=#\d+ · )/);
         assert.equal(report.length, lines.length - 1);
         assert.ok(billing.startsWith("#" + lines.length + " · "));
+        assert.ok(lines.at(-1)!.filed <= extras[bill.trade].cap);
         lines.forEach((row, i) => {
+          assert.ok(Number.isInteger(row.quantity) && row.quantity! > 0);
+          assert.ok(row.unit! > 0);
           assert.deepEqual(
             row.options.map((o) => o.label),
             markings,
@@ -67,8 +73,20 @@ test("every bill adds up, can be solved from its records and offers equal choice
           assert.equal(row.answer === 1, wrongSum);
           if (row.proof === "form" && !wrongSum)
             assert.equal(row.answer, billedTwice ? 3 : 0);
-          if (i && lines.slice(0, i).some((other) => other.name === row.name))
-            seen.add(billedTwice ? "double" : "decoy");
+          if (billedTwice) seen.add("double");
+          if (i === 4 && lines.length === 6 && !billedTwice) {
+            const paired = bill.rows.find((r) => r[4])!;
+            const first = lines.find((r) => r.name === paired[4]![0])!;
+            assert.equal(row.name, paired[4]![1]);
+            assert.equal(first.quantity, row.quantity);
+            if (typeof paired[3] === "number")
+              assert.equal(first.quantity! + row.quantity!, paired[2]);
+            assert.equal(first.unit, row.unit);
+            assert.notEqual(first.job, row.job);
+            assert.equal(first.answer, 0);
+            assert.equal(row.answer, 0);
+            seen.add("split");
+          }
           if (row.proof === "value")
             seen.add(row.answer === 2 ? "upgrade" : "prior");
           if (row.answer > 1 && row.proof === "value") assert.ok(i < 2);
@@ -83,11 +101,11 @@ test("every bill adds up, can be solved from its records and offers equal choice
       }
     }
   assert.deepEqual([...seen].sort(), [
-    "decoy",
     "double",
     "extra 0",
     "extra 3",
     "prior",
+    "split",
     "sum",
     "upgrade",
   ]);
@@ -133,6 +151,71 @@ function review(line: number, peril: number, gross: number, seed = 0) {
   c.extra = 1;
   return { g, c, d: c.assessment! };
 }
+
+test("a bike theft lists one lock, two panniers and one light set, unless billed twice", () => {
+  const { d } = review(2, 0, 2432, 9);
+  assert.deepEqual(
+    d.lines.map((r) => [r.name, r.quantity, r.answer]),
+    [
+      ["Replacement bike", 1, 0],
+      ["Left pannier", 1, 0],
+      ["Chain lock", 1, 0],
+      ["Light set", 1, 0],
+      ["Right pannier", 1, 0],
+      ["Express delivery", 1, 3],
+    ],
+  );
+  assert.equal(d.lines.at(-1)!.filed, 35);
+  assert.ok(d.lines[0].filed > 2000);
+  const duplicate = review(2, 0, 2432, 1).d.lines;
+  assert.equal(duplicate[4].job, duplicate[2].job);
+  assert.equal(duplicate[4].name, "Chain lock");
+  assert.equal(duplicate[4].answer, 3);
+});
+
+test("bill comparisons are free and only collected findings appear before review", async (t) => {
+  const window = createChartWindow();
+  t.after(() => window.close());
+  const {
+    render,
+    fireEvent,
+    cleanup,
+    act: update,
+  } = await import("@testing-library/react");
+  const store = await import("../src/stores/game");
+  const { AssessmentFile } =
+    await import("../src/features/claims/AssessmentFile");
+  t.after(() => {
+    cleanup();
+    store.leaveVisit();
+    setLanguage("en");
+  });
+  const { g, c } = review(2, 0, 2432, 9);
+  store.visitCompany(g, new Set());
+  const ui = render(createElement(AssessmentFile, { file: c }));
+  const rows = () => ui.container.querySelectorAll(".billSheet li");
+  assert.match(rows()[4].textContent!, /Different job from #2/);
+  assert.equal(ui.container.querySelector(".billEvidence"), null);
+  fireEvent.click(ui.getByRole("button", { name: "About Itemised bill" }));
+  assert.match(ui.getByRole("tooltip").textContent!, /second copy/);
+  assert.deepEqual(c.asked, []);
+  fireEvent.click(ui.getByRole("button", { name: /Send a surveyor to items/ }));
+  assert.match(rows()[0].textContent!, /Same model/);
+  assert.equal(ui.container.querySelectorAll(".billEvidence").length, 2);
+  fireEvent.click(ui.getByRole("button", { name: /Ask why the last item/ }));
+  setLanguage("nl");
+  ui.rerender(createElement(AssessmentFile, { file: c }));
+  assert.match(rows()[0].textContent!, /Hetzelfde model/);
+  assert.match(
+    rows()[4].textContent!,
+    /Rechter fietstas.*Andere opdracht dan bij #2/,
+  );
+  assert.match(rows()[5].textContent!, /Standaardlevering was gratis/);
+  const double = review(2, 0, 2432, 1);
+  update(() => store.visitCompany(double.g, new Set()));
+  ui.rerender(createElement(AssessmentFile, { file: double.c, key: "double" }));
+  assert.match(rows()[4].textContent!, /Zelfde post en opdracht als #3/);
+});
 
 test("a marked-up bill pays the right total, needs its records and survives a save", () => {
   let skipped = 0;
@@ -222,10 +305,10 @@ test("reading the bill and spending turns on it beats paying or cutting everythi
               : d.lines
                     .slice(0, i)
                     .some((r) => r.name === row.name && r.job === row.job) ||
-                  /Rust/.test(text) ||
+                  text.includes(surveys.repair.prior) ||
                   (i === d.lines.length - 1 && /already safe/.test(billing))
                 ? 3
-                : /grade above/.test(text)
+                : text.includes(surveys.repair.upgrade)
                   ? 2
                   : 0;
         });

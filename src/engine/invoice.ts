@@ -24,11 +24,14 @@ export function invoice(
   const index = (salt: number, n: number) => Math.floor(roll(salt) * n);
   const extra = extras[bill.trade],
     survey = surveys[bill.trade];
-  const small = 1 + index(20, 3);
-  // Twice as many bills contain a real slip as a harmless look-alike.
+  const picked = 1 + index(20, 3);
   const slip = roll(21);
   const mistake =
-    slip < 0.32 ? "sum" : slip < 0.62 ? "double" : slip < 0.82 ? "decoy" : "";
+    slip < 0.32 ? "sum" : slip < 0.62 ? "double" : slip < 0.82 ? "split" : "";
+  // Two real jobs divide an existing pair. Only a duplicate adds units.
+  const small =
+    mistake === "split" ? bill.rows.findIndex((row) => row[4]) : picked;
+  const pair = mistake === "split" ? bill.rows[small][4] : undefined;
   const fault = roll(22);
   const flaw = fault < 0.38 ? "upgrade" : fault < 0.66 ? "prior" : "";
   // Keep the two problems on separate rows. Older damage never takes the
@@ -37,11 +40,10 @@ export function invoice(
   const flawed =
     flaw === "upgrade" && roll(23) < 0.5 ? 0 : others[index(24, 2)];
   const needed = roll(25) < 0.5;
-  const copied = mistake === "double" || mistake === "decoy";
+  const fee = Math.min(extra.cap, Math.max(1, Math.round(gross * 0.074)));
   const total =
     bill.rows.reduce((n, [, weight]) => n + weight, 0) +
-    8 +
-    (copied ? bill.rows[small][1] : 0);
+    (mistake === "double" ? bill.rows[small][1] : 0);
 
   const job = 1000 + index(26, 8000);
   const lines: Entry[] = [];
@@ -68,12 +70,21 @@ export function invoice(
       answer,
       proof,
     });
-  bill.rows.forEach(([name, weight, quantity], i) => {
-    const unit = Math.max(1, Math.round((gross * weight) / total / quantity));
+  bill.rows.forEach(([name, weight, batch, price = Infinity], i) => {
+    const budget = ((gross - fee) * weight) / total;
+    const fixed = typeof price === "number";
+    const count = fixed
+      ? batch
+      : batch * Math.max(1, Math.round(budget / price.rate / batch));
+    const unit = fixed
+      ? Math.min(price, Math.max(1, Math.round(budget / count)))
+      : price.rate;
+    const split = i === small && pair;
+    const quantity = split ? count / 2 : count;
     const padded = mistake === "sum" && i === small;
     const wrong = flaw && i === flawed;
     add(
-      name,
+      split ? split[0] : name,
       quantity,
       unit,
       quantity * unit + (padded ? unit : 0),
@@ -84,24 +95,27 @@ export function invoice(
     );
     findings.push(survey[wrong ? flaw : "clean"]);
   });
-  if (copied) {
+  if (mistake === "double" || pair) {
     const row = lines[small];
     add(
-      row.name,
+      pair ? pair[1] : row.name,
       row.quantity!,
       row.unit!,
       row.filed,
-      mistake === "double" ? row.job! : job + 33,
-      mistake === "double" ? 3 : 0,
+      pair ? job + 33 : row.job!,
+      pair ? 0 : 3,
       "form",
       0.6,
     );
-    findings.push(survey.clean);
+    findings.push(
+      pair
+        ? survey.clean
+        : "The inspection found no additional work or items for this job.",
+    );
   }
-  const fee = Math.max(1, Math.round((gross * 8) / total));
   add(extra.name, 1, fee, fee, job + 41, needed ? 0 : 3, "billing", 0.6);
 
-  // Rounding and the padded unit come out of the main item.
+  // The main loss absorbs rounding, price caps and the padded unit.
   const rest = gross - lines.reduce((n, row) => n + row.filed, 0);
   const main = lines[0];
   main.filed += rest;

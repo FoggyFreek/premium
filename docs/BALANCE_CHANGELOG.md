@@ -1886,3 +1886,15 @@ Run `npm run balance:3 -- --save`, `npm run balance:7 -- --save` and `npm run ba
 | 15 years | 4/12 | 8/12 | +€5,463,201 | 58,596 → 66,125 |
 
 The service lesson now opens on day 239 to keep the benefit of staffing visible over 150 days. Seed 15 yields 9,642 renewals with an empty desk, 9,984 with one employee and 10,260 with five. The inflation lesson opens five days later and the accounts lesson uses a 4.2% opening markup to preserve the intended loss examples. The reputation and exam briefings reflect the updated queues.
+
+## 0.106.0 — Itemised claims
+
+Separate jobs now divide an existing pair into named parts. Duplicate charges still repeat the item and job number. Accessory prices and service fees have caps. Labour and surface area can scale with the loss at a fixed rate. The invoice still adds up to the original claim. For a €2,432 bike theft on seed 41, day 49 with 500 samples and zero sigma, the two panniers cost €72 each, the lock €120, the light set €65 and delivery €35. The bike accounts for €2,068.
+
+Run `npm run balance:3 -- --save`, `npm run balance:7 -- --save` and `npm run balance:15 -- --save` on both versions. All rules passed on 12 paired seeds per term. Idle never qualified and its net profit matched to the cent. Engaged qualification counts and median policy counts were unchanged.
+
+| Term | Engaged qualified on both versions | Mean net change from 0.105.0 | Median policies |
+| --- | ---: | ---: | ---: |
+| 3 years | 7/12 | +€31.03 | 41,145 |
+| 7 years | 10/12 | €0.00 | 46,096 |
+| 15 years | 8/12 | −€546.71 | 66,125 |

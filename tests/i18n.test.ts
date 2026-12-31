@@ -5,6 +5,7 @@ import ts from "typescript";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { challenges } from "../src/config/challenges";
+import { bills, extras, surveys } from "../src/config/invoices";
 import { RankedGoal } from "../src/features/company/RankedGoal";
 import { createChartWindow } from "./chartWindow";
 import { nl } from "../src/lib/locales/nl";
@@ -38,6 +39,19 @@ test("Dutch catalogs preserve placeholders and cover the game's static copy", ()
     }
   }
   const required = [
+    ...bills
+      .flat()
+      .flatMap(
+        (bill) =>
+          bill?.rows.flatMap(([name, , , , pair]) => [name, ...(pair ?? [])]) ??
+          [],
+      ),
+    ...Object.values(extras).flatMap(({ name, needed, chosen }) => [
+      name,
+      needed,
+      chosen,
+    ]),
+    ...Object.values(surveys).flatMap((survey) => Object.values(survey)),
     ...challenges.flatMap(({ title, subtitle, brief }) => [
       title,
       subtitle,

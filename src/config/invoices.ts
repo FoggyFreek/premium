@@ -1,6 +1,13 @@
 // The bill behind a disputed claim. Product order and peril indices follow
 // risks.json. The first row takes the remainder and always has quantity one.
-type Row = [name: string, weight: number, quantity: number];
+// A pair can be billed together or in two equal, separately named jobs.
+type Row = [
+  name: string,
+  weight: number,
+  quantity: number,
+  price?: number | { rate: number },
+  pair?: [string, string],
+];
 export type Trade = "repair" | "goods" | "care" | "booking";
 export type Bill = { trade: Trade; rows: [Row, Row, Row, Row] };
 
@@ -10,27 +17,27 @@ export const bills: (Bill | null)[][] = [
       trade: "repair",
       rows: [
         ["Bumper and grille", 40, 1],
-        ["Headlamps", 22, 2],
-        ["Paint work", 24, 6],
-        ["Wheel alignment", 14, 4],
+        ["Headlamps", 22, 2, 1250, ["Left headlamp", "Right headlamp"]],
+        ["Paint labour hours", 24, 1, { rate: 95 }],
+        ["Wheel alignment", 4, 1, 150],
       ],
     },
     {
       trade: "repair",
       rows: [
         ["Windscreen", 48, 1],
-        ["Rain sensors", 16, 2],
-        ["Fitting hours", 22, 5],
-        ["Camera calibration", 14, 3],
+        ["Wiper blades", 5, 2, 45, ["Left wiper blade", "Right wiper blade"]],
+        ["Fitting hours", 22, 3, 120],
+        ["Camera calibration", 14, 1, 300],
       ],
     },
     {
       trade: "goods",
       rows: [
         ["Replacement car", 66, 1],
-        ["Child seats", 8, 2],
-        ["Winter tyres", 14, 4],
-        ["Spare keys", 12, 3],
+        ["Child seats", 6, 2, 300],
+        ["Winter tyres", 10, 4, 220, ["Front tyres", "Rear tyres"]],
+        ["Spare key", 3, 1, 250],
       ],
     },
   ],
@@ -39,8 +46,8 @@ export const bills: (Bill | null)[][] = [
       trade: "repair",
       rows: [
         ["Front fork", 38, 1],
-        ["Mirrors", 14, 2],
-        ["Workshop hours", 30, 7],
+        ["Mirrors", 8, 2, 195, ["Left mirror", "Right mirror"]],
+        ["Workshop hours", 30, 1, { rate: 95 }],
         ["Fairing panels", 18, 3],
       ],
     },
@@ -48,18 +55,18 @@ export const bills: (Bill | null)[][] = [
       trade: "goods",
       rows: [
         ["Replacement motorcycle", 66, 1],
-        ["Panniers", 14, 2],
-        ["Security chains", 8, 3],
-        ["Spare keys", 12, 4],
+        ["Side cases", 12, 2, 400, ["Left side case", "Right side case"]],
+        ["Security chain", 3, 1, 160],
+        ["Spare key", 3, 1, 180],
       ],
     },
     {
       trade: "repair",
       rows: [
         ["Fuel tank", 38, 1],
-        ["Side panels", 22, 2],
-        ["Paint work", 26, 5],
-        ["Handlebar grips", 14, 4],
+        ["Side panels", 22, 2, 550, ["Left side panel", "Right side panel"]],
+        ["Paint labour hours", 26, 1, { rate: 95 }],
+        ["Handlebar grips", 3, 2, 60],
       ],
     },
   ],
@@ -67,28 +74,28 @@ export const bills: (Bill | null)[][] = [
     {
       trade: "goods",
       rows: [
-        ["Replacement bike", 64, 1],
-        ["Panniers", 14, 2],
-        ["Locks", 12, 3],
-        ["Lights", 10, 4],
+        ["Replacement bike", 86, 1],
+        ["Bike panniers", 6, 2, 85, ["Left pannier", "Right pannier"]],
+        ["Chain lock", 5, 1, 120],
+        ["Light set", 3, 1, 65],
       ],
     },
     {
       trade: "repair",
       rows: [
         ["Frame", 42, 1],
-        ["Wheels", 24, 2],
-        ["Workshop hours", 22, 4],
-        ["Brake cables", 12, 3],
+        ["Wheels", 24, 2, 380, ["Front wheel", "Rear wheel"]],
+        ["Workshop hours", 22, 1, { rate: 75 }],
+        ["Brake cables", 3, 2, 25],
       ],
     },
     {
       trade: "repair",
       rows: [
         ["Drive unit", 40, 1],
-        ["Wheel hubs", 24, 2],
-        ["Workshop hours", 24, 3],
-        ["Brake cables", 12, 4],
+        ["Wheel hubs", 24, 2, 250, ["Front hub", "Rear hub"]],
+        ["Workshop hours", 24, 1, { rate: 75 }],
+        ["Brake cables", 3, 2, 25],
       ],
     },
   ],
@@ -98,8 +105,8 @@ export const bills: (Bill | null)[][] = [
       rows: [
         ["Emergency treatment", 40, 1],
         ["Nights on the ward", 32, 3],
-        ["Scans", 16, 2],
-        ["Medication", 12, 6],
+        ["Scans", 16, 2, 750, ["Initial scan", "Follow-up scan"]],
+        ["Medication", 12, 1, 280],
       ],
     },
     {
@@ -107,8 +114,8 @@ export const bills: (Bill | null)[][] = [
       rows: [
         ["Flights", 42, 1],
         ["Hotel nights", 34, 7],
-        ["Day trips", 14, 4],
-        ["Museum passes", 10, 3],
+        ["Day trips", 14, 2, 160, ["City tour", "Boat tour"]],
+        ["Museum passes", 6, 2, 45],
       ],
     },
     null,
@@ -118,27 +125,27 @@ export const bills: (Bill | null)[][] = [
       trade: "repair",
       rows: [
         ["Roof panel", 42, 1],
-        ["Skylights", 20, 2],
-        ["Workshop hours", 24, 8],
-        ["Awning poles", 14, 6],
+        ["Skylights", 20, 2, 700, ["Front skylight", "Rear skylight"]],
+        ["Workshop hours", 24, 1, { rate: 105 }],
+        ["Awning poles", 6, 4, 85],
       ],
     },
     {
       trade: "repair",
       rows: [
         ["Side wall", 42, 1],
-        ["Window units", 22, 2],
-        ["Workshop hours", 24, 7],
-        ["Corner strips", 12, 4],
+        ["Window units", 22, 2, 850, ["Kitchen window", "Bedroom window"]],
+        ["Workshop hours", 24, 1, { rate: 105 }],
+        ["Corner strips", 6, 4, 100],
       ],
     },
     {
       trade: "goods",
       rows: [
         ["Replacement vehicle", 66, 1],
-        ["Gas bottles", 8, 2],
-        ["Solar panels", 16, 3],
-        ["Camping chairs", 10, 4],
+        ["Gas bottles", 3, 2, 90],
+        ["Solar panels", 12, 2, 450, ["Front solar panel", "Rear solar panel"]],
+        ["Camping chairs", 4, 4, 75],
       ],
     },
   ],
@@ -147,9 +154,15 @@ export const bills: (Bill | null)[][] = [
       trade: "repair",
       rows: [
         ["Pipe replacement", 38, 1],
-        ["Drying machines", 20, 3],
-        ["Plaster work", 26, 8],
-        ["Floorboards", 16, 6],
+        ["Dryer rental days", 12, 10, 75],
+        [
+          "Plastering (m²)",
+          26,
+          2,
+          { rate: 38 },
+          ["Wall plastering (m²)", "Ceiling plastering (m²)"],
+        ],
+        ["Flooring (m²)", 16, 1, { rate: 78 }],
       ],
     },
     null,
@@ -158,8 +171,14 @@ export const bills: (Bill | null)[][] = [
       rows: [
         ["Wall and wiring", 44, 1],
         ["Doors", 18, 3],
-        ["Plaster work", 24, 9],
-        ["Smoke cleaning", 14, 4],
+        [
+          "Plastering (m²)",
+          24,
+          2,
+          { rate: 38 },
+          ["Wall plastering (m²)", "Ceiling plastering (m²)"],
+        ],
+        ["Soot removal hours", 14, 1, { rate: 70 }],
       ],
     },
   ],
@@ -169,16 +188,16 @@ export const bills: (Bill | null)[][] = [
       rows: [
         ["Television", 40, 1],
         ["Laptops", 30, 2],
-        ["Speakers", 18, 4],
-        ["Watches", 12, 3],
+        ["Speakers", 18, 2, 600, ["Left speaker", "Right speaker"]],
+        ["Wristwatch", 12, 1],
       ],
     },
     {
       trade: "goods",
       rows: [
         ["Sofa", 42, 1],
-        ["Rugs", 22, 2],
-        ["Bookcases", 22, 3],
+        ["Rugs", 22, 2, 800, ["Hall rug", "Living room rug"]],
+        ["Bookcases", 22, 2],
         ["Curtains", 14, 4],
       ],
     },
@@ -187,7 +206,7 @@ export const bills: (Bill | null)[][] = [
       rows: [
         ["Kitchen appliances", 42, 1],
         ["Dining chairs", 22, 6],
-        ["Curtains", 18, 4],
+        ["Curtains", 18, 4, 350, ["Kitchen curtains", "Living room curtains"]],
         ["Lamps", 18, 3],
       ],
     },
@@ -197,17 +216,17 @@ export const bills: (Bill | null)[][] = [
       trade: "repair",
       rows: [
         ["Glass door", 42, 1],
-        ["Hinges", 14, 3],
-        ["Fitting hours", 28, 5],
-        ["Floor tiles", 16, 8],
+        ["Hinges", 8, 2, 95, ["Upper hinge", "Lower hinge"]],
+        ["Fitting hours", 28, 5, 110],
+        ["Floor tiles", 16, 8, 45],
       ],
     },
     {
       trade: "care",
       rows: [
         ["Hospital treatment", 44, 1],
-        ["Physiotherapy sessions", 26, 9],
-        ["Scans", 16, 2],
+        ["Physiotherapy sessions", 26, 9, 85],
+        ["Scans", 16, 2, 750, ["Initial scan", "Follow-up scan"]],
         ["Weeks of home help", 14, 4],
       ],
     },
@@ -215,9 +234,15 @@ export const bills: (Bill | null)[][] = [
       trade: "repair",
       rows: [
         ["Canopy", 44, 1],
-        ["Support poles", 20, 4],
-        ["Repair hours", 24, 5],
-        ["Garden lights", 12, 6],
+        [
+          "Support poles",
+          20,
+          2,
+          250,
+          ["Left support pole", "Right support pole"],
+        ],
+        ["Repair hours", 24, 1, { rate: 85 }],
+        ["Garden lights", 12, 2, 130],
       ],
     },
   ],
@@ -226,25 +251,29 @@ export const bills: (Bill | null)[][] = [
 // One extra on every bill. Only the billing office knows who needed it.
 export const extras: Record<
   Trade,
-  { name: string; needed: string; chosen: string }
+  { name: string; cap: number; needed: string; chosen: string }
 > = {
   repair: {
     name: "Emergency call-out",
+    cap: 195,
     needed: "The site was unsafe. The crew had to come out that night.",
     chosen: "The site was already safe. The customer wanted an evening visit.",
   },
   goods: {
     name: "Express delivery",
+    cap: 35,
     needed: "The shop had no slower delivery for these goods.",
     chosen: "Standard delivery was free. The customer picked a faster slot.",
   },
   care: {
     name: "Private transfer",
+    cap: 240,
     needed: "The doctor ordered the transfer. No ambulance was available.",
     chosen: "A free shuttle was running. The patient preferred a private car.",
   },
   booking: {
     name: "Travel desk fee",
+    cap: 45,
     needed: "The airline only accepts cancellations through the travel desk.",
     chosen: "Cancelling online was free. The customer added a phone service.",
   },
@@ -255,9 +284,9 @@ export const surveys: Record<
   { clean: string; upgrade: string; prior: string }
 > = {
   repair: {
-    clean: "Fresh damage. The original part and the bill match.",
-    upgrade: "Fresh damage. The new part is a grade above the original.",
-    prior: "Rust in the break. This damage is older than the incident.",
+    clean: "The repair restores the original condition after this incident.",
+    upgrade: "The quote includes a higher finish than the original.",
+    prior: "The inspection photos show this damage before the incident.",
   },
   goods: {
     clean: "Seen intact in a photo from last month. Same model on the bill.",
