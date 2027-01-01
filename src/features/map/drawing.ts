@@ -4,7 +4,6 @@ import type { Game } from "../../engine/model";
 import { published, type Republic, type Hazard } from "../../engine/republic";
 import { floodPlain, province, provinceRings, rivers } from "../../engine/geo";
 import {
-  footprint,
   populationRadius,
   neutralRing,
   riskStroke,
@@ -29,16 +28,6 @@ function plains() {
       if (v > 0.16 && province([x + 4, y + 4]) >= 0) plainCells.push(x, y, v);
     }
   return plainCells;
-}
-
-// Deterministic position of a household inside its settlement.
-function spot(rep: Republic, site: number, id: number) {
-  const s = rep.sites[site],
-    u = ((Math.imul(id + 1, 0x9e3779b1) >>> 0) % 10007) / 10007,
-    v = ((Math.imul(id + 7, 0x85ebca6b) >>> 0) % 10009) / 10009,
-    d = footprint(s) * Math.sqrt(u),
-    a = v * Math.PI * 2;
-  return [s.x + Math.cos(a) * d, s.y + Math.sin(a) * d * 0.8];
 }
 
 // Everything data-driven on the map, in map units; redrawn when the view or data changes.
@@ -120,26 +109,6 @@ export function drawData(gr: Graphics, rep: Republic, g: Game, look: Look, s: nu
         .fill({ color: hex(diverge[bin(ratio, stat)]), alpha: 0.82 })
         .stroke({ width: 1.2 * px, color: 0xf6ecd2, alpha: 0.9 });
     }
-  }
-  // Business layers from the live game.
-  if (look.extra.rivals || look.extra.fraudsters) {
-    const colors = [0x6d287f, 0x0b6d8a, 0x9b1424];
-    const size = Math.max(1.6, 2.2 * px);
-    const groups: number[][] = [[], [], []];
-    for (const a of g.agents) {
-      if (look.extra.fraudsters && a.frauds) groups[2].push(a.id);
-      else if (look.extra.rivals && a.owner > 0 && a.id % 2 === 0)
-        groups[a.owner - 1].push(a.id);
-    }
-    // Batch the business markers by colour.
-    groups.forEach((ids, k) => {
-      if (!ids.length) return;
-      for (const id of ids) {
-        const [x, y] = spot(rep, g.agents[id].site, id);
-        gr.rect(x - size / 2, y - size / 2, size, size);
-      }
-      gr.fill({ color: colors[k], alpha: 0.85 });
-    });
   }
   if (typeof look.selected === "number" && look.selected >= 0) {
     const site = rep.sites[look.selected];

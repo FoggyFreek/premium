@@ -468,7 +468,7 @@ function reportLoss(
     interviewLoss !== undefined &&
     startInterview(g, claim, interviewLoss)
   ) {
-    // Keep the map's fraud overlay blind until the file closes.
+    // Count fraud for this household when the interview closes.
     if (fraud) a.frauds--;
     news(
       g,

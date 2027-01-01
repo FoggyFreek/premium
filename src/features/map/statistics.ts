@@ -8,7 +8,6 @@ import {
   type Family,
   type Republic,
   type Hazard,
-  type Site,
 } from "../../engine/republic";
 
 export type Stat = "population" | Family;
@@ -31,12 +30,10 @@ export const stats: { id: Stat; unlock: number }[] = [
   { id: "fraud", unlock: 1 },
 ];
 export const extras = [
-  { id: "plains", label: "Flood plains", unlock: 0 },
-  { id: "tracks", label: "Storm tracks", unlock: 0 },
-  { id: "hazards", label: "Floods, fires & theft waves", unlock: 0 },
-  { id: "book", label: "Your policies", unlock: 0 },
-  { id: "rivals", label: "Competitor share", unlock: 1 },
-  { id: "fraudsters", label: "Fraud signals", unlock: 3 },
+  { id: "plains", label: "Flood plains" },
+  { id: "tracks", label: "Storm tracks" },
+  { id: "hazards", label: "Floods, fires & theft waves" },
+  { id: "book", label: "Your policies" },
 ] as const;
 export type Extra = (typeof extras)[number]["id"];
 export const statLabel = (s: Stat) => (s === "population" ? "Population" : familyInfo[s].label);
@@ -52,7 +49,6 @@ export const bin = (r: number, stat: Stat) => {
   return i < 0 ? 4 : i;
 };
 export const hex = (c: string) => parseInt(c.slice(1, 7), 16);
-export const footprint = (s: Site) => 4 + 3 * Math.sqrt(s.pop / 10000);
 
 export const riskStroke = 3.63;
 export const neutralRing = "#50565b";

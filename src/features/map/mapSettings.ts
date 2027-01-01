@@ -21,8 +21,6 @@ const defaults = {
     tracks: false,
     hazards: false,
     book: true,
-    rivals: false,
-    fraudsters: false,
   },
   trendHazards: { tracks: false, hazards: false },
   weather: false,

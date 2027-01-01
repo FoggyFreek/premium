@@ -52,7 +52,7 @@ import { countryStatistics } from "../../engine/awareness";
 import { type Camera, Terrain } from "./Terrain";
 import { watchLabels } from "./labelLayout";
 import { atlasBounds } from "./atlas";
-import { type Extra, stats, type Look, extras, statLabel } from "./statistics";
+import { stats, type Look, extras, statLabel } from "./statistics";
 import { Reading } from "./Reading";
 import { demographicData } from "./demographics";
 import { DemographicControls, DemographicReading } from "./DemographicControls";
@@ -320,9 +320,7 @@ export function Country({
       demographic,
       mode,
       t,
-      extra: Object.fromEntries(
-        extras.map((x) => [x.id, active[x.id] && x.unlock <= analysts]),
-      ) as Record<Extra, boolean>,
+      extra: active,
       selected:
         whole && selected >= 0
           ? { province: rep.sites[selected].area }
@@ -337,7 +335,6 @@ export function Country({
     selected,
     whole,
     rep,
-    analysts,
     demographic,
   ]);
   function fitCountry() {
@@ -362,7 +359,6 @@ export function Country({
     );
     queueView();
   }
-  const stamp = extra.rivals || extra.fraudsters ? Math.floor(g.day / 5) : 0;
   const policies =
     look.extra.book && g.office >= 0
       ? policyBars(g, rep.sites, policyLine)
@@ -579,7 +575,6 @@ export function Country({
             <Terrain
               rep={rep}
               look={look}
-              stamp={stamp}
               camera={camera}
               disasters={disasters}
               phone={phone}
@@ -885,50 +880,37 @@ export function Country({
                 {tr("Weather forecast")}
               </button>
             )}
-            {extras.map((x) => {
-              const locked = analysts < x.unlock;
-              return (
-                <button
-                  key={x.id}
-                  disabled={locked}
-                  onClick={() => {
-                    if (
-                      mode === "trend" &&
-                      (x.id === "tracks" || x.id === "hazards")
-                    )
-                      setTrendHazards({
-                        ...trendHazards,
-                        [x.id]: !trendHazards[x.id],
-                      });
-                    else setExtra({ ...extra, [x.id]: !extra[x.id] });
-                  }}
-                  role="checkbox"
-                  aria-checked={look.extra[x.id]}
-                >
-                  {locked ? (
-                    <LockKeyhole size={15} />
-                  ) : (
-                    <i>{look.extra[x.id] && <Check size={14} />}</i>
-                  )}
-                  {tr(x.label)}
-                  {(x.id === "tracks" || x.id === "hazards") && (
-                    <small>
-                      {tr(
-                        mode === "trend"
-                          ? yearLabel(Math.max(0, t - 29)) + "–"
-                          : "",
-                      )}
-                      {yearLabel(t)}
-                    </small>
-                  )}
-                  {locked && (
-                    <small>
-                      · {x.unlock} {tr(x.unlock === 1 ? "analyst" : "analysts")}
-                    </small>
-                  )}
-                </button>
-              );
-            })}
+            {extras.map((x) => (
+              <button
+                key={x.id}
+                onClick={() => {
+                  if (
+                    mode === "trend" &&
+                    (x.id === "tracks" || x.id === "hazards")
+                  )
+                    setTrendHazards({
+                      ...trendHazards,
+                      [x.id]: !trendHazards[x.id],
+                    });
+                  else setExtra({ ...extra, [x.id]: !extra[x.id] });
+                }}
+                role="checkbox"
+                aria-checked={look.extra[x.id]}
+              >
+                <i>{look.extra[x.id] && <Check size={14} />}</i>
+                {tr(x.label)}
+                {(x.id === "tracks" || x.id === "hazards") && (
+                  <small>
+                    {tr(
+                      mode === "trend"
+                        ? yearLabel(Math.max(0, t - 29)) + "–"
+                        : "",
+                    )}
+                    {yearLabel(t)}
+                  </small>
+                )}
+              </button>
+            ))}
           </div>
         )}
       </div>

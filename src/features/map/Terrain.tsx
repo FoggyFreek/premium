@@ -139,14 +139,12 @@ export type Camera = {
 export function Terrain({
   rep,
   look,
-  stamp,
   camera,
   disasters,
   phone,
 }: {
   rep: Republic;
   look: Look;
-  stamp: number;
   camera: { current: Camera };
   disasters: { current: HTMLCanvasElement | null };
   phone?: boolean;
@@ -182,7 +180,7 @@ export function Terrain({
     settleAt = useRef(0);
   useLayoutEffect(() => {
     drawn.current = 0;
-  }, [rep, look, stamp, phone]);
+  }, [rep, look, phone]);
   // Keep the data rings separate at phone overview scale. Animation and
   // cached ink must use the same radius while a pinch settles.
   const inkScale = (s: number) => (phone ? Math.max(s, 0.9) : s);

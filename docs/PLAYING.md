@@ -68,7 +68,7 @@ Storm paths narrow as landfall approaches. Storms can miss the country and river
 | Highfold | Product & ICT starts at skill 5 and delivers 35% more developer-weeks |
 | Saltmere | Analysts start at skill 5, studies take 35% less time and general overhead falls by 30% |
 
-One analyst unlocks fraud statistics, competitor share and comparisons of recent three-year averages. Effective skill 3 adds correlations in annual changes. Skill 4 adds possible explanations and persistent risk alerts. With skill 4, **Early-warning models** and enough observations, analysts can forecast a year ahead using published figures. The **Fraud signals** overlay requires three analysts.
+One analyst unlocks fraud statistics and comparisons of recent three-year averages. Effective skill 3 adds correlations in annual changes. Skill 4 adds possible explanations and persistent risk alerts. With skill 4, **Early-warning models** and enough observations, analysts can forecast a year ahead using published figures.
 
 Try Sandbox seed **3698163126**. Inspect the cycling boom and theft figures, then compare provinces before offering bike cover. Once you have policies, choose **Inspect portfolio exposure** on a risk series. This shows today's policies even when viewing a past year. Follow **Claims** to the filtered Data room or a product name to its pricing. [Three contrasting seeds and the history study](research/ERAS.md) include opening-year spoilers.
 

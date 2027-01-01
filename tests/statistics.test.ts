@@ -23,6 +23,7 @@ import {
 import { perils, perilShares } from "../src/engine/risk";
 import {
   stats,
+  extras,
   total,
   value,
   trendOf,
@@ -40,6 +41,14 @@ import { PolicyMix } from "../src/features/map/PolicyMix";
 import { Reading } from "../src/features/map/Reading";
 import { setLanguage } from "../src/lib/i18n";
 import { createChartWindow } from "./chartWindow";
+
+test("fraud is a one-analyst statistic and overlays are independent of staffing", () => {
+  assert.equal(stats.find(({ id }) => id === "fraud")?.unlock, 1);
+  assert.deepEqual(
+    extras.map(({ id }) => id),
+    ["plains", "tracks", "hazards", "book"],
+  );
+});
 
 test("animated strokes stay inside the risk outline while zooming", () => {
   for (const site of republic(42).sites) {
@@ -63,8 +72,6 @@ test("all views match the selected year's population scale at every zoom", () =>
     site = rep.sites[0];
   const extra: Look["extra"] = {
     book: false,
-    rivals: false,
-    fraudsters: false,
     plains: false,
     tracks: false,
     hazards: false,
@@ -122,8 +129,6 @@ test("province selection outlines its map boundary instead of circling the capit
     selected: 0,
     extra: {
       book: false,
-      rivals: false,
-      fraudsters: false,
       plains: false,
       tracks: false,
       hazards: false,

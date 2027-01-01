@@ -1,4 +1,3 @@
-import { PartnerLogo, rivals } from "../../components/Carrier";
 import { usePhone } from "../../components/usePhone";
 import { useEffect, useState } from "react";
 import { ChartNoAxesColumnIncreasing, ChevronDown, Info } from "lucide-react";
@@ -199,22 +198,6 @@ export function Legend({
               <span>
                 <b className="swatch wave" /> {tr("Theft wave")}
               </span>
-            </div>
-          )}
-          {(look.extra.rivals || look.extra.fraudsters) && (
-            <div className="hazardKey">
-              {look.extra.rivals &&
-                rivals.map(({ name }) => (
-                  <span key={name}>
-                    <PartnerLogo name={name} size={18} />
-                    {tr(name)}
-                  </span>
-                ))}
-              {look.extra.fraudsters && (
-                <span>
-                  <b className="swatch fraud" /> {tr("Fraud")}
-                </span>
-              )}
             </div>
           )}
         </>
