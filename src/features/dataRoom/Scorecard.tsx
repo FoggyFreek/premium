@@ -49,22 +49,24 @@ export function Scorecard({
           {isTotal ? (
             <b>{tr(r.label)}</b>
           ) : (
-            <button
-              type="button"
-              onClick={() =>
-                pick(
-                  r.partner >= 0 ? world.partners[r.partner].line : r.scope,
-                  r.partner,
-                )
-              }
-            >
+            <button type="button" onClick={() => pick(r.scope, r.partner)}>
               {r.partner >= 0 && (
                 <PartnerLogo name={world.partners[r.partner].name} size={18} />
               )}
               {r.partner < 0 && (
                 <i className="swatch" style={{ background: slots[r.scope] }} />
               )}
-              {tr(r.label)}
+              {r.partner >= 0
+                ? tr(
+                    "{0} — {1}",
+                    world.partners[r.partner].name,
+                    tr(
+                      world.partners[r.partner].rival
+                        ? world.lines[r.scope]
+                        : world.partners[r.partner].product,
+                    ),
+                  )
+                : tr(r.label)}
               <ChevronRight size={13} />
             </button>
           )}

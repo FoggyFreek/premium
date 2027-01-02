@@ -52,6 +52,7 @@ export function labelPositions(labels: Label[], scale: number) {
 // Read layout only when text, fonts or breakpoints change. During a wheel
 // gesture Pixi can place the labels using just the cached dimensions.
 export function watchLabels(markers: HTMLElement, sites: Site[]) {
+  const comparing = markers.hasAttribute("data-comparison");
   const nodes = Array.from(
     markers.querySelectorAll<HTMLElement>(".site > span"),
   );
@@ -78,7 +79,7 @@ export function watchLabels(markers: HTMLElement, sites: Site[]) {
         width: node.offsetWidth,
         height: node.offsetHeight,
         gap: node.offsetTop - pin.offsetHeight / 2,
-        bar: !!pin.previousElementSibling,
+        bar: !!pin.previousElementSibling || (comparing && kind !== "village"),
       };
     });
     place(scale);

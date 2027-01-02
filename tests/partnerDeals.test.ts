@@ -350,9 +350,9 @@ test("unavailable services and invalid packages cannot spend a bid or change ter
     services: { accept: true, claims: true },
   });
   assert.equal(o.deal.bids.length, 0);
-  const carrier = company();
-  carrier.offers[4].arrives = 2;
-  tick(carrier);
+  const carrier = company(50, 1034485199);
+  advance(carrier, 360);
+  assert.ok(carrier.offers[4].sale);
   act(carrier, { kind: "counterPartner", id: 4, cuts: { distribution: 1 } });
   assert.equal(carrier.offers[4].deal.bids.length, 0);
   act(carrier, { kind: "counterPartner", id: 4, cuts: { claims: 2 } });

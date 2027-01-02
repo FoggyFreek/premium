@@ -219,7 +219,8 @@ test("solvency revocation freezes the partial ledger exactly once and persists t
 test("a full campaign uses the closed ledger, and failures include the following partial period", () => {
   const g = ranked(3, "closed");
   while (!g.ending) {
-    bot(g, "balanced", { holdPrice: true });
+    // Highfold keeps this fixture solvent through the final close.
+    bot(g, "balanced", { city: 2, holdPrice: true });
     tick(g);
   }
   assert.equal(g.day, 1095);

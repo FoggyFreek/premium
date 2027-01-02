@@ -1,13 +1,13 @@
 import { trackLapse } from "./analytics";
-import { rivalSavings } from "./awareness";
+import { rivalOptions } from "./rivals";
 import { misleadingSale } from "./conduct";
-import { clamp, random, stream, world } from "./core";
-import { effectiveBase, marketBase, quote } from "./formulas";
+import { random, stream, world } from "./core";
+import { historySeed } from "./eras";
+import { quote } from "./formulas";
 import type { Game, Person } from "./model";
 import { marketAccess } from "./offices";
 import { partnerTurn } from "./partners";
 import { adjustBook, removeBookSlot, underwrite } from "./policies";
-import { news } from "./posting";
 import { shoppingChance } from "./prevention";
 import { recordReview } from "./renewalReviews";
 import { excluded } from "./risk";
@@ -19,53 +19,23 @@ import {
   newBusinessSize,
   type Request,
 } from "./underwriting";
+export { repriceRivals } from "./rivalReview";
 
-export function repriceRivals(g: Game) {
-  const { p } = g;
-  if (g.day % Math.round(p.reprice) !== 0) return;
-  stream(g, 6);
-  const savings = rivalSavings(g);
-  let war = -1,
-    strongest = 0.5;
-  g.rivals.forEach((prices, j) => {
-    const aggression = j ? p.harbour : p.veritas;
-    let loss = 0;
-    for (let l = 0; l < prices.length; l++) {
-      const base = marketBase(p, g.seed, l, g.period, g.day),
-        product = g.products[l],
-        tariff = product ? effectiveBase(product, g.seed) : base,
-        // A small carrier cannot pull the whole market up by raising its
-        // asking price. A 5% market share restores the full rival response.
-        // Rivals answer lower rates once they lose enough customers to them.
-        influence =
-          tariff > base
-            ? clamp(g.policies / (0.05 * p.population))
-            : clamp(
-                g.lines[l].active / ((p.priceWar ?? 0) * p.population || 1),
-              ),
-        target = influence === 1 ? tariff : base + (tariff - base) * influence;
-      // Report the hardest-fought product once rivals follow at least halfway.
-      if (tariff < base * 0.97 && influence >= strongest) {
-        war = l;
-        strongest = influence;
-      }
-      const saved = savings?.[j][l] ?? 0;
-      const rate =
-        g.rivalRatios[j] > p.raise
-          ? prices[l] * 1.04
-          : (base * (1 - aggression) + target * aggression) * (1 - saved / 2);
-      prices[l] = clamp(
-        rate * (0.99 + 0.02 * random(g)),
-        base * 0.8,
-        base * 1.25,
-      );
-      loss += (0.96 * base * (1 - saved)) / prices[l];
-    }
-    g.rivalRatios[j] = loss / prices.length;
-  });
-  news(g, "Veritas and Harbour Mutual publish new rates");
-  if (war >= 0)
-    news(g, "Price war · Rivals answer your low rates for " + world.lines[war]);
+// Most customers keep an eligible incumbent within their switching tolerance.
+// The annual decision is independent of the player's reach and random streams.
+function fallback(
+  g: Game,
+  a: Person,
+  tolerance: number,
+  options: ReturnType<typeof rivalOptions>,
+) {
+  const { competitor, incumbent, best } = options;
+  if (!incumbent || incumbent > best * tolerance || competitor === a.owner)
+    return competitor;
+  const year = Math.floor(Math.max(0, g.day - 1) / 365);
+  return historySeed(g.seed, "rival-lab/reshop/" + year, a.id) / 2 ** 32 < 0.12
+    ? competitor
+    : a.owner;
 }
 
 // Each household revisits its main line on the anniversary of its first quote.
@@ -84,10 +54,8 @@ function renew(g: Game, a: Person) {
   if (a.owner < 0 && shoppingRoll > shoppingChance(g, a)) return;
   const campaignShopper = shoppingRoll > p.populationGrowth;
   const market = competition(g, l);
-  const { competitor, rival, tolerance } = market;
-  if (a.owner > 0 && rival * tolerance < g.rivals[a.owner - 1][l])
-    a.owner = competitor;
   if (!x || g.suspended > g.day || excluded(x, a)) {
+    const options = rivalOptions(g, a);
     if (ours) {
       recordReview(
         g,
@@ -97,19 +65,24 @@ function renew(g: Game, a: Person) {
       );
       trackLapse(g, a, a.count, via);
       adjustBook(g, a, -1);
-      a.owner = competitor;
+      a.owner = options.competitor;
       a.years = 0;
       a.count = 0;
-    } else if (a.owner < 0) a.owner = competitor;
+    } else a.owner = fallback(g, a, market.tolerance, options);
     return;
   }
   // A broken intake cannot quote: new customers go elsewhere, renewals still run.
   if (!ours && intakeDown(g)) {
-    a.owner = competitor;
+    a.owner = fallback(g, a, market.tolerance, rivalOptions(g, a));
     return;
   }
   const condition = ours && g.contracts[a.id]?.screening?.condition;
-  const { adjust, probability, terms, review } = buyer(g, a, x, market);
+  const { adjust, probability, terms, review, options } = buyer(
+    g,
+    a,
+    x,
+    market,
+  );
   // Thin new direct quotes using the same acceptance draw. Partners already
   // had their turn and expiring customers always get their renewal quote.
   const chance =
@@ -125,7 +98,11 @@ function renew(g: Game, a: Person) {
       day: g.day,
       // New distribution changes prospect volume, never the number of
       // existing direct customers renewing on a single anniversary.
-      count: !ours ? newBusinessSize(g, l) : via >= 0 ? batchSize(p) : a.count,
+      count: !ours
+        ? newBusinessSize(g, l)
+        : via >= 0 && !world.partners[via].rival
+          ? batchSize(p)
+          : a.count,
       premium: quote(p, terms, a) * adjust,
       terms: terms.modules ? structuredClone(terms) : { ...terms },
       claims: a.prior + a.history,
@@ -149,7 +126,7 @@ function renew(g: Game, a: Person) {
     );
   if (!issued) {
     if (ours) trackLapse(g, a, a.count, via);
-    a.owner = competitor;
+    a.owner = fallback(g, a, market.tolerance, options);
     a.years = 0;
     a.count = 0;
   }

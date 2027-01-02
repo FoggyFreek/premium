@@ -25,7 +25,7 @@ import { getLanguage, translator, type Language } from "../../lib/i18n";
 import { minutesPerYear, speed } from "../../stores/game";
 import { activityOrder } from "./mapLayout";
 import { advanceBlips, mergeDrop, type ProvinceBlip } from "./provinceBlips";
-import { PolicyMix } from "./PolicyMix";
+import { PolicyFilter, PolicyMix } from "./PolicyMix";
 
 const tr = translator("map");
 const labels = {
@@ -196,20 +196,7 @@ export function ProvinceActivity({
       </button>
     );
   });
-  const filter = (
-    <select
-      aria-label={tr("Policy product")}
-      value={line}
-      onChange={(e) => setLine(Number(e.target.value))}
-    >
-      <option value={-1}>{tr("All products")}</option>
-      {world.lines.map((name, index) => (
-        <option key={index} value={index}>
-          {tr(name)}
-        </option>
-      ))}
-    </select>
-  );
+  const filter = <PolicyFilter line={line} setLine={setLine} />;
   const breakdown = (
     <div className="activityBreakdown">
       {activityKinds.map((kind) => (

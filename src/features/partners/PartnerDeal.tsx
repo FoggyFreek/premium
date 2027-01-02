@@ -123,7 +123,9 @@ export function PartnerDeal({
               ? "The distribution fee reflects last year’s loss ratio. Estimated annual savings use last year’s earned premium."
               : !o.estimate
                 ? "You can bid without an analyst. The seller’s figures are unverified."
-                : "The forecast gap compares your analyst’s estimate with the seller’s reported loss ratio.",
+                : o.sale
+                  ? "Compare the analyst’s estimate for these policies with the seller’s regional forecast."
+                  : "The forecast gap compares your analyst’s estimate with the seller’s reported loss ratio.",
           )}
         </Help>
         <strong>{tr("Decide by {0}", date(until))}</strong>
@@ -164,7 +166,9 @@ export function PartnerDeal({
         <>
           <Summary
             items={{
-              "Reported loss ratio": pct(reportedLoss(o) * 100),
+              [o.sale ? "Regional loss forecast" : "Reported loss ratio"]: pct(
+                reportedLoss(o) * 100,
+              ),
               "Analyst forecast": o.estimate
                 ? pct(o.estimate * 100)
                 : o.analysis

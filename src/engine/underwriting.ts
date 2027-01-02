@@ -13,6 +13,7 @@ import { expectedLoss, protectionShare, selectTerms } from "./coverage";
 import { documentCost, intakeCost, serviceCost } from "./processing";
 import { customerEffect, shoppingChance } from "./prevention";
 import { customerReason } from "./renewalReviews";
+import { rivalOptions } from "./rivals";
 import { caseModifier } from "./interviewImpact";
 import { awarenessForecast } from "./awareness";
 import { catalogueSize, specialist } from "./growth";
@@ -83,13 +84,17 @@ const focusedReach = [7, 42, 49, 42, 56, 11, 13, 32];
 // balance the variety of customers against the team's attention per line.
 // Each active distributor takes half a line's share of that attention.
 function researchFocus(g: Game, size: number) {
-  if (size <= 2 || size >= world.lines.length || !g.teams[3].count || !g.insights)
+  if (
+    size <= 2 ||
+    size >= world.lines.length ||
+    !g.teams[3].count ||
+    !g.insights
+  )
     return 0;
   const strength = 0.4 + 0.2 * Math.min(3, g.insights);
   const breadth = Math.min(size, world.lines.length - size);
   let partners = 0;
-  for (let i = 0; i < g.offers.length; i++)
-    if (activePartner(g, i)) partners++;
+  for (let i = 0; i < g.offers.length; i++) if (activePartner(g, i)) partners++;
   return (strength * breadth) / (4 + partners / 2);
 }
 
@@ -215,11 +220,7 @@ const buying = [
 export function competition(g: Game, line: number) {
   const v = g.rivals[0][line],
     h = g.rivals[1][line];
-  const competitor = v * 0.99 < h ? 1 : 2;
-  const rival = g.rivals[competitor - 1][line];
   return {
-    competitor,
-    rival,
     average: (v + h) / 2,
     sensitivity: economicYear(g.seed, g.period).sensitivity,
     tolerance: 1 + g.p.switch * buying[line].switch,
@@ -273,9 +274,15 @@ export function buyer(
   const loyalty =
     value * (p.retention + Math.min(p.loyaltyCap, p.loyalty * a.years));
   const renewal = ours ? caseModifier(g, "renewal", l) : 0;
-  const current = a.owner > 0 ? g.rivals[a.owner - 1][l] : 0;
+  const options = rivalOptions(g, a);
+  const current = options.incumbent;
   const incumbent =
-    market.rival * market.tolerance < current ? market.rival : current;
+    options.best * market.tolerance < current ? options.best : current;
+  // Fewer alternatives help only if we still offer suitable terms. Keep
+  // willingness tied to the published index even when no rival quotes.
+  const appeal = ours
+    ? 1
+    : 1 + 0.1 * options.closed + (x.proof ? 0 : 0.06 * options.proof);
   const factor = householdFactor(x, a) * adjust;
   // Keep the baseline take-up of an established insurer.
   const propensity = buying[l].propensity + 0.07;
@@ -285,7 +292,7 @@ export function buyer(
   function probability(price: number, renewalChange = 0) {
     const offered = (price + extras) * factor;
     // Apply the price penalty to the final probability so loyalty and service
-    // can't keep an uncompetitive quote alive. Both rivals quote the same risk.
+    // can't keep an uncompetitive quote alive.
     const { perceived, willing } = comparePrice(
       p,
       offered,
@@ -298,7 +305,7 @@ export function buyer(
       a.sensitivity * buying[l].elasticity * market.sensitivity,
     );
     const base =
-      baseDemand(p, relative, 1, value, propensity) + bonus;
+      (baseDemand(p, relative, 1, value, propensity) + bonus) * appeal;
     if (ours)
       return (
         willing *
@@ -306,7 +313,7 @@ export function buyer(
           clamp(
             base * selection +
               loyalty -
-              (perceived > market.rival * market.tolerance ? p.renewalLoss : 0),
+              (perceived > options.best * market.tolerance ? p.renewalLoss : 0),
           ) +
             renewal +
             renewalChange,
@@ -332,6 +339,7 @@ export function buyer(
   const reputation = clamp((rep - 50) / 50, -1, 1);
   const renewalTrust = ours ? 0.06 * reputation : 0;
   return {
+    options,
     adjust,
     terms: x,
     review(roll: number, chance: number) {
@@ -344,7 +352,7 @@ export function buyer(
       );
       if (!willing) return "expensive";
       const penalty =
-        perceived > market.rival * market.tolerance ? p.renewalLoss : 0;
+        perceived > options.best * market.tolerance ? p.renewalLoss : 0;
       return customerReason(
         roll,
         chance,
@@ -402,20 +410,37 @@ export function renewalPreview(g: Game, line: number, changes: number[]) {
 // Quote the next 90 days of anniversaries at today's rates. Change one
 // factor at a time so the differences add up without double counting.
 export function salesOutlook(g: Game) {
-  const forecast = { policies: 0, reputation: 0, service: 0, measures: 0, claimRep: 0 };
-  const withoutClaims = clamp(g.rep - g.impact.current.claimRep, g.p.reputationMin, g.p.reputationMax);
+  const forecast = {
+    policies: 0,
+    reputation: 0,
+    service: 0,
+    measures: 0,
+    claimRep: 0,
+  };
+  const withoutClaims = clamp(
+    g.rep - g.impact.current.claimRep,
+    g.p.reputationMin,
+    g.p.reputationMax,
+  );
   const markets = g.products.map((_, l) => competition(g, l));
-  const plain = g.products.map(x => x && { ...x, measures: [] });
+  const plain = g.products.map((x) => x && { ...x, measures: [] });
   const start = Math.max(1, g.day);
   for (let d = start; d < start + 90; d++) {
     if (g.suspended > d) continue;
     for (let i = (d - 1) % 365; i < g.agents.length; i += 365) {
-      const a = g.agents[i], l = a.line, x = g.products[l];
-      if (!x || !a.owns[l] || screen(a, g.rules, a.owner === 0).mode === 2) continue;
-      const reach = (a.count || newBusinessSize(g, l)) * directReach(g, a) * shoppingChance(g, a);
+      const a = g.agents[i],
+        l = a.line,
+        x = g.products[l];
+      if (!x || !a.owns[l] || screen(a, g.rules, a.owner === 0).mode === 2)
+        continue;
+      const reach =
+        (a.count || newBusinessSize(g, l)) *
+        directReach(g, a) *
+        shoppingChance(g, a);
       if (!reach) continue;
       const take = (product: Product, rep: number, service: number) =>
-        reach * buyer(g, a, product, markets[l], rep, service).probability(x.base);
+        reach *
+        buyer(g, a, product, markets[l], rep, service).probability(x.base);
       const baseline = take(plain[l]!, 50, 0);
       if (excluded(x, a)) {
         forecast.measures -= baseline;
@@ -433,7 +458,12 @@ export function salesOutlook(g: Game) {
   }
   return forecast;
 }
-export function opportunity(g: Game, line: number, x: Product, newInArea?: number) {
+export function opportunity(
+  g: Game,
+  line: number,
+  x: Product,
+  newInArea?: number,
+) {
   const ads = awarenessForecast(g, line);
   const p = g.p,
     regions = world.cities.map(() => 0),
@@ -476,10 +506,7 @@ export function opportunity(g: Game, line: number, x: Product, newInArea?: numbe
     const count = (a.count || newSize) * directReach(g, a);
     regions[a.area] += count;
     eligible += count;
-    if (
-      screen(a, g.rules, !!a.count).mode === 2 ||
-      excluded(x, a)
-    ) {
+    if (screen(a, g.rules, !!a.count).mode === 2 || excluded(x, a)) {
       blocked += count;
       continue;
     }
@@ -568,7 +595,9 @@ export function opportunity(g: Game, line: number, x: Product, newInArea?: numbe
     premium += billed;
     if (!a.count)
       directCosts +=
-        take * (documents + (screening?.condition ? staffCheckFee : collectionFee(a, 1)));
+        take *
+        (documents +
+          (screening?.condition ? staffCheckFee : collectionFee(a, 1)));
     directCosts +=
       billed * unpaidRate(screening) +
       (a.channel ? billed * p.commission * brokerCostFactor(g) : 0) +

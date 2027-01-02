@@ -104,14 +104,8 @@ export function segmentOf(seed: number, id: number, line: number) {
 }
 
 // Company-wide discoveries are never contract terms or partner requirements.
-export const REGIONAL_PRICING = "regional-pricing";
 export const LOCAL_PRICING = "local-pricing";
 export const pricingMeasures: Measure[] = [
-  {
-    id: REGIONAL_PRICING,
-    name: "Regional prices",
-    info: "Set a different premium for each province. Changes apply to new quotes and renewals. A follow-up study unlocks separate city and outskirts prices.",
-  },
   {
     id: LOCAL_PRICING,
     name: "City and outskirts prices",

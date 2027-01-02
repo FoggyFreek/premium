@@ -588,7 +588,7 @@ test("editor products offer a fraud interview after a coverage review and replay
 
 test("actual filings replay questions, review date and result across saves", () => {
   // The number of earlier filings determines the first interview on this seed.
-  const g = create(66),
+  const g = create(77),
     logs: Playtest["logs"] = [];
   function play(action: Action) {
     logs.push({ day: g.day, kind: "decision", action });

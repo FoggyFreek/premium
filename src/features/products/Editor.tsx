@@ -1,7 +1,7 @@
 import { Metrics } from "../../components/Metrics";
 import { availableProducts } from "../../engine/productLicences";
 import { usePhone } from "../../components/usePhone";
-import { RivalRates } from "./RivalRates";
+import { RivalRates, RivalTerms } from "./RivalRates";
 import { MarketCycle } from "./MarketCycle";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -45,11 +45,7 @@ import { operatingBudget } from "../../engine/review";
 import { costPressure, economicYear } from "../../engine/economy";
 import { Inflation } from "../../components/Inflation";
 import { opportunity } from "../../engine/underwriting";
-import {
-  lineMeasures,
-  LOCAL_PRICING,
-  REGIONAL_PRICING,
-} from "../../engine/risk";
+import { lineMeasures, LOCAL_PRICING } from "../../engine/risk";
 import {
   moduleLimitRange,
   modulePriceMax,
@@ -229,10 +225,9 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
     typeof repricingSchedule
   > | null>(null);
   const review = useRef<HTMLDivElement>(null);
-  const regional = g.unlocked.includes(REGIONAL_PRICING);
   const split = g.unlocked.includes(LOCAL_PRICING);
   const lead =
-    regional && productFocus.line === line && productFocus.area !== undefined
+    productFocus.line === line && productFocus.area !== undefined
       ? regionalAdvice(g).find(
           (a) => a.line === line && a.area === productFocus.area,
         )
@@ -278,7 +273,9 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
   );
   prices.add(draftTerms.base);
   prices.add(baseline.base);
-  for (const rates of g.rivals) {
+  for (const [j, rates] of g.rivals.entries()) {
+    if (g.rivalMarket.sole[line] && g.rivalMarket.sole[line] !== j + 1)
+      continue;
     prices.add(rates[line] * 0.95);
     prices.add(rates[line] * 1.05);
   }
@@ -508,6 +505,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                 "pct",
               )}
             </div>
+            <RivalTerms game={g} line={line} draft={x} />
             <NationalMarket line={line} forecast={forecast} />
           </>
         )}
@@ -563,7 +561,7 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                 set={(base) => update({ base })}
                 unit="€"
                 info={tr(
-                  "New products start at the average of both rivals’ prices, rounded to the nearest euro within the slider range. Optional modules, region and household details affect the final premium. Claim-free customers automatically receive a {0} discount.",
+                  "New products start at the market average, rounded to the nearest euro within the slider range. If only one rival quotes, the benchmark replaces the missing rate. Modules, region and household details affect the final premium. Claim-free customers receive a {0} discount.",
                   pct(g.p.noClaim * 100),
                 )}
               />
@@ -847,30 +845,22 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                 <MapPin size={17} /> {tr("Regional prices")}
                 <Help label={tr("Regional prices")}>
                   {tr(
-                    !regional
-                      ? "In the Data room, split claims by province and study a difference in Scan. One finding unlocks regional prices for all products."
-                      : !split
-                        ? "Adjust each province in five-point steps. Open the provincial study in Studies to research separate city and outskirts prices."
-                        : "City covers the provincial capital. Outskirts covers all towns and villages. The regional slider moves both rates in five-point steps, up to each limit.",
+                    !split
+                      ? "Adjust each province in five-point steps. To set separate city and outskirts prices, compare provinces in the Data room under Scan."
+                      : "City covers the provincial capital. Outskirts covers all towns and villages. The regional slider moves both rates in five-point steps, up to each limit.",
                   )}
                 </Help>
               </h3>
-              {regional ? (
-                <button
-                  className="sliderReset"
-                  aria-label={tr("Reset regional prices")}
-                  title={tr("Reset regional prices")}
-                  onClick={() =>
-                    update({ regions: undefined, localPrices: undefined })
-                  }
-                >
-                  <RotateCcw size={13} />
-                </button>
-              ) : (
-                <button className="link" onClick={() => reviewClaims(line, -1)}>
-                  <LockKeyhole size={13} /> {tr("Data room ↗")}
-                </button>
-              )}
+              <button
+                className="sliderReset"
+                aria-label={tr("Reset regional prices")}
+                title={tr("Reset regional prices")}
+                onClick={() =>
+                  update({ regions: undefined, localPrices: undefined })
+                }
+              >
+                <RotateCcw size={13} />
+              </button>
             </div>
             <Metrics
               items={[
@@ -917,17 +907,15 @@ export function Editor({ line, visible }: { line: number; visible: boolean }) {
                 </button>
               </div>
             )}
-            {regional && (
-              <RegionalSliders
-                split={split}
-                product={draftTerms}
-                update={update}
-              />
-            )}
-            {regional && !split && (
-              <p>
+            <RegionalSliders
+              split={split}
+              product={draftTerms}
+              update={update}
+            />
+            {!split && (
+              <button className="link" onClick={() => reviewClaims(line, -1)}>
                 <LockKeyhole size={13} /> {tr("City and outskirts prices")}
-              </p>
+              </button>
             )}
           </section>
           <section data-guide="measures">

@@ -71,10 +71,11 @@ function partners(
   retainClaims,
   stopReviews,
   priceReviews,
+  acquireRivals,
 ) {
   g.offers.forEach((o, id) => {
     const p = world.partners[id];
-    if (allowedLines && !allowedLines.includes(String(p.line))) {
+    if (allowedLines && !allowedLines.includes(String(o.line))) {
       if (o.state === "pending" && o.arrives <= g.day)
         doIt({ kind: "decline", id });
       return;
@@ -93,7 +94,27 @@ function partners(
       if (o.deal.renewal) doIt({ kind: "renewPartner", id });
     }
     if (o.state === "pending" && o.arrives <= g.day) {
-      if (p.migration) return doIt({ kind: "decline", id });
+      if (o.sale) {
+        if (!acquireRivals || !g.products[o.line])
+          return doIt({ kind: "decline", id });
+        if (!o.estimate && g.day + 14 < o.arrives + g.p.offerValid) {
+          if (!o.analysis) doIt({ kind: "analyse", id });
+          return;
+        }
+        const renewal = Math.min(1.22, g.products[o.line].base / o.base);
+        const margin =
+          0.87 -
+          o.commission -
+          o.estimate +
+          1.35 * (0.87 * renewal - o.estimate) +
+          0.065;
+        const buy =
+          o.estimate > 0 &&
+          margin >= o.price / o.premium &&
+          g.cash >= o.price + 1200000 &&
+          capital(g) - o.price >= required(g) + 0.22 * o.premium;
+        return doIt({ kind: buy ? "accept" : "decline", id });
+      }
       if (!o.estimate) {
         if (!o.analysis) doIt({ kind: "analyse", id });
         return;
@@ -110,7 +131,12 @@ function partners(
       if (o.state !== "pending") return;
       const buy = expectedCost() < 0.95;
       doIt(buy ? { kind: "accept", id, services } : { kind: "decline", id });
-    } else if (!stopReviews && o.state === "signed" && !o.analysis) {
+    } else if (
+      !p.migration &&
+      !stopReviews &&
+      o.state === "signed" &&
+      !o.analysis
+    ) {
       const last = o.reviews.at(-1);
       if (last && !last.decision) {
         if (
@@ -599,6 +625,7 @@ function play(job) {
         has("retainClaims"),
         job.stopReviews && g.day >= manageDay,
         job.priceReviews,
+        job.acquireRivals,
       );
     if (has("awareness") && g.day % 182 === 28) {
       // Alternate a broad invitation with workshops, resting each audience.
@@ -834,6 +861,7 @@ for (const challenge of challenges) {
         manageFrom: strategy.manageFrom,
         stopReviews: strategy.stopReviews,
         priceReviews: strategy.priceReviews,
+        acquireRivals: strategy.acquireRivals,
         outageHelp: strategy.outageHelp,
         portfolio: strategy.trading || limited ? "" : base.portfolio,
         name,

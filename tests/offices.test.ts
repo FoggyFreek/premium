@@ -160,7 +160,7 @@ test("incremental office forecast matches new direct quotes without changing par
 });
 
 test("parallel construction, upgrades and dated timeline entries survive both save formats and replay", () => {
-  const g = create(77, {
+  const g = create(78, {
     ...defaults,
     samples: 5000,
     reach: 15,

@@ -243,6 +243,25 @@
   font-size: 12px;
   color: var(--muted);
 }
+.rivalTerms {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  font-size: 12px;
+}
+.rivalTerms > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rivalTerms span:not(.amber) {
+  color: var(--muted);
+}
 .nationalMarket {
   grid-column: 1 / -1;
   display: grid;

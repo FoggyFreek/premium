@@ -1,4 +1,13 @@
 {
+  "You have first refusal. If you pass or the offer expires, {0} can bid.": "Je hebt het eerste kooprecht. Als je afziet van de koop of het aanbod verloopt, kan {0} bieden.",
+  "The seller keeps quoting. The remaining policies may return at a lower price.": "De verkoper blijft offertes uitbrengen. De resterende polissen kunnen later goedkoper terugkomen.",
+  "The seller keeps the remaining policies and continues quoting.": "De verkoper houdt de resterende polissen en blijft offertes uitbrengen.",
+  "{0} has stopped quoting here. Check your terms before customers renew.": "{0} brengt hier geen offertes meer uit. Controleer je voorwaarden voordat klanten verlengen.",
+  "Sale reason": "Reden voor verkoop",
+  "High premiums attracted a second insurer. Check demand at the new price.": "Hoge premies trokken een tweede verzekeraar aan. Bekijk de vraag bij de nieuwe premie.",
+  "A second insurer is challenging the market leader. Check your renewal prices.": "Een tweede verzekeraar daagt de marktleider uit. Controleer je verlengingspremies.",
+  "The smaller insurer is undercutting its rival. Check your margin before matching the discount.": "De kleinere verzekeraar duikt onder de premie van de concurrent. Controleer je marge voordat je de korting overneemt.",
+  "Launch price {0}": "Introductiepremie {0}",
   "Rumour mill": "Geruchtencircuit",
   "Unconfirmed": "Onbevestigd",
   "Readers say the cover {0} promised them is missing from their policies.": "Volgens lezers ontbreekt de dekking die {0} hun beloofde in hun polis.",
@@ -214,5 +223,16 @@
   "Earn {0} each time": "Ontvang telkens {0}",
   "{0}, {1} days left, {2} pending": "{0}, nog {1} dagen, {2} openstaand",
   "{0}, {1} day left, {2} pending": "{0}, nog {1} dag, {2} openstaand",
-  "day left": "dag over"
+  "day left": "dag over",
+  "No quotes through": "Geen offertes t/m",
+  "Nationwide": "Landelijk",
+  "Asking price": "Vraagprijs",
+  "Review product": "Product bekijken",
+  "Review rules": "Regels bekijken",
+  "Winning more customers at this discount could start a price war at the next review.": "Als je met deze korting meer klanten wint, kan bij de volgende premieronde een prijzenoorlog uitbreken.",
+  "Check how much margin you would give up to match this rate.": "Bekijk hoeveel marge je inlevert als je deze premie volgt.",
+  "Compare demand at the new rate before cutting your own.": "Vergelijk de vraag bij het nieuwe tarief voordat je zelf je premie verlaagt.",
+  "Test a higher premium while the competition is more expensive.": "Probeer een hogere premie nu de concurrent duurder is.",
+  "Customers with two or more claims need another insurer. Check your acceptance rules.": "Klanten met minstens twee claims zoeken een andere verzekeraar. Bekijk je acceptatieregels.",
+  "High-value customers can avoid paperwork if you offer cover without proof of purchase.": "Klanten met dure bezittingen besparen papierwerk als jij geen aankoopbewijs eist."
 }

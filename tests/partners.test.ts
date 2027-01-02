@@ -33,8 +33,8 @@ import { fileLoss } from "../src/engine/claims";
 import { deserializeGame, serializeGame } from "../src/stores/save";
 
 // Standard rates run near a 100% loss ratio: extra capital keeps multi-year tests alive.
-function company(products = true) {
-  const g = create(23, { ...defaults, cash: 3 * defaults.cash });
+function company(products = true, seed = 23) {
+  const g = create(seed, { ...defaults, cash: 3 * defaults.cash });
   g.offers[0].arrives = 1;
   act(g, { kind: "office", city: 0 });
   if (products)
@@ -51,32 +51,35 @@ const advance = (g: Game, day: number) => {
 const book = (g: Game, i: number) =>
   g.book.filter((id) => g.contracts[id].partner === i);
 
-test("the seed schedules all partners starting on days 14-28", () => {
+test("only distributors have a seeded tender calendar", () => {
   const schedule = (seed: number) => {
     const g = create(seed);
     const order = g.offers
-      .map((_, i) => i)
+      .flatMap((o, i) => (o.round ? [i] : []))
       .sort((a, b) => g.offers[a].arrives - g.offers[b].arrives);
-    const first = g.offers[order[0]].arrives;
-    assert.ok(first >= 14 && first <= 28);
-    let count = 0;
-    for (g.day = 1; g.day <= 5 * 365; g.day++) {
-      lapseOffers(g);
-      refreshOffers(g);
-      g.offers.forEach((o, id) => {
-        if (o.arrives !== g.day) return;
-        assert.equal(g.day, first + count * 120);
-        assert.equal(id, order[count % order.length]);
-        count++;
-      });
+    assert.deepEqual(order.slice().sort(), [0, 1, 2, 5]);
+    const days = order.map((i) => g.offers[i].arrives);
+    for (const day of days) assert.ok(day % 120 >= 14 && day % 120 <= 28);
+    assert.equal(new Set(days).size, 4);
+    for (const i of [3, 4]) {
+      assert.equal(g.offers[i].state, "lapsed");
+      assert.equal(g.offers[i].arrives, 0);
+      assert.ok(!g.agents.some((a) => a.agency === i + 1));
     }
-    assert.equal(count, 16);
-    return { first, order };
+    for (const id of order) {
+      const o = g.offers[id];
+      g.day = o.arrives + Math.round(g.p.offerValid);
+      lapseOffers(g);
+      g.day = o.arrives + g.p.offerDays * g.offers.length;
+      refreshOffers(g);
+      assert.equal(g.offers[id].arrives, g.day);
+    }
+    return { days, order };
   };
   const opening = schedule(25123);
   assert.deepEqual(opening, schedule(25123));
   assert.equal(opening.order[0], 0);
-  assert.notEqual(schedule(23).order[0], 0);
+  assert.notDeepEqual(schedule(23), opening);
 });
 
 test("saved companies and telemetry retain their original offer rules", () => {
@@ -110,6 +113,11 @@ test("each offer is a book of real households on the partner's product line", ()
   g.offers.forEach((o, i) => {
     const info = world.partners[i],
       members = g.agents.filter((a) => a.agency === i + 1);
+    if (info.rival) {
+      assert.equal(members.length, 0);
+      assert.equal(o.members, 0);
+      return;
+    }
     assert.equal(o.line, info.line);
     assert.equal(members.length, o.members);
     assert.equal(o.policies, o.count * o.members);
@@ -165,11 +173,12 @@ test("a delegated claim can settle during an in-house ransomware shutdown", () =
 });
 
 test("dictated terms override the player's choice", () => {
-  const g = company();
+  const g = company(true, 6);
   const study = 1,
     veritas = 3;
-  g.offers[study].arrives = g.offers[veritas].arrives;
-  advance(g, g.offers[veritas].arrives);
+  g.offers[study].arrives = 180;
+  advance(g, 180);
+  assert.ok(g.offers[veritas].sale);
   act(g, {
     kind: "accept",
     id: study,
@@ -196,22 +205,23 @@ test("dictated terms override the player's choice", () => {
 });
 
 test("bought carrier books move to your own product at renewal, or leave without one", () => {
-  const withCar = company(),
-    withoutCar = company(false);
-  for (const g of [withCar, withoutCar]) {
-    advance(g, g.offers[3].arrives);
-    act(g, { kind: "accept", id: 3 });
-    assert.ok(book(g, 3).length > 0);
-    advance(g, g.offers[3].arrives + 366);
+  for (const sell of [true, false]) {
+    const g = company(sell, 6);
+    advance(g, 180);
+    const o = g.offers[3],
+      ids = o.sale!.ids;
+    assert.ok(act(g, { kind: "accept", id: 3 }));
+    assert.deepEqual(book(g, 3), ids);
+    advance(g, o.arrives + 366);
     assert.equal(g.offers[3].deal.renewal, null);
     assert.equal(book(g, 3).length, 0);
+    const retained = ids.filter((id) => g.agents[id].owner === 0);
+    assert.equal(retained.length > 0, sell);
+    for (const id of retained) {
+      assert.equal(g.contracts[id].partner, undefined);
+      assert.equal(g.agents[id].count, o.count);
+    }
   }
-  const migrated = withCar.book.filter((id) => withCar.agents[id].line === 0);
-  assert.ok(migrated.length > 0);
-  assert.ok(
-    migrated.every((id) => withCar.contracts[id].partner === undefined),
-  );
-  assert.equal(withoutCar.lines[0].active, 0);
 });
 
 test("partners sell new policies, and ending the agreement takes the book away at renewal", () => {
@@ -292,6 +302,7 @@ test("annual loss experience is stable within a year and varies by partner, year
 
 test("paid reviews share analyst capacity, survive saves and only reprice future policies", () => {
   const g = company(false);
+  g.offers[1].arrives = 2;
   // Hold the market flat so that only the chosen plan moves the tariff.
   g.p.cycle = 0;
   advance(g, 1);

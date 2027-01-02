@@ -134,6 +134,7 @@ test("neither future economic data nor buyer reputation rewrite a seller's histo
   const other = create(23);
   assert.deepEqual(g.offers, other.offers);
   for (const [i, o] of g.offers.entries()) {
+    if (world.partners[i].rival) continue;
     const arrivalYear = 2025 + Math.floor((o.arrives - 1) / 365);
     assert.equal(o.history.at(-1)!.year, arrivalYear - 1);
     assert.equal(o.history.at(-1)!.policies, o.policies);
@@ -159,6 +160,7 @@ test("every world has its own version of each seller, and its track record shows
   let matching = 0,
     spread = 0;
   for (const [i, partner] of world.partners.entries()) {
+    if (partner.rival) continue;
     const books = worlds.map((offers) => offers[i]);
     // Bold prices never price a seller out of its own market.
     assert.ok(
@@ -166,7 +168,8 @@ test("every world has its own version of each seller, and its track record shows
       partner.name,
     );
     const losses = books.map((o) => o.loss).sort((a, b) => a - b);
-    spread += (losses[35] - losses[4]) / world.partners.length;
+    spread +=
+      (losses[35] - losses[4]) / world.partners.filter((p) => !p.rival).length;
     // Sellers with a worse record in recent years also hand over worse books.
     const record = books.map((o) => {
       const recent = o.history.slice(-3);
@@ -182,11 +185,11 @@ test("every world has its own version of each seller, and its track record shows
       matching++;
   }
   assert.ok(spread > 0.28, String(spread));
-  assert.equal(matching, world.partners.length);
+  assert.equal(matching, world.partners.filter((p) => !p.rival).length);
   // A good name is no guarantee: some worlds have a better seller than LexAid.
   assert.ok(
     worlds.filter((offers) =>
-      offers.slice(1).some((o) => o.loss < offers[0].loss),
+      offers.slice(1).some((o) => o.members > 0 && o.loss < offers[0].loss),
     ).length >= 4,
   );
 });

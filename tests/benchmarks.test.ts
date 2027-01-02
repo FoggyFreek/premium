@@ -15,7 +15,7 @@ test("ranked benchmarks pair each strategy on the correct challenge and seeds", 
   for (const benchmark of benchmarks) {
     const challenge = challenges.find((c) => c.years === benchmark.years)!;
     const runs = challenges.flatMap((c) => [...benchmarkRuns(benchmark, c, 2)]);
-    const count = challenge.years === 3 ? 28 : challenge.years === 7 ? 13 : 15;
+    const count = challenge.years === 3 ? 28 : challenge.years === 7 ? 14 : 16;
     assert.equal(runs.length, count * 2);
     const names = runs.slice(0, count).map((r) => r.strategy.name);
     assert.equal(new Set(names).size, count);
@@ -62,6 +62,7 @@ test("the longer benchmarks keep their pricing, licensing and treaty controls", 
     assert.equal(runs[0].strategy.name, "HQ only");
     assert.ok(runs.every((run) => run.strategy.pricing));
     assert.ok(runs.some((run) => run.strategy.cover === 100));
+    assert.equal(runs[count - 6].strategy.acquireRivals, true);
     assert.equal(runs[count - 5].strategy.openingPair, "02");
     const variants = runs.slice(-4).map((r) => r.strategy);
     assert.deepEqual(

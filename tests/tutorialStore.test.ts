@@ -154,6 +154,8 @@ test("lessons run on the browser clock and leave the player's company alone", as
       assert.ok(session.retry);
       assert.ok(save(719));
       assert.equal(session.step, 1);
+      assert.equal(tutorial.currentStep(session).target, ".rivalTerms");
+      tutorial.completeStep();
       assert.equal(store.screen, Screen.Country);
       tutorial.leaveTutorial();
     },
@@ -208,6 +210,8 @@ test("lessons run on the browser clock and leave the player's company alone", as
       assert.equal(store.screen, Screen.Products);
       for (const action of tutorial.currentStep(session).solve!(store.game))
         assert.ok(store.dispatch(action));
+      assert.equal(tutorial.currentStep(session).target, ".rivalTerms");
+      tutorial.completeStep();
       assert.equal(store.screen, Screen.Country);
       assert.equal(tutorial.currentStep(session).activity, "lapse");
       assert.equal(store.speed, 0);
@@ -322,7 +326,7 @@ test("lessons run on the browser clock and leave the player's company alone", as
   );
 
   await t.test(
-    "regional pricing requires reviewing the comparison and inspecting the unlocked measure",
+    "the province comparison unlocks city and outskirts prices in one study",
     async () => {
       const { render, fireEvent, cleanup } =
         await import("@testing-library/react");
@@ -342,7 +346,7 @@ test("lessons run on the browser clock and leave the player's company alone", as
         now += 100;
         advance();
       }
-      assert.deepEqual(store.game.unlocked, ["regional-pricing"]);
+      assert.deepEqual(store.game.unlocked, ["local-pricing"]);
       ui.rerender(createElement(DataRoom));
       fireEvent.click(ui.getByRole("tab", { name: /Studies/ }));
       assert.ok(
@@ -350,11 +354,7 @@ test("lessons run on the browser clock and leave the player's company alone", as
           /Claim frequency was .*% higher in Aurel than in Brennick/,
         ),
       );
-      assert.ok(
-        ui.getByRole("button", {
-          name: /Price cities and outskirts separately/,
-        }),
-      );
+      assert.ok(ui.getByText("City and outskirts prices"));
       const review = ui.getByRole("button", { name: "Review measures" });
       assert.ok(review.matches(tutorial.currentStep(session).click!));
       tutorial.completeStep();
@@ -363,11 +363,13 @@ test("lessons run on the browser clock and leave the player's company alone", as
       assert.ok(inspect.visit && inspect.requires);
       assert.equal(document.querySelector(inspect.requires), null);
       fireEvent.click(
-        ui.getByRole("button", { name: /All products.*Regional prices/ }),
+        ui.getByRole("button", {
+          name: /All products.*City and outskirts prices/,
+        }),
       );
       assert.match(
         document.querySelector(inspect.requires)!.textContent!,
-        /new quotes and renewals/,
+        /province slider moves both rates together/,
       );
       assert.equal(
         store.dispatch({ kind: "region", line: 6, area: 0, value: 1.2 }),

@@ -1,4 +1,11 @@
 {
+  "{0} offers first refusal on {1} policies in {2}": "{0} biedt als eerste de polissen voor {1} in {2} aan jou aan",
+  "{0} keeps its {1} policies in {2} after both buyers pass": "{0} houdt de polissen voor {1} in {2} nadat beide kopers afzien van de koop",
+  "{0} cuts the asking price for {1} policies in {2}": "{0} verlaagt de vraagprijs voor de polissen voor {1} in {2}",
+  "Your company buys {0} policies from {1} in {2}": "Je bedrijf koopt de polissen voor {0} van {1} in {2}",
+  "{0} enters {1} by buying from {2} in {3}": "{0} stapt in {1} door een overname van {2} in {3}",
+  "{0} buys {1} policies from {2} in {3}": "{0} koopt de polissen voor {1} van {2} in {3}",
+  "{0} suspends {1} quotes in {2}": "{0} stopt tijdelijk met offertes voor {1} in {2}",
   "Rumour mill — {0}": "Geruchtencircuit — {0}",
   "Full cover or just a sales pitch?": "Volledig gedekt of een verkooppraatje?",
   "Is the small print shrinking payouts?": "Lagere uitkering door de kleine lettertjes?",
@@ -49,6 +56,7 @@
   "{0} ends · Its effects may linger": "Einde van {0} · De gevolgen kunnen nog aanhouden",
   "Claims inflation vs launch · +{0}% on {1}, +{2}% elsewhere · Review pricing": "Schade-inflatie sinds introductie · +{0}% bij {1}, +{2}% elders · Controleer de tarieven",
   "{0} · A new portfolio offer is available": "{0} · Nieuw portefeuilleaanbod beschikbaar",
+  "{0} offers a portfolio for sale": "{0} biedt een portefeuille te koop aan",
   "Press · {0}": "Pers · {0}",
   "Extreme": "Extreem",
   "Severe": "Zwaar",
@@ -70,5 +78,15 @@
   "Caravan / camper and {0}": "Caravan / camper en {0}",
   "Home buildings and {0}": "Opstal en {0}",
   "Home contents and {0}": "Inboedel en {0}",
-  "Liability and {0}": "Aansprakelijkheid en {0}"
+  "Liability and {0}": "Aansprakelijkheid en {0}",
+  "{0} suspends quotes and puts the {1} up for sale": "{0} stopt tijdelijk met offertes en zet de {1} te koop",
+  "{0} starts matching discounts for {1}": "{0} gaat mee met kortingen voor {1}",
+  "{0} enters {1} after sustained high prices": "{0} biedt nu {1} aan na aanhoudend hoge premies",
+  "{0} launches {1} to challenge the market leader": "{0} daagt de marktleider uit met {1}",
+  "{0} cuts {1} prices to win back market share": "{0} verlaagt de premies voor {1} om marktaandeel terug te winnen",
+  "Price war as {0} targets {1}": "Prijzenoorlog bij {1} door {0}",
+  "{0} raises rates for {1}": "{0} verhoogt de premies voor {1}",
+  "{0} cuts rates for {1}": "{0} verlaagt de premies voor {1}",
+  "{0} turns away repeat claimants for {1}": "{0} weigert klanten met meerdere claims voor {1}",
+  "{0} requires proof of purchase for high-value {1} policies": "{0} eist een aankoopbewijs bij hoge verzekerde waarden voor {1}"
 }

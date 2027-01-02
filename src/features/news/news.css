@@ -373,6 +373,11 @@
   align-items: center;
   gap: 10px;
 }
+.brokerContact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
 .offerSignature em {
   display: block;
   margin-top: 2px;

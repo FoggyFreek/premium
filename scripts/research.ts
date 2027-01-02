@@ -18,23 +18,9 @@ import {
   period,
   test as signal,
 } from "../src/engine/analytics";
-import {
-  measureById,
-  measures,
-  REGIONAL_PRICING,
-  segments,
-} from "../src/engine/risk";
-import { pricingStudy } from "../src/engine/pricingResearch";
+import { measureById, measures, segments } from "../src/engine/risk";
 import { opportunity } from "../src/engine/underwriting";
 
-export function researchRegions(g: Game) {
-  if (g.unlocked.includes(REGIONAL_PRICING)) return true;
-  if (g.day && g.day % 90 === 0 && g.teams[3].count) {
-    const order = pricingStudy(g.months.slice(-12), blank());
-    if (order) act(g, order);
-  }
-  return false;
-}
 // A profitable product can still have a costly group in the claims data mart.
 // Review the last complete half-year, even if partner work delays the analyst.
 function studyBikeRisks(g: Game) {

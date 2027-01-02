@@ -34,6 +34,7 @@ export const extras = [
   { id: "tracks", label: "Storm tracks" },
   { id: "hazards", label: "Floods, fires & theft waves" },
   { id: "book", label: "Your policies" },
+  { id: "rivals", label: "Competitors’ policies" },
 ] as const;
 export type Extra = (typeof extras)[number]["id"];
 export const statLabel = (s: Stat) => (s === "population" ? "Population" : familyInfo[s].label);

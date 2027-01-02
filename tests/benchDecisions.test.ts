@@ -40,8 +40,10 @@ test("each licence compares fresh market drafts and only the forecast shown to t
   const options = launchOutlook(g, 0.85);
   assert.equal(serializeGame(g), before);
   assert.equal(options.length, world.lines.length);
-  const [bike, buildings] = options;
+  const [bike, liability, buildings] = options;
   assert.equal(bike.line, 2);
+  assert.equal(liability.line, 7);
+  assert.equal(g.rivalMarket.sole[liability.line], 1);
   assert.equal(buildings.line, 5);
   assert.equal(bike.base, Math.round(market(g, bike.line)));
   assert.equal(bike.change, 6);
@@ -210,7 +212,14 @@ test("research and campaign previews use reported losses, available funds and sl
   const saved = serializeGame(g);
   const actions: Action[] = [];
   reviewPrices(g, (a) => actions.push(a));
-  assert.ok(actions.some((a) => a.kind === "product"));
+  assert.ok(
+    actions.some(
+      (a) => a.kind === "product" && a.value?.regions?.some((v) => v !== 1),
+    ),
+  );
+  assert.ok(
+    actions.every((a) => a.kind !== "product" || !a.value?.localPrices),
+  );
   const plan = targetedPlan(g);
   assert.ok(plan);
   const q = quotePlan(g, plan);

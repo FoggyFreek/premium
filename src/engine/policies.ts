@@ -13,6 +13,7 @@ import { collectionFee } from "./formulas";
 import { issueContract } from "./insuredValue";
 import type { Game, Person, Product } from "./model";
 import { moduleBook } from "./moduleBook";
+import { rivalOptions } from "./rivals";
 import { policyYear } from "./performance";
 import { complain, cost, reput } from "./posting";
 import { documentCost } from "./processing";
@@ -233,7 +234,7 @@ export function retireProduct(g: Game, line: number) {
       if (x.line !== line || g.contracts[i]?.partner !== undefined) return true;
       trackLapse(g, x, x.count);
       adjustBook(g, x, -1, g.day);
-      x.owner = 1;
+      x.owner = rivalOptions(g, x).competitor;
       x.count = 0;
       x.years = 0;
       return false;

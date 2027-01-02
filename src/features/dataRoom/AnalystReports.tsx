@@ -246,8 +246,7 @@ function Report({
   const latest = !g.studies.some(
     (s) => s.id > study.id && s.result?.kind === "cause" && sameStudy(study, s),
   );
-  const remaining =
-    expanded && (latest || pricing) ? researchOptions(g, study) : [];
+  const remaining = expanded && latest ? researchOptions(g, study) : [];
   const available = remaining.filter((m) => mart || !needsMart(m));
   const needsProject =
     remaining.length > available.length ||
@@ -310,7 +309,7 @@ function Report({
               {result.measures.map((id) => (
                 <span key={id}>
                   <ShieldCheck size={13} />
-                  {tr(measureById.get(id)!.name)}
+                  {tr(measureById.get(id)?.name ?? id)}
                 </span>
               ))}
             </div>

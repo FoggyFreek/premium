@@ -4,7 +4,13 @@ import LZ from "lz-string";
 import { act } from "../src/engine/actions";
 import { startCompany } from "../src/engine/campaign";
 import { schedule } from "../src/engine/coverage";
-import { required, world, type Action, type Game } from "../src/engine/model";
+import {
+  create,
+  required,
+  world,
+  type Action,
+  type Game,
+} from "../src/engine/model";
 import {
   availableProducts,
   matureDirectPolicies,
@@ -131,12 +137,12 @@ test("all six permissions use policy counts and persist in plain and compressed 
 });
 
 test("migrating a partner policy starts a fresh direct year", () => {
-  const g = company();
+  const g = create(6);
+  assert.ok(act(g, { kind: "office", city: 1 }));
+  while (g.day < 180 && !g.ending) tick(g);
   const id = world.partners.findIndex((p) => p.migration);
-  const line = world.partners[id].line;
-  sell(g, line);
-  g.day = 1;
-  g.offers[id].arrives = 1;
+  assert.ok(g.offers[id].sale);
+  assert.ok(sell(g, g.offers[id].line));
   assert.ok(act(g, { kind: "accept", id }));
   g.day = 400;
   assert.equal(matureDirectPolicies(g), 0);

@@ -51,12 +51,7 @@ import { availableProducts, releaseProductLater } from "./productLicences";
 import { cost, news, recordInside, reput } from "./posting";
 import { schedule, stop } from "./prevention";
 import { elect } from "./reinsurance";
-import {
-  flagMeasure,
-  LOCAL_PRICING,
-  measureById,
-  REGIONAL_PRICING,
-} from "./risk";
+import { flagMeasure, LOCAL_PRICING, measureById } from "./risk";
 import {
   payClaim,
   recordSettlement,
@@ -381,14 +376,10 @@ function updateProduct(g: Game, a: ActionOf<"product">): boolean {
     value = pricedTerms(value);
     // An existing tariff may be kept on a national edit, even in an older save.
     const prior = g.products[line];
-    const changed = prior
-      ? !sameRegionalPrices(value, prior)
-      : value.regions || value.localPrices;
-    if (changed && !g.unlocked.includes(REGIONAL_PRICING)) return false;
     if (
-      changed &&
       (value.localPrices || prior?.localPrices) &&
-      !g.unlocked.includes(LOCAL_PRICING)
+      !g.unlocked.includes(LOCAL_PRICING) &&
+      (!prior || !sameRegionalPrices(value, prior))
     )
       return false;
   } else {
@@ -423,11 +414,7 @@ function updateProduct(g: Game, a: ActionOf<"product">): boolean {
 function updateRegion(g: Game, a: ActionOf<"region">): boolean {
   const x = g.products[a.line];
   if (!x || x.partner !== undefined || !world.cities[a.area]) return false;
-  if (
-    !g.unlocked.includes(REGIONAL_PRICING) ||
-    (x.localPrices && !g.unlocked.includes(LOCAL_PRICING))
-  )
-    return false;
+  if (x.localPrices && !g.unlocked.includes(LOCAL_PRICING)) return false;
   g.products[a.line] = pricedTerms({
     ...x,
     ...changeRegion(x, a.area, a.value),
@@ -598,6 +585,8 @@ export function act(g: Game, a: Action): boolean {
     // Reading a notice changes only what the browser still has to show.
     case "readPaper":
       g.marketNews.readDay = g.day;
+      for (const o of g.offers)
+        if (o.sale?.newsDay === g.day) o.sale.newsDay = -1;
       return true;
     case "closeAudit":
       if (!g.audit.pending) return false;

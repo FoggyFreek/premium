@@ -180,10 +180,21 @@ test("72 initiatives cover every peril, including whole products and across prod
   }
 });
 test("all six partner-only portfolios support targeted prevention without changing issued terms", () => {
-  const g = company(false);
-  for (const [id, p] of world.partners.entries()) {
-    g.offers[id].arrives = 0;
-    act(g, { kind: "accept", id });
+  for (const [id, partner] of world.partners.entries()) {
+    const g = partner.rival
+      ? create(partner.rival === 1 ? 6 : 1034485199)
+      : company(false);
+    if (partner.rival) {
+      assert.ok(act(g, { kind: "office", city: 1 }));
+      advance(g, partner.rival === 1 ? 180 : 270);
+    } else g.offers[id].arrives = 0;
+    const offer = g.offers[id];
+    const p = {
+      ...partner,
+      line: offer.line,
+      area: offer.sale?.area ?? partner.area,
+    };
+    assert.ok(act(g, { kind: "accept", id }));
     const focus = {
       ...blank(p.line),
       partner: id + 1,

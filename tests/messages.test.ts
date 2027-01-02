@@ -154,7 +154,10 @@ test("muting affects future messages by type and replays the no-cost emergency r
   assert.ok(
     g.newsArchive.some((n) => n.headline.endsWith(" — Hand out callbacks")),
   );
-  assert.doesNotMatch(feed(), /Hand out callbacks|new portfolio offer/);
+  assert.doesNotMatch(
+    feed(),
+    /Hand out callbacks|new portfolio offer|offers a portfolio for sale/,
+  );
 });
 
 test("weather, incidents and shocks keep separate mute keys in the paper and ticker", async () => {

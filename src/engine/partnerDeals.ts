@@ -48,6 +48,7 @@ export function newDeal(fees: PartnerFees) {
 }
 
 export function reportedLoss(o: Offer) {
+  if (o.sale) return o.sale.regionalLoss;
   const earned = o.history.reduce((sum, r) => sum + r.premium, 0);
   return earned ? o.history.reduce((sum, r) => sum + r.claims, 0) / earned : 0;
 }
@@ -157,7 +158,8 @@ export function counterPartner(
   wanted?: Services,
 ): boolean {
   const o = g.offers[id];
-  if (!o || !cuts || typeof cuts !== "object" || Array.isArray(cuts)) return false;
+  if (!o || !cuts || typeof cuts !== "object" || Array.isArray(cuts))
+    return false;
   const d = o.deal;
   if (d.bids.length >= bidLimit || d.response === "accepted") return false;
   if (
@@ -240,7 +242,11 @@ export function renewalOptions(g: Game, id: number) {
   );
 }
 
-export function renewPartner(g: Game, id: number, measures?: string[]): boolean {
+export function renewPartner(
+  g: Game,
+  id: number,
+  measures?: string[],
+): boolean {
   const o = g.offers[id];
   const renewal = o?.deal.renewal;
   if (

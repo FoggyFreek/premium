@@ -2,14 +2,20 @@ import { Metrics } from "../../components/Metrics";
 import { CityPhoto } from "../../components/CityPhoto";
 import { CompanyLogo } from "../../components/CompanyLogo";
 import { EventArt } from "../../components/EventArt";
-import { carrierMottos, PartnerLogo } from "../../components/Carrier";
+import {
+  carrierMottos,
+  CarrierText,
+  PartnerLogo,
+} from "../../components/Carrier";
 import { MuteMessage } from "../../components/EventMessages";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { date, decimal, money, grouped } from "../../lib/format";
 import { Screen } from "../../lib/screens";
 import {
   acknowledgeAudit,
+  changeSpeed,
   closeOpportunity,
+  selectPartner,
   dispatch,
   go,
   newsDue,
@@ -32,6 +38,9 @@ import { events, world } from "../../engine/model";
 import { rumourHeadlines, type RumourTopic } from "../../engine/conduct";
 import { lastDay } from "../../engine/journal";
 import { renewalDays } from "../../engine/partnerDeals";
+import { rivalHeadline } from "../../engine/rivalReview";
+import { carriers, type RivalMove } from "../../engine/rivals";
+import { saleHeadline, saleReasons } from "../../engine/rivalSales";
 import {
   ARCHITECTURE,
   helpCost,
@@ -184,8 +193,9 @@ function Opportunity({ id }: { id: number }) {
         <div className="offerSignature">
           {carrierMottos[name] && <PartnerLogo name={name} size={40} />}
           <div>
-            <strong>
-              {contact} · {name}
+            <strong className="brokerContact">
+              <span>{contact}</span>
+              <span>{name}</span>
             </strong>
             {carrierMottos[name] && <em>{tr(carrierMottos[name])}</em>}
           </div>
@@ -213,6 +223,137 @@ function Opportunity({ id }: { id: number }) {
         </button>
       </div>
     </>
+  );
+}
+
+function SaleStory({ id, canReview }: { id: number; canReview: boolean }) {
+  const g = useGame(),
+    o = g.offers[id],
+    sale = o.sale!;
+  const open = o.state === "pending",
+    { name, rival } = world.partners[id];
+  const buyer = carriers[2 - rival].name;
+  return (
+    <article>
+      <h2>
+        <CarrierText>{tr(saleHeadline(g, id))}</CarrierText>
+      </h2>
+      <p>
+        {open
+          ? tr(
+              "You have first refusal. If you pass or the offer expires, {0} can bid.",
+              buyer,
+            )
+          : sale.outcome === "unsold"
+            ? tr(
+                sale.retry
+                  ? "The seller keeps the remaining policies and continues quoting."
+                  : "The seller keeps quoting. The remaining policies may return at a lower price.",
+              )
+            : tr(
+                "{0} has stopped quoting here. Check your terms before customers renew.",
+                name,
+              )}
+      </p>
+      <Metrics
+        items={[
+          [tr("Policies"), grouped(o.policies)],
+          [tr("Market"), world.cities[sale.area].name],
+          open && [tr("Sale reason"), tr(saleReasons[sale.cause])],
+          open && [tr("Asking price"), money(o.price)],
+          open &&
+            !!sale.retry && [tr("Previous price"), money(sale.retry.price)],
+          open && [
+            tr("Respond by"),
+            date(o.arrives + Math.round(g.p.offerValid) - 1),
+          ],
+          !!sale.until && [tr("No quotes through"), date(sale.until)],
+        ]}
+      />
+      {canReview && (
+        <div className="paperActions">
+          <button
+            onClick={() => {
+              dismissPaper(true);
+              reviewProduct(o.line, sale.area);
+            }}
+          >
+            {tr("Review product")}
+          </button>
+          {open && (
+            <button
+              onClick={() => {
+                dismissPaper(true);
+                selectPartner(id);
+                go(Screen.Partners);
+              }}
+            >
+              {tr("View offer")}
+            </button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+function RivalStory({
+  move,
+  canReview,
+}: {
+  move: RivalMove;
+  canReview: boolean;
+}) {
+  const { line, kind, before, after } = move;
+  const advice = {
+    enterPrice:
+      "High premiums attracted a second insurer. Check demand at the new price.",
+    enterShare:
+      "A second insurer is challenging the market leader. Check your renewal prices.",
+    challenge:
+      "The smaller insurer is undercutting its rival. Check your margin before matching the discount.",
+    watch:
+      "Winning more customers at this discount could start a price war at the next review.",
+    war: "Check how much margin you would give up to match this rate.",
+    cut: "Compare demand at the new rate before cutting your own.",
+    raise: "Test a higher premium while the competition is more expensive.",
+    repeat:
+      "Customers with two or more claims need another insurer. Check your acceptance rules.",
+    proof:
+      "High-value customers can avoid paperwork if you offer cover without proof of purchase.",
+  };
+  return (
+    <article>
+      <h2>
+        <CarrierText>{tr(rivalHeadline(move))}</CarrierText>
+      </h2>
+      <p>{tr(advice[kind])}</p>
+      <div className="renewalRow">
+        <div>
+          <strong>{tr(world.lines[line])}</strong>
+          <span>
+            {kind === "enterShare" || kind === "enterPrice" ? (
+              tr("Launch price {0}", money(after))
+            ) : (
+              <>
+                {money(before)} → {money(after)}
+              </>
+            )}
+          </span>
+        </div>
+        {canReview && (
+          <button
+            onClick={() => {
+              dismissPaper(true);
+              if (kind === "repeat") openUnderwriting("Underwriter");
+              else reviewProduct(line);
+            }}
+          >
+            {tr(kind === "repeat" ? "Review rules" : "Review product")}
+          </button>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -260,9 +401,20 @@ export function DailyPaper({
   const warning = !g.ending && g.audit.pending;
   const renewals = current ? [] : renewalReminders(g);
   const departures = missedPartnerRenewals(g);
-  const { deliveries, stories, cyber, serviceComplaints, regulator, rumour } =
-    paperContent(g);
+  const {
+    deliveries,
+    stories,
+    cyber,
+    serviceComplaints,
+    regulator,
+    rumour,
+    rivalMoves,
+    sales,
+  } = paperContent(g);
   const kinds = new Set(stories.map((story) => story.kind));
+  if (rivalMoves.length) kinds.add("market");
+  for (const id of sales)
+    kinds.add(g.offers[id].sale?.outcome ? "market" : "offer");
   if (current) kinds.add(emergencyKind(g, current));
   const response = events.cards.find((spec) => spec.emergency)!;
   const showOffer =
@@ -349,6 +501,16 @@ export function DailyPaper({
           </div>
           {regulator && <RegulatorNews {...regulator} />}
           {rumour && <RumourColumn topic={rumour} />}
+          {sales.map((id) => (
+            <SaleStory key={id} id={id} canReview={!current && !warning} />
+          ))}
+          {rivalMoves.map((move) => (
+            <RivalStory
+              key={move.rival + "-" + move.kind + "-" + move.line}
+              move={move}
+              canReview={!current && !warning}
+            />
+          ))}
           {!current && serviceComplaints > 0 && (
             <article>
               <h2 tabIndex={-1}>{tr("Customers struggle to get help")}</h2>
@@ -576,7 +738,7 @@ export function DailyPaper({
           {[...kinds].map((kind) => (
             <MuteMessage key={kind} kind={kind} />
           ))}
-          {!!kinds.size && (
+          {current && (
             <p className="muteHint">
               {tr(
                 "Muted emergencies automatically use “{0}”. This costs no money but slightly lowers your reputation.",

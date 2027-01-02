@@ -124,6 +124,19 @@ export function upcomingRenewals(g: Game) {
 export function mutedHeadline(headline: string) {
   if (!muted.size) return false;
   if (
+    /^(?:Veritas|Harbour Mutual|Your company) (?:buys |keeps its |suspends .+ quotes in )/.test(
+      headline,
+    ) ||
+    /^(Price war as |(?:Veritas|Harbour Mutual) (?:enters |launches |cuts .+ prices to win back market share|starts matching discounts|raises rates|cuts rates|turns away repeat claimants|requires proof of purchase))/.test(
+      headline,
+    )
+  )
+    return isMuted("market");
+  if (
+    headline.includes(" offers first refusal on ") ||
+    headline.includes(" cuts the asking price for ") ||
+    headline.includes(" suspends quotes and puts the ") ||
+    headline.endsWith(" offers a portfolio for sale") ||
     headline.endsWith(" · A new portfolio offer is available") ||
     headline.endsWith(" · Partnership renewal due")
   )

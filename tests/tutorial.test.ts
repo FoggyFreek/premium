@@ -45,7 +45,7 @@ test("briefings distinguish existing problems from decisions and outcomes", () =
   }
   const exam = lessons.find((l) => l.id === "exam")!;
   const company = exam.build();
-  assert.equal(company.queue.length, 53);
+  assert.equal(company.queue.length, 57);
   const backlog = exam.steps.find((s) => s.screen === Screen.Claims && s.days)!;
   assert.equal(backlog.done!(company), false);
   assert.ok(company.rep < 40);

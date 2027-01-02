@@ -9,7 +9,7 @@ import {
   tenure,
   underwritingRatio,
 } from "../../engine/performance";
-import { partnerResults } from "../../engine/partners";
+import { partnerLines } from "../../engine/partners";
 import { world } from "../../engine/model";
 import { useGame } from "../../stores/game";
 import { money, pct, grouped, decimal } from "../../lib/format";
@@ -67,7 +67,7 @@ export function ProductPerformance({
   const selected =
     phone || all || !canFilter || visible[line] ? line : visible.indexOf(true);
   // Partner portfolios are part of their line; they show as sub-rows, not extra totals.
-  const partners = partnerResults(g, snapshot?.year).filter(
+  const partners = partnerLines(g, snapshot?.year).filter(
     (r) => r.earned > 0 || r.claims > 0 || r.active > 0,
   );
   const sum = (f: (r: Row) => number) => rows.reduce((s, r) => s + f(r), 0);
@@ -194,10 +194,7 @@ export function ProductPerformance({
                     {!snapshot && !g.products[i] && (
                       <p>
                         {tr(
-                          partners.some(
-                            (p) =>
-                              world.partners[p.i].line === i && p.active > 0,
-                          )
+                          partners.some((p) => p.line === i && p.active > 0)
                             ? "Through partners only"
                             : displayed
                               ? "Retired"
@@ -229,14 +226,18 @@ export function ProductPerformance({
                   </td>
                 </ComparisonRow>
                 {partners
-                  .filter((p) => world.partners[p.i].line === i)
+                  .filter((p) => p.line === i)
                   .map((p) => (
                     <ComparisonRow key={"p" + p.i} className="partnerRow">
                       <td>
                         <CarrierText>{world.partners[p.i].name}</CarrierText>
                         <p>
-                          {tr("Partner book ·")}{" "}
-                          {tr(world.partners[p.i].product)}
+                          {tr("Partner book")}{" "}
+                          {tr(
+                            world.partners[p.i].rival
+                              ? world.lines[p.line]
+                              : world.partners[p.i].product,
+                          )}
                         </p>
                       </td>
                       <td>{grouped(Math.round(p.active))}</td>

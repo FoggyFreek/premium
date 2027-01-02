@@ -19,10 +19,12 @@ export function PolicyMix({
   byLine,
   selected,
   activity = false,
+  label,
 }: {
   byLine: number[];
   selected?: number;
   activity?: boolean;
+  label?: string;
 }) {
   const total = byLine.reduce((sum, n) => sum + n, 0);
   if (!total)
@@ -55,7 +57,9 @@ export function PolicyMix({
   return (
     <div className="policyMix">
       <span>
-        <b>{tr(activity ? "Portfolio activity" : "Your policies today")}</b>{" "}
+        <b>
+          {label ?? tr(activity ? "Portfolio activity" : "Your policies today")}
+        </b>{" "}
         {rounded(total)}
       </span>
       <div className="policyPie" style={{ background }} aria-hidden="true" />
@@ -70,5 +74,28 @@ export function PolicyMix({
         ))}
       </ul>
     </div>
+  );
+}
+
+export function PolicyFilter({
+  line,
+  setLine,
+}: {
+  line: number;
+  setLine: (line: number) => void;
+}) {
+  return (
+    <select
+      aria-label={tr("Policy product")}
+      value={line}
+      onChange={(e) => setLine(Number(e.target.value))}
+    >
+      <option value={-1}>{tr("All products")}</option>
+      {world.lines.map((name, index) => (
+        <option key={index} value={index}>
+          {tr(name)}
+        </option>
+      ))}
+    </select>
   );
 }

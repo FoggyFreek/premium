@@ -3,7 +3,7 @@ import { defaults, world } from "./core";
 import { catalogue, validSchedule } from "./coverage";
 import { snapRegion, validLocalPrices } from "./formulas";
 import { maxTraining, trainingStep } from "./hr";
-import { LOCAL_PRICING, measureById } from "./risk";
+import { measureById } from "./risk";
 import type { Action, Product } from "./model";
 import {
   moduleLimitRange,
@@ -260,8 +260,8 @@ export function validAction(value: unknown): value is Action {
       !!option &&
       !option.project &&
       !action.intro &&
-      (option.id === LOCAL_PRICING ||
-        (option.line >= 0 && option.line === action.focus.line))
+      option.line >= 0 &&
+      option.line === action.focus.line
     );
   }
   if (action.kind === "product")

@@ -1,3 +1,30 @@
+.rivalProfiles {
+  margin-bottom: 16px;
+}
+.rivalProfiles table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 11px;
+}
+.rivalProfiles :is(th, td) {
+  padding: 5px 2px;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.25;
+}
+.rivalProfiles th:first-child {
+  width: 43%;
+  text-align: left;
+  color: var(--faint);
+  font-weight: 400;
+}
+.rivalProfiles thead img {
+  display: block;
+  margin: 0 auto 4px;
+}
+.rivalProfiles td span {
+  color: var(--muted);
+}
 .compactDesk {
   --pad: 12px;
   --faint: #aebdd1;

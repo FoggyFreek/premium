@@ -496,9 +496,7 @@ test("regional advice opens the right pricing draft without repricing a policy",
   game.day = 365;
   const ui = render(createElement(DataRoom));
   fireEvent.click(ui.getByRole("tab", { name: /Advice/ }));
-  assert.equal(ui.queryByRole("button", { name: "Review +15%" }), null);
-  game.unlocked.push("regional-pricing");
-  ui.rerender(createElement(DataRoom));
+  assert.deepEqual(game.unlocked, []);
   fireEvent.click(ui.getByRole("button", { name: "Review +15%" }));
   assert.deepEqual(store.productFocus, { line: 2, area: 0 });
   ui.rerender(createElement(Products));

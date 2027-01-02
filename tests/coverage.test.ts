@@ -98,7 +98,6 @@ test("issuance locks rider, tariff and limits across edits, including manual quo
   const next = structuredClone(x);
   next.base = 86;
   next.modules[0].limit = 16000;
-  g.unlocked.push("regional-pricing");
   next.regions = [1.05, 1, 1, 1];
   act(g, { kind: "product", line: 3, value: next });
   act(g, { kind: "decide", id: q.id, accept: true });

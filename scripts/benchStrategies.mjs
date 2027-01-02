@@ -76,6 +76,7 @@ function insured(name, xl, stop) {
   };
 }
 const longTermComparisons = [
+  { ...insured("rival acquisitions", 0, 0), acquireRivals: true },
   { ...integrated, name: "Licensed, car and bike", openingPair: "02" },
   insured("none", 0, 0),
   insured("xl", 6, 0),

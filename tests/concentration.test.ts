@@ -100,7 +100,7 @@ function travelRun(
 
 test("epidemic reports span 30 days and preserve Oreby's 23 cancellations", () => {
   const g = travelRun(356, 489);
-  assert.equal(g.policies, 16548);
+  assert.equal(g.policies, 17724);
   g.p.complaints = 1e6; // Keep the company open for the full reporting window.
   const watch = watchActivity(g);
   const arrivals = [];
@@ -109,17 +109,20 @@ test("epidemic reports span 30 days and preserve Oreby's 23 cancellations", () =
     tick(g);
     assert.ok(g.active.some((e) => e.hazard === -6 && e.end === 520));
     const total = g.impact.current.hazards[-6].claims;
-    assert.ok(total - claims >= 120 && total - claims <= 230);
+    assert.ok(total - claims >= 150 && total - claims <= 250);
     claims = total;
     const items = watch.take(Infinity).find((row) => row.site === 24)?.items;
     arrivals.push(items?.find((i) => i.kind === "claim")?.count ?? 0);
     assert.ok(g.queue.every((q) => q.day <= day));
     assert.ok(g.incidentReports.every((r) => r.claim.day > day));
   }
-  assert.equal(arrivals.reduce((sum, n) => sum + n, 0), 23);
+  assert.equal(
+    arrivals.reduce((sum, n) => sum + n, 0),
+    23,
+  );
   const event = g.impact.current.hazards[-6];
-  assert.equal(event.claims, 5581);
-  assert.equal(event.gross, 6187710);
+  assert.equal(event.claims, 5983);
+  assert.equal(event.gross, 6756883);
   const oreby = g.queue.filter((q) => q.hazard === -6 && q.site === 24);
   assert.ok(oreby.every((q) => q.incidentDay === 490));
   // Compare by claim ID, independent of reporting order.

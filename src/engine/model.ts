@@ -33,6 +33,10 @@ import type {
 import { createRegulation } from "./regulation";
 import { createReinsurance, type Election } from "./reinsurance";
 import { republic, siteOf } from "./republic";
+import type { RivalReview } from "./rivals";
+import { newSeller } from "./rivalSales";
+import { carriers } from "./rivals";
+import { openingMarket } from "./rivalHistory";
 import { createTrends, segmentOf } from "./risk";
 import { bikeDetails } from "./bikes";
 import { createStudies } from "./studies";
@@ -353,6 +357,9 @@ export function create(seed: number, params = defaults) {
       world.lines.map((_, i) => marketBase(p, seed, i, 0) * m),
     ),
     rivalRatios: [0.96, 0.98],
+    rivalMarket: openingMarket(seed, p, agents),
+    sellers: carriers.map(newSeller),
+    rivalReview: null as RivalReview | null,
     ...createPolicyBook(),
     ...createWorkforce(),
     ...createInvestments(seed),

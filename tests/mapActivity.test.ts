@@ -695,6 +695,99 @@ test("fast-forward splits continuous activity into seven-day windows from the fi
   watch.disconnect();
 });
 
+test("competitor stacks share settlement pins and never add province activity", async (t) => {
+  const w = createChartWindow();
+  t.after(() => w.close());
+  Object.assign(globalThis, {
+    Path2D: class {
+      lineTo() {}
+      closePath() {}
+    },
+  });
+  Object.assign(w.document, { fonts: { load: () => new Promise(() => {}) } });
+  Object.assign(w, { innerWidth: 1440, matchMedia: () => new w.EventTarget() });
+  const { render, cleanup, fireEvent } = await import("@testing-library/react");
+  t.after(cleanup);
+  const { Country } = await import("../src/features/map/Country");
+  const store = await import("../src/stores/game");
+  const { setLanguage } = await import("../src/lib/i18n");
+  t.after(() => setLanguage("en"));
+  const g = create(51);
+  act(g, { kind: "office", city: 0 });
+  store.visitCompany(g, new Set());
+  t.after(store.leaveVisit);
+  for (const a of g.agents) a.owner = -1;
+  for (const [id, owner, line] of [
+    [0, 0, 0],
+    [1, 1, 0],
+    [2, 1, 3],
+    [3, 2, 3],
+  ]) {
+    const a = g.agents[id];
+    Object.assign(a, { site: 0, line, owner });
+    a.owns[line] = true;
+  }
+  g.agents[0].count = 23;
+  g.book.push(0);
+  const ui = render(createElement(Country));
+  const city = () =>
+    ui.container.querySelector('.policyStacks[data-site="0"]')!;
+  const counts = () =>
+    Array.from(city().querySelectorAll(".policyCount"), (el) => el.textContent);
+  const filter = () => ui.getByRole("combobox", { name: "Policy product" });
+  const provinces = () => ui.container.querySelectorAll(".activityProvince");
+  assert.equal(city(), null);
+  fireEvent.click(ui.container.querySelector(".layerButtons [aria-expanded]")!);
+  const rivals = ui.getByRole("checkbox", {
+    name: "Competitors’ policies",
+    checked: false,
+  });
+  const book = ui.getByRole("checkbox", { name: "Your policies" });
+  fireEvent.click(rivals);
+  assert.deepEqual(counts(), ["23", "420", "210"]);
+  assert.equal(provinces().length, 4);
+  assert.equal(ui.container.querySelector(".policyStacks.village"), null);
+  const [ours, veritas, harbour] = city().querySelectorAll("button");
+  fireEvent.pointerEnter(veritas.querySelector(".policyBar")!);
+  const tip = () => ui.getByRole("tooltip");
+  assert.ok(tip().querySelector(".policyPie"));
+  assert.match(
+    tip().textContent!,
+    /Veritas.*420.*Car.*210.*50%.*Travel.*210.*50%/,
+  );
+  fireEvent.pointerLeave(veritas);
+  assert.equal(ui.queryByRole("tooltip"), null);
+  fireEvent.focus(harbour);
+  assert.match(tip().textContent!, /Harbour Mutual.*Travel.*100%/);
+  fireEvent.keyDown(harbour, { key: "Escape" });
+  assert.equal(ui.queryByRole("tooltip"), null);
+  fireEvent.click(ours);
+  assert.match(tip().textContent!, /Your policies.*23.*Car/);
+  assert.equal(ui.container.querySelector(".sitePanel"), null);
+  fireEvent.blur(ours);
+  fireEvent.change(filter(), { target: { value: "3" } });
+  assert.deepEqual(counts(), ["210", "210"]);
+  fireEvent.click(book);
+  assert.equal(provinces().length, 0);
+  assert.equal(ui.container.querySelector(".activityLayer"), null);
+  assert.equal((filter() as HTMLSelectElement).value, "3");
+  fireEvent.change(filter(), { target: { value: "-1" } });
+  assert.deepEqual(counts(), ["420", "210"]);
+  setLanguage("nl");
+  ui.rerender(createElement(Country));
+  fireEvent.click(
+    ui.getByRole("button", {
+      name: "Aurel, Veritas, naar schatting 420 polissen",
+    }),
+  );
+  assert.match(tip().textContent!, /Geschat aantal polissen.*Auto.*Reis/);
+  fireEvent.click(
+    ui.getByRole("checkbox", { name: "Polissen van concurrenten" }),
+  );
+  assert.equal(city(), null);
+  assert.equal(ui.queryByRole("tooltip"), null);
+});
+
 test("one product filter updates the map, activity and flights while tooltips compare all products", async (t) => {
   const w = createChartWindow();
   t.after(() => w.close());

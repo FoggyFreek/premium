@@ -4,11 +4,12 @@ import { create, standard, incurred, type Game } from "../src/engine/model";
 import { act } from "../src/engine/actions";
 import { tick } from "../src/engine/tick";
 import { opportunity } from "../src/engine/underwriting";
-import { dailyReputationLoss, longWaitDays, overdueClaims } from "../src/engine/model";
 import {
-  lineResults,
-  policyYear,
-} from "../src/engine/performance";
+  dailyReputationLoss,
+  longWaitDays,
+  overdueClaims,
+} from "../src/engine/model";
+import { lineResults, policyYear } from "../src/engine/performance";
 
 function start(seed = 1) {
   const g = create(seed);
@@ -73,7 +74,13 @@ test("catalog edits leave claims on existing contracts unchanged until renewal",
   g.suspended = 365;
   const control = structuredClone(g);
   g.unlocked.push("proof-0");
-  const changed = { ...standard(g.p, 0), cover: 0.6, excess: 200, proof: true, measures: ["proof-0"] };
+  const changed = {
+    ...standard(g.p, 0),
+    cover: 0.6,
+    excess: 200,
+    proof: true,
+    measures: ["proof-0"],
+  };
   act(g, { kind: "product", line: 0, value: changed });
   const before = g.serial;
   advance(g, 364);
@@ -92,17 +99,18 @@ test("catalog edits leave claims on existing contracts unchanged until renewal",
 });
 test("policy and product ledgers reconcile after renewals, lapses, partner books, migration and retirement", () => {
   // Use a book with customers still paying commission in year two.
-  const g = start(23);
+  const g = start(6);
   g.offers[0].arrives = 1;
   advance(g, 1);
   act(g, { kind: "accept", id: 0 });
   act(g, { kind: "staff", team: 1, delta: 3 });
+  advance(g, 180);
   const veritas = g.offers[3];
-  advance(g, veritas.arrives);
+  assert.ok(veritas.sale);
   act(g, { kind: "accept", id: 3 });
   assert.equal(veritas.state, "signed");
   advance(g, veritas.arrives + 370);
-  // A year on, the bought car book has moved to your own car product.
+  // A year on, all purchased policies have renewed directly or left.
   assert.ok(!g.book.some((id) => g.contracts[id].partner === 3));
   act(g, { kind: "product", line: 0, value: null });
   const rows = lineResults(g);

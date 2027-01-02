@@ -9,7 +9,7 @@ import {
 } from "../src/engine/model.ts";
 import { lossShares } from "../src/engine/risk.ts";
 import { efficiency } from "../src/engine/systems.ts";
-import { research, researchRegions } from "./research.ts";
+import { research } from "./research.ts";
 import { fillBacklog } from "./strategy.ts";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -75,14 +75,11 @@ function run([
   let min = Infinity,
     peak = 0,
     days = 0;
-  let adjusted = false;
+  if (spread)
+    for (const { line, order } of settings)
+      for (const area of order.slice(2))
+        doIt({ kind: "region", line, area, value: 1 + spread / 100 });
   while (!g.ending) {
-    if (spread && !adjusted && researchRegions(g)) {
-      for (const { line, order } of settings)
-        for (const area of order.slice(2))
-          doIt({ kind: "region", line, area, value: 1 + spread / 100 });
-      adjusted = true;
-    }
     for (const c of [...g.cards])
       doIt({ kind: "respond", id: c.id, choice: 0 });
     if (g.day % staffingInterval === 0) {

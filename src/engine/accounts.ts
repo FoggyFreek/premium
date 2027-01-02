@@ -2,7 +2,7 @@ import { marketShare } from "../config/challenges";
 import { accrue } from "./analytics";
 import { publishStatistics } from "./calendar";
 import { reportIncidents } from "./claims";
-import { world } from "./core";
+
 import { overhead } from "./growth";
 import { brokerFees, partnerCostFactor } from "./hr";
 import type { Game, Report } from "./model";
@@ -49,7 +49,7 @@ export function accruePortfolio(g: Game) {
   }
   g.partnerFees.forEach(
     (fee, i) =>
-      (g.lines[world.partners[i].line].commission +=
+      (g.lines[g.offers[i].line].commission +=
         (fee * partnerCostFactor(g)) / 365),
   );
   accrue(g);

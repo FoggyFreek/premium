@@ -4,7 +4,7 @@ import { AnalystReports, type OpenStudy } from "./AnalystReports";
 import { Advice } from "./Advice";
 import { studyPlan, regionalAdvice } from "../../engine/analystAdvice";
 import { costWatch } from "../../engine/bookRisk";
-import { measureById, perils, REGIONAL_PRICING } from "../../engine/risk";
+import { measureById, perils, LOCAL_PRICING } from "../../engine/risk";
 import { pricingStudy } from "../../engine/pricingResearch";
 import { CarrierText } from "../../components/Carrier";
 import {
@@ -296,7 +296,7 @@ function Scan({
   const count = v[M.claims];
   const subject = selectionLabel(focus);
   const showPricing =
-    !g.unlocked.includes(REGIONAL_PRICING) &&
+    !g.unlocked.includes(LOCAL_PRICING) &&
     (byProvince || focus.area >= 0 || focus.multi?.province);
   const compare = showPricing && pricingStudy(months, focus);
   const matching = g.studies.filter(
@@ -329,7 +329,9 @@ function Scan({
       )
     : current;
   const unlocked = discovery?.result?.measures.map((id) => (
-    <span key={id}>{tr("Unlocked · {0}", tr(measureById.get(id)!.name))}</span>
+    <span key={id}>
+      {tr("Unlocked · {0}", tr(measureById.get(id)?.name ?? id))}
+    </span>
   ));
   const closed =
     risk &&
@@ -497,10 +499,10 @@ function Scan({
             {showPricing && (
               <div className="scanGuide">
                 <strong>
-                  {tr("Regional prices")}
-                  <Help label={tr("Regional prices")}>
+                  {tr("City and outskirts prices")}
+                  <Help label={tr("City and outskirts prices")}>
                     {tr(
-                      "Compare provinces with at least 8 claims each. A difference of 20% or more in claim frequency, average claim or loss ratio unlocks regional prices for all products.",
+                      "Compare provinces with at least 8 claims each. A difference of 20% or more in claim frequency, average claim or loss ratio unlocks separate city and outskirts prices for all products.",
                     )}
                   </Help>
                 </strong>

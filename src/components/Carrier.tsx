@@ -1,9 +1,6 @@
 import { Fragment } from "react";
-import { world } from "../engine/model";
-
-export const rivals = world.partners
-  .filter((p) => p.rival > 0)
-  .sort((a, b) => a.rival - b.rival);
+import { carriers as rivals } from "../engine/rivals";
+export { rivals };
 
 export const carrierMottos: Partial<Record<string, string>> = {
   Veritas: "Every risk has a number.",

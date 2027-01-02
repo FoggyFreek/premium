@@ -1,4 +1,9 @@
 import { Metrics } from "../../components/Metrics";
+import { PartnerLogo, rivals } from "../../components/Carrier";
+import { Help } from "../../components/Help";
+import { rivalReport, rivalStrategy, withdrawal } from "../../engine/rivals";
+import { foundations } from "../../engine/rivalHistory";
+import { entryThresholds, rivalBooks } from "../../engine/rivalMarket";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -17,19 +22,161 @@ import {
 } from "../../engine/analystAdvice";
 import { blank, studyMetrics } from "../../engine/analytics";
 import { world } from "../../engine/model";
-import { perils, REGIONAL_PRICING } from "../../engine/risk";
+import { perils } from "../../engine/risk";
 import {
   discoveriesNeeded,
   hasFeature,
   projects,
   weeksOf,
 } from "../../engine/systems";
-import { city, decimal, rounded, money, pct } from "../../lib/format";
+import { city, date, decimal, rounded, money, pct } from "../../lib/format";
 import { translator } from "../../lib/i18n";
 import { reviewProduct, reviewProject } from "../../stores/game";
 import type { DeskProps } from "./Analysts";
 
 const tr = translator("dataRoom");
+
+function RivalProfiles({ g }: Pick<DeskProps, "g">) {
+  const profiles = rivals.map(({ rival }) => rivalReport(g, rival));
+  const origins = foundations(g.seed);
+  const { veritasShare } = rivalBooks(g.agents);
+  const limits = profiles.map((profile, j) =>
+    profile.prevention === null
+      ? null
+      : entryThresholds(rivalStrategy(g.seed, j + 1)),
+  );
+  const traits = [
+    ["ambition", "Market share ambition"],
+    ["margin", "Margin protection"],
+    ["appetite", "Risk appetite"],
+    ["prevention", "Prevention"],
+  ] as const;
+  return (
+    <section className="rivalProfiles">
+      <div className="paneLabel">
+        {tr("Competitors")}
+        <span>{g.rivalReview?.observations ?? 0}/4</span>
+        <Help label={tr("Competitors")}>
+          {tr(
+            "Analysts uncover one preference at each price review while the data room is running. Ambitious rivals chase discounts. Protective rivals raise rates sooner. Cautious rivals turn away repeat claimants. Prevention favours checks and lower rates after public campaigns.",
+          )}
+        </Help>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th />
+            {rivals.map(({ name }) => (
+              <th key={name} scope="col">
+                <PartnerLogo name={name} size={22} />
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">{tr("Founded")}</th>
+            {origins.map(({ home, year }) => (
+              <td key={home}>
+                {city(home)} <br />
+                {year}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">{tr("Share of rival policies")}</th>
+            <td>{pct(100 * veritasShare)}</td>
+            <td>{pct(100 * (1 - veritasShare))}</td>
+          </tr>
+          {traits.map(([key, label]) => (
+            <tr key={key}>
+              <th scope="row">{tr(label)}</th>
+              {profiles.map((profile, i) => {
+                const value = profile[key];
+                return (
+                  <td key={i}>
+                    {value === null ? (
+                      <span aria-label={tr("Unknown")}>?</span>
+                    ) : (
+                      tr(
+                        value < 1 / 3
+                          ? "Low"
+                          : value < 2 / 3
+                            ? "Medium"
+                            : "High",
+                      )
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+          {limits[0] && (
+            <>
+              <tr>
+                <th scope="row">
+                  {tr("Entry at rival share")}{" "}
+                  <Help label={tr("Entry thresholds")}>
+                    {tr(
+                      "Two consecutive reviews above either threshold can trigger a launch. High prices attract firms with up to 55% of rival policies. If the leader has no exclusive product left, the challenger can cut prices instead.",
+                    )}
+                  </Help>
+                </th>
+                {limits.map((limit, j) => (
+                  <td key={j}>{limit && pct(limit.share * 100)}</td>
+                ))}
+              </tr>
+              <tr>
+                <th scope="row">{tr("Entry above costs")}</th>
+                {limits.map((limit, j) => (
+                  <td key={j}>{limit && "+" + pct(limit.premium * 100)}</td>
+                ))}
+              </tr>
+            </>
+          )}
+        </tbody>
+      </table>
+      {g.rivalMarket.sole.some(Boolean) && (
+        <div className="paneLabel">{tr("Single insurer")}</div>
+      )}
+      {g.rivalMarket.sole.map((owner, line) =>
+        owner ? (
+          <button
+            key={line}
+            className="regionLink"
+            onClick={() => reviewProduct(line)}
+          >
+            <PartnerLogo name={rivals[owner - 1].name} size={18} />
+            <strong>{tr(world.lines[line])}</strong>
+            <ArrowUpRight size={14} />
+          </button>
+        ) : null,
+      )}
+      {rivals.map(({ rival, name, partner }) => {
+        const { line, sale } = g.offers[partner];
+        const area = sale?.area ?? -1;
+        const until = withdrawal(g, rival);
+        return (
+          until && (
+            <button
+              key={rival}
+              className="regionLink"
+              onClick={() => reviewProduct(line, area < 0 ? undefined : area)}
+            >
+              <PartnerLogo name={name} size={18} />
+              <strong>
+                {tr(world.lines[line])} {area >= 0 && city(area)}
+              </strong>
+              {tr("No quotes through {0}", date(until))}
+              <ArrowUpRight size={14} />
+            </button>
+          )
+        );
+      })}
+    </section>
+  );
+}
 
 export function Advice({
   g,
@@ -41,13 +188,19 @@ export function Advice({
   const [expanded, setExpanded] = useState(false);
   if (!g.teams[3].count)
     return (
-      <p>{tr("Hire an analyst to review prices, claims and ICT projects.")}</p>
+      <>
+        <p>
+          {tr("Hire an analyst to review prices, claims and ICT projects.")}
+        </p>
+        <RivalProfiles g={g} />
+      </>
     );
   const leads = studyLeads(g, months, focus?.line ?? -1);
   const work = projectAdvice(g);
   const next = projects.find((x) => discoveriesNeeded(g, x) > 0);
   return (
     <>
+      <RivalProfiles g={g} />
       <section>
         <div className="paneLabel">{tr("Regional price checks")}</div>
         <details>
@@ -109,15 +262,13 @@ export function Advice({
                 {tr("Earned premium")} · {money(a.earned)}
               </p>
             </details>
-            {g.unlocked.includes(REGIONAL_PRICING) && (
-              <button
-                className="deskAction"
-                onClick={() => reviewProduct(a.line, a.area)}
-              >
-                {tr("Review +{0}%", Math.round(100 * (a.target - 1)))}
-                <ArrowUpRight size={14} />
-              </button>
-            )}
+            <button
+              className="deskAction"
+              onClick={() => reviewProduct(a.line, a.area)}
+            >
+              {tr("Review +{0}%", Math.round(100 * (a.target - 1)))}
+              <ArrowUpRight size={14} />
+            </button>
           </div>
         ))}
         {regions.length > 3 && (

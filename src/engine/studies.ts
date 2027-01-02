@@ -20,7 +20,7 @@ import { world } from "./core";
 import { benchmarkUntil, costCycle } from "./bookRisk";
 import { introLine } from "./growth";
 import type { ActionOf, Game } from "./model";
-import { LOCAL_PRICING, measureById, REGIONAL_PRICING } from "./risk";
+import { LOCAL_PRICING, measureById } from "./risk";
 import { provinceGap } from "./pricingResearch";
 import { cost, news, reput } from "./posting";
 import { analysisPaused, dataDown } from "./systemStatus";
@@ -40,13 +40,7 @@ export function createStudies() {
 // ways to address it, using the original metric, population and report months.
 export function researchOptions(g: Game, study: Study) {
   if (!study.done || study.result?.kind !== "cause") return [];
-  if (study.result.measures.includes(REGIONAL_PRICING))
-    return g.unlocked.includes(REGIONAL_PRICING) &&
-      !g.unlocked.includes(LOCAL_PRICING) &&
-      !g.studies.some((s) => !s.done && s.topic === LOCAL_PRICING)
-      ? [measureById.get(LOCAL_PRICING)!]
-      : [];
-  if (study.topic === LOCAL_PRICING) return [];
+  if (study.result.measures.includes(LOCAL_PRICING)) return [];
   const { line, segment, peril } = study.focus;
   return causeMeasures(line, segment, peril, study.metric).filter(
     (m) =>
@@ -155,7 +149,7 @@ function pricingFinding(g: Game, s: Study): Finding | undefined {
   if (
     s.intro ||
     s.topic ||
-    g.unlocked.includes(REGIONAL_PRICING) ||
+    g.unlocked.includes(LOCAL_PRICING) ||
     !focusFilters(s.focus).province?.length
   )
     return;
@@ -168,7 +162,7 @@ function pricingFinding(g: Game, s: Study): Finding | undefined {
   return {
     kind: "cause",
     ratio: null,
-    measures: [REGIONAL_PRICING],
+    measures: [LOCAL_PRICING],
     text:
       gap.excess === null
         ? `${metric} was higher in ${high} than in ${low}.`
@@ -212,9 +206,9 @@ export function advanceStudies(g: Game) {
     news(
       g,
       "Data room · " +
-        (s.topic || found.includes(REGIONAL_PRICING)
+        (s.topic || found.includes(LOCAL_PRICING)
           ? "Measure discovered · " +
-            measureById.get(s.topic ?? REGIONAL_PRICING)!.name +
+            measureById.get(s.topic ?? LOCAL_PRICING)!.name +
             " · "
           : s.result.kind === "intro"
             ? "First review complete · Proof of purchase available for "
@@ -230,12 +224,6 @@ export function advanceStudies(g: Game) {
   if (done.length > 40)
     g.studies = g.studies.filter((s) => {
       if (!s.done || done.indexOf(s) >= done.length - 40) return true;
-      // Keep the only route to the second pricing discovery available.
-      if (
-        !g.unlocked.includes(LOCAL_PRICING) &&
-        s.result?.measures.includes(REGIONAL_PRICING)
-      )
-        return true;
       // A busy analyst desk must not evict an active cost benchmark.
       const cycle = costCycle(g, s.focus.line);
       return !!cycle && benchmarkUntil(s, cycle.start) > g.day;

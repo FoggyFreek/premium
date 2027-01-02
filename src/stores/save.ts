@@ -2,7 +2,7 @@ import LZ from "lz-string";
 import { people, type Game, type Person } from "../engine/model";
 import { readMonths } from "./monthHistory";
 
-export const saveVersion = 17;
+export const saveVersion = 19;
 export const saveKey = "premium:save:" + saveVersion;
 export const logKey = "premium:log:" + saveVersion;
 export const monthsKey = "premium:months:" + saveVersion;

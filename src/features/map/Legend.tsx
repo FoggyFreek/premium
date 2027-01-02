@@ -1,5 +1,5 @@
 import { usePhone } from "../../components/usePhone";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChartNoAxesColumnIncreasing, ChevronDown, Info } from "lucide-react";
 import { world, type Game } from "../../engine/model";
 import {
@@ -31,6 +31,7 @@ export function Legend({
   rep,
   look,
   policyMax,
+  policyKey,
   compact,
 }: {
   g: Game;
@@ -40,6 +41,7 @@ export function Legend({
   rep: Republic;
   look: Look;
   policyMax?: number;
+  policyKey?: ReactNode;
   compact?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState(
@@ -163,14 +165,15 @@ export function Legend({
               <Scale stat={stat} />
             </>
           )}
-          {policyMax !== undefined && (
-            <div className="policyKey">
-              <ChartNoAxesColumnIncreasing size={16} aria-hidden="true" />
-              {policyMax
-                ? tr("Your policies today")
-                : tr("No active policies in towns or cities")}
-            </div>
-          )}
+          {policyKey ??
+            (policyMax !== undefined && (
+              <div className="policyKey">
+                <ChartNoAxesColumnIncreasing size={16} aria-hidden="true" />
+                {policyMax
+                  ? tr("Your policies today")
+                  : tr("No active policies in towns or cities")}
+              </div>
+            ))}
           {look.extra.plains && (
             <div>
               <b className="swatch plain" /> {tr("Flood plain")}

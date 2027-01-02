@@ -138,7 +138,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     advance();
     assert.equal(g.products[Line.Car]?.base, 745);
     assert.ok(Object.values(g.contracts).every((c) => c.base === 484));
-    advance();
+    advance(2);
     assert.equal(elapsed(), 31);
     assert.ok(g.policies < policies);
     finish();
@@ -169,7 +169,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     const offer = g.offers.find(
       (o) => o.state === "pending" && o.arrives <= g.day,
     )!;
-    assert.equal(g.policies, 4128);
+    assert.equal(g.policies, 4200);
     assert.ok(!offer.estimate);
     advance();
     assert.ok(offer.analysis > 0);
@@ -374,8 +374,8 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     assert.deepEqual(practices(), [1, 1, 1]);
     const complaints = metrics.complaints.value(g),
       ethics = g.ethics;
-    assert.equal(complaints, 54);
-    assert.equal(g.audit.rumours, 88);
+    assert.equal(complaints, 56);
+    assert.equal(g.audit.rumours, 91);
     assert.equal(g.step, 0);
     advance(2);
     assert.deepEqual(practices(), [0, 0, 0]);
@@ -473,7 +473,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
     assert.equal(g.unlocked.length, 0);
     advance(3);
     range("study days", elapsed(), 1, 45);
-    assert.ok(g.unlocked.includes("regional-pricing"));
+    assert.ok(g.unlocked.includes("local-pricing"));
     assert.match(g.studies[0].result!.text, /higher in Aurel than in Brennick/);
     advance(3);
     assert.deepEqual(g.products[Line.Contents]?.regions, [1.2, 1, 1, 1]);
@@ -665,7 +665,7 @@ const checks: Record<string, (s: ReturnType<typeof scenario>) => void> = {
   },
 
   exam({ g, lesson, advance, finish, elapsed }) {
-    queueBriefing(lesson, g, 53);
+    queueBriefing(lesson, g, 57);
     assert.ok(g.rep < 40);
     assert.equal(g.teams[Team.Service].count, 0);
     assert.deepEqual(g.reinsurance.next, { xl: 0, stop: 0 });

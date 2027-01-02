@@ -1898,3 +1898,63 @@ Run `npm run balance:3 -- --save`, `npm run balance:7 -- --save` and `npm run ba
 | 3 years | 7/12 | +€31.03 | 41,145 |
 | 7 years | 10/12 | €0.00 | 46,096 |
 | 15 years | 8/12 | −€546.71 | 66,125 |
+
+## 0.107.0 - Competitor strategies
+
+Each carrier's seeded ambition, margin protection, risk appetite and prevention preference affect its price reviews, requirements and portfolio offers. Rivals pass on 25% to 75% of public campaign savings. At default settings a discount over 3% risks a price war at 0.14% to 0.26% of the population on one product. An analyst learns one preference per staffed review.
+
+Each unavailable rival increases base demand from affected new customers by 10%. A rival's proof requirement adds 6% for high-value prospects if the player waives proof. The 150% price cutoff stays in force. Portfolio sales keep the existing schedule. Seller strategy scales book size and asking price and sets a withdrawal of 60 to 300 days from publication.
+
+Run `npm run balance:3 -- --save`, `npm run balance:7 -- --save` and `npm run balance:15 -- --save` in sequence on both versions. All rules passed with the same strategies and 12 paired seeds per term. Idle never qualified. The table shows Engaged results.
+
+| Term | Qualified 0.106.0 | Qualified 0.107.0 | Mean net change | Median net (€M) before → after | Median policies before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3 years | 7/12 | 7/12 | -€72,388 | 0.37 → 0.26 | 41,145 → 42,263 |
+| 7 years | 10/12 | 8/12 | -€489,383 | 25.61 → 25.52 | 46,096 → 44,207 |
+| 15 years | 8/12 | 8/12 | +€1,046,678 | 90.60 → 82.73 | 66,125 → 68,756 |
+
+The official seven-year seed ended at 0.875% share, below the 1% target. The official fifteen-year seed reached 1.684%, above the 1.5% target. Ranked rules are unchanged.
+
+## 0.108.0 - Rival histories, specialisation and competing launches
+
+The seed sets different founding dates, home markets and exclusive products. Each firm has at least fifteen historical years to build its book. Across seeds 42, 36489, 91, 501 and 252 draws of `historySeed(7123, "rival-lab/world", i)` with i from 0 to 251, the median opening leader rose from 51.72% to 55.74%. The historical model produced 173 competing launches. In 254 of 256 worlds at least one product still had a single rival. No opening reached 70/30.
+
+Two consecutive reviews at 60–70% of rival policies or 12.5–20.5% above costs can trigger a competing launch. Each insurer may enter one product in four reviews. A launch targets 3–7% below the incumbent. If no exclusive line remains to enter, a challenger can target 6–12% below the leader on its largest policy gap for one quarter. Price floors and margin repair limit the discount. The 12% annual shopping draw lets other customers stay with a competitive incumbent.
+
+Forward check on the first 48 seeds above, using default games and the balanced bot in Brennick with all eight lines and `holdPrice: true` through day 1,095 or failure. Quarterly stories recorded 12 share-driven launches, 3 price-driven launches and 9 targeted cuts. The median cut from the preceding tariff was 8.45%. Of 40 companies reaching day 1,095, six still had a rival with at least 70% of the two carriers' combined book.
+
+Run `npm run balance:3 -- --save`, `npm run balance:7 -- --save` and `npm run balance:15 -- --save` in sequence on both releases. All rules passed on 12 paired seeds per term. Idle never qualified. Results below are for Engaged.
+
+| Term | Qualified 0.107.0 | Qualified 0.108.0 | Mean net change | Median net (€M) before → after | Median policies before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3 years | 7/12 | 6/12 | +€177,116 | 0.26 → 0.17 | 42,263 → 42,994 |
+| 7 years | 8/12 | 8/12 | +€2,042,051 | 25.52 → 25.40 | 44,207 → 44,632 |
+| 15 years | 8/12 | 7/12 | +€269,366 | 82.73 → 92.73 | 68,756 → 68,623 |
+
+The official seven-year seed reached 1.073% share and 73.59% COR. The official fifteen-year seed fell short at 0.845% share and 118.30% COR. Ranked rules are unchanged. Save format 18 persists the active catalogues, review counters and launch history.
+
+## 0.109.0 - Province rates from launch
+
+Players can set province rates on their first product without research. One qualifying province comparison now unlocks separate capital and outskirts rates for all products. The comparison still needs eight claims in each province and a gap of at least 20%. Research pricing uses provincial risk from its first review and commissions the comparison only when split pricing is enabled.
+
+Run `npm run balance:3 -- --save`, `npm run balance:7 -- --save` and `npm run balance:15 -- --save` in sequence on each version. All rules passed on 12 paired seeds per term. Idle never qualified and its net results matched to the cent. The table shows Engaged results. The 15-year strategy uses fixed prices.
+
+| Term | Qualified 0.108.0 | Qualified 0.109.0 | Mean net change (€M) | Median net (€M) before → after | Median policies before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3 years | 6/12 | 5/12 | -0.12 | 0.17 → 0.10 | 42,994 → 41,363 |
+| 7 years | 8/12 | 10/12 | -0.35 | 25.40 → 26.47 | 44,632 → 43,673 |
+| 15 years | 7/12 | 7/12 | Unchanged | 92.73 → 92.73 | 68,623 → 68,623 |
+
+## 0.110.0 - Competitor portfolio sales
+
+Quarterly pressure now drives regional sales. A 120-day player option precedes a strategic rival bid. Only a completed transfer suspends quotes. Unplaced customers can return once on better terms. Historical rival customers can renew from day one. The benchmark includes an optional acquisition strategy. The balance checks keep the same Engaged strategy across versions.
+
+Run `npm run balance:3 -- --save`, `npm run balance:7 -- --save` and `npm run balance:15 -- --save` in sequence on each version. All checks passed on 12 paired seeds per term. Idle never qualified. Engaged beat Idle on average and on most seeds in each term.
+
+| Term | Qualified 0.109.0 | Qualified 0.110.0 | Mean net change (€M) | Median net (€M) before → after | Median policies before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3 years | 5/12 | 6/12 | +0.31 | 0.10 → 0.61 | 41,363 → 42,394 |
+| 7 years | 10/12 | 8/12 | +0.31 | 26.47 → 25.71 | 43,673 → 43,385 |
+| 15 years | 7/12 | 5/12 | +8.15 | 92.73 → 83.33 | 68,623 → 64,102 |
+
+The official Engaged seeds finished at 0.684%, 0.943% and 0.640% market share respectively. The longer terms both missed the share target. Ranked rules are unchanged. Save format 19 stores seller pressure, listing history, reserved households, outcomes and retry eligibility.

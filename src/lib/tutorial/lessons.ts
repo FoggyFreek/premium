@@ -19,7 +19,7 @@ import {
 import { blank, monthOf, timeline } from "../../engine/analytics";
 import { recordComplaint } from "../../engine/posting";
 import { pricingStudy } from "../../engine/pricingResearch";
-import { describeTrend, REGIONAL_PRICING } from "../../engine/risk";
+import { describeTrend, LOCAL_PRICING } from "../../engine/risk";
 import { initiative } from "../../engine/initiatives";
 import { defaultPlan, weatherPlan, type Plan } from "../../engine/prevention";
 import { schedule } from "../../engine/coverage";
@@ -195,12 +195,12 @@ const frameReport = [
   ".analysts .paneTabs button:nth-child(2)",
 ];
 const frameMeasure = '[data-measure="bike-frame"]';
-const reviewRegional = `[data-review-measures~="${REGIONAL_PRICING}"]`;
+const reviewRegional = `[data-review-measures~="${LOCAL_PRICING}"]`;
 const regionalReport = [
   `.report:has(${reviewRegional})`,
   ".analysts .paneTabs button:nth-child(2)",
 ];
-const regionalMeasure = `[data-measure="${REGIONAL_PRICING}"]`;
+const regionalMeasure = `[data-measure="${LOCAL_PRICING}"]`;
 const wait = (days: number, text: string, more: Partial<Step> = {}): Step => ({
   title: "Let time pass",
   text,
@@ -226,13 +226,13 @@ const portfolio = (
   });
 
 // An e-bike theft wave in the first months, whichever trends this country has.
-function theftWave(day: number) {
+function theftWave(day: number, handlers = 10) {
   const g = company(
     5,
     City.Aurel,
     {
       Underwriting: 2,
-      Claims: 10,
+      Claims: handlers,
       Fraud: 1,
       Analysts: 2,
       Service: 3,
@@ -262,7 +262,7 @@ function stormBook(day: number, cash: number, handlers = 14) {
     { cash: 12e6 },
   );
   sell(g, Line.Buildings);
-  insure(g, Line.Buildings, 44000, { area: City.Saltmere, size: 150 });
+  insure(g, Line.Buildings, 44500, { area: City.Saltmere, size: 150 });
   runTo(g, day);
   g.cash = cash;
   return g;
@@ -459,10 +459,17 @@ export const chapters: Chapter[] = [
               change(g, Line.Car, { base: launchBase(g, Line.Car) }),
             ],
           },
+          {
+            title: "Read the competition",
+            text: "Check who offers this product. Analysts learn one preference per review. When a rival sells a book, you decide first. Pass and its competitor may buy. Watch the Daily Paper for withdrawals and cheaper repeat offers.",
+            screen: Screen.Products,
+            target: ".rivalTerms",
+            visit: true,
+          },
           portfolio(
             activityWindowDays,
             "lapse",
-            "Watch the pink minus signs on Your policies. I’ll pause after 31 days so you can compare departures with new sales.",
+            "Watch the pink minus signs on Your policies. Turn on Competitors’ policies and point to a bar to compare product mixes. I’ll pause after 31 days to compare departures with sales.",
           ),
           portfolio(
             180 - activityWindowDays,
@@ -641,7 +648,7 @@ export const chapters: Chapter[] = [
           sell(g, Line.Contents);
           insure(g, Line.Car, 7000);
           insure(g, Line.Contents, 5000);
-          return runTo(g, 20);
+          return runTo(g, 26);
         },
         compare: {
           metric: "lost",
@@ -970,7 +977,7 @@ export const chapters: Chapter[] = [
         },
         compare: {
           metric: "reputation",
-          days: 150,
+          days: 140,
           daily: true,
           without: "No customer service",
           with: "Five service employees",
@@ -999,7 +1006,7 @@ export const chapters: Chapter[] = [
             ...hireTo("Service", 5),
           },
           portfolio(
-            150,
+            140,
             "renewal",
             "Choose a product to track renewals and departures. Watch how your reputation changes as your team answers calls.",
           ),
@@ -1091,9 +1098,9 @@ export const chapters: Chapter[] = [
             },
             { cash: 10e6 },
           );
-          sell(g, Line.Liability, 1.115);
+          sell(g, Line.Liability, 1.135);
           insure(g, Line.Liability, 54000);
-          return runTo(g, 110);
+          return runTo(g, 120);
         },
         compare: {
           metric: "profit",
@@ -1326,7 +1333,7 @@ export const chapters: Chapter[] = [
         consequence:
           "More thefts drove up claims. Registering frame numbers can reduce losses as policies renew. The business can still run at a loss.",
         stats: ["claims", "profit"],
-        build: () => theftWave(280),
+        build: () => theftWave(280, 12),
         compare: {
           metric: "profit",
           days: 330,
@@ -1526,7 +1533,7 @@ export const chapters: Chapter[] = [
           // Enough customers in the expensive province for its price to matter.
           insure(g, Line.Contents, 14000, { area: City.Aurel });
           insure(g, Line.Contents, 8000, { area: City.Brennick });
-          return runTo(g, 340);
+          return runTo(g, 350);
         },
         compare: {
           metric: "profit",
@@ -1548,8 +1555,8 @@ export const chapters: Chapter[] = [
             visit: true,
           },
           {
-            title: "Unlock regional prices",
-            text: "In Scan, choose Compare provinces. A confirmed difference unlocks regional prices for all products.",
+            title: "Unlock city and outskirts prices",
+            text: "You can already set a price per province. In Scan, choose Compare provinces to unlock separate city and outskirts prices for all products.",
             screen: Screen.DataRoom,
             target: [
               '[data-study="provinces"]',
@@ -1569,7 +1576,7 @@ export const chapters: Chapter[] = [
           },
           wait(45, "Your analysts need a few weeks.", {
             screen: Screen.DataRoom,
-            done: (g) => g.unlocked.includes(REGIONAL_PRICING),
+            done: (g) => g.unlocked.includes(LOCAL_PRICING),
           }),
           {
             title: "Read the analyst’s report",
@@ -1581,8 +1588,8 @@ export const chapters: Chapter[] = [
             hint: "Select Review measures in the provincial study first.",
           },
           {
-            title: "Inspect regional prices",
-            text: "Expand Regional prices. Check the adjustment limits and when customers start paying the new rate.",
+            title: "Inspect city and outskirts prices",
+            text: "Expand City and outskirts prices. Check the limits and how the province slider moves both rates.",
             screen: Screen.DataRoom,
             target: [
               `${regionalMeasure}:has(.measureDetails)`,
@@ -1592,7 +1599,7 @@ export const chapters: Chapter[] = [
             visit: true,
             requires: `${regionalMeasure} .measureDetails`,
             accepts: (_, a) => a.kind !== "product" && a.kind !== "region",
-            hint: "Expand Regional prices and confirm with Kit before changing the premium.",
+            hint: "Expand City and outskirts prices and confirm with Kit before changing the premium.",
           },
           {
             title: "Adjust a regional price",
@@ -1664,7 +1671,7 @@ export const chapters: Chapter[] = [
           );
           sell(g, Line.Car, 0.95);
           insure(g, Line.Car, 9800);
-          return runTo(g, 3 * 365 + 335);
+          return runTo(g, 3 * 365 + 330);
         },
         compare: {
           metric: "profit",
@@ -1690,7 +1697,7 @@ export const chapters: Chapter[] = [
             ],
           },
           portfolio(
-            180,
+            300,
             "renewal",
             "Watch who renews at the new price. Compare the blue renewal arrows with the pink minus signs for customers leaving.",
           ),
@@ -2189,7 +2196,7 @@ export const chapters: Chapter[] = [
             },
             { cash: 8e6 },
           );
-          sell(g, Line.Car, 1.042);
+          sell(g, Line.Car, 1.035);
           insure(g, Line.Car, 12000);
           return runTo(g, 400);
         },
@@ -2219,7 +2226,7 @@ export const chapters: Chapter[] = [
         title: "Final exam",
         goal: "Clear the backlog, buy reinsurance and restore reputation to 50.",
         problem:
-          "53 claims are waiting. Nobody answers customer calls, reputation is below 40 and next year’s losses are uninsured.",
+          "57 claims are waiting. Nobody answers customer calls, reputation is below 40 and next year’s losses are uninsured.",
         consideration:
           "Staffing, protection and sponsorship all cost money. Can you restore trust while keeping solvency at or above 150%?",
         consequence:
@@ -2233,11 +2240,11 @@ export const chapters: Chapter[] = [
             { Underwriting: 1, Claims: 2, Fraud: 1, Analysts: 1 },
             { cash: 9e6 },
           );
-          sell(g, Line.Contents, 0.85);
+          sell(g, Line.Contents, 0.95);
           sell(g, Line.Bike);
-          insure(g, Line.Contents, 9000);
+          insure(g, Line.Contents, 5000);
           insure(g, Line.Bike, 6000);
-          return runTo(g, 230);
+          return runTo(g, 284);
         },
         compare: {
           metric: "reputation",

@@ -38,6 +38,15 @@
   // Use ?demographics=density or ?demographics=concentration to include
   // the overlay before measuring the first frame of wheel input.
   const overlay = new URLSearchParams(location.search).get("demographics");
+  // Use ?competitors to track the grouped policy bars through zoom changes.
+  const competitors = new URLSearchParams(location.search).has("competitors");
+  if (competitors) {
+    const menu = document.querySelector(".layerButtons [aria-expanded]");
+    menu.click();
+    await frame();
+    document.querySelector('[data-overlay="rivals"]').click();
+    menu.click();
+  }
   if (overlay === "density" || overlay === "concentration") {
     document.querySelector(".layerButtons [aria-pressed]").click();
     await frame();
@@ -48,6 +57,7 @@
   const claim = game.interviews?.[0]?.claim;
   const terrain = document.querySelector(".terrain");
   const pins = [...document.querySelectorAll(".site i")];
+  const stacks = [...document.querySelectorAll(".policyStacks")];
   const sites = republic(game.seed).sites;
   const { width, height, x, y } = terrain.getBoundingClientRect();
   const cx = x + width / 2, cy = y + height / 2;
@@ -105,9 +115,17 @@
       const dy = r.y + r.height / 2 - cy - (sites[j].y - 400) * base * zoom;
       error = Math.max(error, Math.hypot(dx, dy));
     });
+    for (const stack of stacks) {
+      const r = stack.getBoundingClientRect();
+      if (!r.width) continue;
+      const site = sites[Number(stack.dataset.site)];
+      const dx = r.x + r.width / 2 - cx - (site.x - 600) * base * zoom;
+      const dy = r.bottom + (site.kind === "city" ? 18 : 8) - cy - (site.y - 400) * base * zoom;
+      error = Math.max(error, Math.hypot(dx, dy));
+    }
   }
   intervals.sort((a, b) => a - b);
-  const pass = pins.length === sites.length && error < 1;
+  const pass = pins.length === sites.length && (!competitors || stacks.length === sites.filter(s => s.kind !== "village").length) && error < 1;
   output.textContent = (pass ? "PASS" : "FAIL") + " · " + (pins.length + Number(!!claimPin)) + " markers · max drift " +
     error.toFixed(2) + " px · median " + intervals[90].toFixed(1) + " ms · p95 " +
     intervals[170].toFixed(1) + " ms · " + width + " × " + height;

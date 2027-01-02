@@ -3,6 +3,7 @@
 import { world } from "./core";
 import type { Game } from "./model";
 import { type Partner, active } from "./partnerReach";
+import { settleSale } from "./rivalSales";
 import { news } from "./posting";
 import { record } from "./underwriting";
 
@@ -47,6 +48,7 @@ export const roleOf = (info: Partner, s: Services) =>
         : "Intermediary";
 export function decline(g: Game, i: number) {
   g.offers[i].state = "declined";
+  settleSale(g, i, false);
   g.offers[i].analysis = 0;
   release(g, i);
 }

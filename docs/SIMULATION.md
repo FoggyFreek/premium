@@ -11,7 +11,7 @@ The browser clock lives in [game.ts](../src/stores/game.ts). [day.ts](../src/sto
 | Stage | What runs, in order |
 | --- | --- |
 | Open the day | Advance the date. [Calendar](../src/engine/calendar.ts) handles period changes, treaty charges, research progress and opening prices. Resolve due claim reviews, then process [events and hazards](../src/engine/events.ts). |
-| Update the book | [Reprice rivals and renew policies](../src/engine/renewals.ts) before accruing earnings and exposure on the active book. Advance studies, collect premiums and update [partner offers](../src/engine/partnerAnalysis.ts). |
+| Update the book | [Review rival rates and requirements](../src/engine/rivalReview.ts) and [renew policies](../src/engine/renewals.ts) before accruing earnings and exposure on the active book. Advance studies, collect premiums and update [partner offers](../src/engine/partnerAnalysis.ts). |
 | Report losses | [Generate household claims](../src/engine/claims.ts), process [partner settlements](../src/engine/partners.ts) and expire offers. Reports from mass incidents arrive earlier, during the hazard stage. |
 | Run operations | [Workforce](../src/engine/workforce.ts) calculates pay and processes resignations. Process the in-house claims queue, post operating costs and advance consultant experience. |
 | Review the company | Update [investments](../src/engine/investments.ts) and announce trends. On the last day of the month, apply reputation decay, flag loss trends and [review conduct](../src/engine/regulation.ts). Check unreviewed complaints every day. Reaching the threshold forces a single [audit](../src/engine/audit.ts), including on monthly and closing review days. |
@@ -22,6 +22,20 @@ Three timing details matter when moving code between stages.
 - **Resignation day.** Payroll and commission rates use the opening staff. Claims use the staff who remain. Moving payroll calculation after resignations would drop a day's pay for departing employees.
 - **Month end.** The first monthly review runs on day 31. [Analytics](../src/engine/analytics.ts) archives that month at the start of day 32, before new accruals. Use `isMonthEnd` for last-day work and `beginDay` for rollover.
 - **Year end.** Licence revocation on day 364 produces a partial report and leaves the ledger open. On day 365 the full year rolls over even if the company fails. [`totals`](../src/engine/state.ts) counts closed years and the open ledger once.
+
+## Competitors
+
+[Rival strategies](../src/engine/rivals.ts) use day zero, channel 21 and the household owner ID. A local generator recreates four preferences from the company seed without advancing the game stream. Reviews keep the channel 6 draw per carrier and product. `rivalReview` stores published requirements, the latest news, the leading price contest and the number of staffed observations. Use `rivalReport` for player-facing preferences.
+
+[Opening rival books](../src/engine/rivalHistory.ts) use seeded founding years from 1995 through 2010 and distinct home markets. After seller books are reserved, the historical model allocates the other insured households by product, region, repeat claims and value. The first carrier starts with the shared business. Once both operate, each quarterly review competes for a quarter of the year's shoppers. The annual shopping rate starts at 12%, adjusted for demand and population growth. Home markets multiply sales reach by 1.75. Dedicated history channels keep the original household and partner draws intact.
+
+[Entry decisions](../src/engine/rivalMarket.ts) begin after the younger firm has traded for ten years. Two to four products start with one carrier. Car and Home contents start shared. Historical carrier cohorts anchor the opening split and are released for regular renewals before day one. The same thresholds, streaks and four-review cooldown carry across the last historical review (0) and the first live review (1). Market share uses insured rival households on their main line, matching the Country bars. High prices are measured against the inflation- and risk-adjusted rate before the market cycle. Entry opens quotes without transferring existing policies.
+
+Reviews take effect before that day's renewals. [Portfolio sales](../src/engine/rivalSales.ts) follow renewals on review days. Each carrier tracks its share over five reviews, persistent pressure, prior product and province combinations and the next eligible listing date. Only insured households free of partner agreements and pending applications are eligible. The seller reserves their IDs through the exclusive window. Forecasts use current tariffs, expected claims and a 13% expense allowance.
+
+A refusal, seller walkout or expiry tests the other carrier’s willingness to pay against its strategy, current rival share and the seller’s entry threshold. An acquisition can open a new product. Signing or a rival purchase starts a regional quote pause on the transfer date. A failed transfer releases the households to renew with their original owner. One discounted retry can use the original eligible IDs at least 270 days after listing and 180 days after refusal if pressure persists and at least four households and 40% of the original group remain. Both the listing and the result can open a Daily Paper edition on the same day.
+
+Forecasts and direct sales use `rivalOptions` to check which insurers will quote that household. At launch the price index opens at the benchmark. At subsequent reviews a missing insurer contributes the public benchmark to the index and cannot win business. Customers passing on the player stay with an eligible incumbent within switching tolerance unless selected for the annual 12% shopping sample.
 
 ## Mass incident reports
 

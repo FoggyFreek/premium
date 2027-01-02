@@ -473,11 +473,21 @@ function cellSum(month: Month, line: number, from: number, to: number): Vec {
 }
 const plus = (a: Vec, b: Vec) => a.map((v, i) => v + b[i]);
 // A partner's portfolio: its source-book cell across the product lines.
-export const partnerVec = (month: Month, i: number): Vec =>
-  month.l.reduce(
-    (s: Vec, _, l) => plus(s, cellSum(month, l, OWN + 1 + i, OWN + 2 + i)),
-    zero(),
-  );
+// A carrier can sell different products in successive books. At most one
+// book per carrier earns premium in a month, including the migration month.
+export function feeLine(month: Month, i: number) {
+  const p = world.partners[i];
+  return p.rival
+    ? month.l.findIndex((rows) => (rows?.[M.earned][OWN + 1 + i] ?? 0) > 0)
+    : p.line;
+}
+export const partnerVec = (month: Month, i: number, line?: number): Vec =>
+  line !== undefined
+    ? cellSum(month, line, OWN + 1 + i, OWN + 2 + i)
+    : month.l.reduce(
+        (s: Vec, _, l) => plus(s, cellSum(month, l, OWN + 1 + i, OWN + 2 + i)),
+        zero(),
+      );
 export const lineTotal = (month: Month, line: number) =>
   cellSum(month, line, 0, 4);
 
@@ -604,7 +614,8 @@ export function filteredMonth(month: Month, filters: Filters): Month | null {
   }
   out.f = month.f.map((fee, i) => {
     if (!fee) return 0;
-    const line = world.partners[i].line;
+    const line = feeLine(month, i);
+    if (line < 0) return 0;
     if (!detailed) return filters.product!.includes(line) ? fee : 0;
     const exposure = bookExposure[i];
     const selected = out.l[line]![M.exposure][OWN + 1 + i];
@@ -629,7 +640,7 @@ export function costs(month: Month, scope: number) {
     return world.partners.reduce((s, _, i) => s + partnerCosts(month, i), 0);
   const { lines, perDay } = shares(month);
   const own = world.partners.reduce(
-    (s, p, i) => s + (p.line === scope ? month.f[i] : 0),
+    (s, _, i) => s + (month.f[i] && feeLine(month, i) === scope ? month.f[i] : 0),
     0,
   );
   return (
@@ -638,10 +649,13 @@ export function costs(month: Month, scope: number) {
     perDay * lines[scope][M.exposure]
   );
 }
-export const partnerCosts = (month: Month, i: number) =>
-  month.f[i] +
-  campaignCosts(month, { partner: [i + 1] }) +
-  shares(month).perDay * partnerVec(month, i)[M.exposure];
+export const partnerCosts = (month: Month, i: number, line?: number) =>
+  (line === undefined || feeLine(month, i) === line ? month.f[i] : 0) +
+  campaignCosts(month, {
+    partner: [i + 1],
+    ...(line === undefined ? {} : { product: [line] }),
+  }) +
+  shares(month).perDay * partnerVec(month, i, line)[M.exposure];
 // Sum flows over months, but take stocks from the latest month.
 export function period(months: Month[], get: (m: Month) => Vec) {
   const v = zero();
@@ -711,17 +725,22 @@ export function scorecard(all: Month[], from: number) {
     costs: months.reduce((s, m) => s + costs(m, l), 0),
     change: change(all, (m) => lineTotal(m, l)),
   }));
-  world.partners.forEach((p, i) =>
-    rows.push({
-      key: "p" + i,
-      label: p.name + " · " + p.product,
-      scope: PORTFOLIOS,
-      partner: i,
-      v: period(months, (m) => partnerVec(m, i)),
-      costs: months.reduce((s, m) => s + partnerCosts(m, i), 0),
-      change: null,
-    }),
-  );
+  world.partners.forEach((p, i) => {
+    const lines = p.rival ? world.lines.map((_, line) => line) : [p.line];
+    for (const line of lines) {
+      const v = period(months, (m) => partnerVec(m, i, line));
+      if (!v[M.exposure] && !v[M.active]) continue;
+      rows.push({
+        key: p.rival ? "p" + i + "-" + line : "p" + i,
+        label: p.name + " — " + (p.rival ? world.lines[line] : p.product),
+        scope: line,
+        partner: i,
+        v,
+        costs: months.reduce((s, m) => s + partnerCosts(m, i, line), 0),
+        change: null,
+      });
+    }
+  });
   const shown = rows.filter((r) => r.v[M.exposure] > 0 || r.v[M.active] > 0);
   const sum: Row = {
     key: "total",

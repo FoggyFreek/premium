@@ -5,7 +5,7 @@ import {
   underwritingRatio,
   type LineYear,
 } from "./performance";
-import { partnerResults } from "./partners";
+import { partnerResults, partnerLines } from "./partners";
 import world from "../config/world.json";
 import { incurred } from "./state";
 
@@ -114,7 +114,8 @@ const count = (n: number, one: string, many = one + "s") =>
 // Income statement for the open year, or a closed year from lineHistory.
 export function statement(g: Game, year?: LineYear) {
   const lines = lineResults(g, year),
-    partners = partnerResults(g, year?.year);
+    partners = partnerResults(g, year?.year),
+    breakdown = partnerLines(g, year?.year);
   const report = year && g.reports.find((r) => r.year === year.year);
   const items = (year ? year.items : g.y.items) ?? {};
   const totals = {
@@ -130,8 +131,8 @@ export function statement(g: Game, year?: LineYear) {
     .filter((l) => l.earned || l.incurred || l.active || l.paid);
   // Partner portfolios inside a line: their earned premium and your own book.
   const sources = (line: number, earned: number) => {
-    const books = partners.filter(
-      (p) => world.partners[p.i].line === line && material(p.earned),
+    const books = breakdown.filter(
+      (p) => p.line === line && material(p.earned),
     );
     if (!books.length) return undefined;
     const rows: Row[] = books.map((p) => ({

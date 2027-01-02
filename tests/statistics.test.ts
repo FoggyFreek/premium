@@ -35,7 +35,7 @@ import {
   pulseGeometry,
 } from "../src/features/map/statistics";
 import { drawData } from "../src/features/map/drawing";
-import { policyBars } from "../src/features/map/settlementBars";
+import { competitorBars, policyBars } from "../src/features/map/settlementBars";
 import { densityField } from "../src/features/map/heatmap";
 import { PolicyMix } from "../src/features/map/PolicyMix";
 import { Reading } from "../src/features/map/Reading";
@@ -46,7 +46,7 @@ test("fraud is a one-analyst statistic and overlays are independent of staffing"
   assert.equal(stats.find(({ id }) => id === "fraud")?.unlock, 1);
   assert.deepEqual(
     extras.map(({ id }) => id),
-    ["plains", "tracks", "hazards", "book"],
+    ["plains", "tracks", "hazards", "book", "rivals"],
   );
 });
 
@@ -72,6 +72,7 @@ test("all views match the selected year's population scale at every zoom", () =>
     site = rep.sites[0];
   const extra: Look["extra"] = {
     book: false,
+    rivals: false,
     plains: false,
     tracks: false,
     hazards: false,
@@ -129,6 +130,7 @@ test("province selection outlines its map boundary instead of circling the capit
     selected: 0,
     extra: {
       book: false,
+      rivals: false,
       plains: false,
       tracks: false,
       hazards: false,
@@ -224,6 +226,51 @@ test("policy bars count policies in force and scale only to towns and cities", (
   assert.equal(policyBars(game, sites, 0).counts[0], 15);
   a.count = 30;
   assert.equal(policyBars(game, sites).max, 45);
+});
+
+test("competitor bars project only live insured households and use one scale with the actual player book", () => {
+  const g = create(91);
+  const { sites } = republic(g.seed);
+  const town = sites.find((site) => site.kind === "town")!.id;
+  const village = sites.find((site) => site.kind === "village")!.id;
+  const weight = g.p.population / g.agents.length;
+  for (const a of g.agents) a.owner = -1;
+  function place(id: number, owner: number, site: number, line: number) {
+    const a = g.agents[id];
+    Object.assign(a, { owner, site, line });
+    a.owns[line] = true;
+    return a;
+  }
+  const car = place(0, 1, 0, 0);
+  place(1, 1, 0, 3);
+  place(2, 2, town, 0);
+  place(3, 0, 0, 0).count = 17;
+  g.book.push(3);
+  place(4, 1, 0, 0).owns[0] = false;
+  for (let id = 5; id < 9; id++) place(id, 2, village, 0);
+  const before = JSON.stringify(g);
+  const all = competitorBars(g, sites, -1, policyBars(g, sites));
+  assert.equal(JSON.stringify(g), before);
+  assert.deepEqual(
+    all.groups.map((group) => group.counts[0]),
+    [17, 2 * weight, 0],
+  );
+  assert.equal(all.max, 2 * weight);
+  assert.equal(all.groups[2].counts[town], weight);
+  assert.equal(all.groups[2].counts[village], 4 * weight);
+  const cars = competitorBars(g, sites, 0, null);
+  assert.deepEqual(
+    cars.groups.map((book) => book.owner),
+    [1, 2],
+  );
+  assert.equal(cars.groups[0].counts[0], weight);
+  assert.deepEqual(cars.groups[0].byLine, all.groups[1].byLine);
+  car.owner = 2;
+  const after = competitorBars(g, sites, 0, null);
+  assert.deepEqual(
+    after.groups.map((group) => group.counts[0]),
+    [0, weight],
+  );
 });
 
 test("hover and detail statistics pair labels with values for cities and villages", (ctx) => {
@@ -363,7 +410,7 @@ test("regional stats show four indicators and the applicable prices without a pr
   assert.equal(root.querySelector(".regionalPricing .hint"), null);
   act(g, { kind: "office", city: 0 });
   act(g, { kind: "product", line, value: standard(g.p, line) });
-  g.unlocked.push("regional-pricing", "local-pricing");
+  g.unlocked.push("local-pricing");
   act(g, { kind: "region", line, area: 0, value: 1.1 });
   assert.deepEqual(render(), [...indicators, "+10%"]);
   const ids = rep.sites.filter((s) => s.area === 0).map((s) => s.id);

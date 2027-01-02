@@ -9,6 +9,7 @@ import {
   reviewDue,
 } from "./partners";
 import { cost, news } from "./posting";
+import { saleHeadline } from "./rivalSales";
 import { skill } from "./state";
 import { analysisPaused, dataDown } from "./systemStatus";
 import { partnerWork, studySlots } from "./systems";
@@ -62,7 +63,11 @@ export function advanceOffers(g: Game) {
   for (const [i, o] of g.offers.entries()) {
     if (g.day === o.arrives && o.state === "pending") {
       publishOffer(g, i);
-      news(g, world.partners[i].name + " · A new portfolio offer is available");
+      const { name, rival } = world.partners[i];
+      news(
+        g,
+        rival ? saleHeadline(g, i) : name + " offers a portfolio for sale",
+      );
     }
     if (o.analysis && available-- > 0 && !--o.analysis) {
       if (o.state === "signed") completeReview(g, i);

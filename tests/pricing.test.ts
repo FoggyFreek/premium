@@ -118,6 +118,20 @@ test("premium edits move the demand marker and update the estimate before saving
   assert.equal(market(game, 0), avg);
 });
 
+test("the price chart only labels insurers offering the selected product", () => {
+  const prior = game.rivalMarket.sole[0];
+  try {
+    game.rivalMarket.sole[0] = 2;
+    const ui = editor();
+    const markers = ui.container.querySelectorAll(".chart .rivalRate");
+    assert.equal(markers.length, 1);
+    assert.match(markers[0].textContent!, /Harbour Mutual/);
+    ui.getByText("Not offered");
+  } finally {
+    game.rivalMarket.sole[0] = prior;
+  }
+});
+
 test("rival markers follow the price axis and separate matching rates", () => {
   const prior = game.rivals.map((rates) => rates[0]);
   try {
@@ -133,10 +147,7 @@ test("rival markers follow the price axis and separate matching rates", () => {
     for (const { rival, name } of world.partners.filter((p) => p.rival)) {
       const marker = labels()[rival - 1];
       assert.ok(marker.querySelector("title")?.textContent?.includes(name));
-      assert.match(
-        marker.textContent!,
-        /Tracks your pricing closely|Leans on market costs/,
-      );
+      assert.match(marker.textContent!, /Standard terms/);
       assert.equal(
         marker.querySelector("text")?.textContent,
         money(game.rivals[rival - 1][0]),
@@ -351,19 +362,13 @@ test("regional sliders move both local prices while separate edits preview, save
   game.products[0] = product;
   try {
     const ui = editor();
-    assert.equal(ui.queryByRole("slider", { name: "Aurel District" }), null);
-    assert.equal(
-      ui.queryByRole("button", { name: "Reset regional prices" }),
-      null,
-    );
-    game.unlocked = ["regional-pricing"];
-    ui.rerender(createElement(Products));
+    assert.ok(ui.getByRole("button", { name: "Reset regional prices" }));
     assert.ok(ui.getByRole("slider", { name: "Aurel District" }));
     assert.equal(
       ui.queryByRole("slider", { name: "City in Aurel District" }),
       null,
     );
-    game.unlocked.push("local-pricing");
+    game.unlocked = ["local-pricing"];
     ui.rerender(createElement(Products));
     const slider = (name: string) =>
       ui.getByRole("slider", { name }) as HTMLInputElement;
@@ -689,12 +694,7 @@ test("launch research shows forecast costs and paid claim rates without history"
   ]);
 });
 
-test("launch research, module controls, regional prices and forecast stay connected", (t) => {
-  const unlocked = game.unlocked;
-  game.unlocked = ["regional-pricing"];
-  t.after(() => {
-    game.unlocked = unlocked;
-  });
+test("launch research, module controls, regional prices and forecast stay connected", () => {
   const ui = editor();
   fireEvent.click(ui.getByRole("button", { name: "Launch research" }));
   assert.match(ui.container.textContent!, /Published through 2024/);

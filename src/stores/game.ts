@@ -504,6 +504,8 @@ export function paperContent(g: Game) {
   if (g.ending)
     return {
       regulator,
+      rivalMoves: [],
+      sales: [],
       deliveries: [],
       stories: [],
       cyber: null,
@@ -511,6 +513,17 @@ export function paperContent(g: Game) {
       rumour: undefined,
     };
   const muted = g === game ? editionMutes : mutedMessages();
+  const sales = g.offers.flatMap((o, i) =>
+    o.sale?.newsDay === g.day && !muted.has(o.sale.outcome ? "market" : "offer")
+      ? [i]
+      : [],
+  );
+  const rivalMoves =
+    !muted.has("market") &&
+    g.rivalReview?.day === g.day &&
+    g.marketNews.readDay !== g.day
+      ? g.rivalReview.moves
+      : [];
   const deliveries = muted.has("delivery")
     ? []
     : g.rd.history.filter((item) => item.day === g.day && !item.delay);
@@ -539,7 +552,16 @@ export function paperContent(g: Game) {
     g.audit.column?.day === g.day && g.marketNews.readDay !== g.day
       ? g.audit.column.topic
       : undefined;
-  return { deliveries, stories, cyber, serviceComplaints, regulator, rumour };
+  return {
+    deliveries,
+    stories,
+    cyber,
+    serviceComplaints,
+    regulator,
+    rumour,
+    rivalMoves,
+    sales,
+  };
 }
 // A transient introduction only. The offer itself follows its usual lifecycle.
 export let opportunity = -1;
@@ -602,13 +624,23 @@ export function newsDue(g: Game) {
   if (renewalReminders(g).length) return true;
   if (officeOpenings(g).length) return true;
   if (!paperDue(g)) return false;
-  const { deliveries, stories, cyber, serviceComplaints, regulator, rumour } =
-    paperContent(g);
+  const {
+    deliveries,
+    stories,
+    cyber,
+    serviceComplaints,
+    regulator,
+    rumour,
+    rivalMoves,
+    sales,
+  } = paperContent(g);
   return (
     !!regulator ||
     !!rumour ||
     !!cyber ||
     !!serviceComplaints ||
+    rivalMoves.length > 0 ||
+    sales.length > 0 ||
     deliveries.length > 0 ||
     stories.length > 0
   );

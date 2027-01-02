@@ -184,6 +184,116 @@
   display: none;
 }
 
+/* Carrier order and colours match the key at every zoom level. */
+.atlas [data-owner="0"] {
+  --carrier: #303844;
+}
+.atlas [data-owner="1"] {
+  --carrier: #883698;
+}
+.atlas [data-owner="2"] {
+  --carrier: #026d86;
+}
+.policyComparisonKey {
+  display: grid;
+  gap: 4px;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.policyComparisonKey > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.policyComparisonKey :is(strong, .gameHelp) {
+  margin-left: auto;
+  color: #233740;
+}
+.policyComparisonKey .gameHelp:hover {
+  color: #07574c;
+}
+.policySwatch {
+  flex: none;
+  width: 10px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--carrier);
+}
+.policyComparisonKey select {
+  margin-top: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid #75634877;
+  border-radius: 4px;
+  background: #fff8e6;
+  color: inherit;
+  font: inherit;
+}
+.policyStacks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  transform: translate(-50%, calc(-100% - 8px));
+}
+.policyStacks.city {
+  transform: translate(-50%, calc(-100% - 18px));
+}
+.policyStacks:is(:hover, :focus-within) {
+  z-index: 5;
+}
+.policyStack {
+  padding: 0;
+  gap: 3px;
+  min-width: 15px;
+  min-height: 16px;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: auto;
+  touch-action: none;
+  border-radius: 3px;
+}
+.policyStack .policyBar {
+  position: static;
+  border-color: #12182680;
+  background: var(--carrier);
+}
+.mapMarkers.detailed .policyStack .policyBar {
+  transform: none;
+  height: calc(var(--bar-height) * clamp(1, var(--s) / 2, 2));
+}
+.policyStack .policyCount {
+  margin: 0;
+  background: var(--carrier);
+  padding: 2px 3px;
+  font-size: calc(10 * var(--map-unit));
+  box-shadow: 0 0 0 1px #fff5d8;
+}
+.mapMarkers .policyStacks.city .policyCount {
+  position: static;
+  transform: none;
+  border: 0;
+}
+.policyStacks.city .policyStack,
+.mapMarkers.detailed .policyStack {
+  padding-inline: 2px;
+}
+.policyStacks.city .policyBar,
+.mapMarkers.detailed .policyStack .policyBar {
+  width: 17px;
+}
+.policyStack:is(:hover, :focus-visible, [aria-describedby]) .policyBar {
+  box-shadow: 0 0 0 2px #ffcf5a, 0 0 0 3px #232b38;
+}
+.stackTip .policyMix {
+  grid-template-columns: 76px 1fr;
+  column-gap: 10px;
+}
+
 .mapMarkers:not([style]) {
   visibility: hidden;
 }

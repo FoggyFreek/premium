@@ -17,6 +17,7 @@ import {
   saleProbability,
 } from "./partnerReach";
 import { HISTORY, republic, yearLabel } from "./republic";
+import { saleTerms } from "./rivals";
 
 // Careful households with a clean record score high.
 const quality = (a: Person) =>
@@ -57,6 +58,7 @@ export function sellerBook(
   arrives: number,
   unit: Product,
   archive: ReturnType<typeof economicHistory>,
+  sole = 0,
 ) {
   const info = world.partners[i],
     line = info.line;
@@ -98,6 +100,7 @@ export function sellerBook(
   const size =
     p.partnerBook *
     info.size *
+    (info.rival ? saleTerms(seed, info.rival).size : 1) *
     (info.migration ? 1 : 1.75) *
     (0.85 + 0.3 * random(rng));
   const quoted = audience.reduce((sum, h) => sum + h.quote, 0);
@@ -183,7 +186,7 @@ export function sellerBook(
   for (const h of audience) {
     if (!h.insured) continue;
     h.a.agency = i + 1;
-    h.a.owner = h.owner;
+    h.a.owner = sole || h.owner;
   }
   // Offer amounts are in launch euros until publication. Price the actual
   // survivors and expose any shortfall against the seller's target to diligence.

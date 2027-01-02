@@ -49,7 +49,9 @@ function arrival(g: Game) {
   const renewal = g.offers.findIndex((o) => o.deal.renewal?.day === g.day);
   return renewal >= 0
     ? renewal
-    : g.offers.findIndex((o) => o.arrives === g.day && o.state === "pending");
+    : g.offers.findIndex(
+        (o) => !o.sale && o.arrives === g.day && o.state === "pending",
+      );
 }
 
 export const emergencyCards = (g: Game) =>

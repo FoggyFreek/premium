@@ -9,6 +9,8 @@ import {
 } from "../../components/Carrier";
 import { useState } from "react";
 import { acquisitionPreview } from "../../engine/review";
+import { carriers } from "../../engine/rivals";
+import { rivalInterest, saleReasons } from "../../engine/rivalSales";
 import { reportedLoss } from "../../engine/partnerDeals";
 import {
   partnerAnalysisBlock,
@@ -32,7 +34,13 @@ import {
   selectPartner,
 } from "../../stores/game";
 import { city, money, date, pct, grouped, decimal } from "../../lib/format";
-import { type Game, world, baseDetection, market } from "../../engine/model";
+import {
+  type Game,
+  standard,
+  world,
+  baseDetection,
+  market,
+} from "../../engine/model";
 import { Box } from "../../components/Box";
 import { OfferTabs } from "./OfferTabs";
 import { PartnerManagement } from "./PartnerManagement";
@@ -92,11 +100,70 @@ function grades(g: Game, info: Partner) {
   };
 }
 
+function RivalOffer({ g, id }: { g: Game; id: number }) {
+  const o = g.offers[id],
+    sale = o.sale!;
+  const buyer = carriers[2 - world.partners[id].rival].name;
+  const interest = rivalInterest(g, id);
+  const open = o.state === "pending";
+  return (
+    <>
+      <p className="offerMeta">
+        <strong>{tr(sale.retry ? "Returning offer" : "First refusal")}</strong>
+        <span>{tr(saleReasons[sale.cause])}</span>
+        {open && (
+          <Help label={tr("First refusal")}>
+            {tr(
+              "You decide first. A rejection, expiry or withdrawn counterbid gives {0} a chance to buy. If both buyers pass, the seller may return once with a lower price.",
+              buyer,
+            )}
+          </Help>
+        )}
+      </p>
+      {(sale.retry ||
+        interest !== null ||
+        sale.outcome === "rival" ||
+        sale.outcome === "unsold" ||
+        sale.until >= g.day) && (
+        <Metrics
+          items={[
+            !!sale.retry && [tr("Previous price"), money(sale.retry.price)],
+            !!sale.retry && [
+              tr("Previous policies"),
+              grouped(sale.retry.policies),
+            ],
+            !!sale.retry && [
+              tr("Discount per policy"),
+              pct(
+                100 *
+                  (1 -
+                    (o.price * sale.retry.policies) /
+                      (sale.retry.price * o.policies)),
+              ),
+            ],
+            interest !== null && [
+              tr("Analyst view"),
+              tr(interest ? "{0} likely to bid" : "{0} unlikely to bid", buyer),
+            ],
+            sale.outcome === "rival" && [tr("Buyer"), buyer],
+            sale.outcome === "unsold" && [
+              tr("Retained by"),
+              world.partners[id].name,
+            ],
+            sale.until >= g.day &&
+              sale.until > 0 && [tr("No quotes through"), date(sale.until)],
+          ]}
+        />
+      )}
+    </>
+  );
+}
+
 export function Partners() {
   const g = useGame(),
     arrived = g.offers
       .map((o, i) => ({ o, i }))
-      .filter((x) => x.o.arrives <= g.day)
+      .filter((x) => x.o.round > 0 && x.o.arrives <= g.day)
       .sort(
         (a, b) =>
           Number(!!b.o.deal.renewal) - Number(!!a.o.deal.renewal) ||
@@ -135,12 +202,13 @@ export function Partners() {
     t = serviceTerms(info),
     analysed = o.estimate > 0,
     grade = analysed ? grades(g, info) : null,
-    line = world.lines[info.line],
+    area = o.sale?.area ?? info.area,
+    line = world.lines[o.line],
     outlook =
       !info.migration && (open || o.state === "signed")
         ? partnerOutlook(g, id)
         : null,
-    claimsPerYear = grouped(Math.round(o.policies * g.p["freq" + info.line]));
+    claimsPerYear = grouped(Math.round(o.policies * g.p["freq" + o.line]));
   const commission = (
     <div className="commission" aria-live="polite">
       <span>{tr("Total commission")}</span>
@@ -174,7 +242,7 @@ export function Partners() {
               <PartnerLogo name={world.partners[i].name} />
               <span>
                 {world.partners[i].name}
-                <p>{tr(world.lines[world.partners[i].line])}</p>
+                <p>{tr(world.lines[x.line])}</p>
               </span>
             </span>
             <b>
@@ -222,7 +290,7 @@ export function Partners() {
           className="stack"
           hidden={purchasing || (!!o.deal.renewal && expanded !== renewalKey)}
         >
-          {!open && !o.deal.renewal && <PartnerReaction id={id} />}
+          {!open && !o.deal.renewal && !o.sale && <PartnerReaction id={id} />}
           {o.state === "signed" && !info.migration && (
             <PartnerManagement id={id} />
           )}
@@ -231,7 +299,15 @@ export function Partners() {
             title={info.name}
             help={
               <>
-                <strong>{tr(info.role)}</strong> {tr(info.pitch)}{" "}
+                {o.sale ? (
+                  tr(
+                    "Purchased policies keep the seller’s terms until renewal.",
+                  )
+                ) : (
+                  <>
+                    <strong>{tr(info.role)}</strong> {tr(info.pitch)}
+                  </>
+                )}{" "}
                 {carrierMottos[info.name] && (
                   <em>{tr(carrierMottos[info.name])}</em>
                 )}
@@ -297,7 +373,10 @@ export function Partners() {
             <Metrics
               items={[
                 [tr("Cover"), pct(100 * info.cover), info.cover],
-                [tr("Deductible"), money(info.excess)],
+                [
+                  tr("Deductible"),
+                  money(o.sale ? standard(g.p, o.line).excess : info.excess),
+                ],
                 [
                   tr("Tariff / market"),
                   outlook ? (
@@ -305,21 +384,21 @@ export function Partners() {
                       {pct(100 * outlook.ratio)}{" "}
                       <Help label={tr("Tariff / market")}>
                         {tr(
-                          "Today’s tariff for new sales and renewals compared with the average of both rivals. At 150% or more, nobody buys or renews. Existing policies keep their premium until renewal.",
+                          "Today's tariff for new sales and renewals compared with the market average. At 150% or more, nobody buys or renews. Existing policies keep their premium until renewal.",
                         )}
                       </Help>
                     </span>
                   ) : (
-                    pct((100 * o.base) / market(g, info.line))
+                    pct((100 * o.base) / market(g, o.line))
                   ),
                 ],
               ]}
             />
             <p className="offerMeta">
-              <span>{tr(info.product)}</span>
+              {!o.sale && <span>{tr(info.product)}</span>}
               <span>
-                {info.area >= 0
-                  ? tr("Customers in {0}", city(info.area))
+                {area >= 0
+                  ? tr("Customers in {0}", city(area))
                   : tr("Customers across Valdoria")}
                 {info.ageMax
                   ? tr(" aged {0}–{1}", info.ageMin, info.ageMax)
@@ -327,13 +406,14 @@ export function Partners() {
               </span>
               {info.segment >= 0 && (
                 <span>
-                  {tr("{0} only", tr(segments[info.line][info.segment]))}
+                  {tr("{0} only", tr(segments[o.line][info.segment]))}
                 </span>
               )}
             </p>
-            {info.migration && (
+            {o.sale && <RivalOffer g={g} id={id} />}
+            {info.migration && (open || o.state === "signed") && (
               <p>
-                {g.products[info.line]
+                {g.products[o.line]
                   ? tr("Switches to your {0} product at renewal.", tr(line))
                   : tr(
                       "Launch {0} before renewal or lose these customers.",
@@ -551,16 +631,20 @@ function TrackRecords({ id }: { id: number }) {
         </Box>
       )}
       <h3>
-        {tr("Reported history")} <CarrierText>{info.name}</CarrierText>
+        {tr(o.sale ? "Regional risk" : "Reported history")}{" "}
+        <CarrierText>{info.name}</CarrierText>
       </h3>
       <Metrics
         items={[
-          [tr("Years of history"), info.years],
-          [tr("Reported loss ratio"), pct(reportedLoss(o) * 100)],
+          !o.sale && [tr("Years of history"), info.years],
+          [
+            tr(o.sale ? "Regional loss forecast" : "Reported loss ratio"),
+            pct(reportedLoss(o) * 100),
+          ],
           analysed && [tr("Est. loss ratio"), pct(o.estimate * 100)],
         ]}
       />
-      {info.years < 5 && (
+      {!o.sale && info.years < 5 && (
         <p className="amber">{tr("Short history increases uncertainty.")}</p>
       )}
       {open && !analysed && (
@@ -570,36 +654,38 @@ function TrackRecords({ id }: { id: number }) {
             : !g.teams[3].count && tr("Hire an analyst for diligence.")}
         </p>
       )}
-      <Table
-        head={[
-          "Year",
-          "Policies",
-          "Tariff / market",
-          "Premium",
-          "Claims",
-          "Loss ratio",
-        ]}
-        headerActions={{
-          "Tariff / market": (
-            <Help label={tr("Seller’s tariff")}>
-              {tr(
-                "The seller’s tariff compared with the market in that year. Customers chose whether to buy or renew at that price. The last row shows the policies offered to you.",
-              )}
-            </Help>
-          ),
-        }}
-      >
-        {o.history.map((r) => (
-          <tr key={r.year}>
-            <td>{r.year}</td>
-            <td>{grouped(r.policies)}</td>
-            <td>{pct(100 * r.tariffRatio)}</td>
-            <td>{money(r.premium)}</td>
-            <td>{money(r.claims)}</td>
-            <td>{r.premium ? pct((100 * r.claims) / r.premium) : "—"}</td>
-          </tr>
-        ))}
-      </Table>
+      {!o.sale && (
+        <Table
+          head={[
+            "Year",
+            "Policies",
+            "Tariff / market",
+            "Premium",
+            "Claims",
+            "Loss ratio",
+          ]}
+          headerActions={{
+            "Tariff / market": (
+              <Help label={tr("Seller’s tariff")}>
+                {tr(
+                  "The seller’s tariff compared with the market in that year. Customers chose whether to buy or renew at that price. The last row shows the policies offered to you.",
+                )}
+              </Help>
+            ),
+          }}
+        >
+          {o.history.map((r) => (
+            <tr key={r.year}>
+              <td>{r.year}</td>
+              <td>{grouped(r.policies)}</td>
+              <td>{pct(100 * r.tariffRatio)}</td>
+              <td>{money(r.premium)}</td>
+              <td>{money(r.claims)}</td>
+              <td>{r.premium ? pct((100 * r.claims) / r.premium) : "—"}</td>
+            </tr>
+          ))}
+        </Table>
+      )}
     </>
   );
 }

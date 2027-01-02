@@ -10,7 +10,7 @@
   bottom: 0;
 }
 .atlas .cartouche,
-.atlas .siteTip {
+.atlas .siteTip:not(.stackTip) {
   display: none;
 }
 /* Fade the print into the sea where the whole sheet fits on one axis. */
@@ -277,8 +277,14 @@
 .atlas .activityNet.loss {
   color: #8d1737;
 }
-.atlas .mapMarkers:not(.detailed) :is(.policyBar, .policyCount) {
+.atlas .mapMarkers:not(.detailed) .site :is(.policyBar, .policyCount),
+.atlas .mapMarkers:not(.detailed) .policyStacks.town,
+.atlas .mapMarkers:not(.detailed) .policyStacks .policyCount {
   display: none;
+}
+.atlas .policyStack {
+  min-width: 22px;
+  min-height: 24px;
 }
 .atlas .mapMarkers:not(.detailed):has(.activityLayer) .site.city {
   z-index: 3;

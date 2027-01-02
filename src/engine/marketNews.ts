@@ -211,8 +211,10 @@ export function regulatorNews(g: Game) {
 export function paperDue(g: Game) {
   return (
     g.audit.pending ||
+    g.offers.some((o) => o.sale?.newsDay === g.day) ||
     (g.marketNews.readDay !== g.day &&
       (regulatorNews(g) !== undefined ||
+        (g.rivalReview?.day === g.day && g.rivalReview.moves.length > 0) ||
         g.audit.column?.day === g.day ||
         g.audit.complaintStats?.noticeDay === g.day ||
         cyberReport(g) !== null ||

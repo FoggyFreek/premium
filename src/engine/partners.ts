@@ -9,6 +9,8 @@ import {
   trackLapse,
   timeline,
   partnerVec,
+  feeLine,
+  type Month,
   partnerCosts,
   campaignCosts,
   period,
@@ -43,8 +45,10 @@ import {
 } from "./partnerAgreements";
 import { world, random, type Params } from "./core";
 import { costPressure, economicHistory } from "./economy";
-import { marketFrequency, quote } from "./formulas";
+import { marketFrequency, quote, standard } from "./formulas";
 import { sellerBook } from "./partnerOrigins";
+import { rivalOptions } from "./rivals";
+import { reviewSales, settleSale, type Sale } from "./rivalSales";
 import { republic } from "./republic";
 import { news, complain, cost } from "./posting";
 import { underwrite, issue, adjustBook } from "./policies";
@@ -117,6 +121,7 @@ function createOffer(
   arrives: number,
   round: number,
   archive: ReturnType<typeof economicHistory>,
+  sole?: number[],
 ) {
   const info = world.partners[i];
   const book = sellerBook(
@@ -128,11 +133,33 @@ function createOffer(
     arrives,
     partnerTerms(1, i),
     archive,
+    sole?.[info.line],
   );
+  // Keep the historical simulation and the original random stream for
+  // distributors. Carrier books only exist once a live review selects one.
+  return info.rival
+    ? offer(i, 0, 0)
+    : {
+        ...offer(i, arrives, round),
+        ...book,
+        price: Math.round(book.premium * p.acquisition * info.purchase),
+        state: book.members ? ("pending" as const) : ("lapsed" as const),
+      };
+}
+
+function offer(i: number, arrives: number, round: number) {
+  const info = world.partners[i];
   return {
     line: info.line,
-    ...book,
-    price: Math.round(book.premium * p.acquisition * info.purchase),
+    base: 0,
+    count: 0,
+    members: 0,
+    policies: 0,
+    premium: 0,
+    price: 0,
+    loss: 0,
+    history: [] as ReturnType<typeof sellerBook>["history"],
+    sale: null as Sale | null,
     arrives,
     round,
     previous: null as {
@@ -146,8 +173,7 @@ function createOffer(
     previousReviews: [] as PartnerReview[],
     analysis: 0,
     estimate: 0,
-    state: (book.members ? "pending" : "lapsed") as
-      "pending" | "signed" | "declined" | "ended" | "lapsed",
+    state: "lapsed" as "pending" | "signed" | "declined" | "ended" | "lapsed",
     services: resolve(info),
     deal: newDeal(standardFees(info)),
     commission: commissionOf(info, resolve(info)),
@@ -188,7 +214,19 @@ export function publishOffer(g: Game, i: number) {
 // Recurring tenders use the same source ID for reporting. Wait for old
 // policies to run off and exclude households with an outstanding application.
 export function refreshOffers(g: Game) {
+  if (g.day > 0 && g.day % Math.round(g.p.reprice) === 0) {
+    for (const { partner, ...listing } of reviewSales(g)) {
+      const previous = g.offers[partner];
+      g.offers[partner] = {
+        ...offer(partner, g.day, previous.round + 1),
+        ...listing,
+        state: "pending",
+        reputation: g.rep,
+      };
+    }
+  }
   g.offers.forEach((o, i) => {
+    if (world.partners[i].rival) return;
     if (o.state === "pending" || active(g, i)) return;
     const cadence = Math.max(
       365,
@@ -218,6 +256,7 @@ export function refreshOffers(g: Game) {
       g.day,
       o.round + 1,
       economicHistory(republic(g.seed), g.period),
+      g.rivalMarket.sole,
     );
     if (next.members) {
       next.previous = {
@@ -381,6 +420,7 @@ export function sign(g: Game, i: number, wanted?: Partial<Services>) {
   signDeal(o);
   o.analysis = 0;
   transfer(g, i);
+  settleSale(g, i, true);
   news(g, info.name + " · Portfolio signed · " + roleOf(info, o.services));
   return true;
 }
@@ -390,6 +430,7 @@ function transfer(g: Game, i: number) {
     info = world.partners[i],
     // Honour the quote even if the purchase window crosses an index date.
     terms = partnerTerms(o.base, i, o.services, o.deal.fees);
+  if (o.sale) terms.excess = standard(g.p, o.line).excess;
   let members = 0,
     prospects = 0;
   for (const a of g.agents) {
@@ -417,6 +458,7 @@ export function lapseOffers(g: Game) {
       return;
     o.state = "lapsed";
     o.analysis = 0;
+    settleSale(g, i, false);
     release(g, i);
     news(g, world.partners[i].name + " · Offer lapsed");
   });
@@ -483,7 +525,7 @@ function leave(g: Game, a: Person, i: number) {
 function drop(g: Game, a: Person, i: number, count: number) {
   if (a.owner !== 0) return;
   trackLapse(g, a, count, i);
-  a.owner = g.rivals[0][a.line] * 0.99 < g.rivals[1][a.line] ? 1 : 2;
+  a.owner = rivalOptions(g, a).competitor;
   a.years = 0;
   a.count = 0;
 }
@@ -540,31 +582,49 @@ export function partnerBook(g: Game, i: number) {
 // Reported claims and direct costs stay with their source book.
 export function partnerResults(g: Game, year = g.period + 1) {
   const months = timeline(g).filter((m) => Math.floor(m.m / 12) === year - 1);
-  return world.partners.map((_, i) => {
-    const v = period(months, (m) => partnerVec(m, i)),
-      commission = months.reduce((s, m) => s + m.f[i], 0),
-      costs = months.reduce((s, m) => s + partnerCosts(m, i), 0);
-    return {
-      i,
-      earned: v[M.earned],
-      policyDays: 365 * v[M.exposure],
-      active: v[M.active],
-      added: v[M.added],
-      lapsed: v[M.lapsed],
-      claims: v[M.claims],
-      claimed: v[M.claimed],
-      expected: v[M.expCost],
-      commission,
-      prevention: months.reduce(
-        (s, m) => s + campaignCosts(m, { partner: [i + 1] }),
-        0,
-      ),
-      costs,
-      result: v[M.earned] - v[M.claimed] - costs,
-      loss: underwritingRatio(v[M.earned], v[M.claimed]),
-      combined: underwritingRatio(v[M.earned], v[M.claimed], costs),
-      frequency: v[M.exposure] ? (100 * v[M.claims]) / v[M.exposure] : null,
-      severity: v[M.claims] ? v[M.claimed] / v[M.claims] : null,
-    };
+  return world.partners.map((_, i) => bookResult(months, i));
+}
+
+export function partnerLines(g: Game, year = g.period + 1) {
+  const months = timeline(g).filter((m) => Math.floor(m.m / 12) === year - 1);
+  return world.partners.flatMap((p, i) => {
+    const lines = p.rival ? world.lines.map((_, line) => line) : [p.line];
+    return lines.map((line) => ({ ...bookResult(months, i, line), line }));
   });
+}
+
+function bookResult(months: Month[], i: number, line?: number) {
+  const v = period(months, (m) => partnerVec(m, i, line)),
+    commission = months.reduce(
+      (s, m) => s + (line === undefined || feeLine(m, i) === line ? m.f[i] : 0),
+      0,
+    ),
+    costs = months.reduce((s, m) => s + partnerCosts(m, i, line), 0);
+  return {
+    i,
+    earned: v[M.earned],
+    policyDays: 365 * v[M.exposure],
+    active: v[M.active],
+    added: v[M.added],
+    lapsed: v[M.lapsed],
+    claims: v[M.claims],
+    claimed: v[M.claimed],
+    expected: v[M.expCost],
+    commission,
+    prevention: months.reduce(
+      (s, m) =>
+        s +
+        campaignCosts(m, {
+          partner: [i + 1],
+          ...(line === undefined ? {} : { product: [line] }),
+        }),
+      0,
+    ),
+    costs,
+    result: v[M.earned] - v[M.claimed] - costs,
+    loss: underwritingRatio(v[M.earned], v[M.claimed]),
+    combined: underwritingRatio(v[M.earned], v[M.claimed], costs),
+    frequency: v[M.exposure] ? (100 * v[M.claims]) / v[M.exposure] : null,
+    severity: v[M.claims] ? v[M.claimed] / v[M.claims] : null,
+  };
 }

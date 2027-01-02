@@ -56,8 +56,9 @@ import { stats, type Look, extras, statLabel } from "./statistics";
 import { Reading } from "./Reading";
 import { demographicData } from "./demographics";
 import { DemographicControls, DemographicReading } from "./DemographicControls";
-import { policyBars } from "./settlementBars";
+import { competitorBars, policyBars } from "./settlementBars";
 import { PolicyMix } from "./PolicyMix";
+import { PolicyKey, PolicyStacks } from "./PolicyStacks";
 import { Legend } from "./Legend";
 import { Timeline } from "./Timeline";
 import { SitePanel } from "./SitePanel";
@@ -108,6 +109,7 @@ export function Country({
     [hideStats, setHideStats] = useState(false),
     [selected, select] = useState(officeFocus),
     [hover, setHover] = useState(-1),
+    [carrier, setCarrier] = useState<number | null>(null),
     [whole, setWhole] = useState(false);
   // Office links can now target a map that is already mounted.
   useLayoutEffect(() => {
@@ -204,7 +206,7 @@ export function Country({
       layout.disconnect();
       state.placeLabels = undefined;
     };
-  }, [rep.sites]);
+  }, [rep.sites, extra.rivals && !background]);
   useLayoutEffect(() => {
     const r = terrain.current!.getBoundingClientRect();
     view.current.phone = phone;
@@ -363,20 +365,36 @@ export function Country({
     look.extra.book && g.office >= 0
       ? policyBars(g, rep.sites, policyLine)
       : null;
+  const comparison =
+    extra.rivals && !background
+      ? competitorBars(g, rep.sites, policyLine, policies)
+      : null;
+  const stack = comparison?.groups.find((group) => group.owner === carrier);
   const tip =
-    hover >= 0 && (hover !== look.selected || policies?.counts[hover])
+    hover >= 0 &&
+    (carrier !== null
+      ? stack?.counts[hover]
+      : hover !== look.selected || policies?.counts[hover])
       ? rep.sites[hover]
       : null;
   const tipRef = useRef<HTMLDivElement>(null);
   const anchor = useRef<HTMLButtonElement>(null);
-  function inspect(button: HTMLButtonElement, id: number) {
+  function inspect(
+    button: HTMLButtonElement,
+    id: number,
+    owner: number | null = null,
+  ) {
     anchor.current = button;
+    setCarrier(owner);
     setHover(id);
   }
   useLayoutEffect(() => {
     const card = tipRef.current;
     if (!card || !anchor.current) return;
-    const rect = anchor.current.getBoundingClientRect(),
+    const target = anchor.current;
+    const rect = (
+        target.closest(".policyStacks") ?? target
+      ).getBoundingClientRect(),
       atlas = el.current!.getBoundingClientRect();
     const height = card.offsetHeight;
     const left =
@@ -392,7 +410,7 @@ export function Country({
           terrain.current!.clientHeight - height,
         ),
       ) + "px";
-  }, [tip, look, g.day]);
+  }, [tip, look, g.day, carrier, policyLine]);
   const actions = selected >= 0 && g.office >= 0 && !claim;
   const needsProduct =
     !g.products.some(Boolean) &&
@@ -479,7 +497,7 @@ export function Country({
         // Zoom over the map itself; panels and controls on top of it scroll as usual.
         if (
           !(e.target as Element).closest(
-            ".terrain, .site, .siteTip, .cartouche",
+            ".terrain, .site, .siteTip, .cartouche, .policyStack",
           )
         )
           return;
@@ -497,7 +515,9 @@ export function Country({
       }}
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button !== 0) return;
-        const surface = (e.target as Element).closest(".terrain, .site");
+        const surface = (e.target as Element).closest(
+          ".terrain, .site, .policyStack",
+        );
         if (!surface) return;
         drag.current = {
           id: e.pointerId,
@@ -600,6 +620,7 @@ export function Country({
       <div
         className="mapMarkers"
         data-mode={mode}
+        data-comparison={!!comparison || undefined}
         ref={(node) => {
           camera.current.markers = node;
         }}
@@ -656,7 +677,9 @@ export function Country({
               : undefined;
           const office = capital && g.offices[site.id];
           const count =
-            site.kind === "village" ? 0 : (policies?.counts[site.id] ?? 0);
+            comparison || site.kind === "village"
+              ? 0
+              : (policies?.counts[site.id] ?? 0);
           const height =
             policies && count ? Math.max(4, (54 * count) / policies.max) : 0;
           return (
@@ -686,7 +709,7 @@ export function Country({
               }}
               onFocus={(e) => inspect(e.currentTarget, site.id)}
               onBlur={() => setHover(-1)}
-              aria-describedby={tip === site ? "site-tip" : undefined}
+              aria-describedby={tip === site && !stack ? "site-tip" : undefined}
               onPointerLeave={() => setHover(-1)}
               aria-label={
                 reach === undefined
@@ -740,8 +763,40 @@ export function Country({
             </button>
           );
         })}
+        {comparison &&
+          rep.sites.map(
+            (site) =>
+              site.kind !== "village" && (
+                <PolicyStacks
+                  key={site.id}
+                  site={site}
+                  comparison={comparison}
+                  active={hover === site.id ? carrier : null}
+                  inspect={inspect}
+                  clear={() => setHover(-1)}
+                />
+              ),
+          )}
       </div>
-      {tip && (
+      {tip && stack && (
+        <div
+          className="siteTip withPolicies stackTip"
+          id="site-tip"
+          role="tooltip"
+          ref={tipRef}
+        >
+          <div className="siteTipTitle">
+            <b>{tip.name}</b>
+            {stack.owner ? tr("Estimated policies") : date(g.day)}
+          </div>
+          <PolicyMix
+            byLine={stack.byLine[tip.id]}
+            selected={policyLine}
+            label={tr(stack.name)}
+          />
+        </div>
+      )}
+      {tip && !stack && (
         <div
           className={
             policies?.byLine[tip.id].some(Boolean)
@@ -883,6 +938,7 @@ export function Country({
             {extras.map((x) => (
               <button
                 key={x.id}
+                data-overlay={x.id}
                 onClick={() => {
                   if (
                     mode === "trend" &&
@@ -941,6 +997,15 @@ export function Country({
         look={look}
         g={g}
         policyMax={policies?.max}
+        policyKey={
+          comparison && (
+            <PolicyKey
+              comparison={comparison}
+              line={policyLine}
+              setLine={showActivity ? undefined : setPolicyLine}
+            />
+          )
+        }
       />
       {phone && !demographic && (
         <button

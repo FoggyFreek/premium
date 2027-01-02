@@ -4,11 +4,12 @@ import {
   partnerPolicies,
   blank as preventionFocus,
 } from "../../engine/analytics";
+import { world } from "../../engine/model";
 import { partnerResults } from "../../engine/partners";
 import { suggest } from "../../engine/recommendations";
 import { useGame, go, openPrevention } from "../../stores/game";
 import { money, pct, grouped } from "../../lib/format";
-import { world } from "../../engine/model";
+
 import { Summary } from "../../components/Summary";
 import { translator } from "../../lib/i18n";
 
@@ -46,9 +47,9 @@ export function PartnerLive({ id }: { id: number }) {
               suggest(
                 g,
                 {
-                  ...preventionFocus(world.partners[id].line),
+                  ...preventionFocus(g.offers[id].line),
                   partner: id + 1,
-                  area: world.partners[id].area,
+                  area: g.offers[id].sale?.area ?? world.partners[id].area,
                   segment: world.partners[id].segment,
                 },
                 "loss",

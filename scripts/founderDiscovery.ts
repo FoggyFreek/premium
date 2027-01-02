@@ -20,7 +20,6 @@ import {
 import { measures } from "../src/engine/risk";
 import { ictTeam, projects } from "../src/engine/systems";
 import { bot, developmentBatch } from "./strategy";
-import { researchRegions } from "./research";
 
 // Match the earlier active trial. Give a six-month e-bike theft study
 // priority every 90 days from day 365, subject to normal access and capacity.
@@ -58,9 +57,8 @@ function protect(g: Game) {
 // project before filling the usual development backlog.
 function reviewAdvice(g: Game, full: boolean) {
   if (g.day > 0 && g.day % 90 === 0) {
-    if (researchRegions(g))
-      for (const { line, area, target } of regionalAdvice(g))
-        act(g, { kind: "region", line, area, value: target });
+    for (const { line, area, target } of regionalAdvice(g))
+      act(g, { kind: "region", line, area, value: target });
     if (full) {
       const lead = studyLeads(g, timeline(g).slice(-12), -1).find(
         ({ focus }) =>
