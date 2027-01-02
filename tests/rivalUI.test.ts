@@ -36,6 +36,8 @@ test("the Dutch archive translates every type of rival decision, including the p
     "StudyGo biedt een portefeuille te koop aan",
   );
   const moves = {
+    enterProfit:
+      "Veritas biedt nu Inboedel aan na twee winstgevende kwartalen voor jou",
     enterPrice: "Veritas biedt nu Inboedel aan na aanhoudend hoge premies",
     enterShare: "Veritas daagt de marktleider uit met Inboedel",
     challenge:

@@ -30,6 +30,7 @@ export type RivalMove = {
     | "repeat"
     | "proof"
     | "enterPrice"
+    | "enterProfit"
     | "enterShare"
     | "challenge";
   before: number;

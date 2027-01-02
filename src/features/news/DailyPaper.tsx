@@ -306,6 +306,8 @@ function RivalStory({
 }) {
   const { line, kind, before, after } = move;
   const advice = {
+    enterProfit:
+      "Your market share and margins attracted a rival. Check demand at the launch price.",
     enterPrice:
       "High premiums attracted a second insurer. Check demand at the new price.",
     enterShare:
@@ -332,7 +334,9 @@ function RivalStory({
         <div>
           <strong>{tr(world.lines[line])}</strong>
           <span>
-            {kind === "enterShare" || kind === "enterPrice" ? (
+            {kind === "enterShare" ||
+            kind === "enterPrice" ||
+            kind === "enterProfit" ? (
               tr("Launch price {0}", money(after))
             ) : (
               <>

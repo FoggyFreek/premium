@@ -38,7 +38,7 @@ export type Launch = {
   rival: number;
   line: number;
   review: number;
-  reason: "price" | "share" | "acquisition";
+  reason: "price" | "share" | "profit" | "acquisition";
 };
 export function newRivalMarket(seed: number) {
   return {
@@ -61,6 +61,7 @@ export function reviewEntries(
   veritasShare: number,
   volume: number[],
   premiums: number[][],
+  playerProfit: number[] = [],
 ) {
   const launches: Launch[] = [];
   const { sole, shareStreak, priceStreak, lastLaunch } = market;
@@ -72,9 +73,12 @@ export function reviewEntries(
     shareStreak[j] =
       share >= limits.share ? Math.min(2, shareStreak[j] + 1) : 0;
     let expensive = -1,
+      profitable = -1,
       largest = -1;
     for (let line = 0; line < sole.length; line++) {
       if (sole[line] !== other + 1) continue;
+      if (playerProfit[line] > (playerProfit[profitable] ?? 0))
+        profitable = line;
       const price = premiums[other][line];
       priceStreak[line] =
         price >= limits.premium ? Math.min(2, priceStreak[line] + 1) : 0;
@@ -90,14 +94,15 @@ export function reviewEntries(
       )
         largest = line;
     }
-    const line = expensive >= 0 ? expensive : largest;
+    const line =
+      expensive >= 0 ? expensive : profitable >= 0 ? profitable : largest;
     const previous = lastLaunch[j];
     if (line < 0 || (previous !== null && review - previous < 4)) continue;
     const entry: Launch = {
       rival,
       line,
       review,
-      reason: expensive >= 0 ? "price" : "share",
+      reason: expensive >= 0 ? "price" : profitable >= 0 ? "profit" : "share",
     };
     sole[line] = 0;
     priceStreak[line] = 0;

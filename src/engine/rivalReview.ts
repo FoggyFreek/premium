@@ -1,3 +1,4 @@
+import { costs as lineCosts, lineTotal, M } from "./analytics";
 import { rivalSavings } from "./awareness";
 import { clamp, random, stream, world, type Params } from "./core";
 import { effectiveBase, marketBase } from "./formulas";
@@ -55,6 +56,8 @@ export function rivalHeadline(move: RivalMove) {
   const name = carriers[move.rival - 1].name;
   const line = world.lines[move.line];
   switch (move.kind) {
+    case "enterProfit":
+      return `${name} enters ${line} after two profitable quarters for you`;
     case "enterPrice":
       return `${name} enters ${line} after sustained high prices`;
     case "enterShare":
@@ -74,6 +77,38 @@ export function rivalHeadline(move: RivalMove) {
     case "proof":
       return `${name} requires proof of purchase for high-value ${line} policies`;
   }
+}
+
+// Compare issued policies with the same weighted rival sample as the map.
+// Use closed Data room months so one lucky quarter cannot justify entry.
+function entryProfit(g: Game, volume: number[]) {
+  if (g.months.length < 6) return [];
+  const weight = g.p.population / Math.max(1, g.agents.length);
+  return volume.map((count, line) => {
+    const active = g.lines[line].active;
+    if (
+      !g.rivalMarket.sole[line] ||
+      !g.products[line] ||
+      !active ||
+      active < 0.05 * (active + count * weight)
+    )
+      return 0;
+    let profit = 0;
+    for (const offset of [6, 3]) {
+      let earned = 0,
+        expenses = 0;
+      const start = g.months.length - offset;
+      for (let i = start; i < start + 3; i++) {
+        const month = g.months[i];
+        const row = lineTotal(month, line);
+        earned += row[M.earned];
+        expenses += row[M.claimed] + lineCosts(month, line);
+      }
+      if (earned <= 0 || expenses > 0.95 * earned) return 0;
+      profit += earned - expenses;
+    }
+    return profit;
+  });
 }
 
 export function repriceRivals(g: Game) {
@@ -181,6 +216,7 @@ export function repriceRivals(g: Game) {
     books.veritasShare,
     books.volume,
     premiums,
+    entryProfit(g, books.volume),
   );
   for (const [j, prices] of g.rivals.entries()) {
     const rival = j + 1,
@@ -238,7 +274,9 @@ export function repriceRivals(g: Game) {
           kind: launch
             ? launch.reason === "price"
               ? "enterPrice"
-              : "enterShare"
+              : launch.reason === "profit"
+                ? "enterProfit"
+                : "enterShare"
             : "challenge",
           before: launch ? rivalPrice : before,
           after,

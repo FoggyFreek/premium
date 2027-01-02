@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { M, newMonth } from "../src/engine/analytics";
 import LZ from "lz-string";
 import { act } from "../src/engine/actions";
 import { replay } from "../src/engine/replay";
@@ -168,4 +169,41 @@ test("an unsuccessful player offer preserves competitive incumbents and lets som
   g.rivals[0][0] = 140;
   for (let i = 0; i < 365; i++) renewPolicies(g, i);
   assert.ok(pool.every((a) => a.owner === 2));
+});
+
+test("Veritas enters Bike only after substantial share and two profitable periods", () => {
+  const g = create(36489, { ...defaults, cycle: 0 });
+  const line = 2;
+  g.products[line] = standard(g.p, line);
+  g.months = Array.from({ length: 6 }, (_, i) => {
+    const m = newMonth(i);
+    m.l[line]![M.earned][0] = 100;
+    m.l[line]![M.exposure][0] = 1;
+    m.l[line]![M.claimed][0] = 75;
+    m.c = 20;
+    return m;
+  });
+  const review = () => {
+    g.day += g.p.reprice;
+    repriceRivals(g);
+    return g.rivalReview!.moves.find((m) => m.kind === "enterProfit");
+  };
+  g.lines[line].active = 10;
+  assert.equal(review(), undefined);
+  const competitors =
+    (rivalBooks(g.agents).volume[line] * g.p.population) / g.agents.length;
+  g.lines[line].active = Math.ceil(competitors / 19);
+  g.months[0].c = 40;
+  assert.equal(review(), undefined);
+  g.months[0].c = 20;
+  g.months[5].l[line]![M.claimed][0] = 99;
+  assert.equal(review(), undefined);
+  g.months[5].l[line]![M.claimed][0] = 75;
+  assert.equal(g.rivalMarket.sole[line], 2);
+  const before = rivalBooks(g.agents);
+  const launch = review();
+  assert.ok(launch && launch.rival === 1 && launch.line === line);
+  assert.equal(g.rivalMarket.sole[line], 0);
+  assert.deepEqual(rivalBooks(g.agents), before);
+  assert.equal(review(), undefined);
 });
